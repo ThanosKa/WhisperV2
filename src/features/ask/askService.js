@@ -637,6 +637,18 @@ class AskService {
 
             let { profileToUse, useConversationContext } = this._resolveProfileForIntent(explicitIntent, activePreset);
 
+            // Determine if we should include persona context (role) from SummaryService
+            // Objective tasks (factual/extraction) skip the role context to remain neutral
+            const objectiveIntents = new Set(['define', 'summary', 'recap', 'actions']);
+            const isManualAsk = this._forceDefaultProfileOnce || (userPrompt || '').toLowerCase() === 'assist me';
+            const shouldIncludePersona = isManualAsk || !objectiveIntents.has(explicitIntent);
+
+            const personaRole = shouldIncludePersona ? summaryService.selectedRoleText || summaryService.customSystemPrompt || '' : '';
+
+            if (personaRole) {
+                console.log(`[AskService] Injecting persona context (len: ${personaRole.length}) for profile: ${profileToUse}`);
+            }
+
             if (this._forceDefaultProfileOnce) {
                 console.log('[AskService] Manual Ask detected → forcing default profile: whisper');
                 profileToUse = 'whisper';
@@ -701,6 +713,7 @@ class AskService {
 
             const payload = {
                 profile: profileToUse,
+                role: personaRole,
                 userContent: userContent,
                 context: context,
             };

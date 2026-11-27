@@ -1,3 +1,37 @@
 {
-    "extends": ["next/core-web-vitals"]
+    "extends": ["next/core-web-vitals"],
+    "overrides": [
+        {
+            "files": ["**/*.ts", "**/*.tsx"],
+            "rules": {
+                "no-console": "error",
+                "no-restricted-syntax": [
+                    "error",
+                    {
+                        "selector": "FunctionDeclaration[params.length>1]:not([id.name=/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|generateMetadata|generateViewport|middleware|proxy)$/])",
+                        "message": "Take one object argument instead of positional params."
+                    },
+                    {
+                        "selector": "VariableDeclarator:not([id.name=/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|generateMetadata|generateViewport|middleware|proxy)$/]) > ArrowFunctionExpression[params.length>1]",
+                        "message": "Take one object argument instead of positional params."
+                    }
+                ]
+            }
+        },
+        {
+            "files": [
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.spec.ts",
+                "**/*.spec.tsx",
+                "tests/**",
+                "__tests__/**",
+                "e2e/**",
+                "jest.setup.ts"
+            ],
+            "rules": {
+                "no-restricted-syntax": "off"
+            }
+        }
+    ]
 }

@@ -44,3 +44,5 @@ The agent runs the automated suite after every step.
 **Amended 2026-11-28 with the owner:** steps 2 and 3 run as one spec (one `/to-spec`, one `/to-tickets`). Their order stays: every step-3 ticket is blocked by the step-2 tickets it needs (the smoke tests, the six screenshots and the dashboard's "before" screenshots). The other steps keep one spec each.
 
 **Steps 2 and 3 done 2026-11-28:** [Spec: Steps 2 and 3](../../step-2-3-safety-net-upgrades/spec.md). The Electron suite (4 smoke tests, 6 screenshots, offline against a fake server) runs in dev and on a packaged build; pnpm, Node 26, Electron 45, Next 16, React 19 and Tailwind 4 are in; CI runs on Node 26 + pnpm; the macOS 13 floor is in the update feed. Merged into `dev` through PRs #6-#8 and #10-#13 plus one closing PR. Next: step 4, with 4a-1 and 4b-1 in parallel.
+
+**Amended 2026-11-29 with the owner:** steps 5 and 6 also run as one spec ([Spec: Steps 5 and 6](../../step-5-6-design-and-react-ui/spec.md)). Step 5's tickets still come first; no window is rewritten before they are done.

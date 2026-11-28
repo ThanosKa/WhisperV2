@@ -580,6 +580,48 @@ describe('Recovering a session left open by a crash', () => {
         expect(m.listenService.isSessionActive()).toBe(true);
     });
 
+    test('resume sends the windows these events, in this order', async () => {
+        const sessionId = leaveSessionOpen();
+        m.liveRepositories().summary.saveInsight({
+            sessionId,
+            analysisRound: 2,
+            payload: { summary: ['Hiring plan', 'Office move'], actions: [], followUps: ['📝 Show summary'], sections: [] },
+        });
+        await m.listenService.bootstrapRecovery();
+        // The previous test's resume sends its height recalculation 200 ms late; let it land first.
+        await new Promise(resolve => setTimeout(resolve, 250));
+        windows.reset();
+
+        await m.listenService.handleRecoveryAction({ action: 'resume', sessionId });
+        await vi.waitFor(() => expect(sentTo('listen', 'force-height-recalc')).toHaveLength(1));
+
+        const me = { speaker: 'Me', text: 'Before the crash we discussed hiring' };
+        const them = { speaker: 'Them', text: 'And the new office' };
+        expect(windows.requests).toEqual([
+            { method: 'send', window: 'listen', channel: 'stt-update', args: [{ ...me, isFinal: true, isPartial: false }] },
+            { method: 'send', window: 'listen', channel: 'stt-update', args: [{ ...them, isFinal: true, isPartial: false }] },
+            { method: 'send', window: 'listen', channel: 'listen:sync-conversation-history', args: [[me, them]] },
+            {
+                method: 'send',
+                window: 'listen',
+                channel: 'summary-update',
+                args: [{ summary: ['Hiring plan', 'Office move'], actions: [], followUps: ['📝 Show summary'], sections: [], presetId: null }],
+            },
+            {
+                method: 'send',
+                window: 'listen',
+                channel: 'summary-update',
+                args: [{ summary: ['Hiring plan'], actions: ['❓ When do we hire?'], followUps: [], sections: [], presetId: null }],
+            },
+            { method: 'send', window: 'listen', channel: 'change-listen-capture-state', args: [{ status: 'start' }] },
+            { method: 'send', window: 'listen', channel: 'session-state-changed', args: [{ isActive: true, mode: 'resume' }] },
+            { method: 'setVisibility', window: 'listen', visible: true },
+            { method: 'send', window: 'header', channel: 'listen:changeSessionResult', args: [{ success: true, nextStatus: 'inSession' }] },
+            { method: 'send', window: 'listen', channel: 'force-height-recalc', args: [] },
+        ]);
+        expect(m.listenService.getCurrentSessionData().analysisData.previousResult).toMatchObject({ summary: ['Hiring plan', 'Office move'] });
+    });
+
     test('finalize ends the session in the background and frees Listen', async () => {
         chat.mockResolvedValue({ content: '{"title":"Hiring sync","summary":"Hiring and office."}' });
         const sessionId = leaveSessionOpen();

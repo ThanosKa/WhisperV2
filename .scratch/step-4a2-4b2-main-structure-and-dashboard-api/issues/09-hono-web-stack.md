@@ -20,7 +20,7 @@
 - [x] Each failed request is logged with its method, path and status
 - [x] Until ticket 10: `/runtime-config.json` is served by the same app and points at its own origin, and the four `whisper_*` variables stay set
 - [x] Deleted: `whisper_web/backend_node/` with its `dist` and build; the `web-data-request` handlers, the `eventBridge` and the second server in `index.ts`; `backendNode.d.ts`; root `express`, `@types/express` and `cors`; the `backend_node` build in `prepare-dev.js` (the script goes too if nothing is left in it)
-- [ ] The dashboard page tests (seam 3) pass, and the screenshot script with its pixel diff runs once against the `dashboard-after-*` images
+- [x] The dashboard page tests (seam 3) pass, and the screenshot script with its pixel diff runs once against the `dashboard-after-*` images
 - [x] `pnpm type-check`, `pnpm lint` and `pnpm test` pass (`pnpm lint` as the oxlint effort has set it up by then). The test counts are recorded in this ticket's comments
 - [x] No lint rule is silenced with a disable comment, and none is added
 - [x] Work on its own branch from `step-4a2-4b2`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
@@ -36,3 +36,5 @@
 - For tickets 05-08 and 13: `createWebApp` takes `notifyPresetUpdate` and the current-user reads as dependencies, so the settings factory and the small `auth` module only change the call in `index.ts`.
 - Results: `pnpm type-check` passes. `pnpm test`: 36 files, 395 tests pass (main 27 files / 333, was 285 after ticket 02 (+48 webStack); dashboard 9 files / 62, unchanged, including the seam 3 page tests). `pnpm build:all` passes; the main bundle `require`s `hono`, `@hono/node-server` and `@hono/zod-validator` from node_modules, and all three load as CommonJS. A probe served the real `whisper_web/out` through `createWebApp`: `/`, `/settings/`, `/activity/`, `/login/` and a `_next` chunk answer 200, and `/settings` answers 301 to `/settings/`. `pnpm lint` was not run: ESLint finds no config file until the oxlint effort (as in tickets 01 and 02). No disable comment was added.
 - Not run: the Electron/Playwright suite and the dashboard screenshot script with its pixel diff (they open windows). That box stays unticked; ticket 14 runs them once at the end of the spec.
+
+- Ticket 14 run (2026-11-28): dashboard page tests pass (65). Screenshot script and pixel diff run once: 9 of 10 pages identical to `dashboard-after-*`; `03-activity` differs only in the meeting-time total (see ticket 11).

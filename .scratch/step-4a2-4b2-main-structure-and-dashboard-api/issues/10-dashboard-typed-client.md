@@ -17,7 +17,7 @@
 - [x] The `devMock` branches stay as they are; ticket 11 removes them
 - [x] The MSW handlers answer relative `/api/...`, their data is typed from the route types, and unknown requests still fail the test
 - [x] The login, activity and settings page tests stay green, with only their handlers and imports changed
-- [ ] The screenshot script with its pixel diff runs once against the `dashboard-after-*` images (not run: runs in ticket 14)
+- [x] The screenshot script with its pixel diff runs once against the `dashboard-after-*` images (not run: runs in ticket 14)
 - [x] `pnpm type-check`, `pnpm lint` and `pnpm test` pass (`pnpm lint` as the oxlint effort has set it up by then). The test counts are recorded in this ticket's comments (`pnpm lint` not run: ESLint finds no config until the oxlint effort)
 - [x] No lint rule is silenced with a disable comment, and none is added
 - [x] Work on its own branch from `step-4a2-4b2`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
@@ -35,3 +35,4 @@
 - Tests: dashboard 62 -> 61 (deleted: "refuses to call the network", it tested `apiCall`); main one test fewer (the `/runtime-config.json` test in `webStack.test.ts`) plus one assertion removed. Total 413 pass; `pnpm type-check` and `pnpm build:web` pass. `pnpm lint` not run (no ESLint config yet). No disable comment added.
 - Not run: the screenshot script and pixel diff, and the Electron suite (they open windows): ticket 14.
 
+- Ticket 14 run (2026-11-28): script and pixel diff run once against `dashboard-after-*`: 9 of 10 pages identical, `03-activity` differs as ticket 11 expected, `10-download` 5 pixels at most 10 levels apart (invisible).

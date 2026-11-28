@@ -2,14 +2,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { electronMock } from '../../setup/electronMocks';
 import { ipcChannels } from '../../../src/shared/ipc';
 import { installFakeElectronWindows, windowWithView, type FakeElectronWindow } from '../../support/fakeElectronWindow';
+import { createFakeWhisperApp } from '../../support/fakeWhisperApp';
+import Store from 'electron-store';
+import { startAuth, type Auth } from '../../../src/main/auth/auth';
 
 type Bridges = {
-    featureBridge: { initialize(): void };
+    featureBridge: { initialize({ auth }: { auth: Auth }): void };
     windowBridge: { initialize(): void };
 };
 
 let m: Bridges;
 let created: FakeElectronWindow[];
+let auth: Auth;
 
 // The bridges run on the real window manager, whose windows are the Electron stand-in's fakes.
 beforeEach(async () => {
@@ -23,6 +27,16 @@ beforeEach(async () => {
     const windowManager = await import('../../../src/main/window/windowManager');
     windowManager.createWindows();
     windowManager.handleHeaderStateChanged('main');
+    // Signed out: the store (electron-store's stand-in) holds nothing.
+    const whisperApp = createFakeWhisperApp();
+    auth = await startAuth({
+        store: new Store(),
+        apiBaseUrl: whisperApp.baseUrl,
+        fetch: whisperApp.fetch,
+        openBrowser: async () => undefined,
+        users: { findOrCreate: () => null },
+        sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
+    });
 });
 
 afterEach(() => {
@@ -30,7 +44,7 @@ afterEach(() => {
 });
 
 const initialize = () => {
-    m.featureBridge.initialize();
+    m.featureBridge.initialize({ auth });
     m.windowBridge.initialize();
 };
 

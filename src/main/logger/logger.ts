@@ -5,7 +5,7 @@ import { env } from '../config/env';
 
 // Main's one logger. Each module takes a child with its name and logs one call per event:
 //
-//     const log = logger.child({ module: 'AuthService' });
+//     const log = logger.child({ module: 'Auth' });
 //     log.info({ sessionId, uid }, 'Session restored');
 //     log.error({ err: error, sessionId }, 'Session validation failed');
 //

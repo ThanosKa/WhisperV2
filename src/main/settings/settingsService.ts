@@ -1,6 +1,7 @@
 import Store from 'electron-store';
 import { z } from 'zod';
-import authService from '../auth/authService';
+import { userIdOf } from '../auth/auth';
+import { currentUser } from '../auth/liveAuth';
 import { liveRepositories } from '../db/liveRepositories';
 import { windows, type WindowName } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
@@ -135,7 +136,7 @@ const userSettingsKey = (uid: string | null) => (uid ? `users.${uid}` : 'users.d
 
 async function getSettings(): Promise<Settings> {
     try {
-        const uid = authService.getCurrentUserId();
+        const uid = userIdOf(currentUser());
 
         const defaultSettings = getDefaultSettings();
         const savedSettings = StoredSettingsSchema.parse(store.get(userSettingsKey(uid), {}));
@@ -149,7 +150,7 @@ async function getSettings(): Promise<Settings> {
 
 async function saveSettings(settings: Record<string, unknown>): Promise<{ success: true } | { success: false; error: string }> {
     try {
-        const uid = authService.getCurrentUserId();
+        const uid = userIdOf(currentUser());
         const key = userSettingsKey(uid);
 
         const currentSaved = StoredSettingsSchema.parse(store.get(key, {}));
@@ -170,7 +171,7 @@ async function saveSettings(settings: Record<string, unknown>): Promise<{ succes
 async function getPresets() {
     try {
         // The adapter now handles which presets to return based on login state.
-        const presets = liveRepositories().settings.getPresets({ userId: authService.getCurrentUserId() });
+        const presets = liveRepositories().settings.getPresets({ userId: userIdOf(currentUser()) });
         return presets;
     } catch (error) {
         log.error({ err: error }, 'Error getting presets');
@@ -180,7 +181,7 @@ async function getPresets() {
 
 async function getAutoUpdateSetting() {
     try {
-        return liveRepositories().settings.getAutoUpdate({ userId: authService.getCurrentUserId() });
+        return liveRepositories().settings.getAutoUpdate({ userId: userIdOf(currentUser()) });
     } catch (error) {
         log.error({ err: error }, 'Error getting auto update setting');
         return true; // Fallback to enabled
@@ -189,7 +190,7 @@ async function getAutoUpdateSetting() {
 
 async function setAutoUpdateSetting(isEnabled: boolean): Promise<{ success: true } | { success: false; error: string }> {
     try {
-        liveRepositories().settings.setAutoUpdate({ userId: authService.getCurrentUserId(), isEnabled });
+        liveRepositories().settings.setAutoUpdate({ userId: userIdOf(currentUser()), isEnabled });
         return { success: true };
     } catch (error) {
         log.error({ err: error }, 'Error setting auto update setting');

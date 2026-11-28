@@ -11,7 +11,9 @@ import { autoUpdater, type UpdateInfo } from 'electron-updater';
 import { createWindows, windows } from './window/windowManager';
 import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
-import authService, { type DeepLinkUser } from './auth/authService';
+import { userIdOf, type Auth, type CurrentUser, type DeepLinkUser } from './auth/auth';
+import { startLiveAuth } from './auth/liveAuth';
+import { toUserState } from './auth/userState';
 import * as settingsService from './settings/settingsService';
 import { liveRepositories } from './db/liveRepositories';
 import { errorMessage } from './logger/errors';
@@ -60,6 +62,8 @@ setupProtocolHandling();
 // Global variables
 // The dashboard's address, from the web stack once it listens; `null` before, or when its build is missing and startup quits.
 let dashboardUrl: string | null = null;
+// Who is signed in; `null` until startup has opened the database and restored the stored session.
+let auth: Auth | null = null;
 let isShuttingDown = false; // Flag to prevent infinite shutdown loop
 
 // Native deep link handling - cross-platform compatible
@@ -252,16 +256,17 @@ void app.whenReady().then(async () => {
         await databaseInitializer.initialize();
         log.info('Database initialized');
 
-        await authService.initialize();
+        auth = await startLiveAuth();
+        auth.subscribe(broadcastUserState);
 
-        featureBridge.initialize();
+        featureBridge.initialize({ auth });
         windowBridge.initialize();
 
         // Initialize listen service
         listenService.initialize();
 
         // Start web server and create windows ONLY after all initializations are successful
-        dashboardUrl = await startDashboard();
+        dashboardUrl = await startDashboard({ auth });
         log.info({ dashboardUrl }, 'Dashboard listening');
 
         createWindows();
@@ -359,6 +364,13 @@ async function handleCustomUrl(rawUrl: string) {
             customUrlLog.info({ from: rawUrl, to: url }, 'Cleaned URL');
         }
 
+        if (!auth) {
+            // A second instance can pass a link while startup is still restoring the session.
+            customUrlLog.info({ url }, 'Auth not started, keeping the URL for after startup');
+            pendingDeepLinkUrl = url;
+            return;
+        }
+
         const urlObj = new URL(url);
         const action = urlObj.hostname;
         const params = Object.fromEntries(urlObj.searchParams);
@@ -368,7 +380,7 @@ async function handleCustomUrl(rawUrl: string) {
         switch (action) {
             case 'login':
             case 'auth-success':
-                await handleWebappAuthCallback(params);
+                await handleWebappAuthCallback({ auth, params });
                 break;
             case 'personalize':
                 handlePersonalizeFromUrl(params);
@@ -390,7 +402,7 @@ async function handleCustomUrl(rawUrl: string) {
     }
 }
 
-async function handleWebappAuthCallback(params: Record<string, string>) {
+async function handleWebappAuthCallback({ auth, params }: { auth: Auth; params: Record<string, string> }) {
     const { sessionUuid, uid, email, displayName } = params;
 
     authLog.info({ params }, 'Deep link callback received');
@@ -404,18 +416,18 @@ async function handleWebappAuthCallback(params: Record<string, string>) {
 
     try {
         // Prepare user data from deep link parameters if available
-        let userInfo: DeepLinkUser | null = null;
+        let deepLinkUser: DeepLinkUser | null = null;
         if (uid && email) {
-            userInfo = {
+            deepLinkUser = {
                 uid: uid,
                 email: email,
                 displayName: displayName ? decodeURIComponent(displayName) : 'User',
             };
-            authLog.info({ userInfo }, 'Using user data from deep link');
+            authLog.info({ deepLinkUser }, 'Using user data from deep link');
         }
 
-        // Use authService to sign in with session and user data
-        await authService.signInWithSession({ sessionUuid, userInfo });
+        // The user-change notice tells the windows (broadcastUserState).
+        await auth.completeSignIn({ sessionUuid, deepLinkUser });
 
         authLog.info({ sessionUuid }, 'Signed in with session UUID');
 
@@ -446,8 +458,45 @@ function handlePersonalizeFromUrl(params: Record<string, string>) {
     }
 }
 
+// Tells every open window who is signed in, each time the user changes. On sign-out it also clears
+// the dashboard's copy of the user in localStorage and reloads the window. Nothing is written to
+// localStorage on sign-in: the dashboard reads the user from `/api/...`.
+function broadcastUserState(user: CurrentUser) {
+    const userState = toUserState(user);
+    authLog.info({ uid: userState.currentUserId, isLoggedIn: userState.isLoggedIn }, 'Broadcasting user state change');
+
+    for (const window of windows.openWindowNames()) {
+        windows.send({ window, channel: 'user-state-changed', args: [userState] });
+        if (userState.isLoggedIn) continue;
+
+        authLog.info({ window }, 'Clearing user from local webapp localStorage');
+        windows
+            .executeJavaScript({
+                window,
+                code: `
+                    try {
+                        localStorage.removeItem('whisper_user');
+                        window.dispatchEvent(new Event('userInfoChanged'));
+                        console.log('🗑️ Local webapp user data cleared (unauthenticated)');
+                    } catch (error) {
+                        console.error('❌ Failed to clear user from localStorage:', error);
+                    }
+                `,
+            })
+            .catch((error: unknown) => {
+                authLog.info({ window, error: errorMessage(error) }, 'Failed to execute localStorage clear script');
+            });
+        // Redirect/reload to a neutral state
+        try {
+            windows.reload({ window });
+        } catch (error) {
+            authLog.warn({ window, error: errorMessage(error) }, 'Failed to reload window after logout');
+        }
+    }
+}
+
 // Serves the dashboard (its pages and `/api/...`) on one port, and returns its address.
-async function startDashboard(): Promise<string | null> {
+async function startDashboard({ auth }: { auth: Auth }): Promise<string | null> {
     webLog.info({ nodeEnv: env.NODE_ENV }, 'Starting web stack');
 
     const staticDir = app.isPackaged ? path.join(process.resourcesPath, 'out') : path.join(__dirname, '..', '..', 'whisper_web', 'out');
@@ -460,8 +509,11 @@ async function startDashboard(): Promise<string | null> {
 
     const webApp = createWebApp({
         repositories: liveRepositories(),
-        currentUserId: () => authService.getCurrentUserId(),
-        currentCloudUser: () => authService.getCurrentUser().currentUser,
+        currentUserId: () => userIdOf(auth.currentUser()),
+        currentCloudUser: () => {
+            const user = auth.currentUser();
+            return user.kind === 'signedIn' ? user.profile : null;
+        },
         notifyPresetUpdate: settingsService.notifyPresetUpdate,
         log: webLog,
         staticDir,

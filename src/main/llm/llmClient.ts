@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import authService from '../auth/authService';
+import { currentUser } from '../auth/liveAuth';
 import { env } from '../config/env';
 
 // What the features send to WhisperAPP's /api/llm routes. `profile` picks the server prompt; the
@@ -16,11 +16,11 @@ const ChatResponseSchema = z.object({
 const ChatContentSchema = z.string();
 
 function requireSession(): string {
-    const sessionUuid = authService.sessionUuid;
-    if (!sessionUuid) {
+    const user = currentUser();
+    if (user.kind !== 'signedIn') {
         throw new Error('Not authenticated: missing session. Please sign in.');
     }
-    return sessionUuid;
+    return user.sessionUuid;
 }
 
 // The features are still JavaScript, so the payload's shape is checked here as before.

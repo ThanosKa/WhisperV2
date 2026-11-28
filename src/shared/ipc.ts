@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { SessionIdSchema } from './sessionId';
 import type askService from '../main/ask/askService';
 import type { AskState } from '../main/ask/askService';
-import type authService from '../main/auth/authService';
+import type { Auth } from '../main/auth/auth';
+import type { UserState } from '../main/auth/userState';
 import type { PermissionResult, SystemPermissions } from '../main/permissions/permissionService';
 import type listenService from '../main/listen/listenService';
 import type { StrandedSessionInfo } from '../main/listen/listenService';
@@ -56,8 +57,8 @@ const invoke = {
     'open-system-preferences': { args: z.tuple([z.string()]), result: result<PermissionResult>() },
 
     // User and auth
-    'get-current-user': { args: none, result: result<ReturnType<typeof authService.getCurrentUser>>() },
-    'start-webapp-auth': { args: none, result: result<Returns<typeof authService.startWebappAuthFlow>>() },
+    'get-current-user': { args: none, result: result<UserState>() },
+    'start-webapp-auth': { args: none, result: result<Returns<Auth['startSignIn']>>() },
     'reset-auth-state': { args: none, result: result<{ success: true }>() },
     'sign-out': { args: none, result: result<{ success: true }>() },
 
@@ -139,7 +140,7 @@ const updateInfo = z.object({
 
 const event = {
     // Auth and header
-    'user-state-changed': { args: z.tuple([result<ReturnType<typeof authService.getCurrentUser>>()]) },
+    'user-state-changed': { args: z.tuple([result<UserState>()]) },
     'auth-failed': { args: z.tuple([z.object({ message: z.string() })]) },
     'auth-started': { args: none },
     'header:force-show-permission': { args: none },

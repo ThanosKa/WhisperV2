@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import listenService from '../../../src/main/listen/listenService';
+import type { CurrentUser } from '../../../src/main/auth/auth';
 
-const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, SttServiceMock } = vi.hoisted(() => {
+const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuth, mockSummaryService, SttServiceMock } = vi.hoisted(() => {
     const mockSessionRepo = {
         findLatestUnfinishedListen: vi.fn(),
     };
@@ -11,8 +12,8 @@ const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, 
     const mockInsightsRepo = {
         getAllInsightsBySessionId: vi.fn(),
     };
-    const mockAuthService = {
-        getCurrentUserId: vi.fn((): string | null => 'test-user-id'),
+    const mockAuth = {
+        currentUser: vi.fn((): CurrentUser => ({ kind: 'signedIn', sessionUuid: 'test-session-uuid', profile: { uid: 'test-user-id' } })),
     };
     const mockSummaryService = {
         setCallbacks: vi.fn(),
@@ -31,7 +32,7 @@ const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, 
         };
     });
 
-    return { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, SttServiceMock };
+    return { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuth, mockSummaryService, SttServiceMock };
 });
 
 vi.mock('../../../src/main/db/liveRepositories', () => ({
@@ -48,7 +49,7 @@ vi.mock('../../../src/main/db/liveRepositories', () => ({
     }),
 }));
 
-vi.mock('../../../src/main/auth/authService', () => ({ default: mockAuthService }));
+vi.mock('../../../src/main/auth/liveAuth', () => mockAuth);
 
 vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceMock }));
 
@@ -64,7 +65,7 @@ describe('Crash Recovery - Insights Recovery', () => {
         listenService.strandedSession = null;
         listenService.isRecoveryDismissed = false;
         listenService.currentSessionId = null;
-        mockAuthService.getCurrentUserId.mockReturnValue('test-user-id');
+        mockAuth.currentUser.mockReturnValue({ kind: 'signedIn', sessionUuid: 'test-session-uuid', profile: { uid: 'test-user-id' } });
 
         windows.reset();
 

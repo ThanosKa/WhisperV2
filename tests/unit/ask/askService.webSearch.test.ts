@@ -30,7 +30,7 @@ const { mockSummaryService, listenServiceMock } = vi.hoisted(() => {
 
 vi.mock('../../../src/main/llm/llmClient', () => import('../../mocks/llmClient.mock'));
 vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks/database.mock').then(m => m.liveRepositoriesModule));
-vi.mock('../../../src/main/auth/authService', () => ({ default: { getCurrentUserId: vi.fn(() => 'test-user-id') } }));
+vi.mock('../../../src/main/auth/liveAuth', () => ({ currentUser: () => ({ kind: 'signedIn', sessionUuid: 'test-session-uuid', profile: { uid: 'test-user-id' } }) }));
 vi.mock('../../../src/main/listen/listenService', () => ({ default: listenServiceMock }));
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 // The Ask and header windows are open and visible.

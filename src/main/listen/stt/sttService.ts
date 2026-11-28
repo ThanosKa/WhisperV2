@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import type { Readable } from 'stream';
 import WebSocket from 'ws';
 import { z } from 'zod';
-import authService from '../../auth/authService';
+import { currentUser } from '../../auth/liveAuth';
 import { app } from 'electron';
 import path from 'path';
 import config from '../../config/config';
@@ -381,8 +381,8 @@ class SttService {
                 }
             };
 
-            const sessionUuid = authService.sessionUuid || null;
-            if (!sessionUuid) {
+            const user = currentUser();
+            if (user.kind !== 'signedIn') {
                 const error = new Error('STT relay connection blocked: missing authenticated session');
                 log.error({ err: error }, 'STT relay connection blocked');
                 settleReject(error);
@@ -391,7 +391,7 @@ class SttService {
 
             const socket = new WebSocket(relayUrl, {
                 headers: {
-                    'X-Session-UUID': sessionUuid,
+                    'X-Session-UUID': user.sessionUuid,
                 },
             });
             this.relaySocket = socket;

@@ -12,15 +12,15 @@ import { buildListen, closeListenDatabase, closeRelay, type ListenWorld } from '
 let relay: FakeRelay;
 let w: ListenWorld;
 
-const sentTo = (window: WindowName, channel: string): unknown[] =>
+const sentTo = ({ window, channel }: { window: WindowName; channel: string }): unknown[] =>
     w.windows
         .eventsTo(window)
         .filter(([sent]) => sent === channel)
         .map(([, payload]) => payload);
 
-const lastResult = () => sentTo('header', 'listen:changeSessionResult').at(-1);
+const lastResult = () => sentTo({ window: 'header', channel: 'listen:changeSessionResult' }).at(-1);
 
-const insight = (summary: string[], actions: string[] = []): InsightPayload => ({ summary, actions, followUps: [], sections: [] });
+const insight = ({ summary, actions = [] }: { summary: string[]; actions?: string[] }): InsightPayload => ({ summary, actions, followUps: [], sections: [] });
 
 /** A listen session that was never ended, with its transcript and analysis rounds, as a crash leaves it. */
 const leaveSessionOpen = ({
@@ -29,7 +29,7 @@ const leaveSessionOpen = ({
         { speaker: 'Me', text: 'Before the crash we discussed hiring' },
         { speaker: 'Them', text: 'And the new office' },
     ],
-    insights = [insight(['Hiring plan'], ['❓ When do we hire?'])],
+    insights = [insight({ summary: ['Hiring plan'], actions: ['❓ When do we hire?'] })],
 }: {
     userId?: string;
     transcripts?: { speaker: string; text: string }[];
@@ -82,7 +82,7 @@ describe('finding a session left open', () => {
 
         await w.listenService.bootstrapRecovery();
 
-        expect(sentTo('header', 'listen:stranded-session-detected')).toEqual([{ id: sessionId, title: 'Hiring sync', started_at: expect.any(Number) }]);
+        expect(sentTo({ window: 'header', channel: 'listen:stranded-session-detected' })).toEqual([{ id: sessionId, title: 'Hiring sync', started_at: expect.any(Number) }]);
         expect(w.listenService.getStrandedSessionInfo()).toEqual({ id: sessionId, title: 'Hiring sync', started_at: expect.any(Number) });
     });
 
@@ -96,7 +96,7 @@ describe('finding a session left open', () => {
         await restartApp();
         await w.listenService.bootstrapRecovery();
 
-        expect(sentTo('header', 'listen:stranded-session-detected')).toEqual([]);
+        expect(sentTo({ window: 'header', channel: 'listen:stranded-session-detected' })).toEqual([]);
         expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     });
 
@@ -117,7 +117,7 @@ describe('finding a session left open', () => {
 
         await w.listenService.bootstrapRecovery();
 
-        expect(sentTo('header', 'listen:stranded-session-detected')).toEqual([]);
+        expect(sentTo({ window: 'header', channel: 'listen:stranded-session-detected' })).toEqual([]);
         expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     });
 
@@ -127,7 +127,7 @@ describe('finding a session left open', () => {
 
         await w.listenService.bootstrapRecovery();
 
-        expect(sentTo('header', 'listen:stranded-session-detected')).toEqual([]);
+        expect(sentTo({ window: 'header', channel: 'listen:stranded-session-detected' })).toEqual([]);
         expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     });
 
@@ -168,7 +168,7 @@ describe('finding a session left open', () => {
         await w.listenService.handleListenRequest('Listen');
 
         expect(lastResult()).toEqual({ success: false, nextStatus: 'beforeSession' });
-        expect(sentTo('header', 'listen:stranded-session-detected')).toHaveLength(2);
+        expect(sentTo({ window: 'header', channel: 'listen:stranded-session-detected' })).toHaveLength(2);
         expect(relay.connections).toHaveLength(0);
         expect(w.listenService.getCurrentSessionData().sessionId).toBeNull();
         expect(w.listenService.getStrandedSessionInfo()).toMatchObject({ id: sessionId });
@@ -178,13 +178,13 @@ describe('finding a session left open', () => {
 describe('resume', () => {
     test('sends the windows these events, in this order', async () => {
         const sessionId = leaveSessionOpen({
-            insights: [insight(['Hiring plan'], ['❓ When do we hire?']), { summary: ['Hiring plan', 'Office move'], actions: [], followUps: ['📝 Show summary'], sections: [] }],
+            insights: [insight({ summary: ['Hiring plan'], actions: ['❓ When do we hire?'] }), { summary: ['Hiring plan', 'Office move'], actions: [], followUps: ['📝 Show summary'], sections: [] }],
         });
         await w.listenService.bootstrapRecovery();
         w.windows.reset();
 
         await w.listenService.handleRecoveryAction({ action: 'resume', sessionId });
-        await vi.waitFor(() => expect(sentTo('listen', 'force-height-recalc')).toHaveLength(1));
+        await vi.waitFor(() => expect(sentTo({ window: 'listen', channel: 'force-height-recalc' })).toHaveLength(1));
 
         const me = { speaker: 'Me', text: 'Before the crash we discussed hiring' };
         const them = { speaker: 'Them', text: 'And the new office' };
@@ -213,7 +213,7 @@ describe('resume', () => {
     });
 
     test('continues the same session: its transcript, its latest analysis, and the relay', async () => {
-        const sessionId = leaveSessionOpen({ insights: [insight(['Old']), insight(['Latest'], ['❓ Who hires?'])] });
+        const sessionId = leaveSessionOpen({ insights: [insight({ summary: ['Old'] }), insight({ summary: ['Latest'], actions: ['❓ Who hires?'] })] });
         await w.listenService.bootstrapRecovery();
 
         const result = await w.listenService.handleRecoveryAction({ action: 'resume', sessionId });
@@ -247,8 +247,8 @@ describe('resume', () => {
 
         await w.listenService.handleRecoveryAction({ action: 'resume', sessionId });
 
-        expect(sentTo('listen', 'stt-update')).toEqual(transcripts.map(line => ({ ...line, isFinal: true, isPartial: false })));
-        expect(sentTo('listen', 'summary-update')).toEqual([]);
+        expect(sentTo({ window: 'listen', channel: 'stt-update' })).toEqual(transcripts.map(line => ({ ...line, isFinal: true, isPartial: false })));
+        expect(sentTo({ window: 'listen', channel: 'summary-update' })).toEqual([]);
     });
 
     test('shows the analysis rounds with the preset in use', async () => {
@@ -259,7 +259,7 @@ describe('resume', () => {
 
         await w.listenService.handleRecoveryAction({ action: 'resume', sessionId });
 
-        expect(sentTo('listen', 'summary-update')).toEqual([{ ...insight(['Hiring plan'], ['❓ When do we hire?']), presetId: 'sales' }]);
+        expect(sentTo({ window: 'listen', channel: 'summary-update' })).toEqual([{ ...insight({ summary: ['Hiring plan'], actions: ['❓ When do we hire?'] }), presetId: 'sales' }]);
     });
 
     test('with the Listen window closed, it still resumes and sends that window nothing', async () => {
@@ -285,7 +285,7 @@ describe('resume', () => {
 
         expect(result).toEqual({ success: false, error: 'STT resume failed after retries' });
         expect(relay.connections).toHaveLength(10);
-        expect(sentTo('header', 'listen:changeSessionResult')).toEqual([]);
+        expect(sentTo({ window: 'header', channel: 'listen:changeSessionResult' })).toEqual([]);
     });
 });
 
@@ -295,20 +295,20 @@ describe('crashing again', () => {
         await w.listenService.bootstrapRecovery();
         await w.listenService.handleRecoveryAction({ action: 'resume', sessionId });
         await say({ sessionId, text: 'Said after the first crash', count: 3 });
-        w.repositories.summary.saveInsight({ sessionId, analysisRound: 2, payload: insight(['After the first crash']) });
+        w.repositories.summary.saveInsight({ sessionId, analysisRound: 2, payload: insight({ summary: ['After the first crash'] }) });
 
         await restartApp();
         await w.listenService.bootstrapRecovery();
         await w.listenService.handleRecoveryAction({ action: 'resume', sessionId });
 
-        expect(sentTo('listen', 'stt-update')).toEqual([
+        expect(sentTo({ window: 'listen', channel: 'stt-update' })).toEqual([
             { speaker: 'Me', text: 'Before the crash we discussed hiring', isFinal: true, isPartial: false },
             { speaker: 'Them', text: 'And the new office', isFinal: true, isPartial: false },
             { speaker: 'Me', text: 'Said after the first crash', isFinal: true, isPartial: false },
         ]);
-        expect(sentTo('listen', 'summary-update')).toEqual([
-            { ...insight(['After the first crash']), presetId: null },
-            { ...insight(['Hiring plan'], ['❓ When do we hire?']), presetId: null },
+        expect(sentTo({ window: 'listen', channel: 'summary-update' })).toEqual([
+            { ...insight({ summary: ['After the first crash'] }), presetId: null },
+            { ...insight({ summary: ['Hiring plan'], actions: ['❓ When do we hire?'] }), presetId: null },
         ]);
         expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
     });

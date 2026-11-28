@@ -5,7 +5,6 @@ import { isServedByDesktop } from '@/lib/api/auth';
 import { getUserProfile } from '@/lib/api/user';
 import { RefreshCw, User, Check } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
-import { isDevMockEnabled } from '@/lib/devMock';
 
 export default function SyncPage() {
     const router = useRouter();
@@ -60,11 +59,6 @@ export default function SyncPage() {
 
     useEffect(() => {
         const checkElectronMode = async () => {
-            // In dev mock mode, do not attempt Electron sync or desktop check
-            if (isDevMockEnabled()) {
-                setIsElectronMode(false);
-                return;
-            }
             try {
                 if (await isServedByDesktop()) {
                     setIsElectronMode(true);

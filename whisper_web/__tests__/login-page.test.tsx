@@ -22,15 +22,6 @@ describe('LoginPage', () => {
         expect(screen.getByRole('button', { name: /sign in with account/i })).toBeInTheDocument();
     });
 
-    it('in dev mock mode, shows the browser sign-in without asking for the runtime config', async () => {
-        localStorage.setItem('dev_mock', '1');
-
-        render(<LoginPage />);
-
-        expect(await screen.findByRole('button', { name: /sign in with account/i })).toBeInTheDocument();
-        expect(sentRequests).toEqual([]);
-    });
-
     it('in the desktop app, syncs the signed-in desktop user and opens settings', async () => {
         desktop.user = makeUser({ uid: 'user-7', display_name: 'Desk User', email: 'desk@example.com' });
 

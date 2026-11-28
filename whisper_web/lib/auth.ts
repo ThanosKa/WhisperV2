@@ -1,16 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isServedByDesktop } from './api/auth';
 import { getUserProfile } from './api/user';
 import { setUserInfo } from './api/userInfo';
 import type { UserProfile } from './api/types';
-import { isDevMockEnabled, getMockUser, ensureMockData } from './devMock';
 // Removed Firebase imports - using webapp authentication
-
-// Dev mock mode is read once per page: it does not change while the page is open.
-const subscribeToDevMock = () => () => {};
-// The static export renders with only the env flag; the browser also reads `?dev=1` and localStorage.
-const devMockOnServer = () => process.env.NEXT_PUBLIC_DEV_MOCK === '1';
 
 type AuthState = { user: UserProfile | null; isLoading: boolean; mode: 'local' | 'webapp' | null };
 
@@ -19,18 +13,8 @@ export const useAuth = (): AuthState => {
     const [isLoading, setIsLoading] = useState(true);
     const [mode, setMode] = useState<AuthState['mode']>(null);
     const lastSyncTimeRef = useRef(0); // Debounce mechanism shared across events
-    // Dev mock mode: auth is short-circuited to a fake user, derived here rather than set in the effect
-    const devMock = useSyncExternalStore(subscribeToDevMock, isDevMockEnabled, devMockOnServer);
-    const [mockUser] = useState(getMockUser);
 
     useEffect(() => {
-        // The effect reads the browser's value, also while the page hydrates with the server's
-        if (isDevMockEnabled()) {
-            ensureMockData();
-            setUserInfo({ userInfo: mockUser, skipEvents: true });
-            return;
-        }
-
         // Check both localStorage and API for user info
         const checkStoredAuth = async () => {
             try {
@@ -135,9 +119,9 @@ export const useAuth = (): AuthState => {
             window.removeEventListener('userInfoChanged', handleUserInfoChanged);
             window.removeEventListener('beforeunload', handleBeforeUnload);
         };
-    }, [mockUser]);
+    }, []);
 
-    return devMock ? { user: mockUser, isLoading: false, mode: 'webapp' } : { user, isLoading, mode };
+    return { user, isLoading, mode };
 };
 
 export const useRedirectIfNotAuth = () => {

@@ -147,17 +147,4 @@ describe('ActivityPage', () => {
         expect(screen.getByText('Meeting 11')).toBeInTheDocument();
         expect(screen.getByText('End.')).toBeInTheDocument();
     });
-
-    it('in dev mock mode, shows the mock user and sessions without any request', async () => {
-        localStorage.setItem('dev_mock', '1');
-        const user = userEvent.setup();
-
-        render(<ActivityPage />);
-
-        expect(await screen.findByRole('heading', { name: /dev user/i })).toBeInTheDocument();
-        expect(await screen.findByText('Team Sync #1')).toBeInTheDocument();
-        await user.click(screen.getByRole('button', { name: 'Questions' }));
-        expect(await screen.findByText('Question #1')).toBeInTheDocument();
-        expect(sentRequests).toEqual([]);
-    });
 });

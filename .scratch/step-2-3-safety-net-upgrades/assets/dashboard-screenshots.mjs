@@ -3,16 +3,19 @@
 // Rerun from the WhisperV2 repo root (the label is "before" by default, "after" for the comparison):
 //   node .scratch/step-2-3-safety-net-upgrades/assets/dashboard-screenshots.mjs [before|after]
 //
-// What it does: starts `next dev` in whisper_web on a free port with NEXT_PUBLIC_DEV_MOCK=1, opens each page
-// in Playwright's own headless Chromium (1440x900, light colors, animations off, clock frozen so the fake
-// data's dates do not change), waits for the page to settle, saves assets/dashboard-<label>-<NN>-<page>.png,
-// and stops only the dev server it started. It needs the Chromium that `npx playwright install chromium` fetches (it runs as the new headless mode, channel chromium).
+// What it does: starts `next dev` in whisper_web on a free port, opens each page in Playwright's own headless
+// Chromium (1440x900, light colors, animations off, clock frozen so the fake data's dates do not change), waits
+// for the page to settle, saves assets/dashboard-<label>-<NN>-<page>.png, and stops only the dev server it started.
+// The pages call `/api/...` as they do in the desktop app; Playwright's request routing answers those calls from the
+// fixture module (whisper_web/__tests__/support/fixture.ts), the one the page tests' MSW handlers use. The fixture has
+// fixed values, so two runs give the same images. The pages see a plain browser (`/api/auth/status` answers 404) with
+// the fixture's user stored, as `whisper_user`, in localStorage. It needs the Chromium that `npx playwright install chromium` fetches (it runs as the new headless mode, channel chromium).
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 import net from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const label = process.argv[2] ?? 'before';
@@ -20,6 +23,22 @@ const assetsDir = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.resolve(assetsDir, '../../../whisper_web');
 const VIEWPORT = { width: 1440, height: 900 };
 const FIXED_TIME = new Date('2026-01-15T12:00:00Z');
+
+// The fixture is TypeScript that Node runs by stripping the types. Its imports have no file extension, as tsc wants them,
+// so a relative import that does not resolve is tried again with `.ts`.
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        try {
+            return nextResolve(specifier, context);
+        } catch (error) {
+            if (specifier.startsWith('.') && !path.extname(specifier)) return nextResolve(`${specifier}.ts`, context);
+            throw error;
+        }
+    },
+});
+const { answerApi, FIXTURE_NOW, fixtureState, fixtureStoredUser } = await import(
+    pathToFileURL(path.join(webDir, '__tests__/support/fixture.ts')).href
+);
 
 const PAGES = [
     { name: 'home', route: '/' },
@@ -74,7 +93,7 @@ async function main() {
     const nextBin = createRequire(path.join(webDir, 'package.json')).resolve('next/dist/bin/next');
     const server = spawn(process.execPath, [nextBin, 'dev', '-p', String(port), '-H', '127.0.0.1'], {
         cwd: webDir,
-        env: { ...process.env, NEXT_PUBLIC_DEV_MOCK: '1', NEXT_TELEMETRY_DISABLED: '1' },
+        env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
         detached: true,
         stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -103,13 +122,38 @@ async function main() {
             timezoneId: 'UTC',
         });
         await context.clock.setFixedTime(FIXED_TIME);
-        await context.addInitScript(() => {
+        await context.addInitScript(user => {
             try {
-                localStorage.setItem('dev_mock', '1');
+                localStorage.setItem('whisper_user', JSON.stringify(user));
             } catch {
                 // storage unavailable
             }
-        });
+        }, fixtureStoredUser());
+        // A plain browser page: `/api/auth/status` answers 404, so the pages do not look for a desktop app. The rest of `/api/...` is the fixture.
+        const state = { ...fixtureState(), mode: 'web' };
+        await context.route(
+            url => url.pathname.startsWith('/api/'),
+            async route => {
+                const request = route.request();
+                let body;
+                try {
+                    body = request.postDataJSON();
+                } catch {
+                    body = undefined;
+                }
+                const answer = answerApi({ state, request: { method: request.method(), url: new URL(request.url()), body }, now: FIXTURE_NOW });
+                if (!answer) {
+                    console.error(`no fixture answer for ${request.method()} ${request.url()}`);
+                    await route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not Found' });
+                    return;
+                }
+                if ('text' in answer) {
+                    await route.fulfill({ status: answer.status, contentType: 'text/plain', body: answer.text });
+                } else {
+                    await route.fulfill({ status: answer.status, contentType: 'application/json', body: JSON.stringify(answer.json) });
+                }
+            },
+        );
         const page = await context.newPage();
         page.on('pageerror', error => console.error(`page error on ${page.url()}: ${error.message}`));
         page.on('console', message => {

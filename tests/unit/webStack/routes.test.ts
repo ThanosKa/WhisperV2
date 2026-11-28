@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { z } from 'zod';
 import { createDesktop, type Desktop, type Target } from './desktop';
-import { startOldBackend } from './oldBackend';
+import { createWebApp } from '../../../src/main/webStack/webApp';
+import { logger } from '../../../src/main/logger/logger';
 
 // The dashboard API at its seam: each route through a real request, on the real schema in
 // SQLite `:memory:`, checked for its status and its JSON body.
@@ -10,7 +12,15 @@ let api: Target;
 
 beforeEach(async () => {
     desktop = createDesktop();
-    api = await startOldBackend(desktop);
+    const app = createWebApp({
+        repositories: desktop.repositories,
+        currentUserId: () => desktop.signedIn.id,
+        currentCloudUser: () => desktop.signedIn.cloud,
+        notifyPresetUpdate: notice => desktop.presetNotices.push(notice),
+        log: logger,
+        staticDir: null,
+    });
+    api = { request: async (path, init) => app.request(path, init), close: async () => undefined };
 });
 
 afterEach(async () => {
@@ -30,7 +40,11 @@ const call = async (path: string, init?: RequestInit) => {
     return { status: res.status, body };
 };
 
-const idsOf = (body: unknown) => (Array.isArray(body) ? body.map((s: { id: string }) => s.id) : body);
+const Rows = z.array(z.looseObject({ id: z.string() }));
+const idsOf = (body: unknown) => Rows.parse(body).map(row => row.id);
+const keysOf = (body: unknown) => Object.keys(z.record(z.string(), z.unknown()).parse(body));
+const PageSchema = z.object({ items: z.unknown(), nextOffset: z.number().nullable(), total: z.number() });
+const itemIdsOf = (body: unknown) => idsOf(PageSchema.parse(body).items);
 
 const HOUR = 3600;
 const T0 = 1_700_000_000;
@@ -138,10 +152,11 @@ describe('user', () => {
         const { status, body } = await call('/api/user/batch');
 
         expect(status).toBe(200);
-        expect(Object.keys(body as object)).toEqual(['profile', 'presets', 'sessions']);
+        expect(keysOf(body)).toEqual(['profile', 'presets', 'sessions']);
         expect(body).toMatchObject({ profile: { uid: 'ann' } });
-        expect(idsOf((body as { sessions: unknown }).sessions)).toEqual(['m2', 'q1', 'm1']);
-        expect((body as { presets: unknown[] }).presets).toHaveLength(5);
+        const { sessions, presets } = z.object({ sessions: z.unknown(), presets: z.array(z.unknown()) }).parse(body);
+        expect(idsOf(sessions)).toEqual(['m2', 'q1', 'm1']);
+        expect(presets).toHaveLength(5);
     });
 
     test('batch returns only the parts asked for', async () => {
@@ -149,7 +164,7 @@ describe('user', () => {
 
         const { body } = await call('/api/user/batch?include=sessions,%20profile');
 
-        expect(Object.keys(body as object)).toEqual(['profile', 'sessions']);
+        expect(keysOf(body)).toEqual(['profile', 'sessions']);
     });
 });
 
@@ -161,7 +176,7 @@ describe('conversations', () => {
 
         expect(status).toBe(200);
         expect(idsOf(body)).toEqual(['m2', 'q1', 'm1']);
-        expect((body as unknown[])[0]).toEqual({
+        expect(z.array(z.unknown()).parse(body)[0]).toEqual({
             id: 'm2',
             uid: 'ann',
             title: 'Retro',
@@ -187,9 +202,9 @@ describe('conversations', () => {
 
         expect(first.status).toBe(200);
         expect(first.body).toMatchObject({ nextOffset: 1, total: 2 });
-        expect(idsOf((first.body as { items: unknown }).items)).toEqual(['m2']);
+        expect(itemIdsOf(first.body)).toEqual(['m2']);
         expect(second.body).toMatchObject({ nextOffset: null, total: 2 });
-        expect(idsOf((second.body as { items: unknown }).items)).toEqual(['m1']);
+        expect(itemIdsOf(second.body)).toEqual(['m1']);
     });
 
     test('paging clamps limit to 1-50 and offset to 0 or more', async () => {
@@ -199,8 +214,8 @@ describe('conversations', () => {
         }
 
         const pageSize = async (query: string) => {
-            const body = (await call(`/api/conversations/meetings${query}`)).body as { items: unknown[]; nextOffset: number | null };
-            return [body.items.length, body.nextOffset];
+            const body = PageSchema.parse((await call(`/api/conversations/meetings${query}`)).body);
+            return [idsOf(body.items).length, body.nextOffset];
         };
 
         expect(await pageSize('')).toEqual([10, 10]);
@@ -217,7 +232,7 @@ describe('conversations', () => {
 
         expect(status).toBe(200);
         expect(body).toMatchObject({ nextOffset: null, total: 1 });
-        expect(idsOf((body as { items: unknown }).items)).toEqual(['q1']);
+        expect(itemIdsOf(body)).toEqual(['q1']);
     });
 
     test('create makes an ask session with the title', async () => {
@@ -228,7 +243,7 @@ describe('conversations', () => {
         expect(status).toBe(201);
         expect(body).toEqual({ id: expect.any(String), message: 'Session created successfully' });
         const [session] = desktop.repositories.session.getAllByUserId({ userId: 'ann' });
-        expect(session).toMatchObject({ id: (body as { id: string }).id, title: 'New chat', session_type: 'ask' });
+        expect(session).toMatchObject({ id: z.object({ id: z.string() }).parse(body).id, title: 'New chat', session_type: 'ask' });
     });
 
     test('create without a signed-in user answers a null id', async () => {
@@ -300,7 +315,7 @@ describe('conversations', () => {
     describe('search page', () => {
         const page = async (query: string) => {
             const { status, body } = await call(`/api/conversations/search/page${query}`);
-            const { items, ...rest } = body as { items: unknown };
+            const { items, ...rest } = PageSchema.parse(body);
             return { status, ids: idsOf(items), ...rest };
         };
 
@@ -393,7 +408,7 @@ describe('presets', () => {
         const { status, body } = await call('/api/presets');
 
         expect(status).toBe(200);
-        expect((body as { id: string }[]).map(p => p.id)).toEqual(['customer-support', 'meetings', 'recruiting', 'sales', 'school']);
+        expect(idsOf(body)).toEqual(['customer-support', 'meetings', 'recruiting', 'sales', 'school']);
     });
 
     test("update stores the user's append text and tells the windows", async () => {
@@ -403,7 +418,7 @@ describe('presets', () => {
             status: 200,
             body: { message: 'Preset updated successfully' },
         });
-        const presets = (await call('/api/presets')).body as { id: string; append_text: string }[];
+        const presets = z.array(z.looseObject({ id: z.string(), append_text: z.string() })).parse((await call('/api/presets')).body);
         expect(presets.find(p => p.id === 'sales')?.append_text).toBe('Be brief');
         expect(desktop.presetNotices).toEqual([{ action: 'updated', presetId: 'sales', title: null }]);
     });

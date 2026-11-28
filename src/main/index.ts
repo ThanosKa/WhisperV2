@@ -6,33 +6,27 @@ import { env } from './config/env';
 import { app, BrowserWindow, dialog, desktopCapturer, session, screen, type Streams } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
-import net from 'node:net';
-import type { Server } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { EventEmitter } from 'node:events';
-import express, { type Express } from 'express';
 import { autoUpdater, type UpdateInfo } from 'electron-updater';
-import { z } from 'zod';
 import { createWindows, windowPool } from './window/windowManager';
 import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
 import authService, { type DeepLinkUser } from './auth/authService';
 import * as settingsService from './settings/settingsService';
 import { liveRepositories } from './db/liveRepositories';
-import { mergeCloudPlan } from './db/repositories/user';
 import { errorMessage } from './logger/errors';
 import { logger } from './logger/logger';
 import featureBridge from './bridge/featureBridge';
 import windowBridge from './bridge/windowBridge';
 import { sendEvent } from './ipc/sendEvent';
 import type { EventArgs } from '../shared/ipc';
-import { SessionIdSchema } from '../shared/sessionId';
-import createBackendApp from '../../whisper_web/backend_node/dist';
+import { createWebApp } from './webStack/webApp';
+import { startWebStack } from './webStack/webStack';
 
 const log = logger.child({ module: 'Main' });
 const protocolLog = logger.child({ module: 'Protocol' });
 const shutdownLog = logger.child({ module: 'Shutdown' });
-const webDataLog = logger.child({ module: 'WebData' });
+const webLog = logger.child({ module: 'WebStack' });
 const customUrlLog = logger.child({ module: 'CustomUrl' });
 const authLog = logger.child({ module: 'Auth' });
 const updaterLog = logger.child({ module: 'AutoUpdater' });
@@ -66,9 +60,8 @@ if (process.platform === 'win32' && !app.isPackaged) {
 setupProtocolHandling();
 
 // Global variables
-const eventBridge = new EventEmitter();
-// `undefined` when the dashboard build is missing and startup quits (startWebStack)
-let WEB_PORT: number | undefined = 3000;
+// The dashboard's address, from the web stack once it listens; `null` before, or when its build is missing and startup quits.
+let dashboardUrl: string | null = null;
 let isShuttingDown = false; // Flag to prevent infinite shutdown loop
 
 // Native deep link handling - cross-platform compatible
@@ -317,14 +310,13 @@ void app.whenReady().then(async () => {
 
         featureBridge.initialize();
         windowBridge.initialize();
-        setupWebDataHandlers();
 
         // Initialize listen service
         listenService.initialize();
 
         // Start web server and create windows ONLY after all initializations are successful
-        WEB_PORT = await startWebStack();
-        log.info({ port: WEB_PORT }, 'Web front-end listening');
+        dashboardUrl = await startDashboard();
+        log.info({ dashboardUrl }, 'Dashboard listening');
 
         createWindows();
 
@@ -415,194 +407,6 @@ app.on('activate', () => {
     }
 });
 
-// The dashboard's API (whisper_web/backend_node) asks main for data over `eventBridge`. Its payloads
-// come from HTTP requests, so each is parsed here before use.
-const CreateSessionSchema = z.looseObject({ title: z.string().optional() }).nullish();
-const UpdateSessionTitleSchema = z.object({ id: SessionIdSchema, title: z.string() });
-const UpdateUserProfileSchema = z.object({ displayName: z.string() });
-const FindOrCreateUserSchema = z.object({ uid: z.string(), displayName: z.string().nullish(), email: z.string().nullish() }).nullish();
-const UpdatePresetSchema = z.object({
-    id: z.string(),
-    data: z.object({ title: z.string().optional(), prompt: z.string().optional(), append_text: z.string().nullish() }),
-});
-const BatchIncludeSchema = z.string().optional();
-
-function isCurrentUsersSession({ sessionOwner, currentUid }: { sessionOwner: string | undefined; currentUid: string | null }) {
-    return !!currentUid && sessionOwner === currentUid;
-}
-
-async function getSessionDetails(payload: unknown) {
-    const sessionId = SessionIdSchema.parse(payload);
-    const session = liveRepositories().session.getById(sessionId);
-    if (!session) return null;
-
-    // Ownership check: ensure the requested session belongs to the current authenticated user
-    try {
-        const currentUid = authService.getCurrentUserId();
-        if (!isCurrentUsersSession({ sessionOwner: session.uid, currentUid })) {
-            webDataLog.warn(
-                { requestedSessionId: sessionId, sessionOwner: session.uid, currentUid },
-                'Unauthorized access to session details blocked'
-            );
-            return null;
-        }
-    } catch (e) {
-        webDataLog.warn({ err: e }, 'Failed to validate session ownership');
-        return null;
-    }
-    const [transcripts, ai_messages, summary] = await Promise.all([
-        liveRepositories().stt.getAllTranscriptsBySessionId(sessionId),
-        liveRepositories().ask.getAllAiMessagesBySessionId(sessionId),
-        liveRepositories().summary.getSummaryBySessionId(sessionId),
-    ]);
-
-    // For active sessions (ended_at is null), fetch all insights
-    const insights = session.ended_at ? null : liveRepositories().summary.getAllInsightsBySessionId(sessionId);
-
-    return { session, transcripts, ai_messages, summary, insights };
-}
-
-async function deleteSession(payload: unknown) {
-    const sessionId = SessionIdSchema.parse(payload);
-    // Ensure the session belongs to the current user before deletion
-    try {
-        const currentUidForDelete = authService.getCurrentUserId();
-        const sessionForDelete = liveRepositories().session.getById(sessionId);
-        if (!sessionForDelete || !isCurrentUsersSession({ sessionOwner: sessionForDelete.uid, currentUid: currentUidForDelete })) {
-            webDataLog.warn(
-                { requestedSessionId: sessionId, sessionOwner: sessionForDelete?.uid, currentUidForDelete },
-                'Unauthorized delete-session blocked'
-            );
-            return { success: false, error: 'Unauthorized' };
-        }
-    } catch (e) {
-        webDataLog.warn({ err: e }, 'Failed to validate session ownership for delete');
-        return { success: false, error: 'Unauthorized' };
-    }
-    return liveRepositories().session.deleteWithRelatedData(sessionId);
-}
-
-async function createSession(payload: unknown) {
-    const body = CreateSessionSchema.parse(payload);
-    const id = liveRepositories().session.create({ userId: authService.getCurrentUserId(), type: 'ask' });
-    if (id && body && body.title) {
-        liveRepositories().session.updateTitle({ id, title: body.title });
-    }
-    return { id };
-}
-
-async function updateSessionTitle(payload: unknown) {
-    const parsed = UpdateSessionTitleSchema.safeParse(payload);
-    if (!parsed.success || !parsed.data.id || !parsed.data.title) {
-        throw new Error('id and title are required');
-    }
-    const { id, title } = parsed.data;
-    // Ownership check for update
-    try {
-        const currentUidForUpdate = authService.getCurrentUserId();
-        const sessionForUpdate = liveRepositories().session.getById(id);
-        if (!sessionForUpdate || !isCurrentUsersSession({ sessionOwner: sessionForUpdate.uid, currentUid: currentUidForUpdate })) {
-            webDataLog.warn(
-                { requestedSessionId: id, sessionOwner: sessionForUpdate?.uid, currentUidForUpdate },
-                'Unauthorized update-session-title blocked'
-            );
-            return { success: false, error: 'Unauthorized' };
-        }
-    } catch (e) {
-        webDataLog.warn({ err: e }, 'Failed to validate session ownership for update');
-        return { success: false, error: 'Unauthorized' };
-    }
-    return liveRepositories().session.updateTitle({ id, title });
-}
-
-async function updatePreset(payload: unknown) {
-    const { id, data } = UpdatePresetSchema.parse(payload);
-    const result = liveRepositories().preset.update({ id, changes: data, userId: authService.getCurrentUserId() });
-    settingsService.notifyPresetUpdate({ action: 'updated', presetId: id, title: data.title ?? null });
-    return result;
-}
-
-async function getBatchData(payload: unknown) {
-    const include = BatchIncludeSchema.parse(payload);
-    const includes = include ? include.split(',').map(item => item.trim()) : ['profile', 'presets', 'sessions'];
-
-    const [profile, presets, sessions] = await Promise.all([
-        includes.includes('profile') ? getUserProfile() : undefined,
-        includes.includes('presets') ? liveRepositories().preset.getPresets({ userId: authService.getCurrentUserId() }) : undefined,
-        includes.includes('sessions') ? liveRepositories().session.getAllByUserId({ userId: authService.getCurrentUserId() }) : undefined,
-    ]);
-
-    // Only the parts asked for, in the order asked: profile, presets, sessions
-    return {
-        ...(includes.includes('profile') ? { profile } : {}),
-        ...(includes.includes('presets') ? { presets } : {}),
-        ...(includes.includes('sessions') ? { sessions } : {}),
-    };
-}
-
-// The signed-in user's row, with the plan and quota from WhisperAPP added.
-function getUserProfile() {
-    const userId = authService.getCurrentUserId();
-    if (!userId) {
-        webDataLog.warn('Cannot get user: not authenticated');
-        return null;
-    }
-    const row = liveRepositories().user.getById({ userId });
-    return mergeCloudPlan({ row, cloud: authService.getCurrentUser().currentUser });
-}
-
-// Each repository call below takes the current user from authService.
-async function webDataResult({ channel, payload }: { channel: string; payload: unknown }): Promise<unknown> {
-    switch (channel) {
-        // SESSION
-        case 'get-sessions':
-            return liveRepositories().session.getAllByUserId({ userId: authService.getCurrentUserId() });
-        case 'get-session-details':
-            return getSessionDetails(payload);
-        case 'delete-session':
-            return deleteSession(payload);
-        case 'create-session':
-            return createSession(payload);
-        case 'update-session-title':
-            return updateSessionTitle(payload);
-
-        // USER
-        case 'get-user-profile':
-            return getUserProfile();
-        case 'update-user-profile':
-            return liveRepositories().user.update({ userId: authService.getCurrentUserId(), ...UpdateUserProfileSchema.parse(payload) });
-        case 'find-or-create-user':
-            return liveRepositories().user.findOrCreate(FindOrCreateUserSchema.parse(payload));
-        case 'delete-account':
-            return liveRepositories().user.deleteById({ userId: authService.getCurrentUserId() });
-
-        // PRESET
-        case 'get-presets':
-            return liveRepositories().preset.getPresets({ userId: authService.getCurrentUserId() });
-        case 'update-preset':
-            return updatePreset(payload);
-
-        // BATCH
-        case 'get-batch-data':
-            return getBatchData(payload);
-
-        default:
-            throw new Error(`Unknown web data channel: ${channel}`);
-    }
-}
-
-function setupWebDataHandlers() {
-    eventBridge.on('web-data-request', async (channel: string, responseChannel: string, payload: unknown) => {
-        try {
-            const result = await webDataResult({ channel, payload });
-            eventBridge.emit(responseChannel, { success: true, data: result });
-        } catch (error) {
-            webDataLog.error({ err: error, channel }, 'Error handling web data request');
-            eventBridge.emit(responseChannel, { success: false, error: errorMessage(error) });
-        }
-    });
-}
-
 async function handleCustomUrl(rawUrl: string) {
     try {
         customUrlLog.info({ url: rawUrl }, 'Processing URL');
@@ -639,7 +443,11 @@ async function handleCustomUrl(rawUrl: string) {
                     if (header.isMinimized()) header.restore();
                     header.focus();
 
-                    const targetUrl = `http://localhost:${WEB_PORT}/${action}`;
+                    if (!dashboardUrl) {
+                        customUrlLog.warn({ action }, 'Dashboard not started, not navigating');
+                        return;
+                    }
+                    const targetUrl = `${dashboardUrl}/${action}`;
                     customUrlLog.info({ targetUrl }, 'Navigating webview');
                     void header.webContents.loadURL(targetUrl);
                 }
@@ -706,7 +514,11 @@ function handlePersonalizeFromUrl(params: Record<string, string>) {
         if (header.isMinimized()) header.restore();
         header.focus();
 
-        const personalizeUrl = `http://localhost:${WEB_PORT}/settings`;
+        if (!dashboardUrl) {
+            customUrlLog.warn('Dashboard not started, not navigating to personalize');
+            return;
+        }
+        const personalizeUrl = `${dashboardUrl}/settings`;
         customUrlLog.info({ personalizeUrl }, 'Navigating to personalize page');
         void header.webContents.loadURL(personalizeUrl);
     } else {
@@ -714,98 +526,37 @@ function handlePersonalizeFromUrl(params: Record<string, string>) {
     }
 }
 
-// Express 5 passes a listen error to the callback instead of throwing it.
-function listenOn({ expressApp, port }: { expressApp: Express; port: number }) {
-    return new Promise<Server>((resolve, reject) => {
-        const server = expressApp.listen(port, '127.0.0.1', err => (err ? reject(err) : resolve(server)));
-        server.on('error', reject);
-        app.once('before-quit', () => server.close());
-    });
-}
-
-function getAvailablePort() {
-    return new Promise<number>((resolve, reject) => {
-        const server = net.createServer();
-        server.listen(0, () => {
-            const address = server.address();
-            if (address === null || typeof address === 'string') {
-                reject(new Error('The port probe has no TCP address'));
-                return;
-            }
-            server.close(() => resolve(address.port));
-        });
-    });
-}
-
-async function startWebStack(): Promise<number | undefined> {
-    log.info({ nodeEnv: env.NODE_ENV }, 'Starting web stack');
-
-    const apiPort = await getAvailablePort();
-    const frontendPort = await getAvailablePort();
-
-    log.info({ apiPort, frontendPort }, 'Allocated ports');
-
-    process.env.whisper_API_PORT = apiPort.toString();
-    process.env.whisper_API_URL = `http://localhost:${apiPort}`;
-    process.env.whisper_WEB_PORT = frontendPort.toString();
-    process.env.whisper_WEB_URL = `http://localhost:${frontendPort}`;
-
-    log.info({ whisper_API_URL: process.env.whisper_API_URL, whisper_WEB_URL: process.env.whisper_WEB_URL }, 'Environment variables set');
-
-    const nodeApi = createBackendApp(eventBridge);
+// Serves the dashboard (its pages and `/api/...`) on one port, and returns its address.
+async function startDashboard(): Promise<string | null> {
+    webLog.info({ nodeEnv: env.NODE_ENV }, 'Starting web stack');
 
     const staticDir = app.isPackaged ? path.join(process.resourcesPath, 'out') : path.join(__dirname, '..', '..', 'whisper_web', 'out');
 
     if (!fs.existsSync(staticDir)) {
-        log.error({ staticDir }, "Frontend build directory not found. Run 'pnpm run build:web' first.");
+        webLog.error({ staticDir }, "Frontend build directory not found. Run 'pnpm run build:web' first.");
         app.quit();
-        return;
+        return null;
     }
 
-    const runtimeConfig = {
-        API_URL: `http://localhost:${apiPort}`,
-        WEB_URL: `http://localhost:${frontendPort}`,
-        timestamp: Date.now(),
-    };
-
-    // Create runtime configuration file in writable temp folder
-    const tempDir = app.getPath('temp');
-    const configPath = path.join(tempDir, 'runtime-config.json');
-    fs.writeFileSync(configPath, JSON.stringify(runtimeConfig, null, 2));
-    log.info({ configPath }, 'Runtime config created in temp location');
-
-    const frontSrv = express();
-
-    // When frontend requests /runtime-config.json, serve the file from temp folder
-    frontSrv.get('/runtime-config.json', (_req, res) => {
-        res.sendFile(configPath);
+    const webApp = createWebApp({
+        repositories: liveRepositories(),
+        currentUserId: () => authService.getCurrentUserId(),
+        currentCloudUser: () => authService.getCurrentUser().currentUser,
+        notifyPresetUpdate: settingsService.notifyPresetUpdate,
+        log: webLog,
+        staticDir,
     });
+    const stack = await startWebStack({ app: webApp });
+    app.once('before-quit', () => void stack.close());
 
-    frontSrv.use((req, res, next) => {
-        if (req.path.indexOf('.') === -1 && req.path !== '/') {
-            const htmlPath = path.join(staticDir, req.path + '.html');
-            if (fs.existsSync(htmlPath)) {
-                return res.sendFile(htmlPath);
-            }
-        }
-        next();
-    });
+    // Until the dashboard's typed client (ticket 10): the four variables today's code reads, all on the one origin.
+    process.env.whisper_API_PORT = String(stack.port);
+    process.env.whisper_API_URL = stack.url;
+    process.env.whisper_WEB_PORT = String(stack.port);
+    process.env.whisper_WEB_URL = stack.url;
 
-    frontSrv.use(express.static(staticDir));
-
-    await listenOn({ expressApp: frontSrv, port: frontendPort });
-
-    log.info({ url: `http://localhost:${frontendPort}` }, 'Frontend server started');
-
-    const apiSrv = express();
-    apiSrv.use(nodeApi);
-
-    await listenOn({ expressApp: apiSrv, port: apiPort });
-
-    log.info({ url: `http://localhost:${apiPort}` }, 'API server started');
-    log.info({ frontend: `http://localhost:${frontendPort}`, api: `http://localhost:${apiPort}` }, 'All services ready');
-
-    return frontendPort;
+    webLog.info({ url: stack.url, staticDir }, 'Dashboard and API served on one port');
+    return stack.url;
 }
 
 // Auto-update initialization

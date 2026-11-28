@@ -20,8 +20,7 @@ protocols:
 
 # List of files to be included in the app package
 files:
-    # electron-vite output: main (out/main/, with the dashboard backend_node bundled in) and preload
-    # (out/preload/).
+    # electron-vite output: main (out/main/) and preload (out/preload/).
     - out/**/*
     # The Lit renderer: its HTML entries, assets and SystemAudioDump, and its esbuild bundles.
     - src/renderer/**/*

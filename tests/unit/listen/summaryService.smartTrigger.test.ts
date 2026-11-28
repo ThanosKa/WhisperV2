@@ -50,7 +50,7 @@ const long = 'detailed insight '.repeat(8).trim(); // over 80 characters
 
 const say = async (texts: string[]) => {
     for (const [index, text] of texts.entries()) {
-        await summary.addConversationTurn({ speaker: index % 2 === 0 ? 'me' : 'them', text });
+        await summary.addConversationTurn({ speaker: index % 2 === 0 ? 'Me' : 'Them', text });
     }
 };
 
@@ -76,7 +76,7 @@ describe('with the smart trigger', () => {
         await say([long, medium]);
         expect(requests).toHaveLength(0);
 
-        await summary.addConversationTurn({ speaker: 'me', text: short });
+        await summary.addConversationTurn({ speaker: 'Me', text: short });
         expect(requests).toHaveLength(1);
     });
 
@@ -86,7 +86,7 @@ describe('with the smart trigger', () => {
         await say([short, short, short]);
         expect(requests).toHaveLength(0);
 
-        await summary.addConversationTurn({ speaker: 'them', text: long });
+        await summary.addConversationTurn({ speaker: 'Them', text: long });
         expect(requests).toHaveLength(1);
     });
 
@@ -104,7 +104,7 @@ describe('with the smart trigger', () => {
         await say([short, short, short, short, short]);
         expect(requests).toHaveLength(0);
 
-        await summary.addConversationTurn({ speaker: 'them', text: short });
+        await summary.addConversationTurn({ speaker: 'Them', text: short });
         expect(requests).toHaveLength(1);
     });
 
@@ -125,11 +125,11 @@ describe('without the smart trigger', () => {
     test('analyses every analysisStep utterances', async () => {
         build({ ...defaultTriggers, smartTrigger: { enabled: false }, analysisStep: 2 });
 
-        await summary.addConversationTurn({ speaker: 'me', text: medium });
+        await summary.addConversationTurn({ speaker: 'Me', text: medium });
         expect(requests).toHaveLength(0);
-        await summary.addConversationTurn({ speaker: 'them', text: medium });
+        await summary.addConversationTurn({ speaker: 'Them', text: medium });
         expect(requests).toHaveLength(1);
-        await summary.addConversationTurn({ speaker: 'me', text: medium });
+        await summary.addConversationTurn({ speaker: 'Me', text: medium });
         expect(requests).toHaveLength(1);
     });
 });
@@ -138,10 +138,10 @@ describe('each turn', () => {
     test('an utterance shorter than five characters is left out', async () => {
         build();
 
-        await summary.addConversationTurn({ speaker: 'me', text: 'ok' });
+        await summary.addConversationTurn({ speaker: 'Me', text: 'ok' });
         expect(summary.getConversationHistory()).toEqual([]);
 
-        await summary.addConversationTurn({ speaker: 'me', text: 'great idea' });
+        await summary.addConversationTurn({ speaker: 'Me', text: 'great idea' });
         expect(summary.getConversationHistory()).toEqual(['me: great idea']);
     });
 

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import type { Windows } from '../window/windowManager';
 import { handle, on } from '../ipc/typedIpc';
 import { errorMessage } from '../logger/errors';
@@ -33,6 +34,9 @@ export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
     on({ channel: 'auth-started', listener: () => windows.broadcast({ channel: 'auth-started', args: [] }) });
 }
 
+// What the localStorage clear below answers from the window.
+const LocalStorageClearSchema = z.object({ cleared: z.boolean(), error: z.string().optional() });
+
 // Tells every open window who is signed in. On sign-out it also clears the dashboard's copy of the
 // user in localStorage and reloads the window. Nothing is written to localStorage on sign-in: the
 // dashboard reads the user from `/api/...`.
@@ -48,15 +52,25 @@ function broadcastUserState({ user, windows }: { user: CurrentUser; windows: Aut
         windows
             .executeJavaScript({
                 window,
+                // Runs in the window, which has no logger: it answers how it went, and main logs it.
                 code: `
-                    try {
-                        localStorage.removeItem('whisper_user');
-                        window.dispatchEvent(new Event('userInfoChanged'));
-                        console.log('🗑️ Local webapp user data cleared (unauthenticated)');
-                    } catch (error) {
-                        console.error('❌ Failed to clear user from localStorage:', error);
-                    }
+                    (() => {
+                        try {
+                            localStorage.removeItem('whisper_user');
+                            window.dispatchEvent(new Event('userInfoChanged'));
+                            return { cleared: true };
+                        } catch (error) {
+                            return { cleared: false, error: String(error) };
+                        }
+                    })()
                 `,
+            })
+            .then(result => {
+                const clear = LocalStorageClearSchema.safeParse(result);
+                // No answer: the window closed first.
+                if (!clear.success) return;
+                if (clear.data.cleared) log.info({ window }, 'Local webapp user data cleared (unauthenticated)');
+                else log.warn({ window, error: clear.data.error }, 'Failed to clear user from localStorage');
             })
             .catch((error: unknown) => {
                 log.info({ window, error: errorMessage(error) }, 'Failed to execute localStorage clear script');

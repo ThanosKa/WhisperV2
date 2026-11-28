@@ -63,3 +63,4 @@
 
 - Ticket 13: `index.ts` still holds `systemAudioPath`, `broadcastUserState` and `startDashboard`. If the root gets long, the Listen wiring (plain factory calls) could move into a small builder. `shared/ipc.ts` still imports `ListenService` and `StrandedSessionInfo` from main.
 - `process.platform` is still read inside Listen and STT, for the macOS-only audio checks.
+- Merged the `step-4a2-4b2` tip: already up to date at 2a78bd0, so no conflicts. After `pnpm install`: `pnpm type-check` passes; `pnpm test`: 40 files, 444 tests pass.

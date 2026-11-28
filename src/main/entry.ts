@@ -6,7 +6,7 @@ import { startSingleInstance } from './singleInstance';
 void startSingleInstance({
     app,
     exit: code => process.exit(code),
-    loadApp: () => import('./index'),
+    loadApp: () => import('./'),
 }).catch((error: unknown) => {
     // A failing ./index (a bad `.env`, say) stays an uncaught exception, as when it was the entry.
     process.nextTick(() => {

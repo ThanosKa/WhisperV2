@@ -1,7 +1,7 @@
 // First import, so `.env` is loaded before any other module reads `process.env`.
 import 'dotenv/config';
 // Then the environment, parsed once: a wrong value stops startup here with the variable's name.
-import { env } from './features/common/config/env';
+import { env } from './config/env';
 
 import { app, BrowserWindow, dialog, desktopCapturer, session, screen, type Streams } from 'electron';
 import path from 'node:path';
@@ -14,18 +14,18 @@ import express, { type Express } from 'express';
 import { autoUpdater, type UpdateInfo } from 'electron-updater';
 import { z } from 'zod';
 import { createWindows, windowPool } from './window/windowManager';
-import listenService from './features/listen/listenService';
-import databaseInitializer from './features/common/services/databaseInitializer';
-import authService, { type DeepLinkUser } from './features/common/services/authService';
-import * as settingsService from './features/settings/settingsService';
-import sessionRepository from './features/common/repositories/session';
-import sttRepository from './features/listen/stt/repositories';
-import summaryRepository from './features/listen/summary/repositories';
-import askRepository from './features/ask/repositories';
-import userRepository from './features/common/repositories/user';
-import presetRepository from './features/common/repositories/preset';
-import { errorMessage } from './features/common/utils/errors';
-import { logger } from './features/common/utils/logger';
+import listenService from './listen/listenService';
+import databaseInitializer from './db/databaseInitializer';
+import authService, { type DeepLinkUser } from './auth/authService';
+import * as settingsService from './settings/settingsService';
+import sessionRepository from './db/repositories/session';
+import sttRepository from './listen/stt/repositories';
+import summaryRepository from './listen/summary/repositories';
+import askRepository from './ask/repositories';
+import userRepository from './db/repositories/user';
+import presetRepository from './db/repositories/preset';
+import { errorMessage } from './logger/errors';
+import { logger } from './logger/logger';
 import featureBridge from './bridge/featureBridge';
 import windowBridge from './bridge/windowBridge';
 import { sendEvent } from './ipc/sendEvent';

@@ -1,14 +1,14 @@
 import { app, BrowserWindow, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import * as settingsService from '../features/settings/settingsService';
-import authService from '../features/common/services/authService';
-import shortcutsService from '../features/shortcuts/shortcutsService';
-import askService from '../features/ask/askService';
-import listenService from '../features/listen/listenService';
-import permissionService from '../features/common/services/permissionService';
-import { env } from '../features/common/config/env';
-import { errorMessage } from '../features/common/utils/errors';
-import { logger } from '../features/common/utils/logger';
+import * as settingsService from '../settings/settingsService';
+import authService from '../auth/authService';
+import shortcutsService from '../shortcuts/shortcutsService';
+import askService from '../ask/askService';
+import listenService from '../listen/listenService';
+import permissionService from '../permissions/permissionService';
+import { env } from '../config/env';
+import { errorMessage } from '../logger/errors';
+import { logger } from '../logger/logger';
 import { handle } from '../ipc/typedIpc';
 
 const log = logger.child({ module: 'FeatureBridge' });

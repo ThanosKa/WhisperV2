@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
-import { searchConversationsPage, type Session, type PagedResult } from '@/lib/api';
+import { searchConversationsPage } from '@/lib/api/conversations';
+import { type Session, type SessionPage } from '@/lib/api/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -66,7 +67,7 @@ export default function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
         setIsLoading(true);
         try {
             // Use paged API for both title and summary scopes to support infinite scroll
-            const page: PagedResult<Session> = await searchConversationsPage({
+            const page: SessionPage = await searchConversationsPage({
                 query: q,
                 scope,
                 offset: 0,

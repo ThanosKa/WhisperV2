@@ -2,7 +2,7 @@
 
 import { useRedirectIfNotAuth } from '@/lib/auth';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { type UserProfile } from '@/lib/api';
+import { type UserProfile } from '@/lib/api/types';
 import { Loader2 } from 'lucide-react';
 import { SessionList, type ActivityTab } from '@/components/activity/SessionList';
 import { StatsCards } from '@/components/activity/StatsCards';

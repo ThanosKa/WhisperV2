@@ -1,6 +1,6 @@
 import { screen } from 'electron';
 import type { BrowserWindow, Display, Rectangle } from 'electron';
-import { logger } from '../features/common/utils/logger';
+import { logger } from '../logger/logger';
 
 const log = logger.child({ module: 'WindowLayoutManager' });
 

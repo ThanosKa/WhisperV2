@@ -35,7 +35,7 @@ node --version
 ## Repo layout
 
 - `src/` – Electron app (windows, services, IPC).
-- `whisper_web/` – Next.js web UI + `backend_node/` Express bridge.
+- `whisper_web/` – Next.js web UI (the dashboard). Main serves its static export and its API (`src/main/webStack/`, Hono) on one port.
 - `tests/` – Vitest (unit, integration) + Playwright (Electron e2e) for desktop; the dashboard's tests live in `whisper_web/`.
 - `docs/` – Pipelines and architecture references.
 
@@ -47,8 +47,8 @@ npm run setup
 
 ## Dev
 
-- Desktop: `pnpm dev` (electron-vite: rebuilds and restarts the app on change; it builds the dashboard's backend first, and the dashboard export when missing). `pnpm start` builds and launches once.
-- Web UI alone: `cd whisper_web && npm run dev` (uses backend_node or mocks).
+- Desktop: `pnpm dev` (electron-vite: rebuilds and restarts the app on change; it builds the dashboard export first when missing). `pnpm start` builds and launches once.
+- Web UI alone: `cd whisper_web && npm run dev`. It has no API: `/api/...` runs only inside the desktop app, so the pages show a signed-out browser (the tests and the screenshot script answer `/api/...` from `whisper_web/__tests__/support/fixture.ts`).
 
 ## Build / package
 
@@ -86,5 +86,4 @@ cp .env.example .env
 
 ## Notes
 
-- Env vars: see `.env.example` for all options, `src/main/features/common/config/env.ts` for how they are parsed; app settings and their defaults are in `src/main/features/common/config/config.ts` (overridden by `~/.whisper/config.json`).
-- Keep `whisper_web/backend_node` rebuilt (`pnpm --filter whisper-frontend run build:backend`, part of `pnpm run build:web`) before packaging.
+- Env vars: see `.env.example` for all options, `src/main/config/env.ts` for how they are parsed; app settings and their defaults are in `src/main/config/config.ts` (overridden by `~/.whisper/config.json`).

@@ -63,6 +63,7 @@ const createMocks = () => {
     const electronMock = {
         app: {
             getPath: vi.fn((name: string) => `/mock/app/path/${name}`),
+            getVersion: vi.fn(() => '1.7.0'),
             isPackaged: false,
             getName: vi.fn(() => 'Whisper'),
             on: vi.fn(),
@@ -88,11 +89,17 @@ const createMocks = () => {
         },
         screen: {
             getAllDisplays: vi.fn(() => []),
-            getDisplayNearestPoint: vi.fn(() => null),
+            getDisplayNearestPoint: vi.fn((): unknown => null),
             getPrimaryDisplay: vi.fn(() => ({ workArea: { width: 1920, height: 1080 } })),
+            on: vi.fn(),
         },
         desktopCapturer: {
             getSources: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
+        },
+        // macOS privacy settings: everything granted, unless a test says otherwise.
+        systemPreferences: {
+            getMediaAccessStatus: vi.fn((_mediaType: string): string => 'granted'),
+            askForMediaAccess: vi.fn((_mediaType: string): Promise<boolean> => Promise.resolve(true)),
         },
         globalShortcut: {
             register: vi.fn(),
@@ -100,6 +107,7 @@ const createMocks = () => {
         },
         shell: {
             openExternal: vi.fn(),
+            openPath: vi.fn((): Promise<string> => Promise.resolve('')),
             showItemInFolder: vi.fn(),
         },
         dialog: {

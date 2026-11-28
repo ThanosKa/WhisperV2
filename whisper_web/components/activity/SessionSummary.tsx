@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { z } from 'zod';
-import { type SessionDetails } from '@/lib/api';
+import { type SessionDetails } from '@/lib/api/types';
 
 const stringList = z.array(z.string());
 

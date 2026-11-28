@@ -4,14 +4,12 @@ import WindowLayoutManager, { getCurrentDisplay } from './windowLayoutManager';
 import type { Direction, WindowLayout } from './windowLayoutManager';
 import SmoothMovementManager from './smoothMovementManager';
 import path from 'node:path';
-import shortcutsService from '../features/shortcuts/shortcutsService';
-import internalBridge from '../bridge/internalBridge';
-import askService from '../features/ask/askService';
-import { env } from '../features/common/config/env';
-import { logger } from '../features/common/utils/logger';
+import { env } from '../config/env';
+import { logger } from '../logger/logger';
 import { sendEvent } from '../ipc/sendEvent';
-import type { EventArgs } from '../../shared/ipc';
+import type { EventArgs, EventChannel } from '../../shared/ipc';
 import { apiBaseUrlArgument } from '../../shared/preloadArguments';
+import type { DisplayList, Outcome } from '../../shared/ipcTypes';
 
 const log = logger.child({ module: 'WindowManager' });
 
@@ -20,7 +18,10 @@ const log = logger.child({ module: 'WindowManager' });
 const PRELOAD_PATH = path.join(__dirname, '../preload/preload.js');
 const RENDERER_APP_DIR = path.join(__dirname, '../../src/renderer/app');
 
-type FeatureWindowName = 'listen' | 'ask' | 'settings' | 'plan' | 'screenshot' | 'recoveryToast';
+const WINDOW_NAMES = ['header', 'listen', 'ask', 'settings', 'plan', 'screenshot', 'recoveryToast'] as const;
+export type WindowName = (typeof WINDOW_NAMES)[number];
+type FeatureWindowName = Exclude<WindowName, 'header'>;
+const isWindowName = (name: string): name is WindowName => WINDOW_NAMES.some(known => known === name);
 type Visibility = { listen?: boolean; ask?: boolean };
 type Timer = ReturnType<typeof setTimeout>;
 
@@ -74,16 +75,35 @@ function updateChildWindowLayouts(animated = true) {
     movementManager.animateLayout({ layout: newLayout, animated });
 }
 
+// The layout and movement managers exist once the header window does (createWindows). A request
+// that comes before is dropped, as the old event bus dropped it with no listener yet.
+function managers(): { layoutManager: WindowLayoutManager; movementManager: SmoothMovementManager } | null {
+    return layoutManager && movementManager ? { layoutManager, movementManager } : null;
+}
+
+/** The managers and the named window, when all exist: a move or resize asked for before then is dropped. */
+function movable({ name }: { name: string }): { layoutManager: WindowLayoutManager; movementManager: SmoothMovementManager; win: BrowserWindow } | null {
+    const m = managers();
+    const win = windowPool.get(name);
+    return m && win ? { ...m, win } : null;
+}
+
+function requestVisibility({ name, visible }: { name: WindowName; visible: boolean }) {
+    const m = managers();
+    if (!m) return;
+    handleWindowVisibilityRequest({ ...m, name, shouldBeVisible: visible });
+}
+
 const showSettingsWindow = () => {
-    internalBridge.emit('window:requestVisibility', { name: 'settings', visible: true });
+    requestVisibility({ name: 'settings', visible: true });
 };
 
 const hideSettingsWindow = () => {
-    internalBridge.emit('window:requestVisibility', { name: 'settings', visible: false });
+    requestVisibility({ name: 'settings', visible: false });
 };
 
 const cancelHideSettingsWindow = () => {
-    internalBridge.emit('window:requestVisibility', { name: 'settings', visible: true });
+    requestVisibility({ name: 'settings', visible: true });
 };
 
 type Point = { x: number; y: number };
@@ -216,7 +236,42 @@ const cancelHidePlanWindow = () => {
 
 // Plan tooltip window show/hide via external IPC
 const showPlanWindow = (visible: boolean) => {
-    internalBridge.emit('window:showPlanWindow', { visible });
+    const plan = windowPool.get('plan');
+    if (!plan || plan.isDestroyed()) {
+        log.warn('Plan window not found or destroyed');
+        return;
+    }
+
+    if (!visible) {
+        // Use hidePlanWindow which has delay
+        hidePlanWindow();
+        return;
+    }
+
+    // Cancel any pending hide operations
+    if (planHideTimer) {
+        log.info('Cancelling pending planHideTimer on show');
+        clearTimeout(planHideTimer);
+        planHideTimer = null;
+    }
+
+    const pos = layoutManager?.calculatePlanWindowPosition();
+    if (!pos) {
+        log.warn('Could not calculate plan window position');
+        return;
+    }
+    log.info({ pos }, 'Showing plan window');
+    const currentBounds = plan.getBounds();
+    log.info({ currentBounds }, 'Plan current bounds');
+
+    plan.setPosition(pos.x, pos.y);
+    plan.showInactive();
+    plan.setAlwaysOnTop(true);
+    plan.moveTop();
+
+    // Log bounds after setting
+    const newBounds = plan.getBounds();
+    log.info({ newBounds }, 'Plan bounds after positioning');
 };
 
 const showRecoveryToast = ({
@@ -280,37 +335,117 @@ const positionRecoveryToast = ({ toastWin, headerBounds }: { toastWin: BrowserWi
 };
 
 const moveWindowStep = (direction: Direction) => {
-    internalBridge.emit('window:moveStep', { direction });
+    const m = movable({ name: 'header' });
+    if (!m) return;
+    const header = m.win;
+    const newHeaderPosition = m.layoutManager.calculateStepMovePosition({ header, direction });
+
+    const futureHeaderBounds = { ...header.getBounds(), ...newHeaderPosition };
+    const newChildLayout = m.layoutManager.calculateFeatureWindowLayout({
+        visibility: visibleFeatureWindows(),
+        headerBoundsOverride: futureHeaderBounds,
+    });
+
+    m.movementManager.animateWindowPosition({ win: header, targetPosition: newHeaderPosition });
+    m.movementManager.animateLayout({ layout: newChildLayout });
 };
 
-const resizeHeaderWindow = ({ width, height }: { width: number; height: number }) => {
-    internalBridge.emit('window:resizeHeaderWindow', { width, height });
-};
-
-const handleHeaderAnimationFinished = (state: string) => {
-    internalBridge.emit('window:headerAnimationFinished', state);
-};
-
-const getHeaderPosition = () => {
-    return new Promise<Rectangle>(resolve => {
-        internalBridge.emit('window:getHeaderPosition', (position: Rectangle) => {
-            resolve(position);
-        });
+const moveToEdge = ({ direction }: { direction: Direction }) => {
+    const m = movable({ name: 'header' });
+    if (!m) return;
+    const header = m.win;
+    const newPosition = m.layoutManager.calculateEdgePosition({ header, direction });
+    m.movementManager.animateWindowPosition({
+        win: header,
+        targetPosition: newPosition,
+        onComplete: () => updateChildWindowLayouts(true),
     });
 };
 
+const moveHeaderToDisplay = ({ displayId }: { displayId: number }) => {
+    const m = movable({ name: 'header' });
+    if (!m) return;
+    const header = m.win;
+    const newPosition = m.layoutManager.calculateNewPositionForDisplay({ window: header, targetDisplayId: displayId });
+    if (!newPosition) return;
+    m.movementManager.animateWindowPosition({
+        win: header,
+        targetPosition: newPosition,
+        onComplete: () => updateChildWindowLayouts(true),
+    });
+};
+
+const resizeHeaderWindow = ({ width, height }: { width: number; height: number }) => {
+    const m = movable({ name: 'header' });
+    if (!m || m.movementManager.isAnimating) return;
+    const header = m.win;
+
+    const newHeaderBounds = m.layoutManager.calculateHeaderResize({ header, width, height });
+
+    const wasResizable = header.isResizable();
+    if (!wasResizable) header.setResizable(true);
+
+    m.movementManager.animateWindowBounds({
+        win: header,
+        targetBounds: newHeaderBounds,
+        onComplete: () => {
+            if (!wasResizable) header.setResizable(false);
+            updateChildWindowLayouts(true);
+        },
+    });
+};
+
+const handleHeaderAnimationFinished = (state: string) => {
+    const header = windowPool.get('header');
+    if (!header || header.isDestroyed()) return;
+
+    if (state === 'hidden') {
+        header.hide();
+    } else if (state === 'visible') {
+        updateChildWindowLayouts(false);
+    }
+};
+
+const getHeaderPosition = (): Rectangle => {
+    const header = windowPool.get('header');
+    return header && !header.isDestroyed() ? header.getBounds() : { x: 0, y: 0, width: 0, height: 0 };
+};
+
 const moveHeaderTo = ({ newX, newY }: { newX: number; newY: number }) => {
-    internalBridge.emit('window:moveHeaderTo', { newX, newY });
+    const header = windowPool.get('header');
+    if (!layoutManager || !header) return;
+    const newPosition = layoutManager.calculateClampedPosition({ header, x: newX, y: newY });
+    header.setPosition(newPosition.x, newPosition.y);
 };
 
 const adjustWindowHeight = ({ winName, targetHeight }: { winName: string; targetHeight: number }) => {
-    internalBridge.emit('window:adjustWindowHeight', { winName, targetHeight });
+    const m = movable({ name: winName });
+    if (!m) return;
+    const senderWindow = m.win;
+    const newBounds = m.layoutManager.calculateWindowHeightAdjustment({ senderWindow, targetHeight });
+
+    const wasResizable = senderWindow.isResizable();
+    if (!wasResizable) senderWindow.setResizable(true);
+
+    m.movementManager.animateWindowBounds({
+        win: senderWindow,
+        targetBounds: newBounds,
+        onComplete: () => {
+            if (!wasResizable) senderWindow.setResizable(false);
+            updateChildWindowLayouts(true);
+        },
+    });
 };
 
 // Expose visibility controls for specific windows (e.g., 'listen')
-function setWindowVisibility({ name, visible }: { name: string; visible: boolean }) {
+function setWindowVisibility({ name, visible }: { name: string; visible: boolean }): Outcome {
     try {
-        internalBridge.emit('window:requestVisibility', { name, visible });
+        if (!isWindowName(name)) {
+            // As before: a name that is no window is logged and dropped, and the request still succeeds.
+            log.warn({ name }, 'Window not found or destroyed');
+            return { success: true };
+        }
+        requestVisibility({ name, visible });
         return { success: true };
     } catch (e) {
         log.error({ err: e, name }, 'Failed to set window visibility');
@@ -325,156 +460,6 @@ function isWindowVisible(name: string) {
     } catch {
         return false;
     }
-}
-
-function setupWindowController({ layoutManager, movementManager }: { layoutManager: WindowLayoutManager; movementManager: SmoothMovementManager }) {
-    internalBridge.on('window:requestVisibility', ({ name, visible }: { name: string; visible: boolean }) => {
-        void handleWindowVisibilityRequest({ layoutManager, movementManager, name, shouldBeVisible: visible });
-    });
-    internalBridge.on('window:requestToggleAllWindowsVisibility', ({ targetVisibility }: { targetVisibility: boolean }) => {
-        changeAllWindowsVisibility({ targetVisibility });
-    });
-    internalBridge.on('window:moveToDisplay', ({ displayId }: { displayId: number }) => {
-        const header = windowPool.get('header');
-        if (header) {
-            const newPosition = layoutManager.calculateNewPositionForDisplay({ window: header, targetDisplayId: displayId });
-            if (newPosition) {
-                movementManager.animateWindowPosition({
-                    win: header,
-                    targetPosition: newPosition,
-                    onComplete: () => updateChildWindowLayouts(true),
-                });
-            }
-        }
-    });
-    internalBridge.on('window:moveToEdge', ({ direction }: { direction: Direction }) => {
-        const header = windowPool.get('header');
-        if (header) {
-            const newPosition = layoutManager.calculateEdgePosition({ header, direction });
-            movementManager.animateWindowPosition({
-                win: header,
-                targetPosition: newPosition,
-                onComplete: () => updateChildWindowLayouts(true),
-            });
-        }
-    });
-
-    internalBridge.on('window:moveStep', ({ direction }: { direction: Direction }) => {
-        const header = windowPool.get('header');
-        if (header) {
-            const newHeaderPosition = layoutManager.calculateStepMovePosition({ header, direction });
-
-            const futureHeaderBounds = { ...header.getBounds(), ...newHeaderPosition };
-            const newChildLayout = layoutManager.calculateFeatureWindowLayout({
-                visibility: visibleFeatureWindows(),
-                headerBoundsOverride: futureHeaderBounds,
-            });
-
-            movementManager.animateWindowPosition({ win: header, targetPosition: newHeaderPosition });
-            movementManager.animateLayout({ layout: newChildLayout });
-        }
-    });
-
-    internalBridge.on('window:resizeHeaderWindow', ({ width, height }: { width: number; height: number }) => {
-        const header = windowPool.get('header');
-        if (!header || movementManager.isAnimating) return;
-
-        const newHeaderBounds = layoutManager.calculateHeaderResize({ header, width, height });
-
-        const wasResizable = header.isResizable();
-        if (!wasResizable) header.setResizable(true);
-
-        movementManager.animateWindowBounds({
-            win: header,
-            targetBounds: newHeaderBounds,
-            onComplete: () => {
-                if (!wasResizable) header.setResizable(false);
-                updateChildWindowLayouts(true);
-            },
-        });
-    });
-    internalBridge.on('window:headerAnimationFinished', (state: string) => {
-        const header = windowPool.get('header');
-        if (!header || header.isDestroyed()) return;
-
-        if (state === 'hidden') {
-            header.hide();
-        } else if (state === 'visible') {
-            updateChildWindowLayouts(false);
-        }
-    });
-    internalBridge.on('window:getHeaderPosition', (reply: (bounds: Rectangle) => void) => {
-        const header = windowPool.get('header');
-        if (header && !header.isDestroyed()) {
-            reply(header.getBounds());
-        } else {
-            reply({ x: 0, y: 0, width: 0, height: 0 });
-        }
-    });
-    internalBridge.on('window:moveHeaderTo', ({ newX, newY }: { newX: number; newY: number }) => {
-        const header = windowPool.get('header');
-        if (header) {
-            const newPosition = layoutManager.calculateClampedPosition({ header, x: newX, y: newY });
-            header.setPosition(newPosition.x, newPosition.y);
-        }
-    });
-    internalBridge.on('window:adjustWindowHeight', ({ winName, targetHeight }: { winName: string; targetHeight: number }) => {
-        const senderWindow = windowPool.get(winName);
-        if (senderWindow) {
-            const newBounds = layoutManager.calculateWindowHeightAdjustment({ senderWindow, targetHeight });
-
-            const wasResizable = senderWindow.isResizable();
-            if (!wasResizable) senderWindow.setResizable(true);
-
-            movementManager.animateWindowBounds({
-                win: senderWindow,
-                targetBounds: newBounds,
-                onComplete: () => {
-                    if (!wasResizable) senderWindow.setResizable(false);
-                    updateChildWindowLayouts(true);
-                },
-            });
-        }
-    });
-
-    // Plan tooltip show/hide
-    internalBridge.on('window:showPlanWindow', ({ visible }: { visible: boolean }) => {
-        const plan = windowPool.get('plan');
-        if (!plan || plan.isDestroyed()) {
-            log.warn('Plan window not found or destroyed');
-            return;
-        }
-
-        if (visible) {
-            // Cancel any pending hide operations
-            if (planHideTimer) {
-                log.info('Cancelling pending planHideTimer on show');
-                clearTimeout(planHideTimer);
-                planHideTimer = null;
-            }
-
-            const pos = layoutManager.calculatePlanWindowPosition();
-            if (pos) {
-                log.info({ pos }, 'Showing plan window');
-                const currentBounds = plan.getBounds();
-                log.info({ currentBounds }, 'Plan current bounds');
-
-                plan.setPosition(pos.x, pos.y);
-                plan.showInactive();
-                plan.setAlwaysOnTop(true);
-                plan.moveTop();
-
-                // Log bounds after setting
-                const newBounds = plan.getBounds();
-                log.info({ newBounds }, 'Plan bounds after positioning');
-            } else {
-                log.warn('Could not calculate plan window position');
-            }
-        } else {
-            // Use hidePlanWindow which has delay
-            hidePlanWindow();
-        }
-    });
 }
 
 function changeAllWindowsVisibility({ targetVisibility }: { targetVisibility: boolean }) {
@@ -516,7 +501,7 @@ function changeAllWindowsVisibility({ targetVisibility }: { targetVisibility: bo
     });
 }
 
-async function handleWindowVisibilityRequest({
+function handleWindowVisibilityRequest({
     layoutManager,
     movementManager,
     name,
@@ -524,7 +509,7 @@ async function handleWindowVisibilityRequest({
 }: {
     layoutManager: WindowLayoutManager;
     movementManager: SmoothMovementManager;
-    name: string;
+    name: WindowName;
     shouldBeVisible: boolean;
 }) {
     log.info({ name, shouldBeVisible }, 'Request: set window visibility');
@@ -667,15 +652,18 @@ const toggleContentProtection = () => {
     return newStatus;
 };
 
-const openLoginPage = () => {
-    const webUrl = process.env.whisper_WEB_URL || 'http://localhost:3000';
-    const personalizeUrl = `${webUrl}/personalize?desktop=true`;
+const openLoginPage = ({ dashboardUrl }: { dashboardUrl: string | null }) => {
+    if (!dashboardUrl) {
+        log.warn('Dashboard not started, not opening the personalization page');
+        return;
+    }
+    const personalizeUrl = `${dashboardUrl}/personalize?desktop=true`;
     void shell.openExternal(personalizeUrl);
     log.info({ personalizeUrl }, 'Opening personalization page');
 };
 
 // List available displays and identify current/primary
-function listDisplays() {
+function listDisplays(): DisplayList {
     try {
         const allDisplays = screen.getAllDisplays();
         const primaryId = screen.getPrimaryDisplay().id;
@@ -698,10 +686,10 @@ function listDisplays() {
     }
 }
 
-// Move header (and thus the app) to a specific display via internal bridge
-function moveToDisplay(displayId: number) {
+// Move header (and thus the app) to a specific display
+function moveToDisplay(displayId: number): Outcome {
     try {
-        internalBridge.emit('window:moveToDisplay', { displayId });
+        moveHeaderToDisplay({ displayId });
         return { success: true };
     } catch (e) {
         log.error({ err: e, displayId }, 'Failed to move to display');
@@ -784,14 +772,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                     const isFocusInApp = focusedWindow && Array.from(windowPool.values()).includes(focusedWindow);
 
                     // If focus moved outside app windows (clicked outside)
-                    if (!isFocusInApp) {
-                        const state = askService.state;
-                        const hasNoContent = !state.currentResponse && !state.isLoading && !state.isStreaming;
-
-                        if (hasNoContent) {
-                            askService.closeAskWindow();
-                        }
-                    }
+                    if (!isFocusInApp) askService?.closeIfEmpty();
                 });
 
                 break;
@@ -931,7 +912,18 @@ function destroyFeatureWindows() {
     });
 }
 
-function createWindows() {
+// The composition root passes these to createWindows: the shortcuts, registered again once the
+// header has loaded and on each header state change, and Ask, which closes when focus leaves the app.
+// They are the two calls the windows make back, written here rather than picked from
+// ShortcutsService and AskService: both services take `Windows`, so importing their types here
+// would make an import cycle.
+type WindowsDependencies = { shortcuts: { registerShortcuts: () => void }; ask: { closeIfEmpty: () => void } };
+let shortcuts: WindowsDependencies['shortcuts'] | null = null;
+let askService: WindowsDependencies['ask'] | null = null;
+
+function createWindows(dependencies: WindowsDependencies) {
+    shortcuts = dependencies.shortcuts;
+    askService = dependencies.ask;
     const HEADER_HEIGHT = 47;
     const DEFAULT_WINDOW_WIDTH = 353;
 
@@ -988,12 +980,10 @@ function createWindows() {
     });
 
     header.webContents.once('dom-ready', () => {
-        shortcutsService.initialize(windowPool);
-        void shortcutsService.registerShortcuts();
+        shortcuts?.registerShortcuts();
     });
 
     setupIpcHandlers({ layoutManager: newLayoutManager });
-    setupWindowController({ layoutManager: newLayoutManager, movementManager: newMovementManager });
 
     if (currentHeaderState === 'main') {
         createFeatureWindows({ header, names: ['listen', 'ask', 'settings', 'plan', 'recoveryToast'] });
@@ -1057,10 +1047,11 @@ const handleHeaderStateChanged = (state: string) => {
         // 'apikey' | 'permission'
         destroyFeatureWindows();
     }
-    internalBridge.emit('reregister-shortcuts');
+    log.info('Reregistering shortcuts due to header state change');
+    shortcuts?.registerShortcuts();
 };
 
-function forceShowPermissionOnboarding() {
+function forceShowPermissionOnboarding(): Outcome {
     try {
         const header = windowPool.get('header');
         if (!header || header.isDestroyed()) {
@@ -1074,9 +1065,95 @@ function forceShowPermissionOnboarding() {
     }
 }
 
+// --- The `windows` dependency ---
+// What the services and shortcuts may ask of the windows. Only this module touches a BrowserWindow;
+// a service sends an event to a window by name and asks for it to be shown, hidden or moved.
+
+// A window that is open: in the pool and not destroyed.
+function openWindow(window: WindowName): BrowserWindow | null {
+    const win = windowPool.get(window);
+    return win && !win.isDestroyed() ? win : null;
+}
+
+function openWindowNames(): WindowName[] {
+    return [...windowPool.keys()].filter(isWindowName).filter(name => openWindow(name) !== null);
+}
+
+// A send to a closed or destroyed window is dropped: the window is gone, so nothing is shown.
+function send<C extends EventChannel>({ window, channel, args }: { window: WindowName; channel: C; args: EventArgs[C] }): void {
+    const win = openWindow(window);
+    if (!win || win.webContents.isDestroyed()) {
+        log.debug({ window, channel }, 'Dropped an event for a closed window');
+        return;
+    }
+    sendEvent({ webContents: win.webContents, channel, args });
+}
+
+// The display the app is on: the visible Ask window's, else the header's.
+function appDisplayId(): number | null {
+    const ask = openWindow('ask');
+    const refWin = ask && ask.isVisible() ? ask : openWindow('header');
+    if (!refWin) return null;
+    const b = refWin.getBounds();
+    return screen.getDisplayNearestPoint({ x: b.x + b.width / 2, y: b.y + b.height / 2 }).id;
+}
+
+function focus({ window }: { window: WindowName }): boolean {
+    const win = openWindow(window);
+    if (!win) return false;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+    return true;
+}
+
+const windows = {
+    send,
+    // Sends the event to every open window.
+    broadcast<C extends EventChannel>({ channel, args }: { channel: C; args: EventArgs[C] }): void {
+        for (const window of openWindowNames()) send({ window, channel, args });
+    },
+    openWindowNames,
+    isOpen: ({ window }: { window: WindowName }): boolean => openWindow(window) !== null,
+    isVisible: ({ window }: { window: WindowName }): boolean => openWindow(window)?.isVisible() ?? false,
+    setVisibility: ({ window, visible }: { window: WindowName; visible: boolean }): void => requestVisibility({ name: window, visible }),
+    toggleAllVisibility: ({ visible }: { visible: boolean }): void => changeAllWindowsVisibility({ targetVisibility: visible }),
+    moveStep: ({ direction }: { direction: Direction }): void => moveWindowStep(direction),
+    moveToEdge,
+    moveToDisplay: moveHeaderToDisplay,
+    appDisplayId,
+    focus,
+    // Focuses the header, else any open window. False when no window is open.
+    focusApp: (): boolean => focus({ window: 'header' }) || openWindowNames().some(window => focus({ window })),
+    loadUrl: ({ window, url }: { window: WindowName; url: string }): void => {
+        const win = openWindow(window);
+        if (win) void win.webContents.loadURL(url);
+    },
+    executeJavaScript: ({ window, code }: { window: WindowName; code: string }): Promise<unknown> => {
+        const win = openWindow(window);
+        if (!win || win.webContents.isDestroyed()) return Promise.resolve(undefined);
+        return win.webContents.executeJavaScript(code);
+    },
+    reload: ({ window }: { window: WindowName }): void => {
+        openWindow(window)?.webContents.reloadIgnoringCache();
+    },
+    setIgnoreMouseEvents: ({ window, ignore }: { window: WindowName; ignore: boolean }): void => {
+        openWindow(window)?.setIgnoreMouseEvents(ignore, { forward: true });
+    },
+    // Destroys every window without its close handlers (before an update install quits the app).
+    destroyAll: (): void => {
+        for (const window of openWindowNames()) {
+            log.info({ window }, 'Destroying window');
+            openWindow(window)?.destroy();
+        }
+    },
+};
+
+export type Windows = typeof windows;
+export type { Direction };
+
 export {
     createWindows,
-    windowPool,
+    windows,
     toggleContentProtection,
     resizeHeaderWindow,
     getContentProtectionStatus,

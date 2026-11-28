@@ -2,7 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SessionDetailsPage from '@/app/activity/details/page';
-import type { AiMessage, SessionDetails, Transcript } from '@/lib/api';
+import type { AiMessage, SessionDetails, Transcript } from '@/lib/api/types';
+import { SessionIdSchema } from '../../src/shared/sessionId';
 import { desktop, makeMeeting, makeQuestion, makeUser, sentRequests } from './support/desktop';
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -13,23 +14,28 @@ vi.mock('next/navigation', () => ({
 }));
 
 const NOW = Math.floor(Date.now() / 1000);
+const SESSION_ID = SessionIdSchema.parse('session-1');
 
 const makeAiMessage = ({ id, role, content }: { id: string; role: AiMessage['role']; content: string }): AiMessage => ({
     id,
-    session_id: 'session-1',
+    session_id: SESSION_ID,
     sent_at: NOW,
     role,
     content,
+    tokens: null,
+    model: null,
     created_at: NOW,
     sync_state: 'clean',
 });
 
 const makeTranscript = ({ id, speaker, text }: { id: string; speaker: string; text: string }): Transcript => ({
     id,
-    session_id: 'session-1',
+    session_id: SESSION_ID,
     start_at: NOW,
+    end_at: null,
     speaker,
     text,
+    lang: null,
     created_at: NOW,
     sync_state: 'clean',
 });
@@ -42,15 +48,18 @@ const finishedMeeting = (): SessionDetails => ({
         makeAiMessage({ id: 'm2', role: 'assistant', content: 'You decided to ship on Friday.' }),
     ],
     summary: {
-        session_id: 'session-1',
+        session_id: SESSION_ID,
         generated_at: NOW,
+        model: null,
         text: 'Full summary',
         tldr: 'The team agreed on the launch plan.',
         bullet_json: JSON.stringify(['Launch on Friday']),
         action_json: JSON.stringify(['Write the announcement']),
+        tokens_used: null,
         updated_at: NOW,
         sync_state: 'clean',
     },
+    insights: null,
 });
 
 const open = (details: SessionDetails) => {
@@ -85,7 +94,7 @@ describe('SessionDetailsPage', () => {
 
     it('shows a placeholder while a meeting is still running and has no insights', async () => {
         const details = finishedMeeting();
-        details.session = { ...details.session, ended_at: undefined };
+        details.session = { ...details.session, ended_at: null };
         open(details);
 
         expect(await screen.findByText('Summary will appear here once the session is complete.')).toBeInTheDocument();
@@ -93,10 +102,14 @@ describe('SessionDetailsPage', () => {
 
     it('merges the insights of a running meeting, without repeats', async () => {
         const details = finishedMeeting();
-        details.session = { ...details.session, ended_at: undefined };
+        details.session = { ...details.session, ended_at: null };
+        const insight = ({ round, summary, actions }: { round: number; summary: string[]; actions: string[] }): NonNullable<SessionDetails['insights']>[number] => {
+            const payload = { summary, actions, followUps: [], sections: [] };
+            return { id: `insight-${round}`, session_id: SESSION_ID, analysis_round: round, payload_json: JSON.stringify(payload), created_at: NOW, payload };
+        };
         details.insights = [
-            { analysis_round: 1, payload: { summary: ['Point A'], actions: ['Do X'] } },
-            { analysis_round: 2, payload: { summary: ['Point A', 'Point B'], actions: ['Do Y'] } },
+            insight({ round: 1, summary: ['Point A'], actions: ['Do X'] }),
+            insight({ round: 2, summary: ['Point A', 'Point B'], actions: ['Do Y'] }),
         ];
         open(details);
 
@@ -121,6 +134,7 @@ describe('SessionDetailsPage', () => {
             transcripts: [],
             ai_messages: [makeAiMessage({ id: 'm1', role: 'user', content: 'How tall is Everest?' })],
             summary: null,
+            insights: null,
         });
 
         expect(await screen.findByText('How tall is Everest?')).toBeInTheDocument();

@@ -4,7 +4,7 @@ import { type RefObject } from 'react';
 import { Calendar, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { type Session } from '@/lib/api';
+import { type Session } from '@/lib/api/types';
 
 interface SessionHeaderProps {
     session: Session;
@@ -52,7 +52,7 @@ export function SessionHeader({
                         />
                     ) : (
                         <h1 className="text-3xl font-semibold leading-tight text-slate-900">
-                            {session.title || new Date(session.started_at * 1000).toLocaleDateString()}
+                            {session.title || new Date((session.started_at ?? 0) * 1000).toLocaleDateString()}
                         </h1>
                     )}
                 </div>
@@ -60,7 +60,7 @@ export function SessionHeader({
                 <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
                     <span className="rounded border border-slate-200 bg-[#f2f2f2] px-3 py-1 flex items-center gap-2">
                         <Calendar className="h-3.5 w-3.5" />
-                        {new Date(session.started_at * 1000).toLocaleDateString('en-US', {
+                        {new Date((session.started_at ?? 0) * 1000).toLocaleDateString('en-US', {
                             month: 'long',
                             day: 'numeric',
                             year: 'numeric',
@@ -68,7 +68,7 @@ export function SessionHeader({
                     </span>
                     <span className="rounded border border-slate-200 bg-[#f2f2f2] px-3 py-1 flex items-center gap-2">
                         <Timer className="h-3.5 w-3.5" />
-                        {new Date(session.started_at * 1000).toLocaleTimeString('en-US', {
+                        {new Date((session.started_at ?? 0) * 1000).toLocaleTimeString('en-US', {
                             hour: 'numeric',
                             minute: '2-digit',
                             hour12: true,

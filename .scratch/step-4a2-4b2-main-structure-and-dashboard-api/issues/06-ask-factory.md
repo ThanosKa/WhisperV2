@@ -58,4 +58,4 @@
 - `llmClient` is still a module (reads `liveAuth` and `env`); Ask takes its `stream`. A later ticket can make it `createLlmClient({ apiBaseUrl, currentUser })`.
 - Ticket 07: the Ask context's `definedTerms`/`detectedQuestions` are read in `askService.ts` (`SummaryContextSchema`, `previousItems`) and in the test stand-ins (`askSetup.ts` `getCurrentContext`, `getCurrentSessionData().analysisData`) and the test `lists the terms and questions the analysis already surfaced`.
 - Ticket 08: pass the Listen service and its summary from the composition root instead of the singleton; `listenHistory` and `summary` keep their types if those methods and fields stay.
-
+- Merged the `step-4a2-4b2` tip: already up to date at 9dc22a7 (ticket 07 not merged yet), so no conflicts. After `pnpm install`: `pnpm type-check` passes; `pnpm test`: 44 files, 462 tests pass.

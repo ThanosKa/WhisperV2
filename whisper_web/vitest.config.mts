@@ -9,7 +9,7 @@ export default defineProject({
         name: 'whisper_web',
         environment: 'jsdom',
         include: ['**/*.test.{ts,tsx}'],
-        exclude: ['**/node_modules/**', '.next/**', 'out/**', 'backend_node/**'],
+        exclude: ['**/node_modules/**', '.next/**', 'out/**'],
         setupFiles: ['./vitest.setup.ts'],
     },
 });

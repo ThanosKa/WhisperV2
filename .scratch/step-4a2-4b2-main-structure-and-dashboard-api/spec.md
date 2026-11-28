@@ -1,6 +1,6 @@
 # Spec: Steps 4a-2 and 4b-2, the new main structure and the dashboard API in main
 
-Status: open
+Status: resolved
 Label: ready-for-agent
 
 Steps 4a-2 and 4b-2 of [Order of the work](../whisper-cleanup/issues/07-work-order.md), from the [Whisper cleanup map](../whisper-cleanup/map.md), run as one spec (owner, 2026-11-28). They share one spec because 4b-2 needs the Hono server that 4a-2 builds. Once that server exists, the dashboard track runs in parallel with the rest of 4a-2. Decisions come from [Code structure for main and preload](../whisper-cleanup/issues/15-main-code-structure.md), [whisper_web cleanup scope](../whisper-cleanup/issues/18-whisper-web-cleanup.md), [Which tests to delete](../whisper-cleanup/issues/09-which-tests-to-delete.md) and `CODING_STANDARDS.md` at the workspace root. The spec starts from the state recorded in [Spec: Steps 4a-1 and 4b-1](../step-4a1-4b1-typescript-and-dashboard/spec.md), whose tickets 04-07 list the bugs kept for this step.
@@ -327,3 +327,7 @@ The seams match [Which tests to delete](../whisper-cleanup/issues/09-which-tests
   - Ticket 12: `app:update-available` is sent once, not twice, and the second `checkForUpdates()` is gone. The two came from two listener sets on the same updater; one set is what fixes the `undefined` version.
   - Ticket 09: `PUT /api/presets/:id` with no body answers 200 with no change (before 500), since Hono reads a missing JSON body as `{}`. The dashboard always sends a body.
   - Ticket 09: `GET /` serves the dashboard page instead of `{ message: 'whisper API is running' }`, since the pages and the API now share one origin. Nothing read that message.
+
+## End-of-spec run (ticket 14, 2026-11-28)
+
+type-check 0; `pnpm test` 0 with 479 tests in 46 files (main 414 in 36, dashboard 65 in 10); `pnpm web:lint` 0; `pnpm lint` 2 (no root ESLint config, left to the oxlint effort, as in the last spec); `pnpm run build:all` 0. Electron suite 14 of 14 in dev and 14 of 14 on the packaged build (`pnpm run package:e2e`, `WHISPER_E2E_APP=packaged`), no rerun needed. Dashboard screenshots: 9 of 10 pages identical to the step-3 images (`10-download` 5 pixels, 10 levels at most, not visible); `03-activity` differs only in the meeting-time total, now fixed data instead of `Math.random()`, re-baselined once with the diff in step-3 `assets/dashboard-diff-step14-03-activity-fixed-data.png`. Two runs of the script are identical except those 5 pixels of `10-download`. Resolved 2026-11-28.

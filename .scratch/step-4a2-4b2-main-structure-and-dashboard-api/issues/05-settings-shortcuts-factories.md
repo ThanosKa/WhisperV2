@@ -15,7 +15,7 @@
 - [x] The composition root builds them in dependency order, after the single-instance lock and the env parse. It is the only file that knows every service
 - [x] Each feature has an `ipc` module (`registerSettingsIpc({ settingsService })`) that registers its channels through the typed helper; those channels leave `featureBridge` and `windowBridge`. Payload parsing, the rejection on a failed parse and `window.api` are unchanged (the preload test passes)
 - [x] `previousResponse` and `nextResponse` are no longer registered, shown first by a failing test. Their stored keys and the shortcut settings window stay as they are if removing them would change that window
-- [ ] The six screenshots run once to decide the point above; the result is recorded in this ticket's comments (runs in ticket 14; decided from the code, see the comments)
+- [x] The six screenshots run once to decide the point above; the result is recorded in this ticket's comments (runs in ticket 14; decided from the code, see the comments)
 - [x] The `settingsService` test is rewritten at seam 2 (real repositories on `:memory:`, the `windows` recorder). The `bridges.test` checks for these channels move to the per-feature `ipc` tests
 - [x] Counts recorded against the start (main 269), with each deleted test named
 - [x] `pnpm type-check`, `pnpm lint` and `pnpm test` pass (`pnpm lint` as the oxlint effort has set it up by then). The test counts are recorded in this ticket's comments
@@ -57,3 +57,5 @@
 - `pnpm lint` was not run: ESLint finds no config file until the oxlint effort (as in tickets 01-04). No disable comment and no rule added. The Electron/Playwright suite and the six screenshots were not run (ticket 14).
 
 - Merged the `step-4a2-4b2` tip (tickets 10, 11, 12). Conflicts in `index.ts` (imports; the composition-root block with ticket 12's `windowBridge.initialize({ dashboardUrl })` and `const dashboardUrl`; ticket 12 deleted the deep-link handlers, and the top-level `activate` stays inside `whenReady` as above) and `bridges.test` (kept the derived bridge types, with `dashboardUrl: () => null`). After `pnpm install`: `pnpm type-check` and `pnpm build:app` pass; `pnpm test`: 43 files, 453 tests pass (main 33 / 390).
+
+- Ticket 14 run (2026-11-28): the six screenshots pass against the step-3 baseline in dev and packaged, with no change to `header` or `settings`. So removing Cmd+[ and Cmd+] changed no window, as decided from the code.

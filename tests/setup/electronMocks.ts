@@ -90,6 +90,7 @@ const createMocks = () => {
             getAllDisplays: vi.fn(() => []),
             getDisplayNearestPoint: vi.fn(() => null),
             getPrimaryDisplay: vi.fn(() => ({ workArea: { width: 1920, height: 1080 } })),
+            on: vi.fn(),
         },
         desktopCapturer: {
             getSources: vi.fn((): Promise<unknown[]> => Promise.resolve([])),

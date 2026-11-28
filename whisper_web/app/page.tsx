@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { isServedByDesktop } from '@/lib/api/auth';
 import { useAuth } from '@/lib/auth';
 import { isDevMockEnabled } from '@/lib/devMock';
 
@@ -21,15 +22,7 @@ export default function Home() {
                 return;
             }
             // Check if we're in Electron mode
-            let isElectronMode = false;
-            try {
-                const response = await fetch('/runtime-config.json');
-                if (response.ok) {
-                    isElectronMode = true;
-                }
-            } catch (error) {
-                // Web mode
-            }
+            const isElectronMode = await isServedByDesktop();
 
             console.log('🔍 Home page auth check:', {
                 isElectronMode,

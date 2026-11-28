@@ -98,7 +98,7 @@ void app.whenReady().then(async () => {
         auth.subscribe(broadcastUserState);
 
         featureBridge.initialize({ auth });
-        windowBridge.initialize();
+        windowBridge.initialize({ dashboardUrl: () => dashboardUrl });
 
         // Initialize listen service
         listenService.initialize();
@@ -242,12 +242,6 @@ async function startDashboard({ auth }: { auth: Auth }): Promise<string | null> 
     });
     const stack = await startWebStack({ app: webApp });
     app.once('before-quit', () => void stack.close());
-
-    // Until the dashboard's typed client (ticket 10): the four variables today's code reads, all on the one origin.
-    process.env.whisper_API_PORT = String(stack.port);
-    process.env.whisper_API_URL = stack.url;
-    process.env.whisper_WEB_PORT = String(stack.port);
-    process.env.whisper_WEB_URL = stack.url;
 
     webLog.info({ url: stack.url, staticDir }, 'Dashboard and API served on one port');
     return stack.url;

@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { Sparkles, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { type AiMessage } from '@/lib/api';
+import { type AiMessage } from '@/lib/api/types';
 
 const Markdown = dynamic(() => import('@/components/activity/Markdown'), { ssr: false });
 
@@ -43,7 +43,7 @@ export function QaList({ messages, copiedMessages, onCopy }: QaListProps) {
                                     <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Your Question</p>
                                     <CopyButton
                                         copied={copiedMessages.has(item.id)}
-                                        onCopy={() => onCopy({ text: item.content, messageId: item.id })}
+                                        onCopy={() => onCopy({ text: item.content ?? '', messageId: item.id })}
                                     />
                                 </div>
                                 <p className="text-slate-700 font-medium text-sm">{item.content}</p>
@@ -58,11 +58,11 @@ export function QaList({ messages, copiedMessages, onCopy }: QaListProps) {
                                         </div>
                                         <CopyButton
                                             copied={copiedMessages.has(answer.id)}
-                                            onCopy={() => onCopy({ text: answer.content, messageId: answer.id })}
+                                            onCopy={() => onCopy({ text: answer.content ?? '', messageId: answer.id })}
                                         />
                                     </div>
                                     <Markdown
-                                        content={answer.content}
+                                        content={answer.content ?? ''}
                                         className="prose prose-sm max-w-none text-slate-700 prose-p:leading-relaxed prose-p:m-0"
                                     />
                                 </div>

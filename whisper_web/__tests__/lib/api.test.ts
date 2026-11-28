@@ -1,8 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { apiCall, deleteSession, getConversationStats, getMeetingsPage, getUserProfile } from '@/lib/api';
+import { deleteSession, getConversationStats, getMeetingsPage } from '@/lib/api/conversations';
+import { getUserProfile } from '@/lib/api/user';
 import { type DevAiMessage, setSessionDetailsMock, setSessionsMock } from '@/lib/devMock';
-import { API_URL, makeMeeting, makeUser, server } from '../support/desktop';
+import { SessionIdSchema } from '../../../src/shared/sessionId';
+import { makeMeeting, makeUser, server } from '../support/desktop';
 
 describe('api in dev mock mode', () => {
     beforeEach(() => {
@@ -24,7 +26,15 @@ describe('api in dev mock mode', () => {
     it('adds up meeting time and the questions asked in the stored sessions', async () => {
         const meeting = makeMeeting({ id: 'sess-1', title: 'Meeting', minutes: 30 });
         setSessionsMock([meeting]);
-        const message: Omit<DevAiMessage, 'id' | 'role'> = { session_id: 'sess-1', sent_at: 0, content: 'Hi', created_at: 0, sync_state: 'clean' };
+        const message: Omit<DevAiMessage, 'id' | 'role'> = {
+            session_id: SessionIdSchema.parse('sess-1'),
+            sent_at: 0,
+            content: 'Hi',
+            tokens: null,
+            model: null,
+            created_at: 0,
+            sync_state: 'clean',
+        };
         setSessionDetailsMock({
             id: 'sess-1',
             details: {
@@ -36,6 +46,7 @@ describe('api in dev mock mode', () => {
                     { ...message, id: 'm-3', role: 'user' },
                 ],
                 summary: null,
+                insights: null,
             },
         });
 
@@ -47,11 +58,7 @@ describe('api in dev mock mode', () => {
 
         await deleteSession('sess-2');
 
-        expect((await getMeetingsPage({ offset: 0, limit: 10 })).items.map(s => s.id)).toEqual(['sess-1']);
-    });
-
-    it('refuses to call the network', async () => {
-        await expect(apiCall({ path: '/api/user/profile' })).rejects.toThrow('apiCall not available in dev mock mode');
+        expect((await getMeetingsPage({ offset: 0, limit: 10 })).items.map(session => session.id)).toEqual(['sess-1']);
     });
 });
 
@@ -60,7 +67,7 @@ describe('api against the desktop', () => {
         localStorage.setItem('whisper_user', JSON.stringify(makeUser({ uid: 'user-42' })));
         let sentUserId: string | null = null;
         server.use(
-            http.get(`${API_URL}/api/user/profile`, ({ request }) => {
+            http.get('/api/user/profile', ({ request }) => {
                 sentUserId = request.headers.get('X-User-ID');
                 return HttpResponse.json(makeUser({ uid: 'user-42' }));
             })

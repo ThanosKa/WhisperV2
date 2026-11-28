@@ -8,7 +8,7 @@ import { startAuth, type Auth } from '../../../src/main/auth/auth';
 
 type Bridges = {
     featureBridge: { initialize({ auth }: { auth: Auth }): void };
-    windowBridge: { initialize(): void };
+    windowBridge: { initialize(args: { dashboardUrl: () => string | null }): void };
 };
 
 let m: Bridges;
@@ -45,7 +45,7 @@ afterEach(() => {
 
 const initialize = () => {
     m.featureBridge.initialize({ auth });
-    m.windowBridge.initialize();
+    m.windowBridge.initialize({ dashboardUrl: () => null });
 };
 
 const channelsRegisteredWith = (method: 'handle' | 'on') => electronMock.ipcMain[method].mock.calls.map(([channel]) => channel);

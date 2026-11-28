@@ -641,9 +641,12 @@ const toggleContentProtection = () => {
     return newStatus;
 };
 
-const openLoginPage = () => {
-    const webUrl = process.env.whisper_WEB_URL || 'http://localhost:3000';
-    const personalizeUrl = `${webUrl}/personalize?desktop=true`;
+const openLoginPage = ({ dashboardUrl }: { dashboardUrl: string | null }) => {
+    if (!dashboardUrl) {
+        log.warn('Dashboard not started, not opening the personalization page');
+        return;
+    }
+    const personalizeUrl = `${dashboardUrl}/personalize?desktop=true`;
     void shell.openExternal(personalizeUrl);
     log.info({ personalizeUrl }, 'Opening personalization page');
 };

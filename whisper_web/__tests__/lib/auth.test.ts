@@ -1,11 +1,11 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useAuth } from '@/lib/auth';
-import { API_URL, sentRequests } from '../support/desktop';
+import { sentRequests } from '../support/desktop';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-const profileRequests = () => sentRequests.filter(request => request === `GET ${API_URL}/api/user/profile`).length;
+const profileRequests = () => sentRequests.filter(request => request === `GET ${window.location.origin}/api/user/profile`).length;
 
 describe('useAuth', () => {
     it('checks the desktop user again once for a burst of userInfoChanged events', async () => {

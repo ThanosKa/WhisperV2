@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { getUserProfile } from '@/lib/api';
+import { isServedByDesktop } from '@/lib/api/auth';
+import { getUserProfile } from '@/lib/api/user';
 import { RefreshCw, User, Check } from 'lucide-react';
 import { useState, useEffect, useCallback } from 'react';
 import { isDevMockEnabled } from '@/lib/devMock';
@@ -59,14 +60,13 @@ export default function SyncPage() {
 
     useEffect(() => {
         const checkElectronMode = async () => {
-            // In dev mock mode, do not attempt Electron sync or runtime-config fetch
+            // In dev mock mode, do not attempt Electron sync or desktop check
             if (isDevMockEnabled()) {
                 setIsElectronMode(false);
                 return;
             }
             try {
-                const response = await fetch('/runtime-config.json');
-                if (response.ok) {
+                if (await isServedByDesktop()) {
                     setIsElectronMode(true);
                     console.log('🖥️ Detected Electron mode - attempting auto-sync');
                     // Auto-attempt sync in Electron mode
@@ -75,7 +75,7 @@ export default function SyncPage() {
                     console.log('🌐 Detected Web mode');
                 }
             } catch (error) {
-                console.log('🌐 Detected Web mode (no runtime config)');
+                console.log('🌐 Detected Web mode (the desktop API did not answer)');
             }
         };
 

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { type UserProfile, setUserInfo, findOrCreateUser, getUserProfile } from './api';
+import { isServedByDesktop } from './api/auth';
+import { getUserProfile } from './api/user';
+import { setUserInfo } from './api/userInfo';
+import type { UserProfile } from './api/types';
 import { isDevMockEnabled, getMockUser, ensureMockData } from './devMock';
 // Removed Firebase imports - using webapp authentication
 
@@ -31,17 +34,9 @@ export const useAuth = (): AuthState => {
         // Check both localStorage and API for user info
         const checkStoredAuth = async () => {
             try {
-                // Detect electron mode via runtime config
-                let isElectronMode = false;
-                try {
-                    const response = await fetch('/runtime-config.json');
-                    if (response.ok) {
-                        isElectronMode = true;
-                        console.log('🖥️ Detected Electron mode');
-                    }
-                } catch (error) {
-                    console.log('🌐 Detected Web mode');
-                }
+                // Detect electron mode: the desktop app serves the API on this origin
+                const isElectronMode = await isServedByDesktop();
+                console.log(isElectronMode ? '🖥️ Detected Electron mode' : '🌐 Detected Web mode');
 
                 if (isElectronMode) {
                     // In Electron mode, SERVER IS AUTHORITATIVE
@@ -53,7 +48,7 @@ export const useAuth = (): AuthState => {
                                 uid: apiUser.uid,
                                 display_name: apiUser.display_name,
                                 email: apiUser.email,
-                                plan: apiUser.plan,
+                                plan: 'plan' in apiUser ? apiUser.plan : undefined,
                             };
                             // Overwrite localStorage to ensure headers match server user
                             setUserInfo({ userInfo: profile, skipEvents: true });

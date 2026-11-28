@@ -1,0 +1,125 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { z } from 'zod';
+import { createLogger } from '../../../src/main/logger/logger';
+import { createWebApp } from '../../../src/main/webStack/webApp';
+import { startWebStack } from '../../../src/main/webStack/webStack';
+import { createDesktop, type Desktop } from './desktop';
+
+// The dashboard's one origin: the static Next export beside the API, the runtime config that
+// today's dashboard reads, the failed-request log, and the server on 127.0.0.1.
+
+let desktop: Desktop;
+let staticDir: string;
+let logLines: string[];
+
+const write = (file: string, text: string) => {
+    fs.mkdirSync(path.dirname(path.join(staticDir, file)), { recursive: true });
+    fs.writeFileSync(path.join(staticDir, file), text);
+};
+
+const buildApp = () =>
+    createWebApp({
+        repositories: desktop.repositories,
+        currentUserId: () => desktop.signedIn.id,
+        currentCloudUser: () => desktop.signedIn.cloud,
+        notifyPresetUpdate: () => undefined,
+        log: createLogger({ level: 'info', pretty: false, destination: { write: line => logLines.push(line) } }),
+        staticDir,
+    });
+
+beforeEach(() => {
+    desktop = createDesktop();
+    staticDir = fs.mkdtempSync(path.join(os.tmpdir(), 'whisper-web-'));
+    logLines = [];
+    write('index.html', '<p>home</p>');
+    write('settings/index.html', '<p>settings</p>');
+    write('legacy.html', '<p>legacy</p>');
+    write('_next/static/app.js', 'console.log(1)');
+});
+
+afterEach(() => {
+    desktop.close();
+    fs.rmSync(staticDir, { recursive: true, force: true });
+});
+
+describe('the web app', () => {
+    test('serves the export’s pages and files', async () => {
+        const app = buildApp();
+
+        const home = await app.request('/');
+        expect(home.status).toBe(200);
+        expect(home.headers.get('content-type')).toMatch(/text\/html/);
+        expect(await home.text()).toBe('<p>home</p>');
+        expect(await (await app.request('/settings/')).text()).toBe('<p>settings</p>');
+        expect(await (await app.request('/legacy')).text()).toBe('<p>legacy</p>');
+        expect(await (await app.request('/_next/static/app.js')).text()).toBe('console.log(1)');
+    });
+
+    test('redirects a page folder to its trailing-slash URL', async () => {
+        const res = await buildApp().request('/settings?tab=1');
+
+        expect(res.status).toBe(301);
+        expect(res.headers.get('location')).toBe('/settings/?tab=1');
+    });
+
+    test('answers 404 for a missing file', async () => {
+        expect((await buildApp().request('/nope.js')).status).toBe(404);
+    });
+
+    test('serves the API beside the pages', async () => {
+        desktop.signIn({ uid: 'ann', name: 'Ann' });
+
+        expect(await (await buildApp().request('/api/auth/status')).json()).toEqual({ authenticated: true, user: { id: 'ann', name: 'Ann' } });
+    });
+
+    test('the runtime config points at its own origin', async () => {
+        const res = await buildApp().request('http://localhost:4321/runtime-config.json');
+
+        expect(await res.json()).toMatchObject({ API_URL: 'http://localhost:4321', WEB_URL: 'http://localhost:4321' });
+    });
+
+    test('logs each failed request with its method, path and status', async () => {
+        const app = buildApp();
+        await app.request('/api/user/profile');
+        await app.request('/api/conversations/x', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        await app.request('/');
+
+        const failures = z
+            .array(z.looseObject({ msg: z.string() }))
+            .parse(logLines.map((line): unknown => JSON.parse(line)))
+            .filter(entry => entry.msg === 'Dashboard request failed');
+        expect(failures).toMatchObject([
+            { method: 'GET', path: '/api/user/profile', status: 404 },
+            { method: 'PUT', path: '/api/conversations/x', status: 400 },
+        ]);
+    });
+
+    test('a body that is not JSON is a 400', async () => {
+        desktop.signIn({ uid: 'ann', name: 'Ann' });
+
+        const res = await buildApp().request('/api/conversations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
+
+        expect(res.status).toBe(400);
+    });
+});
+
+describe('the web stack', () => {
+    test('listens on 127.0.0.1 at a free port and answers at the address it returns', async () => {
+        desktop.signIn({ uid: 'ann', name: 'Ann' });
+        const stack = await startWebStack({ app: buildApp() });
+        try {
+            expect(stack.url).toBe(`http://localhost:${stack.port}`);
+            expect(stack.port).toBeGreaterThan(0);
+            const res = await fetch(`http://127.0.0.1:${stack.port}/api/auth/status`);
+            expect(await res.json()).toEqual({ authenticated: true, user: { id: 'ann', name: 'Ann' } });
+            expect(await (await fetch(`http://127.0.0.1:${stack.port}/runtime-config.json`)).json()).toMatchObject({
+                API_URL: `http://127.0.0.1:${stack.port}`,
+            });
+        } finally {
+            await stack.close();
+        }
+    });
+});

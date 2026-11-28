@@ -1,10 +1,9 @@
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import type { Session } from '@/backend_node/types/session';
-import type { SessionDetails } from '@/lib/api';
+import type { Session, SessionDetails } from '@/lib/api';
 
 // A fake of what the dashboard talks to: the page server's `/runtime-config.json` and the
-// desktop app's Express bridge (`backend_node`). Each route answers the way `backend_node` does,
+// desktop app's dashboard API (`src/main/webStack/`). Each route answers the way that API does,
 // from an in-memory desktop that a test sets up with `desktop.*` before it renders a page.
 
 /** The origin Vitest's jsdom gives the page: the Next server in production, port 3000. */
@@ -84,7 +83,7 @@ export const resetDesktop = () => {
     Object.assign(desktop, initialState());
 };
 
-/** `backend_node`'s paging: `limit` 1-50 (default 10), `offset` from 0, `nextOffset` null on the last page. */
+/** The API's paging: `limit` 1-50 (default 10), `offset` from 0, `nextOffset` null on the last page. */
 const page = ({ sessions, url }: { sessions: Session[]; url: URL }) => {
     const limit = Math.max(1, Math.min(parseInt(url.searchParams.get('limit') || '10', 10), 50));
     const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10));

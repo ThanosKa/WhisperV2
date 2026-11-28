@@ -27,7 +27,7 @@ const eslintConfig = [
         rules: Object.fromEntries(RULES_NEW_IN_NEXT_16.map(rule => [rule, 'off'])),
     },
     {
-        ignores: ['backend_node/dist/**', 'coverage/**'],
+        ignores: ['coverage/**'],
     },
 ];
 

@@ -33,7 +33,6 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "backend_node/dist"
+    "node_modules"
   ]
 }

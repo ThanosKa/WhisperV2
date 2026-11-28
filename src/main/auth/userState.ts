@@ -1,17 +1,11 @@
+import type { UserState } from '../../shared/ipcTypes';
 import type { CurrentUser } from './auth';
 
-type UserMode = 'unauthenticated' | 'webapp';
-
-/**
- * The user state the windows show (the header, Settings, the plan tooltip): the answer to
- * `get-current-user` and the payload of `user-state-changed`, with the plan and quotas from the
- * signed-in profile.
- */
-export function toUserState(user: CurrentUser) {
+/** The user state the windows show (shared/ipcTypes.ts), for the user `auth` holds. */
+export function toUserState(user: CurrentUser): UserState {
     const profile = user.kind === 'signedIn' ? user.profile : null;
-    const currentUserMode: UserMode = profile ? 'webapp' : 'unauthenticated';
     return {
-        currentUserMode,
+        currentUserMode: profile ? 'webapp' : 'unauthenticated',
         hasCurrentUser: !!profile,
         currentUserId: profile?.uid ?? null,
         isLoggedIn: !!profile,
@@ -27,5 +21,3 @@ export function toUserState(user: CurrentUser) {
             : null,
     };
 }
-
-export type UserState = ReturnType<typeof toUserState>;

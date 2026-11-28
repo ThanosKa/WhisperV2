@@ -1,7 +1,6 @@
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
-import { ResolvedPresetSchema } from '../db/repositories/preset';
-import type { ResolvedPreset } from '../db/repositories/preset';
+import { ResolvedPresetSchema, type ResolvedPreset } from '../../shared/preset';
 import { DEFAULT_USER_ID } from '../db/defaultUser';
 import { logger } from '../logger/logger';
 

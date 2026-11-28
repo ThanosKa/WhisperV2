@@ -7,6 +7,7 @@ import { userIdOf, type Auth } from '../auth/auth';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import type { SessionId } from '../../shared/sessionId';
+import type { AskState, Outcome } from '../../shared/ipcTypes';
 import { deriveTitleFromPrompt, detectIntentFromPill, expandInsightRequest, resolveProfileForIntent } from './askRouting';
 import type { ScreenshotResult } from './screenCapture';
 
@@ -37,26 +38,6 @@ const StreamChunkSchema = z.object({
     choices: z.array(z.object({ delta: z.object({ content: z.string().nullish() }).nullish() })).optional(),
 });
 
-type ScreenshotData = { base64: string; timestamp: number };
-
-/** What the Ask window renders (sent as `ask:stateUpdate`). */
-export type AskState = {
-    isVisible: boolean;
-    isLoading: boolean;
-    isStreaming: boolean;
-    currentQuestion: string;
-    currentResponse: string;
-    showTextInput: boolean;
-    interrupted: boolean;
-    screenshotData: ScreenshotData | null;
-    /** Whether Cmd+Enter sends a screenshot. Set from the Ask window; kept until the app quits. */
-    useScreenCapture: boolean;
-    isSearching: boolean;
-    searchCompleted: boolean;
-    searchQuery: string | null;
-    citations: unknown;
-};
-
 /**
  * The state of an empty Ask window. Startup and closing Ask both start from it; closing keeps the
  * screen capture setting, which the Ask window still shows.
@@ -77,7 +58,7 @@ export const initialAskState = ({ useScreenCapture }: Pick<AskState, 'useScreenC
     citations: [],
 });
 
-type SendResult = { success: true } | { success: false; error: string };
+type SendResult = Outcome;
 
 type Question = {
     userPrompt: string;
@@ -157,7 +138,7 @@ export function createAskService({ repositories, llm, windows, currentUser, list
      * The Ask button and Cmd+Enter. From the shortcut, with the Ask window open on its input, it
      * asks "Assist me" about the screen; otherwise it shows or hides the window, or its input.
      */
-    async function toggleAskButton({ fromShortcut = false }: { fromShortcut?: boolean } = {}) {
+    async function toggleAskButton({ fromShortcut = false }: { fromShortcut?: boolean } = {}): Promise<void> {
         const askVisible = windows.isVisible({ window: 'ask' });
 
         if (fromShortcut && state.showTextInput && askVisible) {
@@ -184,7 +165,7 @@ export function createAskService({ repositories, llm, windows, currentUser, list
         }
     }
 
-    async function closeAskWindow() {
+    async function closeAskWindow(): Promise<{ success: true }> {
         if (abortController) {
             abortController.abort('Window closed by user');
             abortController = null;

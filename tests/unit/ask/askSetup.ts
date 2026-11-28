@@ -1,6 +1,7 @@
 import sqliteClient from '../../../src/main/db/sqliteClient';
 import { createRepositories } from '../../../src/main/db/createRepositories';
-import { createAskService, type AskServiceDependencies, type AskState } from '../../../src/main/ask/askService';
+import { createAskService, type AskServiceDependencies } from '../../../src/main/ask/askService';
+import type { AskState } from '../../../src/shared/ipcTypes';
 import type { ScreenshotResult } from '../../../src/main/ask/screenCapture';
 import type { CurrentUser } from '../../../src/main/auth/auth';
 import type { SessionId } from '../../../src/shared/sessionId';

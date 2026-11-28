@@ -2,6 +2,7 @@ import type { GlobalShortcut } from 'electron';
 import type { AskService } from '../ask/askService';
 import type { Direction, Windows } from '../window/windowManager';
 import { logger } from '../logger/logger';
+import { KEYBIND_ACTIONS, type KeybindAction, type Keybinds } from '../../shared/ipcTypes';
 
 // Built like settingsService (see the pattern note there): one object of dependencies in, the
 // service's methods out.
@@ -17,11 +18,8 @@ export type ShortcutsServiceDependencies = {
 
 export type ShortcutsService = ReturnType<typeof createShortcutsService>;
 
-// The user-facing shortcuts, in the order they are registered. `previousResponse` and
+// The user-facing shortcuts are KEYBIND_ACTIONS (shared/ipcTypes.ts). `previousResponse` and
 // `nextResponse` are gone: they did nothing, but took Cmd+[ and Cmd+] from other apps.
-const KEYBIND_ACTIONS = ['moveUp', 'moveDown', 'moveLeft', 'moveRight', 'toggleVisibility', 'toggleClickThrough', 'nextStep', 'manualScreenshot'] as const;
-type KeybindAction = (typeof KEYBIND_ACTIONS)[number];
-export type Keybinds = Record<KeybindAction, string>;
 
 // CommandOrControl, for every platform.
 const MODIFIER = 'CommandOrControl';

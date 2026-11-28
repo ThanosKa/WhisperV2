@@ -96,6 +96,11 @@ const createMocks = () => {
         desktopCapturer: {
             getSources: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
         },
+        // macOS privacy settings: everything granted, unless a test says otherwise.
+        systemPreferences: {
+            getMediaAccessStatus: vi.fn((_mediaType: string): string => 'granted'),
+            askForMediaAccess: vi.fn((_mediaType: string): Promise<boolean> => Promise.resolve(true)),
+        },
         globalShortcut: {
             register: vi.fn(),
             unregisterAll: vi.fn(),

@@ -5,16 +5,21 @@ import type { Windows, WindowName } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import type { EventArgs } from '../../shared/ipc';
+import type { Outcome } from '../../shared/ipcTypes';
+import type { ResolvedPreset } from '../../shared/preset';
 import type { createSettingsRepository } from './settingsRepository';
 
 // The pattern every feature follows (tickets 06-08 and 13 copy it):
 // - `createXService(dependencies)` takes one object and returns the service's public methods. It
 //   imports no other service, no `auth`, no `windowManager` and no module-level singleton: each
 //   comes in as a dependency, typed from what it stands for (`Pick`, `ReturnType`, `Auth[...]`).
-// - `type XService = ReturnType<typeof createXService>` is the one type callers and the IPC list use.
+// - `type XService = ReturnType<typeof createXService>` is the one type callers in main use. The
+//   IPC list's results and payloads are its own types (src/shared/ipcTypes.ts), which the service
+//   implements.
 // - `registerXIpc({ xService })`, in the feature's `xIpc.ts`, registers the feature's channels.
-// - The composition root (src/main/index.ts) builds each service in dependency order and calls its
-//   `registerXIpc`. It is the only file that knows every service.
+// - The composition root (src/main/index.ts) builds each service in dependency order, then calls
+//   `registerIpc` (src/main/registerIpc.ts), which calls each `registerXIpc`. It is the only file
+//   that knows every service.
 
 const log = logger.child({ module: 'SettingsService' });
 
@@ -117,7 +122,7 @@ export function createSettingsService({ store, repository, currentUser, windows 
         }
     }
 
-    async function saveSettings(settings: Record<string, unknown>): Promise<{ success: true } | { success: false; error: string }> {
+    async function saveSettings(settings: Record<string, unknown>): Promise<Outcome> {
         try {
             const key = userSettingsKey(uid());
             const newSettings = { ...StoredSettingsSchema.parse(store.get(key, {})), ...settings };
@@ -130,7 +135,7 @@ export function createSettingsService({ store, repository, currentUser, windows 
         }
     }
 
-    async function getPresets() {
+    async function getPresets(): Promise<ResolvedPreset[]> {
         try {
             return repository.getPresets({ userId: uid() });
         } catch (error) {
@@ -139,7 +144,7 @@ export function createSettingsService({ store, repository, currentUser, windows 
         }
     }
 
-    async function getAutoUpdateSetting() {
+    async function getAutoUpdateSetting(): Promise<boolean> {
         try {
             return repository.getAutoUpdate({ userId: uid() });
         } catch (error) {
@@ -148,7 +153,7 @@ export function createSettingsService({ store, repository, currentUser, windows 
         }
     }
 
-    async function setAutoUpdateSetting({ isEnabled }: { isEnabled: boolean }): Promise<{ success: true } | { success: false; error: string }> {
+    async function setAutoUpdateSetting({ isEnabled }: { isEnabled: boolean }): Promise<Outcome> {
         try {
             repository.setAutoUpdate({ userId: uid(), isEnabled });
             return { success: true };

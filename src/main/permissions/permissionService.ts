@@ -1,28 +1,16 @@
 import { systemPreferences, shell, desktopCapturer } from 'electron';
 import { logger } from '../logger/logger';
 import { errorMessage } from '../logger/errors';
-import type { Outcome } from '../../shared/ipc';
+import type { MediaAccessStatus, PermissionResult, SystemPermissions } from '../../shared/ipcTypes';
 
 const log = logger.child({ module: 'Permissions' });
-
-type MediaAccessStatus = ReturnType<typeof systemPreferences.getMediaAccessStatus>;
-
-export type SystemPermissions = {
-    microphone: MediaAccessStatus;
-    screen: MediaAccessStatus;
-    needsSetup: boolean;
-    error?: string;
-};
-
-// A denied microphone is a failure without an error message.
-export type PermissionResult = Outcome<{ status?: 'granted' }> | { success: false; status: 'denied' };
 
 // Only macOS asks the user; elsewhere both count as granted.
 const NOT_MAC_PERMISSIONS: SystemPermissions = { microphone: 'granted', screen: 'granted', needsSetup: false };
 
 const readMacPermissions = (): SystemPermissions => {
-    const microphone = systemPreferences.getMediaAccessStatus('microphone');
-    const screen = systemPreferences.getMediaAccessStatus('screen');
+    const microphone: MediaAccessStatus = systemPreferences.getMediaAccessStatus('microphone');
+    const screen: MediaAccessStatus = systemPreferences.getMediaAccessStatus('screen');
     return { microphone, screen, needsSetup: microphone !== 'granted' || screen !== 'granted' };
 };
 
@@ -67,7 +55,7 @@ class PermissionService {
         }
     }
 
-    async openSystemPreferences(section: unknown): Promise<PermissionResult> {
+    async openSystemPreferences(section: string): Promise<PermissionResult> {
         if (process.platform !== 'darwin') {
             return { success: false, error: 'Not supported on this platform' };
         }

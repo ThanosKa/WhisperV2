@@ -13,6 +13,7 @@ export type Updater = {
     on(event: 'error', listener: (error: Error) => void): unknown;
     checkForUpdatesAndNotify(): Promise<unknown>;
     downloadUpdate(): Promise<unknown>;
+    quitAndInstall(isSilent?: boolean, isForceRunAfter?: boolean): void;
 };
 
 export type AutoUpdateDependencies = {

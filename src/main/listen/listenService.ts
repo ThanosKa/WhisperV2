@@ -8,7 +8,7 @@ import type { SessionRow } from '../db/repositories/session';
 import type { TranscriptRow } from './stt/sttRepository';
 import type { Insight } from './summary/insightsRepository';
 import * as llmClient from '../llm/llmClient';
-import * as settingsService from '../settings/settingsService';
+import { liveSettings } from '../settings/liveSettings';
 import { windows } from '../window/windowManager';
 import { logger } from '../logger/logger';
 import type { SessionId } from '../../shared/sessionId';
@@ -317,7 +317,7 @@ class ListenService {
 
             // Apply persisted analysis preset selection (Phase 1)
             try {
-                const currentSettings = await settingsService.getSettings();
+                const currentSettings = await liveSettings().getSettings();
                 await this.summaryService.setAnalysisPreset(currentSettings?.analysisPresetId || 'meetings');
             } catch (e) {
                 log.warn({ err: e, sessionId: this.currentSessionId }, 'Failed to apply saved analysis preset');

@@ -7,8 +7,8 @@ import type { UserState } from '../main/auth/userState';
 import type { PermissionResult, SystemPermissions } from '../main/permissions/permissionService';
 import type listenService from '../main/listen/listenService';
 import type { StrandedSessionInfo } from '../main/listen/listenService';
-import type * as settingsService from '../main/settings/settingsService';
-import type shortcutsService from '../main/shortcuts/shortcutsService';
+import type { SettingsService } from '../main/settings/settingsService';
+import type { ShortcutsService } from '../main/shortcuts/shortcutsService';
 import type * as windowManager from '../main/window/windowManager';
 
 // Every IPC channel between main and the Lit windows, by kind:
@@ -40,12 +40,12 @@ const strandedSessionInfo = z.looseObject({ id: SessionIdSchema, title: z.string
 
 const invoke = {
     // Settings and app
-    'settings:get-auto-update': { args: none, result: result<Returns<typeof settingsService.getAutoUpdateSetting>>() },
-    'settings:set-auto-update': { args: z.tuple([z.boolean()]), result: result<Returns<typeof settingsService.setAutoUpdateSetting>>() },
+    'settings:get-auto-update': { args: none, result: result<Returns<SettingsService['getAutoUpdateSetting']>>() },
+    'settings:set-auto-update': { args: z.tuple([z.boolean()]), result: result<Returns<SettingsService['setAutoUpdateSetting']>>() },
     'settings:get-app-version': { args: none, result: result<string>() },
     'settings:open-db-path': { args: none, result: result<Outcome>() },
-    'settings:getCurrentShortcuts': { args: none, result: result<Returns<typeof shortcutsService.loadKeybinds>>() },
-    'shortcut:toggleAllWindowsVisibility': { args: none, result: result<Returns<typeof shortcutsService.toggleAllWindowsVisibility>>() },
+    'settings:getCurrentShortcuts': { args: none, result: result<Returns<ShortcutsService['loadKeybinds']>>() },
+    'shortcut:toggleAllWindowsVisibility': { args: none, result: result<Returns<ShortcutsService['toggleAllWindowsVisibility']>>() },
     'quit-application': { args: none, result: result<void>() },
     'app:check-for-updates': { args: none, result: result<Outcome>() },
     'app:install-update': { args: none, result: result<Outcome>() },
@@ -83,7 +83,7 @@ const invoke = {
     'listen:stopMacosSystemAudio': { args: none, result: result<Returns<typeof listenService.handleStopMacosAudio>>() },
     'listen:isSessionActive': { args: none, result: result<boolean>() },
     'listen:changeSession': { args: z.tuple([ListenButtonTextSchema]), result: result<Outcome>() },
-    'listen:listAnalysisPresets': { args: none, result: result<Returns<typeof settingsService.getPresets>>() },
+    'listen:listAnalysisPresets': { args: none, result: result<Returns<SettingsService['getPresets']>>() },
     'listen:getAnalysisPreset': { args: none, result: result<{ presetId: string | null }>() },
     'listen:setAnalysisPreset': { args: z.tuple([z.object({ presetId: z.string().nullable() })]), result: result<Outcome>() },
     // The action, then the session id

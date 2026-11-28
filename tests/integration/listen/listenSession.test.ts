@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi 
 import { startFakeRelay, type FakeRelay } from '../../support/fakeRelay';
 import type { WindowName } from '../../../src/main/window/windowManager';
 import type { CurrentUser } from '../../../src/main/auth/auth';
+import Store from 'electron-store';
 
 // Listen end to end in main: the real ListenService, SttService and SummaryService, the real
 // repositories on an in-memory SQLite database, and a local fake of the STT relay. Only what cannot
@@ -24,6 +25,9 @@ type Modules = {
     listenService: typeof import('../../../src/main/listen/listenService').default;
     sqliteClient: typeof import('../../../src/main/db/sqliteClient').default;
     liveRepositories: typeof import('../../../src/main/db/liveRepositories').liveRepositories;
+    createSettingsService: typeof import('../../../src/main/settings/settingsService').createSettingsService;
+    createSettingsRepository: typeof import('../../../src/main/settings/settingsRepository').createSettingsRepository;
+    provideLiveSettings: typeof import('../../../src/main/settings/liveSettings').provideLiveSettings;
 };
 
 let relay: FakeRelay;
@@ -47,15 +51,21 @@ beforeAll(async () => {
     relay = await startFakeRelay();
     // sttService reads the relay URL when it loads, so the modules load after the relay is up.
     vi.stubEnv('STT_RELAY_URL', relay.url);
-    const [listen, sqlite, repositories] = await Promise.all([
+    const [listen, sqlite, repositories, settings, settingsRepository, liveSettings] = await Promise.all([
         import('../../../src/main/listen/listenService'),
         import('../../../src/main/db/sqliteClient'),
         import('../../../src/main/db/liveRepositories'),
+        import('../../../src/main/settings/settingsService'),
+        import('../../../src/main/settings/settingsRepository'),
+        import('../../../src/main/settings/liveSettings'),
     ]);
     m = {
         listenService: listen.default,
         sqliteClient: sqlite.default,
         liveRepositories: repositories.liveRepositories,
+        createSettingsService: settings.createSettingsService,
+        createSettingsRepository: settingsRepository.createSettingsRepository,
+        provideLiveSettings: liveSettings.provideLiveSettings,
     };
 });
 
@@ -67,6 +77,15 @@ afterAll(async () => {
 beforeEach(() => {
     m.sqliteClient.connect(':memory:');
     m.sqliteClient.initTables();
+    // The real settingsService, handed to Listen as the composition root does (until ticket 08).
+    m.provideLiveSettings(
+        m.createSettingsService({
+            store: new Store(),
+            repository: m.createSettingsRepository({ db: m.sqliteClient.getDb() }),
+            currentUser: () => fakeAuth.user,
+            windows,
+        })
+    );
     windows.reset();
     relay.connections.length = 0;
     relay.onOpen = connection => connection.send({ type: 'CONNECTED', provider: 'soniox', sessionId: 'relay-session' });

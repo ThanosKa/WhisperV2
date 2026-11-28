@@ -1,9 +1,8 @@
-import { app, shell } from 'electron';
+import { app } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import * as settingsService from '../settings/settingsService';
+import type { SettingsService } from '../settings/settingsService';
 import type { Auth } from '../auth/auth';
 import { toUserState } from '../auth/userState';
-import shortcutsService from '../shortcuts/shortcutsService';
 import askService from '../ask/askService';
 import listenService from '../listen/listenService';
 import permissionService from '../permissions/permissionService';
@@ -19,30 +18,14 @@ const updatesDisabledInDevelopment: { success: false; error: string } = { succes
 
 export default {
     // Receive requests from renderer and forward to services
-    initialize({ auth }: { auth: Pick<Auth, 'currentUser' | 'startSignIn' | 'signOut'> }) {
-        // Settings
-        handle({ channel: 'settings:get-auto-update', handler: async () => await settingsService.getAutoUpdateSetting() });
-        handle({ channel: 'settings:set-auto-update', handler: async isEnabled => await settingsService.setAutoUpdateSetting(isEnabled) });
-        handle({ channel: 'settings:get-app-version', handler: async () => app.getVersion() });
-        handle({
-            channel: 'settings:open-db-path',
-            handler: async () => {
-                try {
-                    const userDataPath = app.getPath('userData');
-                    await shell.openPath(userDataPath);
-                    log.info({ userDataPath }, 'Opened DB folder');
-                    return { success: true };
-                } catch (error) {
-                    log.error({ err: error }, 'Failed to open DB folder');
-                    return { success: false, error: errorMessage(error) };
-                }
-            },
-        });
-
-        // Shortcuts
-        handle({ channel: 'settings:getCurrentShortcuts', handler: async () => await shortcutsService.loadKeybinds() });
-        handle({ channel: 'shortcut:toggleAllWindowsVisibility', handler: async () => await shortcutsService.toggleAllWindowsVisibility() });
-
+    // The settings and shortcuts channels are registered by their features (settingsIpc, shortcutsIpc).
+    initialize({
+        auth,
+        settingsService,
+    }: {
+        auth: Pick<Auth, 'currentUser' | 'startSignIn' | 'signOut'>;
+        settingsService: Pick<SettingsService, 'getPresets' | 'getSettings' | 'saveSettings'>;
+    }) {
         // Permissions
         handle({ channel: 'check-system-permissions', handler: async () => await permissionService.checkSystemPermissions() });
         handle({ channel: 'request-microphone-permission', handler: async () => await permissionService.requestMicrophonePermission() });

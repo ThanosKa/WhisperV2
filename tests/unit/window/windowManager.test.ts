@@ -9,6 +9,7 @@ describe('windowManager', () => {
     let windowManager: typeof import('../../../src/main/window/windowManager');
     let created: FakeElectronWindow[];
     let logLines: Record<string, unknown>[];
+    let shortcutRegistrations: number;
 
     const windowWithView = (view: string): FakeElectronWindow => findWindow({ windows: created, view });
     const header = (): FakeElectronWindow => {
@@ -29,7 +30,15 @@ describe('windowManager', () => {
         vi.spyOn(logger, 'child').mockImplementation(bindings => captured.child(bindings));
 
         windowManager = await import('../../../src/main/window/windowManager');
-        windowManager.createWindows();
+        shortcutRegistrations = 0;
+        windowManager.createWindows({ shortcuts: { registerShortcuts: () => void shortcutRegistrations++ } });
+    });
+
+    test('registers the shortcuts again on each header state change', () => {
+        windowManager.handleHeaderStateChanged('main');
+        windowManager.handleHeaderStateChanged('permission');
+
+        expect(shortcutRegistrations).toBe(2);
     });
 
     afterEach(() => {

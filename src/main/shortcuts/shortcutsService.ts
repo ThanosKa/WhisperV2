@@ -1,171 +1,122 @@
-import { globalShortcut, screen } from 'electron';
-import askService from '../ask/askService';
-import { windows, type Direction } from '../window/windowManager';
+import type { GlobalShortcut } from 'electron';
+import type askService from '../ask/askService';
+import type { Direction, Windows } from '../window/windowManager';
 import { logger } from '../logger/logger';
+
+// Built like settingsService (see the pattern note there): one object of dependencies in, the
+// service's methods out.
 
 const log = logger.child({ module: 'ShortcutsService' });
 
-type Keybinds = {
-    moveUp: string;
-    moveDown: string;
-    moveLeft: string;
-    moveRight: string;
-    toggleVisibility: string;
-    toggleClickThrough: string;
-    nextStep: string;
-    manualScreenshot: string;
-    previousResponse: string;
-    nextResponse: string;
+export type ShortcutsServiceDependencies = {
+    /** Electron's `globalShortcut`: the app's keys, taken from every other app while registered. */
+    globalShortcut: Pick<GlobalShortcut, 'register' | 'unregisterAll'>;
+    windows: Pick<Windows, 'toggleAllVisibility' | 'isVisible' | 'moveStep' | 'moveToEdge' | 'setIgnoreMouseEvents' | 'send' | 'executeJavaScript'>;
+    ask: Pick<typeof askService, 'toggleAskButton'>;
 };
 
-class ShortcutsService {
-    private mouseEventsIgnored = false;
-    private allWindowVisibility = true;
+export type ShortcutsService = ReturnType<typeof createShortcutsService>;
 
-    getDefaultKeybinds(): Keybinds {
-        // Use CommandOrControl for cross-platform compatibility.
-        return {
-            moveUp: 'CommandOrControl+Up',
-            moveDown: 'CommandOrControl+Down',
-            moveLeft: 'CommandOrControl+Left',
-            moveRight: 'CommandOrControl+Right',
-            toggleVisibility: 'CommandOrControl+\\',
-            toggleClickThrough: 'CommandOrControl+M',
-            nextStep: 'CommandOrControl+Enter',
-            manualScreenshot: 'CommandOrControl+Shift+S',
-            previousResponse: 'CommandOrControl+[',
-            nextResponse: 'CommandOrControl+]',
-        };
-    }
+// The user-facing shortcuts, in the order they are registered. `previousResponse` and
+// `nextResponse` are gone: they did nothing, but took Cmd+[ and Cmd+] from other apps.
+const KEYBIND_ACTIONS = ['moveUp', 'moveDown', 'moveLeft', 'moveRight', 'toggleVisibility', 'toggleClickThrough', 'nextStep', 'manualScreenshot'] as const;
+type KeybindAction = (typeof KEYBIND_ACTIONS)[number];
+export type Keybinds = Record<KeybindAction, string>;
 
-    async loadKeybinds(): Promise<Keybinds> {
-        // Always return default keybinds and don't touch the database.
-        return this.getDefaultKeybinds();
-    }
+// CommandOrControl, for every platform.
+const MODIFIER = 'CommandOrControl';
+const DEFAULT_KEYBINDS: Keybinds = {
+    moveUp: `${MODIFIER}+Up`,
+    moveDown: `${MODIFIER}+Down`,
+    moveLeft: `${MODIFIER}+Left`,
+    moveRight: `${MODIFIER}+Right`,
+    toggleVisibility: `${MODIFIER}+\\`,
+    toggleClickThrough: `${MODIFIER}+M`,
+    nextStep: `${MODIFIER}+Enter`,
+    manualScreenshot: `${MODIFIER}+Shift+S`,
+};
 
-    async toggleAllWindowsVisibility() {
-        const targetVisibility = !this.allWindowVisibility;
-        windows.toggleAllVisibility({ visible: targetVisibility });
+// Fixed keys that snap the header to a screen edge.
+const EDGE_SNAPS: { key: string; direction: Direction }[] = [
+    { key: `${MODIFIER}+Shift+Left`, direction: 'left' },
+    { key: `${MODIFIER}+Shift+Right`, direction: 'right' },
+];
 
-        if (this.allWindowVisibility) {
-            await this.registerShortcuts(true);
-        } else {
-            await this.registerShortcuts();
+export function createShortcutsService({ globalShortcut, windows, ask }: ShortcutsServiceDependencies) {
+    let mouseEventsIgnored = false;
+    let allWindowsVisible = true;
+
+    const headerVisible = () => windows.isVisible({ window: 'header' });
+    const moveStep = (direction: Direction) => () => {
+        if (headerVisible()) windows.moveStep({ direction });
+    };
+
+    const actions: Record<KeybindAction, () => void> = {
+        moveUp: moveStep('up'),
+        moveDown: moveStep('down'),
+        moveLeft: moveStep('left'),
+        moveRight: moveStep('right'),
+        toggleVisibility: () => toggleAllWindowsVisibility(),
+        toggleClickThrough: () => {
+            mouseEventsIgnored = !mouseEventsIgnored;
+            windows.setIgnoreMouseEvents({ window: 'header', ignore: mouseEventsIgnored });
+            windows.send({ window: 'header', channel: 'click-through-toggled', args: [mouseEventsIgnored] });
+        },
+        nextStep: () => void ask.toggleAskButton(true),
+        manualScreenshot: () => {
+            void windows.executeJavaScript({ window: 'header', code: 'window.captureManualScreenshot && window.captureManualScreenshot();' });
+        },
+    };
+
+    function register({ action, accelerator, callback }: { action: string; accelerator: string; callback: () => void }) {
+        try {
+            globalShortcut.register(accelerator, callback);
+        } catch (err) {
+            log.error({ err, action, accelerator }, 'Failed to register shortcut');
         }
-
-        this.allWindowVisibility = !this.allWindowVisibility;
     }
 
-    async registerShortcuts(registerOnlyToggleVisibility = false) {
-        const keybinds = await this.loadKeybinds();
+    /** The keybinds the windows show. Always the defaults: they are not stored. */
+    function loadKeybinds(): Keybinds {
+        return { ...DEFAULT_KEYBINDS };
+    }
+
+    /** Registers every shortcut, replacing whatever was registered. */
+    function registerShortcuts(): void {
+        const keybinds = loadKeybinds();
         globalShortcut.unregisterAll();
 
-        const headerVisible = () => windows.isVisible({ window: 'header' });
-
-        if (registerOnlyToggleVisibility) {
-            if (keybinds.toggleVisibility) {
-                globalShortcut.register(keybinds.toggleVisibility, () => void this.toggleAllWindowsVisibility());
-            }
-            log.info('registerOnlyToggleVisibility, only toggleVisibility shortcut is registered');
-            return;
-        }
-
-        // --- Hardcoded shortcuts ---
-        // Unified modifier using 'CommandOrControl' for all platforms
-        const modifier = 'CommandOrControl';
-
-        // Monitor switching (temporarily disabled to prevent cross-monitor moves)
-        const ALLOW_MONITOR_SWITCHING = false;
-        if (ALLOW_MONITOR_SWITCHING) {
-            const displays = screen.getAllDisplays();
-            if (displays.length > 1) {
-                displays.forEach((display, index) => {
-                    const key = `${modifier}+Shift+${index + 1}`;
-                    globalShortcut.register(key, () => windows.moveToDisplay({ displayId: display.id }));
-                });
-            }
-        }
-
-        // Edge snapping
-        const edgeDirections: { key: string; direction: Direction }[] = [
-            { key: `${modifier}+Shift+Left`, direction: 'left' },
-            { key: `${modifier}+Shift+Right`, direction: 'right' },
-        ];
-        edgeDirections.forEach(({ key, direction }) => {
-            globalShortcut.register(key, () => {
-                if (headerVisible()) windows.moveToEdge({ direction });
+        for (const { key, direction } of EDGE_SNAPS) {
+            register({
+                action: `edge-${direction}`,
+                accelerator: key,
+                callback: () => {
+                    if (headerVisible()) windows.moveToEdge({ direction });
+                },
             });
-        });
-
-        // --- User-configurable shortcuts ---
-
-        const moveStep = (direction: Direction) => () => {
-            if (headerVisible()) windows.moveStep({ direction });
-        };
-
-        for (const [action, accelerator] of Object.entries(keybinds)) {
-            if (!accelerator) continue;
-
-            let callback: (() => void) | undefined;
-            switch (action) {
-                case 'toggleVisibility':
-                    callback = () => void this.toggleAllWindowsVisibility();
-                    break;
-                case 'nextStep':
-                    callback = () => void askService.toggleAskButton(true);
-                    break;
-                case 'moveUp':
-                    callback = moveStep('up');
-                    break;
-                case 'moveDown':
-                    callback = moveStep('down');
-                    break;
-                case 'moveLeft':
-                    callback = moveStep('left');
-                    break;
-                case 'moveRight':
-                    callback = moveStep('right');
-                    break;
-                case 'toggleClickThrough':
-                    callback = () => {
-                        this.mouseEventsIgnored = !this.mouseEventsIgnored;
-                        windows.setIgnoreMouseEvents({ window: 'header', ignore: this.mouseEventsIgnored });
-                        windows.send({ window: 'header', channel: 'click-through-toggled', args: [this.mouseEventsIgnored] });
-                    };
-                    break;
-                case 'manualScreenshot':
-                    callback = () => {
-                        void windows.executeJavaScript({
-                            window: 'header',
-                            code: 'window.captureManualScreenshot && window.captureManualScreenshot();',
-                        });
-                    };
-                    break;
-                case 'previousResponse':
-                case 'nextResponse':
-                    // Their channels had no listener and are deleted. The keys stay registered, so the
-                    // app still takes them from other apps as before; 4a-2 decides whether to drop them.
-                    callback = () => undefined;
-                    break;
-            }
-
-            if (callback) {
-                try {
-                    globalShortcut.register(accelerator, callback);
-                } catch (e) {
-                    log.error({ err: e, action, accelerator }, 'Failed to register shortcut');
-                }
-            }
         }
+        for (const action of KEYBIND_ACTIONS) register({ action, accelerator: keybinds[action], callback: actions[action] });
         log.info('All shortcuts have been registered');
     }
 
-    unregisterAll() {
+    // While the windows are hidden, only Show / Hide stays registered.
+    function registerToggleVisibilityOnly(): void {
+        globalShortcut.unregisterAll();
+        register({ action: 'toggleVisibility', accelerator: loadKeybinds().toggleVisibility, callback: actions.toggleVisibility });
+        log.info('registerOnlyToggleVisibility, only toggleVisibility shortcut is registered');
+    }
+
+    function toggleAllWindowsVisibility(): void {
+        allWindowsVisible = !allWindowsVisible;
+        windows.toggleAllVisibility({ visible: allWindowsVisible });
+        if (allWindowsVisible) registerShortcuts();
+        else registerToggleVisibilityOnly();
+    }
+
+    function unregisterAll(): void {
         globalShortcut.unregisterAll();
         log.info('All shortcuts have been unregistered');
     }
+
+    return { loadKeybinds, registerShortcuts, toggleAllWindowsVisibility, unregisterAll };
 }
-
-const shortcutsService = new ShortcutsService();
-
-export default shortcutsService;

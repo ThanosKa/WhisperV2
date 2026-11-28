@@ -1,104 +1,47 @@
-import Store from 'electron-store';
+import type Store from 'electron-store';
 import { z } from 'zod';
-import { userIdOf } from '../auth/auth';
-import { currentUser } from '../auth/liveAuth';
-import { liveRepositories } from '../db/liveRepositories';
-import { windows, type WindowName } from '../window/windowManager';
+import { userIdOf, type Auth } from '../auth/auth';
+import type { Windows, WindowName } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import type { EventArgs } from '../../shared/ipc';
+import type { createSettingsRepository } from './settingsRepository';
+
+// The pattern every feature follows (tickets 06-08 and 13 copy it):
+// - `createXService(dependencies)` takes one object and returns the service's public methods. It
+//   imports no other service, no `auth`, no `windowManager` and no module-level singleton: each
+//   comes in as a dependency, typed from what it stands for (`Pick`, `ReturnType`, `Auth[...]`).
+// - `type XService = ReturnType<typeof createXService>` is the one type callers and the IPC list use.
+// - `registerXIpc({ xService })`, in the feature's `xIpc.ts`, registers the feature's channels.
+// - The composition root (src/main/index.ts) builds each service in dependency order and calls its
+//   `registerXIpc`. It is the only file that knows every service.
 
 const log = logger.child({ module: 'SettingsService' });
 
-const store = new Store({
-    name: 'whisper-settings',
-    defaults: {
-        users: {},
-    },
-});
+export type SettingsServiceDependencies = {
+    /** The `whisper-settings` electron-store: each user's settings under `users.<uid>`. */
+    store: Pick<Store<Record<string, unknown>>, 'get' | 'set'>;
+    repository: ReturnType<typeof createSettingsRepository>;
+    currentUser: Auth['currentUser'];
+    windows: Pick<Windows, 'send' | 'isOpen' | 'isVisible'>;
+};
+
+export type SettingsService = ReturnType<typeof createSettingsService>;
 
 // What the store holds under `users.<uid>`: the user's own settings. Any key is allowed, and
 // `getSettings` fills in the defaults below.
 const StoredSettingsSchema = z.record(z.string(), z.unknown());
 
-// Configuration constants
-const NOTIFICATION_CONFIG = {
-    // There is no 'main' window: the old list named one, and nothing matched it.
-    RELEVANT_WINDOW_TYPES: ['settings', 'listen'] satisfies WindowName[],
-    DEBOUNCE_DELAY: 300, // prevent spam during bulk operations (ms)
-};
+// There is no 'main' window: the old list named one, and nothing matched it.
+const NOTIFIED_WINDOWS: WindowName[] = ['settings', 'listen'];
+// One notice per burst of changes (ms).
+const NOTICE_DEBOUNCE_MS = 300;
 
-type NotificationOptions = { windowTypes?: WindowName[]; debounce?: number };
-
-// The events this manager sends to the settings and listen windows
+// The events this service sends to the settings and listen windows
 type SettingsEvent = 'settings-updated' | 'presets-updated';
 
-// window targeting system
-class WindowNotificationManager {
-    private readonly pendingNotifications = new Map<string, ReturnType<typeof setTimeout>>();
-
-    /** Send notifications only to relevant windows. */
-    notifyRelevantWindows<C extends SettingsEvent>({ event, args, options = {} }: { event: C; args: EventArgs[C]; options?: NotificationOptions }) {
-        const { windowTypes = NOTIFICATION_CONFIG.RELEVANT_WINDOW_TYPES, debounce = NOTIFICATION_CONFIG.DEBOUNCE_DELAY } = options;
-
-        if (debounce > 0) {
-            this.debounceNotification({
-                key: event,
-                fn: () => {
-                    this.sendToTargetWindows({ event, args, windowTypes });
-                },
-                delay: debounce,
-            });
-        } else {
-            this.sendToTargetWindows({ event, args, windowTypes });
-        }
-    }
-
-    private sendToTargetWindows<C extends SettingsEvent>({ event, args, windowTypes }: { event: C; args: EventArgs[C]; windowTypes: WindowName[] }) {
-        const relevantWindows = this.getRelevantWindows(windowTypes);
-
-        if (relevantWindows.length === 0) {
-            log.info({ event }, 'No relevant windows found for event');
-            return;
-        }
-
-        log.info({ event, windows: relevantWindows.length }, 'Sending event to relevant windows');
-
-        relevantWindows.forEach(window => {
-            try {
-                windows.send({ window, channel: event, args });
-            } catch (error) {
-                log.warn({ err: error, event, window }, 'Failed to send event to window');
-            }
-        });
-    }
-
-    // The open windows of these types; all but Settings only while visible.
-    private getRelevantWindows(windowTypes: WindowName[]): WindowName[] {
-        return windowTypes.filter(window => windows.isOpen({ window }) && (window === 'settings' || windows.isVisible({ window })));
-    }
-
-    private debounceNotification({ key, fn, delay }: { key: string; fn: () => void; delay: number }) {
-        // Clear existing timeout
-        const pending = this.pendingNotifications.get(key);
-        if (pending !== undefined) {
-            clearTimeout(pending);
-        }
-
-        // Set new timeout
-        const timeoutId = setTimeout(() => {
-            fn();
-            this.pendingNotifications.delete(key);
-        }, delay);
-
-        this.pendingNotifications.set(key, timeoutId);
-    }
-}
-
-// Global instance
-const windowNotificationManager = new WindowNotificationManager();
-
-// Default keybinds configuration - unified for all platforms
+// The app's keybinds, kept in the defaults as before. Nothing reads them from the settings: the
+// shortcuts come from shortcutsService.
 const DEFAULT_KEYBINDS = {
     moveUp: 'Cmd+Up',
     moveDown: 'Cmd+Down',
@@ -108,8 +51,6 @@ const DEFAULT_KEYBINDS = {
     toggleClickThrough: 'Cmd+M',
     nextStep: 'Cmd+Enter',
     manualScreenshot: 'Cmd+Shift+S',
-    previousResponse: 'Cmd+[',
-    nextResponse: 'Cmd+]',
 };
 
 function getDefaultSettings() {
@@ -119,7 +60,7 @@ function getDefaultSettings() {
         screenshotInterval: '5000',
         imageQuality: '0.8',
         layoutMode: 'stacked',
-        keybinds: DEFAULT_KEYBINDS, // Unified keybinds for all platforms
+        keybinds: DEFAULT_KEYBINDS,
         throttleTokens: 500,
         maxTokens: 2000,
         throttlePercent: 80,
@@ -134,75 +75,94 @@ export type Settings = ReturnType<typeof getDefaultSettings> & Record<string, un
 
 const userSettingsKey = (uid: string | null) => (uid ? `users.${uid}` : 'users.default');
 
-async function getSettings(): Promise<Settings> {
-    try {
-        const uid = userIdOf(currentUser());
+export function createSettingsService({ store, repository, currentUser, windows }: SettingsServiceDependencies) {
+    const pendingNotices = new Map<SettingsEvent, ReturnType<typeof setTimeout>>();
 
-        const defaultSettings = getDefaultSettings();
-        const savedSettings = StoredSettingsSchema.parse(store.get(userSettingsKey(uid), {}));
+    // The open Settings window, and the Listen window while it is visible.
+    const windowsToNotify = (): WindowName[] =>
+        NOTIFIED_WINDOWS.filter(window => windows.isOpen({ window }) && (window === 'settings' || windows.isVisible({ window })));
 
-        return { ...defaultSettings, ...savedSettings };
-    } catch (error) {
-        log.error({ err: error }, 'Error getting settings from store');
-        return getDefaultSettings();
+    function sendNow<C extends SettingsEvent>({ event, args }: { event: C; args: EventArgs[C] }) {
+        const targets = windowsToNotify();
+        if (targets.length === 0) {
+            log.info({ event }, 'No relevant windows found for event');
+            return;
+        }
+        log.info({ event, windows: targets.length }, 'Sending event to relevant windows');
+        for (const window of targets) windows.send({ window, channel: event, args });
     }
-}
 
-async function saveSettings(settings: Record<string, unknown>): Promise<{ success: true } | { success: false; error: string }> {
-    try {
-        const uid = userIdOf(currentUser());
-        const key = userSettingsKey(uid);
-
-        const currentSaved = StoredSettingsSchema.parse(store.get(key, {}));
-        const newSettings = { ...currentSaved, ...settings };
-
-        store.set(key, newSettings);
-
-        // Use smart notification system
-        windowNotificationManager.notifyRelevantWindows({ event: 'settings-updated', args: [newSettings] });
-
-        return { success: true };
-    } catch (error) {
-        log.error({ err: error }, 'Error saving settings to store');
-        return { success: false, error: errorMessage(error) };
+    // Each event waits out a burst of changes and is sent once, with the last payload.
+    function notify<C extends SettingsEvent>({ event, args }: { event: C; args: EventArgs[C] }) {
+        const pending = pendingNotices.get(event);
+        if (pending !== undefined) clearTimeout(pending);
+        pendingNotices.set(
+            event,
+            setTimeout(() => {
+                pendingNotices.delete(event);
+                sendNow({ event, args });
+            }, NOTICE_DEBOUNCE_MS)
+        );
     }
-}
 
-async function getPresets() {
-    try {
-        // The adapter now handles which presets to return based on login state.
-        const presets = liveRepositories().settings.getPresets({ userId: userIdOf(currentUser()) });
-        return presets;
-    } catch (error) {
-        log.error({ err: error }, 'Error getting presets');
-        return [];
+    const uid = () => userIdOf(currentUser());
+
+    async function getSettings(): Promise<Settings> {
+        try {
+            const savedSettings = StoredSettingsSchema.parse(store.get(userSettingsKey(uid()), {}));
+            return { ...getDefaultSettings(), ...savedSettings };
+        } catch (error) {
+            log.error({ err: error }, 'Error getting settings from store');
+            return getDefaultSettings();
+        }
     }
-}
 
-async function getAutoUpdateSetting() {
-    try {
-        return liveRepositories().settings.getAutoUpdate({ userId: userIdOf(currentUser()) });
-    } catch (error) {
-        log.error({ err: error }, 'Error getting auto update setting');
-        return true; // Fallback to enabled
+    async function saveSettings(settings: Record<string, unknown>): Promise<{ success: true } | { success: false; error: string }> {
+        try {
+            const key = userSettingsKey(uid());
+            const newSettings = { ...StoredSettingsSchema.parse(store.get(key, {})), ...settings };
+            store.set(key, newSettings);
+            notify({ event: 'settings-updated', args: [newSettings] });
+            return { success: true };
+        } catch (error) {
+            log.error({ err: error }, 'Error saving settings to store');
+            return { success: false, error: errorMessage(error) };
+        }
     }
-}
 
-async function setAutoUpdateSetting(isEnabled: boolean): Promise<{ success: true } | { success: false; error: string }> {
-    try {
-        liveRepositories().settings.setAutoUpdate({ userId: userIdOf(currentUser()), isEnabled });
-        return { success: true };
-    } catch (error) {
-        log.error({ err: error }, 'Error setting auto update setting');
-        return { success: false, error: errorMessage(error) };
+    async function getPresets() {
+        try {
+            return repository.getPresets({ userId: uid() });
+        } catch (error) {
+            log.error({ err: error }, 'Error getting presets');
+            return [];
+        }
     }
+
+    async function getAutoUpdateSetting() {
+        try {
+            return repository.getAutoUpdate({ userId: uid() });
+        } catch (error) {
+            log.error({ err: error }, 'Error getting auto update setting');
+            return true; // Fallback to enabled
+        }
+    }
+
+    async function setAutoUpdateSetting({ isEnabled }: { isEnabled: boolean }): Promise<{ success: true } | { success: false; error: string }> {
+        try {
+            repository.setAutoUpdate({ userId: uid(), isEnabled });
+            return { success: true };
+        } catch (error) {
+            log.error({ err: error }, 'Error setting auto update setting');
+            return { success: false, error: errorMessage(error) };
+        }
+    }
+
+    function notifyPresetUpdate({ action, presetId, title = null }: { action: string; presetId: string; title?: string | null }) {
+        const data: { action: string; presetId: string; title?: string } = { action, presetId };
+        if (title) data.title = title;
+        notify({ event: 'presets-updated', args: [data] });
+    }
+
+    return { getSettings, saveSettings, getPresets, getAutoUpdateSetting, setAutoUpdateSetting, notifyPresetUpdate };
 }
-
-function notifyPresetUpdate({ action, presetId, title = null }: { action: string; presetId: string; title?: string | null }) {
-    const data: { action: string; presetId: string; title?: string } = { action, presetId };
-    if (title) data.title = title;
-
-    windowNotificationManager.notifyRelevantWindows({ event: 'presets-updated', args: [data] });
-}
-
-export { notifyPresetUpdate, getSettings, saveSettings, getPresets, getAutoUpdateSetting, setAutoUpdateSetting };

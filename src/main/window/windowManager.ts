@@ -4,7 +4,7 @@ import WindowLayoutManager, { getCurrentDisplay } from './windowLayoutManager';
 import type { Direction, WindowLayout } from './windowLayoutManager';
 import SmoothMovementManager from './smoothMovementManager';
 import path from 'node:path';
-import shortcutsService from '../shortcuts/shortcutsService';
+import type { ShortcutsService } from '../shortcuts/shortcutsService';
 import askService from '../ask/askService';
 import { env } from '../config/env';
 import { logger } from '../logger/logger';
@@ -908,7 +908,12 @@ function destroyFeatureWindows() {
     });
 }
 
-function createWindows() {
+// The shortcuts, registered again once the header has loaded and on each header state change.
+// The composition root passes them to createWindows.
+let shortcuts: Pick<ShortcutsService, 'registerShortcuts'> | null = null;
+
+function createWindows(dependencies: { shortcuts: Pick<ShortcutsService, 'registerShortcuts'> }) {
+    shortcuts = dependencies.shortcuts;
     const HEADER_HEIGHT = 47;
     const DEFAULT_WINDOW_WIDTH = 353;
 
@@ -965,7 +970,7 @@ function createWindows() {
     });
 
     header.webContents.once('dom-ready', () => {
-        void shortcutsService.registerShortcuts();
+        shortcuts?.registerShortcuts();
     });
 
     setupIpcHandlers({ layoutManager: newLayoutManager });
@@ -1033,7 +1038,7 @@ const handleHeaderStateChanged = (state: string) => {
         destroyFeatureWindows();
     }
     log.info('Reregistering shortcuts due to header state change');
-    void shortcutsService.registerShortcuts();
+    shortcuts?.registerShortcuts();
 };
 
 function forceShowPermissionOnboarding() {

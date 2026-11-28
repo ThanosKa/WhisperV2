@@ -15,7 +15,10 @@ import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
 import sqliteClient from './db/sqliteClient';
 import { createRepositories, type Repositories } from './db/createRepositories';
-import askService from './ask/askService';
+import { createAskService } from './ask/askService';
+import { registerAskIpc } from './ask/askIpc';
+import { captureScreenshot } from './ask/screenCapture';
+import * as llmClient from './llm/llmClient';
 import { userIdOf, type Auth, type CurrentUser } from './auth/auth';
 import { startLiveAuth } from './auth/liveAuth';
 import { toUserState } from './auth/userState';
@@ -114,10 +117,21 @@ void app.whenReady().then(async () => {
             windows,
         });
         provideLiveSettings(settingsService);
+        // Until ticket 08, Listen is still its singleton: Ask reads its history and summary from it.
+        const askService = createAskService({
+            repositories,
+            llm: llmClient,
+            windows,
+            currentUser: auth.currentUser,
+            listenHistory: listenService,
+            summary: listenService.summaryService,
+            captureScreen: () => captureScreenshot({ windows }),
+        });
         const shortcutsService = createShortcutsService({ globalShortcut, windows, ask: askService });
 
         registerSettingsIpc({ settingsService });
         registerShortcutsIpc({ shortcutsService });
+        registerAskIpc({ askService });
         featureBridge.initialize({ auth, settingsService });
         windowBridge.initialize({ dashboardUrl: () => dashboardUrl });
 
@@ -129,10 +143,10 @@ void app.whenReady().then(async () => {
         const dashboardUrl = await startDashboard({ auth, repositories, settingsService });
         log.info({ dashboardUrl }, 'Dashboard listening');
 
-        createWindows({ shortcuts: shortcutsService });
+        createWindows({ shortcuts: shortcutsService, ask: askService });
         app.on('activate', () => {
             if (windows.openWindowNames().length === 0) {
-                createWindows({ shortcuts: shortcutsService });
+                createWindows({ shortcuts: shortcutsService, ask: askService });
             }
         });
 

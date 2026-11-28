@@ -1,651 +1,388 @@
-import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
-import { firstStreamPayload, stream } from '../../mocks/llmClient.mock';
-import { electronMock } from '../../setup/electronMocks';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { token } from '../../support/fakeLlm';
+import { SCREENSHOT, closeAskSetup, createAskSetup } from './askSetup';
 
-// The part of summaryService that Ask reads.
-type AskContext = { definedTerms: string[]; detectedQuestions: string[]; analysisProfile: string };
-type SummaryServiceStandIn = { selectedRoleText: string; selectedPresetId: string | null; getCurrentContext: Mock<() => AskContext> };
+// askService through its public methods (see askSetup for what is real and what stands in).
 
-// Mutable objects, so test changes are visible to the code under test.
-const { mockSummaryService, listenServiceMock } = vi.hoisted(() => {
-    const mockSummaryService: SummaryServiceStandIn = {
-        selectedRoleText: '',
-        selectedPresetId: null,
-        getCurrentContext: vi.fn((): AskContext => ({ definedTerms: [], detectedQuestions: [], analysisProfile: 'meeting_analysis' })),
-    };
+let ask: ReturnType<typeof createAskSetup>;
 
-    return {
-        mockSummaryService,
-        listenServiceMock: {
-            getConversationHistory: vi.fn((): string[] => []),
-            getCurrentSessionData: vi.fn(() => ({ sessionId: 'test-session-id' })),
-        },
-    };
+beforeEach(() => {
+    ask = createAskSetup();
 });
 
-vi.mock('../../../src/main/llm/llmClient', () => import('../../mocks/llmClient.mock'));
-vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks/database.mock').then(m => m.liveRepositoriesModule));
-vi.mock('../../../src/main/auth/liveAuth', () => ({ currentUser: () => ({ kind: 'signedIn', sessionUuid: 'test-session-uuid', profile: { uid: 'test-user-id' } }) }));
-vi.mock('../../../src/main/listen/listenService', () => ({ default: listenServiceMock }));
-vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
-// The Ask and header windows are open and visible.
-const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ visible: ['ask', 'header'] }));
-vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
+afterEach(() => closeAskSetup());
 
-describe('AskService', () => {
-    let askService: typeof import('../../../src/main/ask/askService').default;
+const answered = (...pieces: string[]) => ask.llm.answer({ events: [...pieces.map(token), '[DONE]'] });
 
-    beforeEach(async () => {
-        vi.clearAllMocks();
-        vi.resetModules();
-        windows.reset();
+/** A question typed in the Ask window, without a screenshot unless asked for. */
+const typeInAsk = ({ userPrompt, useScreenCapture = false }: { userPrompt: string; useScreenCapture?: boolean }) =>
+    ask.askService.sendMessageManual({ userPrompt, useScreenCapture, webSearchEnabled: false });
 
-        // Reset mockSummaryService properties for test isolation
-        mockSummaryService.selectedRoleText = '';
-        mockSummaryService.selectedPresetId = null;
-        mockSummaryService.getCurrentContext.mockReturnValue({
-            definedTerms: [],
-            detectedQuestions: [],
-            analysisProfile: 'meeting_analysis',
-        });
+const firstPayload = () => {
+    const [payload] = ask.llm.payloads;
+    if (!payload) throw new Error('nothing was sent to the llm');
+    return payload;
+};
 
-        askService = (await import('../../../src/main/ask/askService')).default;
+describe('a question typed in the Ask window', () => {
+    test('streams the answer into the Ask window and saves both in a new, titled session', async () => {
+        answered('Hello', ' world');
+
+        await expect(typeInAsk({ userPrompt: '✨ what is the main topic of this meeting? And more.' })).resolves.toEqual({ success: true });
+
+        expect(ask.states().map(state => state.currentResponse)).toContain('Hello');
+        expect(ask.lastState()).toMatchObject({ currentQuestion: '✨ what is the main topic of this meeting? And more.', currentResponse: 'Hello world' });
+        expect(ask.lastState()).toMatchObject({ isLoading: false, isStreaming: false });
+        expect(ask.savedSessions()).toEqual([
+            expect.objectContaining({
+                session_type: 'ask',
+                title: 'What is the main topic of this meeting?',
+                messages: [
+                    { role: 'user', content: '✨ what is the main topic of this meeting? And more.' },
+                    { role: 'assistant', content: 'Hello world' },
+                ],
+            }),
+        ]);
     });
 
-    describe('_detectIntentFromClickPill', () => {
-        test('detects "next" intent from standard pill', () => {
-            expect(askService._detectIntentFromClickPill('✨ What should I say next?')).toBe('next');
-        });
+    test('titles the session with at most twelve words of the question', async () => {
+        await typeInAsk({ userPrompt: 'one two three four five six seven eight nine ten eleven twelve thirteen' });
 
-        test('detects "email" intent from label containing emoji', () => {
-            expect(askService._detectIntentFromClickPill('✉️ Draft a follow-up email')).toBe('email');
-        });
-
-        test('falls back to summary intent when text contains keyword', () => {
-            expect(askService._detectIntentFromClickPill('Please give me a summary of this discussion')).toBe('summary');
-        });
-
-        test('returns null for unknown prompt', () => {
-            expect(askService._detectIntentFromClickPill('Random text input')).toBeNull();
-        });
+        expect(ask.savedSessions().map(session => session.title)).toEqual(['One two three four five six seven eight nine ten eleven twelve']);
     });
 
-    describe('_resolveProfileForIntent', () => {
-        test('resolves meeting_next profile for next intent', () => {
-            const result = askService._resolveProfileForIntent({ intent: 'next', presetId: 'meeting' });
-            expect(result.profileToUse).toBe('meeting_next');
-            expect(result.useConversationContext).toBe(true);
-        });
+    test('an empty question asks "Help me", and keeps the session\'s first title', async () => {
+        await typeInAsk({ userPrompt: '   ' });
 
-        test('resolves sales_objection profile for objection intent', () => {
-            const result = askService._resolveProfileForIntent({ intent: 'objection', presetId: 'sales' });
-            expect(result.profileToUse).toBe('sales_objection');
-            expect(result.useConversationContext).toBe(true);
-        });
+        expect(firstPayload().userContent).toBe('Help me');
+        expect(ask.savedSessions()).toEqual([expect.objectContaining({ title: expect.stringMatching(/^Session @ /) })]);
+    });
 
-        test('disables conversation context for define intent', () => {
-            const result = askService._resolveProfileForIntent({ intent: 'define', presetId: 'meeting' });
-            expect(result.useConversationContext).toBe(false);
+    test('uses the generic whisper profile, with the transcript and without the role', async () => {
+        ask.summary.selectedPresetId = 'sales';
+        ask.summary.selectedRoleText = 'You are a sales assistant.';
+        ask.listen.history = ['me: some context'];
+
+        await typeInAsk({ userPrompt: '✨ What should I say next?' });
+
+        expect(firstPayload()).toEqual({
+            profile: 'whisper',
+            userContent: '✨ What should I say next?',
+            context: { transcript: 'me: some context', previousItems: [] },
         });
     });
 
-    describe('_deriveTitleFromPrompt', () => {
-        test('normalises emoji laden prompts', () => {
-            const result = askService._deriveTitleFromPrompt('✨ what is the main topic of this meeting?');
-            expect(result).toBe('What is the main topic of this meeting?');
-        });
+    test('joins the open Listen session instead of starting one', async () => {
+        const listenSession = ask.repositories.session.getOrCreateActive({ userId: 'ann', requestedType: 'listen' });
+        ask.listen.sessionId = listenSession;
+        answered('Sure');
 
-        test('handles empty prompt safely', () => {
-            expect(askService._deriveTitleFromPrompt('')).toBe('');
-        });
+        await typeInAsk({ userPrompt: 'Summarise' });
 
-        test('limits title to twelve words', () => {
-            const result = askService._deriveTitleFromPrompt('one two three four five six seven eight nine ten eleven twelve thirteen');
-            expect(result.split(/\s+/).length).toBeLessThanOrEqual(12);
+        expect(ask.savedSessions()).toEqual([
+            expect.objectContaining({
+                id: listenSession,
+                session_type: 'listen',
+                messages: [
+                    { role: 'user', content: 'Summarise' },
+                    { role: 'assistant', content: 'Sure' },
+                ],
+            }),
+        ]);
+    });
+
+    test('tells every window the quota the answer reports', async () => {
+        ask.llm.answer({ events: ['[DONE]'], headers: { 'x-ratelimit-limit': '50', 'x-ratelimit-used': '7', 'x-ratelimit-remaining': '43' } });
+
+        await typeInAsk({ userPrompt: 'Hi' });
+
+        expect(ask.windows.argsSentTo({ window: 'header', channel: 'quota:update' })).toEqual([[{ limit: 50, used: 7, remaining: 43 }]]);
+    });
+
+    test('drops the answer when the Ask window is gone', async () => {
+        ask.windows.close('ask');
+        answered('Lost');
+
+        await expect(typeInAsk({ userPrompt: 'Hi' })).resolves.toEqual({ success: false, error: 'Ask window is not available.' });
+
+        expect(ask.savedSessions()[0]?.messages).toEqual([{ role: 'user', content: 'Hi' }]);
+    });
+});
+
+describe('screen capture', () => {
+    test('is on at startup: a typed question goes with a screenshot of the screen', async () => {
+        expect(ask.askService.getState().useScreenCapture).toBe(true);
+
+        await typeInAsk({ userPrompt: 'What is this?', useScreenCapture: true });
+
+        expect(ask.screen.captures).toBe(1);
+        expect(firstPayload().userContent).toEqual([
+            { type: 'text', text: 'What is this?' },
+            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${SCREENSHOT}` } },
+        ]);
+        expect(ask.states().some(state => state.screenshotData?.base64 === SCREENSHOT)).toBe(true);
+    });
+
+    test('a typed question goes without one when capture is off in the Ask window', async () => {
+        await typeInAsk({ userPrompt: 'What is this?', useScreenCapture: false });
+
+        expect(ask.screen.captures).toBe(0);
+        expect(firstPayload().userContent).toBe('What is this?');
+    });
+
+    test('a summary question goes without one, unless it is "Assist me"', async () => {
+        await ask.askService.sendMessage({ userPrompt: '📝 Show summary' });
+        expect(ask.screen.captures).toBe(0);
+
+        await ask.askService.sendMessage({ userPrompt: 'Assist me' });
+        expect(ask.screen.captures).toBe(1);
+    });
+
+    test('a failed capture sends the question without a screenshot', async () => {
+        ask.screen.result = { success: false, error: 'screen recording not allowed' };
+
+        await typeInAsk({ userPrompt: 'What is this?', useScreenCapture: true });
+
+        expect(firstPayload().userContent).toBe('What is this?');
+    });
+
+    test('Cmd+Enter with the Ask input open asks "Assist me" about the screen, with the transcript', async () => {
+        ask.listen.history = ['them: can you see my slide?'];
+
+        await ask.askService.toggleAskButton({ fromShortcut: true });
+
+        expect(ask.screen.captures).toBe(1);
+        expect(firstPayload()).toMatchObject({ profile: 'whisper', context: { transcript: 'them: can you see my slide?' } });
+    });
+
+    test('Cmd+Enter sends no screenshot once capture is turned off', async () => {
+        ask.askService.setUseScreenCapture({ useScreenCapture: false });
+
+        await ask.askService.toggleAskButton({ fromShortcut: true });
+
+        expect(ask.screen.captures).toBe(0);
+        expect(firstPayload().userContent).toBe('Assist me');
+    });
+});
+
+describe('closing Ask', () => {
+    test('keeps the screen capture setting, and sends the search fields at their defaults', async () => {
+        ask.askService.setUseScreenCapture({ useScreenCapture: false });
+        ask.llm.answer({ events: ['{"status":"searching","query":"weather"}', '{"citations":[{"url":"https://a.com"}]}', '[DONE]'] });
+        await typeInAsk({ userPrompt: 'Weather?' });
+
+        await ask.askService.closeAskWindow();
+
+        expect(ask.lastState()).toEqual({
+            isVisible: false,
+            isLoading: false,
+            isStreaming: false,
+            currentQuestion: '',
+            currentResponse: '',
+            showTextInput: true,
+            interrupted: false,
+            screenshotData: null,
+            useScreenCapture: false,
+            isSearching: false,
+            searchCompleted: false,
+            searchQuery: null,
+            citations: [],
+        });
+        expect(ask.windows.isVisible({ window: 'ask' })).toBe(false);
+
+        // Reopened, Cmd+Enter still sends no screenshot.
+        ask.windows.open('ask', { visible: true });
+        await ask.askService.toggleAskButton({ fromShortcut: true });
+        expect(ask.screen.captures).toBe(0);
+    });
+
+    test('stops the answer being streamed', async () => {
+        ask.llm.holdOpen({ events: [token('Half')] });
+        const sending = typeInAsk({ userPrompt: 'Long answer please' });
+        await vi.waitFor(() => expect(ask.lastState().currentResponse).toBe('Half'));
+
+        await ask.askService.closeAskWindow();
+        await sending;
+
+        expect(ask.lastState()).toMatchObject({ currentResponse: '', isStreaming: false });
+        expect(ask.savedSessions()[0]?.messages).toEqual([
+            { role: 'user', content: 'Long answer please' },
+            { role: 'assistant', content: 'Half' },
+        ]);
+    });
+
+    test('when focus leaves the app, only an empty Ask window closes', async () => {
+        answered('Kept');
+        await typeInAsk({ userPrompt: 'Hi' });
+
+        ask.askService.closeIfEmpty();
+        expect(ask.windows.isVisible({ window: 'ask' })).toBe(true);
+
+        await ask.askService.closeAskWindow();
+        ask.windows.open('ask', { visible: true });
+        ask.askService.closeIfEmpty();
+        expect(ask.windows.isVisible({ window: 'ask' })).toBe(false);
+    });
+});
+
+describe('the Ask button', () => {
+    test('shows a hidden Ask window with its input', async () => {
+        ask.windows.setVisibility({ window: 'ask', visible: false });
+
+        await ask.askService.toggleAskButton();
+
+        expect(ask.windows.isVisible({ window: 'ask' })).toBe(true);
+        expect(ask.lastState()).toMatchObject({ isVisible: true, showTextInput: true });
+    });
+
+    test('hides an empty Ask window', async () => {
+        await ask.askService.toggleAskButton();
+
+        expect(ask.windows.isVisible({ window: 'ask' })).toBe(false);
+        expect(ask.states()).toEqual([]);
+    });
+
+    test('with an answer shown, shows or hides the input instead', async () => {
+        answered('An answer');
+        await typeInAsk({ userPrompt: 'Hi' });
+        expect(ask.lastState().showTextInput).toBe(false);
+
+        await ask.askService.toggleAskButton();
+        expect(ask.lastState()).toMatchObject({ showTextInput: true, currentResponse: 'An answer' });
+
+        await ask.askService.toggleAskButton();
+        expect(ask.lastState()).toMatchObject({ showTextInput: false, currentResponse: 'An answer' });
+        expect(ask.windows.isVisible({ window: 'ask' })).toBe(true);
+    });
+});
+
+describe('interrupting', () => {
+    test('stops the stream, shows the input, and keeps the part already answered', async () => {
+        ask.llm.holdOpen({ events: [token('Hel'), token('lo')] });
+        const sending = typeInAsk({ userPrompt: 'Tell me a story' });
+        await vi.waitFor(() => expect(ask.lastState().currentResponse).toBe('Hello'));
+
+        ask.askService.interruptStream();
+
+        await expect(sending).resolves.toEqual({ success: true });
+        expect(ask.lastState()).toMatchObject({ isLoading: false, isStreaming: false, showTextInput: true, interrupted: true, currentResponse: 'Hello' });
+        expect(ask.savedSessions()[0]?.messages).toEqual([
+            { role: 'user', content: 'Tell me a story' },
+            { role: 'assistant', content: 'Hello' },
+        ]);
+    });
+});
+
+describe('a failed request', () => {
+    test('with a screenshot, is asked again as text only', async () => {
+        ask.llm.fail({ error: new Error('LLM stream API error: 400 Bad Request') });
+        answered('From the text');
+
+        await expect(typeInAsk({ userPrompt: 'What is on my screen?', useScreenCapture: true })).resolves.toEqual({ success: true });
+
+        expect(ask.llm.payloads).toHaveLength(2);
+        expect(ask.llm.payloads[1]).toEqual({
+            profile: 'whisper',
+            userContent: 'User Request: What is on my screen?',
+            context: { transcript: 'No conversation history available.', previousItems: [] },
+        });
+        expect(ask.lastState().currentResponse).toBe('From the text');
+        expect(ask.streamErrors()).toEqual([]);
+    });
+
+    test('without a screenshot, shows the error in the Ask window and gives the input back', async () => {
+        ask.llm.fail({ error: new Error('LLM stream API error: 500 Internal Server Error') });
+
+        await expect(typeInAsk({ userPrompt: 'Hi' })).resolves.toEqual({ success: false, error: 'LLM stream API error: 500 Internal Server Error' });
+
+        expect(ask.llm.payloads).toHaveLength(1);
+        expect(ask.streamErrors()).toEqual(['LLM stream API error: 500 Internal Server Error']);
+        expect(ask.lastState()).toMatchObject({ isLoading: false, isStreaming: false, showTextInput: true });
+    });
+
+    test('over the quota, tells the Ask window the quota is used up', async () => {
+        ask.llm.fail({ error: new Error('LLM stream API error: 429 Too Many Requests') });
+
+        await typeInAsk({ userPrompt: 'Hi' });
+
+        expect(ask.streamErrors()).toEqual(['quota_exceeded']);
+    });
+});
+
+describe('a question clicked in the summary', () => {
+    test.each([
+        { prompt: '✨ What should I say next?', preset: 'meeting', profile: 'meeting_next' },
+        { prompt: '❗❗ Objection: too expensive', preset: 'sales', profile: 'sales_objection' },
+        { prompt: '✉️ Draft a follow-up email', preset: 'recruiting', profile: 'recruiting_email' },
+        { prompt: 'Please give me a summary of this discussion', preset: 'sales', profile: 'sales_summary' },
+        { prompt: '🔎 Root Cause: login fails', preset: 'customer-support', profile: 'customer_support_root_cause' },
+        { prompt: '❓ Clarify the deadline', preset: 'school', profile: 'school_question' },
+        { prompt: '📘 Define API', preset: 'unknown-preset', profile: 'meeting_define' },
+        { prompt: 'Random text input', preset: 'meeting', profile: 'whisper' },
+    ])('"$prompt" under the $preset preset asks for $profile', async ({ prompt, preset, profile }) => {
+        ask.summary.selectedPresetId = preset;
+
+        await ask.askService.sendMessage({ userPrompt: prompt });
+
+        expect(firstPayload().profile).toBe(profile);
+    });
+
+    test('an action goes with the transcript and the role', async () => {
+        ask.summary.selectedPresetId = 'sales';
+        ask.summary.selectedRoleText = 'You are a sales assistant helping sell CRM software.';
+        ask.listen.history = ['me: hi', 'them: hello'];
+
+        await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
+
+        expect(firstPayload()).toEqual({
+            profile: 'sales_next',
+            userContent: '✨ What should I say next?',
+            role: 'You are a sales assistant helping sell CRM software.',
+            context: { transcript: 'me: hi\nthem: hello', previousItems: [] },
         });
     });
 
-    describe('interruptStream', () => {
-        test('aborts an in-flight stream and updates state', () => {
-            askService.abortController = new AbortController();
-            const abortSpy = vi.spyOn(askService.abortController, 'abort');
-            askService.state.isStreaming = true;
-            askService.state.interrupted = false;
+    test('a definition goes without the transcript and without the role', async () => {
+        ask.summary.selectedPresetId = 'sales';
+        ask.summary.selectedRoleText = 'You are a sales assistant.';
+        ask.listen.history = ['me: we use an API'];
 
-            askService.interruptStream();
+        await ask.askService.sendMessage({ userPrompt: '📘 Define API' });
 
-            expect(abortSpy).toHaveBeenCalledWith('User interrupted');
-            expect(askService.state.isStreaming).toBe(false);
-            expect(askService.state.interrupted).toBe(true);
-        });
+        expect(firstPayload()).toEqual({ profile: 'sales_define', userContent: '📘 Define API', context: null });
     });
 
-    describe('useScreenCapture', () => {
-        let originalPlatform: NodeJS.Platform;
+    test.each(['🗒️ Recap meeting so far', '📝 Show summary'])('"%s" goes with the transcript, without the role', async prompt => {
+        ask.summary.selectedPresetId = 'recruiting';
+        ask.summary.selectedRoleText = 'You are a recruiting assistant.';
+        ask.listen.history = ['me: candidate looks great'];
 
-        beforeEach(() => {
-            vi.clearAllMocks();
-            // These tests run the non-darwin path, which captures the screen through desktopCapturer.
-            electronMock.desktopCapturer.getSources.mockImplementation(async () => [
-                {
-                    id: 'screen:0:0',
-                    name: 'Screen 1',
-                    display_id: '0',
-                    thumbnail: {
-                        toJPEG: vi.fn(() => Buffer.from('mock-image-data')),
-                        getSize: vi.fn(() => ({ width: 1920, height: 1080 })),
-                    },
-                },
-            ]);
+        await ask.askService.sendMessage({ userPrompt: prompt });
 
-            // Store original platform
-            originalPlatform = process.platform;
-        });
-
-        afterEach(() => {
-            Object.defineProperty(process, 'platform', {
-                value: originalPlatform,
-                writable: true,
-            });
-            vi.restoreAllMocks();
-        });
-
-        test('defaults to true on initialization', () => {
-            expect(askService.state.useScreenCapture).toBe(true);
-        });
-
-        test('state can be updated directly', () => {
-            askService.state.useScreenCapture = false;
-            expect(askService.state.useScreenCapture).toBe(false);
-
-            askService.state.useScreenCapture = true;
-            expect(askService.state.useScreenCapture).toBe(true);
-        });
-
-        test('sendMessage captures screenshot when useScreenCapture=true and forceDefaultProfileOnce=true', async () => {
-            // Set platform to non-darwin to use desktopCapturer path
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true,
-            });
-
-            askService._forceDefaultProfileOnce = true;
-            askService.state.useScreenCapture = true;
-
-            // Mock stream to avoid actual API call
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => ({
-                        read: async () => ({ done: true, value: undefined }),
-                    }),
-                },
-            });
-
-            await askService.sendMessage({ userPrompt: 'Test prompt', conversationHistory: [], presetId: null, useScreenCapture: true });
-
-            expect(electronMock.desktopCapturer.getSources).toHaveBeenCalled();
-        });
-
-        test('sendMessage captures screenshot when useScreenCapture=true and prompt is "Assist me"', async () => {
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true,
-            });
-
-            askService._forceDefaultProfileOnce = false;
-            askService.state.useScreenCapture = true;
-
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => ({
-                        read: async () => ({ done: true, value: undefined }),
-                    }),
-                },
-            });
-
-            await askService.sendMessage({ userPrompt: 'Assist me', conversationHistory: [], presetId: null, useScreenCapture: true });
-
-            expect(electronMock.desktopCapturer.getSources).toHaveBeenCalled();
-        });
-
-        test('sendMessage does not capture screenshot when useScreenCapture=false even with "Assist me"', async () => {
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true,
-            });
-
-            askService._forceDefaultProfileOnce = false;
-            askService.state.useScreenCapture = false;
-
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => ({
-                        read: async () => ({ done: true, value: undefined }),
-                    }),
-                },
-            });
-
-            await askService.sendMessage({ userPrompt: 'Assist me', conversationHistory: [], presetId: null, useScreenCapture: false });
-
-            expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
-        });
-
-        test('sendMessage does not capture screenshot when useScreenCapture=false even with forceDefaultProfileOnce=true', async () => {
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true,
-            });
-
-            askService._forceDefaultProfileOnce = true;
-            askService.state.useScreenCapture = false;
-
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => ({
-                        read: async () => ({ done: true, value: undefined }),
-                    }),
-                },
-            });
-
-            await askService.sendMessage({ userPrompt: 'Test prompt', conversationHistory: [], presetId: null, useScreenCapture: false });
-
-            expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
-        });
-
-        test('sendMessage does not capture screenshot for regular prompts when useScreenCapture=false', async () => {
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true,
-            });
-
-            askService._forceDefaultProfileOnce = false;
-            askService.state.useScreenCapture = false;
-
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => ({
-                        read: async () => ({ done: true, value: undefined }),
-                    }),
-                },
-            });
-
-            await askService.sendMessage({ userPrompt: 'What is the weather?', conversationHistory: [], presetId: null, useScreenCapture: false });
-
-            expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
-        });
-
-        test('toggleAskButton respects state.useScreenCapture when sending "Assist me"', async () => {
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true,
-            });
-
-            listenServiceMock.getConversationHistory.mockReturnValue([]);
-
-            askService.state.useScreenCapture = false;
-            askService.state.showTextInput = true;
-
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => ({
-                        read: async () => ({ done: true, value: undefined }),
-                    }),
-                },
-            });
-
-            await askService.toggleAskButton(true);
-
-            expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
-        });
-
-        test('toggleAskButton captures screenshot when state.useScreenCapture=true', async () => {
-            Object.defineProperty(process, 'platform', {
-                value: 'linux',
-                writable: true,
-            });
-
-            listenServiceMock.getConversationHistory.mockReturnValue([]);
-
-            askService.state.useScreenCapture = true;
-            askService.state.showTextInput = true;
-
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => ({
-                        read: async () => ({ done: true, value: undefined }),
-                    }),
-                },
-            });
-
-            await askService.toggleAskButton(true);
-
-            expect(electronMock.desktopCapturer.getSources).toHaveBeenCalled();
-        });
+        expect(firstPayload()).not.toHaveProperty('role');
+        expect(firstPayload().context).toEqual({ transcript: 'me: candidate looks great', previousItems: [] });
     });
 
-    describe('closing Ask', () => {
-        test('keeps the screen capture setting, and sends the search fields at their defaults', async () => {
-            Object.defineProperty(process, 'platform', { value: 'linux', writable: true });
-            askService.state.useScreenCapture = false;
+    test('with no role set, sends none', async () => {
+        ask.summary.selectedPresetId = 'sales';
 
-            await askService.closeAskWindow();
-            const [closed] = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
-            expect(closed).toMatchObject({ useScreenCapture: false, isSearching: false, searchCompleted: false, searchQuery: null, citations: [] });
+        await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
 
-            windows.open('ask', { visible: true });
-            await askService.toggleAskButton(true);
-            expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
-        });
+        expect(firstPayload()).not.toHaveProperty('role');
     });
 
-    describe('Role Context Passing', () => {
-        describe('_resolveProfileForIntent - shouldIncludeRole flag', () => {
-            test('returns shouldIncludeRole=true for next intent', () => {
-                const result = askService._resolveProfileForIntent({ intent: 'next', presetId: 'sales' });
-                expect(result).toHaveProperty('shouldIncludeRole', true);
-                expect(result.profileToUse).toBe('sales_next');
-            });
-
-            test('returns shouldIncludeRole=true for email intent', () => {
-                const result = askService._resolveProfileForIntent({ intent: 'email', presetId: 'recruiting' });
-                expect(result).toHaveProperty('shouldIncludeRole', true);
-                expect(result.profileToUse).toBe('recruiting_email');
-            });
-
-            test('returns shouldIncludeRole=false for define intent', () => {
-                const result = askService._resolveProfileForIntent({ intent: 'define', presetId: 'sales' });
-                expect(result).toHaveProperty('shouldIncludeRole', false);
-                expect(result.useConversationContext).toBe(false);
-            });
-
-            test('returns shouldIncludeRole=false for recap intent', () => {
-                const result = askService._resolveProfileForIntent({ intent: 'recap', presetId: 'meeting' });
-                expect(result).toHaveProperty('shouldIncludeRole', false);
-            });
-
-            test('returns shouldIncludeRole=false for summary intent', () => {
-                const result = askService._resolveProfileForIntent({ intent: 'summary', presetId: 'sales' });
-                expect(result).toHaveProperty('shouldIncludeRole', false);
-            });
+    test('lists the terms and questions the analysis already surfaced', async () => {
+        ask.summary.selectedPresetId = 'sales';
+        ask.listen.history = ['me: hi'];
+        ask.summary.getCurrentContext = () => ({
+            definedTerms: ['API', 'SaaS'],
+            detectedQuestions: ['What is the pricing?'],
+            analysisProfile: 'sales_analysis',
+            selectedPresetId: 'sales',
         });
 
-        describe('Payload Construction - Role Inclusion', () => {
-            test('includes role in payload for next intent with sales preset', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a sales assistant helping sell CRM software.';
-                mockSummaryService.selectedPresetId = 'sales';
+        await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
 
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-
-                await askService.sendMessage({
-                    userPrompt: '✨ What should I say next?',
-                    conversationHistory: ['me: hi', 'them: hello'],
-                    presetId: 'sales',
-                    useScreenCapture: false,
-                });
-
-                expect(stream).toHaveBeenCalledWith({
-                    payload: expect.objectContaining({
-                        profile: 'sales_next',
-                        role: 'You are a sales assistant helping sell CRM software.',
-                        context: expect.objectContaining({
-                            transcript: expect.any(String),
-                        }),
-                    }),
-                    signal: expect.any(Object),
-                });
-            });
-
-            test('includes role in payload for email intent', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a recruiting assistant.';
-                mockSummaryService.selectedPresetId = 'recruiting';
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-
-                await askService.sendMessage({
-                    userPrompt: '✉️ Draft a follow-up email',
-                    conversationHistory: ['me: interview went well'],
-                    presetId: 'recruiting',
-                    useScreenCapture: false,
-                });
-
-                expect(stream).toHaveBeenCalledWith({
-                    payload: expect.objectContaining({
-                        profile: 'recruiting_email',
-                        role: 'You are a recruiting assistant.',
-                    }),
-                    signal: expect.any(Object),
-                });
-            });
-        });
-
-        describe('Payload Construction - Role Exclusion', () => {
-            test('excludes role from payload for define intent', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a sales assistant.';
-                mockSummaryService.selectedPresetId = 'sales';
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-
-                await askService.sendMessage({ userPrompt: '📘 Define API', conversationHistory: [], presetId: 'sales', useScreenCapture: false });
-
-                const callArgs = firstStreamPayload();
-                expect(callArgs).not.toHaveProperty('role');
-                expect(callArgs.profile).toBe('sales_define');
-            });
-
-            test('excludes role from payload for recap intent', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a sales assistant.';
-                mockSummaryService.selectedPresetId = 'sales';
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-
-                await askService.sendMessage({
-                    userPrompt: '🗒️ Recap meeting so far',
-                    conversationHistory: ['me: discussed pricing'],
-                    presetId: 'sales',
-                    useScreenCapture: false,
-                });
-
-                const callArgs = firstStreamPayload();
-                expect(callArgs).not.toHaveProperty('role');
-                expect(callArgs.profile).toBe('sales_recap');
-            });
-
-            test('excludes role from payload for summary intent', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a recruiting assistant.';
-                mockSummaryService.selectedPresetId = 'recruiting';
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-
-                await askService.sendMessage({
-                    userPrompt: '📝 Show summary',
-                    conversationHistory: ['me: candidate looks great'],
-                    presetId: 'recruiting',
-                    useScreenCapture: false,
-                });
-
-                const callArgs = firstStreamPayload();
-                expect(callArgs).not.toHaveProperty('role');
-            });
-        });
-
-        describe('Whisper Profile (Generic Chatbot)', () => {
-            test('excludes role from payload for whisper profile', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a sales assistant.';
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-                askService._forceDefaultProfileOnce = true;
-
-                await askService.sendMessage({
-                    userPrompt: 'Generic question',
-                    conversationHistory: ['me: some context'],
-                    presetId: null,
-                    useScreenCapture: false,
-                });
-
-                const callArgs = firstStreamPayload();
-                expect(callArgs).not.toHaveProperty('role');
-                expect(callArgs.profile).toBe('whisper');
-            });
-
-            test('includes transcript but excludes role for whisper profile', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a sales assistant.';
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-                askService._forceDefaultProfileOnce = true;
-
-                await askService.sendMessage({
-                    userPrompt: 'Help me',
-                    conversationHistory: ['me: conversation history'],
-                    presetId: null,
-                    useScreenCapture: false,
-                });
-
-                const callArgs = firstStreamPayload();
-                expect(callArgs).not.toHaveProperty('role');
-                expect(callArgs.context).toHaveProperty('transcript');
-                expect(callArgs.context.transcript).toContain('conversation history');
-            });
-        });
-
-        describe('Edge Cases', () => {
-            test('handles empty roleContext (no role sent even for action intents)', async () => {
-                // Set mock properties directly (empty role)
-                mockSummaryService.selectedRoleText = '';
-                mockSummaryService.selectedPresetId = 'sales';
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-
-                await askService.sendMessage({
-                    userPrompt: '✨ What should I say next?',
-                    conversationHistory: [],
-                    presetId: 'sales',
-                    useScreenCapture: false,
-                });
-
-                const callArgs = firstStreamPayload();
-                expect(callArgs).not.toHaveProperty('role');
-            });
-
-            test('includes both role and previousItems in payload', async () => {
-                // Set mock properties directly
-                mockSummaryService.selectedRoleText = 'You are a sales assistant.';
-                mockSummaryService.selectedPresetId = 'sales';
-                mockSummaryService.getCurrentContext.mockReturnValue({
-                    definedTerms: ['API', 'SaaS'],
-                    detectedQuestions: ['What is the pricing?'],
-                    analysisProfile: 'sales_analysis',
-                });
-
-                stream.mockResolvedValueOnce({
-                    headers: new Map(),
-                    body: {
-                        getReader: () => ({
-                            read: async () => ({ done: true, value: undefined }),
-                        }),
-                    },
-                });
-
-                askService.state.useScreenCapture = false;
-
-                await askService.sendMessage({
-                    userPrompt: '✨ What should I say next?',
-                    conversationHistory: ['me: hi', 'them: hello'],
-                    presetId: 'sales',
-                    useScreenCapture: false,
-                });
-
-                const callArgs = firstStreamPayload();
-                expect(callArgs.role).toBe('You are a sales assistant.');
-                expect(callArgs.context.previousItems).toContain('📘 Define API');
-                expect(callArgs.context.previousItems).toContain('📘 Define SaaS');
-                expect(callArgs.context.previousItems).toContain('❓ What is the pricing?');
-            });
-        });
+        expect(firstPayload().context).toEqual({ transcript: 'me: hi', previousItems: ['📘 Define API', '📘 Define SaaS', '❓ What is the pricing?'] });
     });
 });

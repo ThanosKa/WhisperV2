@@ -3,7 +3,6 @@ import { autoUpdater } from 'electron-updater';
 import type { SettingsService } from '../settings/settingsService';
 import type { Auth } from '../auth/auth';
 import { toUserState } from '../auth/userState';
-import askService from '../ask/askService';
 import listenService from '../listen/listenService';
 import permissionService from '../permissions/permissionService';
 import { env } from '../config/env';
@@ -18,7 +17,7 @@ const updatesDisabledInDevelopment: { success: false; error: string } = { succes
 
 export default {
     // Receive requests from renderer and forward to services
-    // The settings and shortcuts channels are registered by their features (settingsIpc, shortcutsIpc).
+    // The settings, shortcuts and Ask channels are registered by their features (settingsIpc, shortcutsIpc, askIpc).
     initialize({
         auth,
         settingsService,
@@ -84,55 +83,6 @@ export default {
                     log.error({ err: error }, 'Error installing update');
                     return { success: false, error: errorMessage(error) };
                 }
-            },
-        });
-
-        // Ask
-        handle({
-            channel: 'ask:sendQuestionFromAsk',
-            handler: async (userPrompt, useScreenCapture = true, webSearchEnabled = false) => {
-                // Get conversation history from listenService and pass it to askService
-                const conversationHistory = listenService.getConversationHistory();
-                log.info(
-                    {
-                        channel: 'ask:sendQuestionFromAsk',
-                        clickLen: userPrompt.length,
-                        historyItems: conversationHistory.length,
-                        useScreenCapture,
-                        webSearchEnabled,
-                    },
-                    'Question from Ask'
-                );
-                log.info({ preview: JSON.stringify(conversationHistory.slice(-2)) }, 'History preview');
-                return await askService.sendMessageManual({ userPrompt, conversationHistory, useScreenCapture, webSearchEnabled });
-            },
-        });
-        handle({
-            channel: 'ask:sendQuestionFromSummary',
-            handler: async userPrompt => {
-                // Get conversation history from listenService and pass it to askService
-                const conversationHistory = listenService.getConversationHistory();
-                log.info(
-                    { channel: 'ask:sendQuestionFromSummary', clickLen: userPrompt.length, historyItems: conversationHistory.length },
-                    'Question from Summary'
-                );
-                log.info({ preview: JSON.stringify(conversationHistory.slice(-2)) }, 'History preview');
-                const presetId = listenService.summaryService.selectedPresetId;
-                return await askService.sendMessage({ userPrompt, conversationHistory, presetId });
-            },
-        });
-        handle({ channel: 'ask:toggleAskButton', handler: async () => await askService.toggleAskButton() });
-        handle({
-            channel: 'ask:setUseScreenCapture',
-            handler: async value => {
-                askService.state.useScreenCapture = value;
-            },
-        });
-        handle({ channel: 'ask:closeAskWindow', handler: async () => await askService.closeAskWindow() });
-        handle({
-            channel: 'ask:interruptStream',
-            handler: () => {
-                askService.interruptStream();
             },
         });
 

@@ -1,466 +1,147 @@
-import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
-import {
-    createSearchStreamReader,
-    createSequentialSearchStream,
-    createSimpleSearchStream,
-    firstStreamPayload,
-    stream,
-} from '../../mocks/llmClient.mock';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { token } from '../../support/fakeLlm';
+import { closeAskSetup, createAskSetup } from './askSetup';
 
-// The part of summaryService that Ask reads.
-type AskContext = { definedTerms: string[]; detectedQuestions: string[]; analysisProfile: string };
-type SummaryServiceStandIn = { selectedRoleText: string; selectedPresetId: string | null; getCurrentContext: Mock<() => AskContext> };
+// Ask's web search: what it asks the server for, and how the server's search events reach the Ask
+// window (see askSetup for what is real and what stands in).
 
-// Mutable objects, so test changes are visible to the code under test.
-const { mockSummaryService, listenServiceMock } = vi.hoisted(() => {
-    const mockSummaryService: SummaryServiceStandIn = {
-        selectedRoleText: '',
-        selectedPresetId: null,
-        getCurrentContext: vi.fn((): AskContext => ({ definedTerms: [], detectedQuestions: [], analysisProfile: 'meeting_analysis' })),
-    };
+let ask: ReturnType<typeof createAskSetup>;
 
-    return {
-        mockSummaryService,
-        listenServiceMock: {
-            getConversationHistory: vi.fn((): string[] => []),
-            getCurrentSessionData: vi.fn(() => ({ sessionId: 'test-session-id' })),
-        },
-    };
+beforeEach(() => {
+    ask = createAskSetup();
 });
 
-vi.mock('../../../src/main/llm/llmClient', () => import('../../mocks/llmClient.mock'));
-vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks/database.mock').then(m => m.liveRepositoriesModule));
-vi.mock('../../../src/main/auth/liveAuth', () => ({ currentUser: () => ({ kind: 'signedIn', sessionUuid: 'test-session-uuid', profile: { uid: 'test-user-id' } }) }));
-vi.mock('../../../src/main/listen/listenService', () => ({ default: listenServiceMock }));
-vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
-// The Ask and header windows are open and visible.
-const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ visible: ['ask', 'header'] }));
-vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
+afterEach(() => closeAskSetup());
 
-describe('AskService - Web Search Integration', () => {
-    let askService: typeof import('../../../src/main/ask/askService').default;
+const searching = (query?: unknown) => JSON.stringify(query === undefined ? { status: 'searching' } : { status: 'searching', query });
+const citations = (sources: { url: string; title: string }[]) => JSON.stringify({ citations: sources });
 
-    beforeEach(async () => {
-        vi.clearAllMocks();
-        vi.resetModules();
-        windows.reset();
+const askWithSearch = ({ userPrompt, webSearchEnabled = true }: { userPrompt: string; webSearchEnabled?: boolean }) =>
+    ask.askService.sendMessageManual({ userPrompt, useScreenCapture: false, webSearchEnabled });
 
-        // Reset mockSummaryService properties
-        mockSummaryService.selectedRoleText = '';
-        mockSummaryService.selectedPresetId = null;
-        mockSummaryService.getCurrentContext.mockReturnValue({
-            definedTerms: [],
-            detectedQuestions: [],
-            analysisProfile: 'meeting_analysis',
-        });
+const firstPayload = () => {
+    const [payload] = ask.llm.payloads;
+    if (!payload) throw new Error('nothing was sent to the llm');
+    return payload;
+};
 
-        askService = (await import('../../../src/main/ask/askService')).default;
+describe('what Ask asks the server for', () => {
+    test('a search when web search is on in the Ask window', async () => {
+        await askWithSearch({ userPrompt: 'What is Apple stock price?' });
+
+        expect(firstPayload()).toMatchObject({ forceSearch: true, userContent: 'What is Apple stock price?' });
     });
 
-    afterEach(() => {
-        vi.restoreAllMocks();
+    test('no search when it is off', async () => {
+        await askWithSearch({ userPrompt: 'What is the weather?', webSearchEnabled: false });
+
+        expect(firstPayload()).not.toHaveProperty('forceSearch');
     });
 
-    describe('Payload Construction for Web Search', () => {
-        test('includes forceSearch=true when webSearchEnabled=true', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => createSimpleSearchStream(),
-                },
-            });
+    test('a search for a suggested search from the summary, asking its query', async () => {
+        ask.summary.selectedPresetId = 'sales';
 
-            askService.state.useScreenCapture = false; // Disable screenshot to simplify test
+        await ask.askService.sendMessage({ userPrompt: '🌐 Search: Latest Stock Price | AAPL stock price December 2025' });
 
-            await askService.sendMessage({
-                userPrompt: 'What is Apple stock price?',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            }); // webSearchEnabled=true
-
-            expect(stream).toHaveBeenCalled();
-            const callArgs = firstStreamPayload();
-            expect(callArgs).toHaveProperty('forceSearch', true);
-        });
-
-        test('includes forceSearch=true when prompt starts with "🌐 Search:"', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => createSimpleSearchStream(),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: '🌐 Search: Latest Stock Price | AAPL stock price',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: false,
-            });
-
-            expect(stream).toHaveBeenCalled();
-            const callArgs = firstStreamPayload();
-            expect(callArgs).toHaveProperty('forceSearch', true);
-        });
-
-        test('parses suggested search format: "🌐 Search: Label | Query"', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => createSimpleSearchStream(),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: '🌐 Search: Latest Stock Price | AAPL stock price December 2025',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: false,
-            });
-
-            expect(stream).toHaveBeenCalled();
-            const callArgs = firstStreamPayload();
-
-            // The userContent should be the query part (after |)
-            expect(callArgs.userContent).toBe('AAPL stock price December 2025');
-            expect(callArgs.forceSearch).toBe(true);
-        });
-
-        test('omits forceSearch when webSearchEnabled=false and not suggested search', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => createSimpleSearchStream(),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: 'What is the weather?',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: false,
-            }); // webSearchEnabled=false
-
-            expect(stream).toHaveBeenCalled();
-            const callArgs = firstStreamPayload();
-            expect(callArgs).not.toHaveProperty('forceSearch');
-        });
+        expect(firstPayload()).toMatchObject({ profile: 'sales_search', forceSearch: true, userContent: 'AAPL stock price December 2025' });
     });
 
-    describe('SSE Event Parsing from Server', () => {
-        test('handles {status: "searching"} event: sets isSearching=true', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () =>
-                        createSearchStreamReader([
-                            'data: {"status":"searching"}\n',
-                            'data: [DONE]\n', // End without content to preserve isSearching state
-                        ]),
-                },
-            });
+    test('a suggested search without a query asks its label', async () => {
+        await ask.askService.sendMessage({ userPrompt: '🌐 Search: Latest Stock Price' });
 
-            askService.state.useScreenCapture = false;
+        expect(firstPayload()).toMatchObject({ profile: 'meeting_search', forceSearch: true, userContent: 'Latest Stock Price' });
+    });
+});
 
-            await askService.sendMessage({
-                userPrompt: 'Test search',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
+describe('the search events the Ask window is sent', () => {
+    test('"searching" shows the search, with its query once the server names it', async () => {
+        ask.llm.answer({ events: [searching(), searching('Apple stock'), '[DONE]'] });
 
-            // Verify isSearching was set to true at some point
-            // Check IPC broadcasts for search state
-            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
+        await askWithSearch({ userPrompt: 'Test search' });
 
-            const searchingState = stateBroadcasts.find(state => state.isSearching === true);
-            expect(searchingState).toBeDefined();
-        });
-
-        test('handles {status: "searching", query: "..."} event: updates searchQuery', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () =>
-                        createSearchStreamReader([
-                            'data: {"status":"searching","query":"Apple stock"}\n',
-                            'data: [DONE]\n', // End without content to preserve search state
-                        ]),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: 'Test search',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
-
-            // Check IPC broadcasts for searchQuery
-            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
-
-            const queryState = stateBroadcasts.find(state => state.searchQuery === 'Apple stock');
-            expect(queryState).toBeDefined();
-            expect(queryState?.isSearching).toBe(true);
-        });
-
-        test('handles {citations: [...]} event: stores citations, sets isSearching=false', async () => {
-            const mockCitations = [
-                { url: 'https://example.com', title: 'Example Source' },
-                { url: 'https://test.com', title: 'Test Source' },
-            ];
-
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () =>
-                        createSearchStreamReader([
-                            'data: {"status":"searching"}\n',
-                            'data: {"choices":[{"delta":{"content":"Result"}}]}\n',
-                            `data: {"citations":${JSON.stringify(mockCitations)}}\n`,
-                            'data: [DONE]\n',
-                        ]),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: 'Test search',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
-
-            // Check final state has citations and isSearching=false
-            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
-
-            const citationState = stateBroadcasts.find(state => Array.isArray(state.citations) && state.citations.length > 0);
-            expect(citationState).toBeDefined();
-            expect(citationState?.citations).toEqual(mockCitations);
-            expect(citationState?.isSearching).toBe(false);
-            expect(citationState?.searchCompleted).toBe(true);
-        });
-
-        test('handles content tokens after searching: transitions to searchCompleted=true', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () =>
-                        createSearchStreamReader([
-                            'data: {"status":"searching"}\n',
-                            'data: {"choices":[{"delta":{"content":"Apple"}}]}\n',
-                            'data: {"choices":[{"delta":{"content":" stock"}}]}\n',
-                            'data: [DONE]\n',
-                        ]),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: 'Test search',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
-
-            // After content arrives, isSearching should transition to false
-            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
-
-            // Find state after content started streaming
-            const contentState = stateBroadcasts.find(state => state.currentResponse && state.currentResponse.includes('Apple'));
-            expect(contentState).toBeDefined();
-
-            // Eventually searchCompleted should be true
-            const completedState = stateBroadcasts.find(state => state.searchCompleted === true);
-            expect(completedState).toBeDefined();
-        });
-
-        test('broadcasts state updates via _broadcastState() after each event', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () =>
-                        createSearchStreamReader([
-                            'data: {"status":"searching"}\n',
-                            'data: {"status":"searching","query":"test query"}\n',
-                            'data: [DONE]\n', // No content to preserve search state
-                        ]),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: 'Test search',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
-
-            // Verify IPC was called multiple times with ask:stateUpdate
-            const states = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
-
-            expect(states.length).toBeGreaterThan(0);
-
-            // Verify we see searching state
-            const hasSearchingState = states.some(state => state.isSearching === true);
-            expect(hasSearchingState).toBe(true);
-        });
+        const states = ask.states();
+        expect(states).toContainEqual(expect.objectContaining({ isSearching: true, searchCompleted: false, searchQuery: null }));
+        expect(states).toContainEqual(expect.objectContaining({ isSearching: true, searchQuery: 'Apple stock' }));
+        expect(ask.lastState()).toMatchObject({ isSearching: true, searchQuery: 'Apple stock', isStreaming: false });
     });
 
-    describe('Sequential Searches (ReAct Loop)', () => {
-        test('handles multiple {status: "searching"} events in single stream', async () => {
-            let searchEventCount = 0;
+    test('the first piece of the answer ends the search', async () => {
+        ask.llm.answer({ events: [searching('Apple stock'), token('Apple'), token(' stock'), '[DONE]'] });
 
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => {
-                        const reader = createSearchStreamReader([
-                            'data: {"status":"searching","query":"TSLA stock"}\n',
-                            'data: {"choices":[{"delta":{"content":"Tesla at $481. "}}]}\n',
-                            'data: {"status":"searching","query":"Tesla AI news"}\n',
-                            'data: {"choices":[{"delta":{"content":"Tesla announced..."}}]}\n',
-                            'data: [DONE]\n',
-                        ]);
+        await askWithSearch({ userPrompt: 'Test search' });
 
-                        // Wrap reader to count search events
-                        const originalRead = reader.read;
-                        reader.read = async function () {
-                            const result = await originalRead.call(this);
-                            if (!result.done && result.value) {
-                                const text = new TextDecoder().decode(result.value);
-                                if (text.includes('"status":"searching"')) {
-                                    searchEventCount++;
-                                }
-                            }
-                            return result;
-                        };
+        expect(ask.states()).toContainEqual(expect.objectContaining({ isSearching: false, searchCompleted: true, currentResponse: 'Apple' }));
+        expect(ask.lastState()).toMatchObject({ isSearching: false, searchCompleted: true, currentResponse: 'Apple stock' });
+    });
 
-                        return reader;
-                    },
-                },
-            });
+    test('the citations are shown, and end the search', async () => {
+        const sources = [
+            { url: 'https://example.com', title: 'Example Source' },
+            { url: 'https://test.com', title: 'Test Source' },
+        ];
+        ask.llm.answer({ events: [searching(), citations(sources), token('Result'), '[DONE]'] });
 
-            askService.state.useScreenCapture = false;
+        await askWithSearch({ userPrompt: 'Test search' });
 
-            await askService.sendMessage({
-                userPrompt: 'Tell me about Tesla',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
+        expect(ask.states()).toContainEqual(expect.objectContaining({ citations: sources, isSearching: false, searchCompleted: true, currentResponse: '' }));
+        expect(ask.lastState()).toMatchObject({ citations: sources, currentResponse: 'Result' });
+    });
 
-            // Verify that we received multiple searching events
-            expect(searchEventCount).toBeGreaterThanOrEqual(2);
+    test('a query that is not text is ignored', async () => {
+        ask.llm.answer({ events: [searching({ entire: 'json' }), token('Result'), '[DONE]'] });
 
-            // Final searchQuery should be the last one
-            expect(askService.state.searchQuery).toBe('Tesla AI news');
+        await askWithSearch({ userPrompt: 'Test search' });
+
+        expect(ask.states().map(state => state.searchQuery)).not.toContainEqual({ entire: 'json' });
+        expect(ask.lastState()).toMatchObject({ searchQuery: null, currentResponse: 'Result' });
+    });
+
+    test('a line that is not a known event is skipped', async () => {
+        ask.llm.answer({ events: ['not json', '{"unexpected":true}', token('Fine'), '[DONE]'] });
+
+        await askWithSearch({ userPrompt: 'Test search' });
+
+        expect(ask.lastState().currentResponse).toBe('Fine');
+        expect(ask.streamErrors()).toEqual([]);
+    });
+
+    test('a new question starts with no search shown', async () => {
+        ask.llm.answer({ events: [searching('old query'), citations([{ url: 'https://a.com', title: 'A' }]), '[DONE]'] });
+        await askWithSearch({ userPrompt: 'First' });
+
+        ask.llm.holdOpen({ events: [] });
+        const second = askWithSearch({ userPrompt: 'Second' });
+
+        expect(ask.lastState()).toMatchObject({ currentQuestion: 'Second', isLoading: true, isSearching: false, searchCompleted: false, searchQuery: null, citations: [] });
+        ask.askService.interruptStream();
+        await second;
+    });
+});
+
+describe('several searches in one answer', () => {
+    test('show each query in turn, and keep the answer between them', async () => {
+        ask.llm.answer({
+            events: [searching('TSLA stock'), token('Tesla at $481. '), searching('Tesla AI news'), token('Tesla announced...'), '[DONE]'],
         });
 
-        test('accumulates content between multiple searches without clearing', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () => createSequentialSearchStream(),
-                },
-            });
+        await askWithSearch({ userPrompt: 'Tell me about Tesla' });
 
-            askService.state.useScreenCapture = false;
+        const queries = ask.states().filter(state => state.isSearching).map(state => state.searchQuery);
+        expect(queries).toEqual(['TSLA stock', 'Tesla AI news']);
+        expect(ask.lastState()).toMatchObject({ searchQuery: 'Tesla AI news', currentResponse: 'Tesla at $481. Tesla announced...' });
+    });
 
-            await askService.sendMessage({
-                userPrompt: 'Tell me about Tesla',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
-
-            // Final state should have accumulated content from both searches
-            expect(askService.state.currentResponse).toContain('Tesla at $481');
-            expect(askService.state.currentResponse).toContain('Tesla announced');
+    test('show the final citations from every search', async () => {
+        const sources = [
+            { url: 'https://a.com', title: 'Source A' },
+            { url: 'https://b.com', title: 'Source B' },
+        ];
+        ask.llm.answer({
+            events: [searching('First query'), token('First result. '), searching('Second query'), token('Second result.'), citations(sources), '[DONE]'],
         });
 
-        test('rejects query if it is not a string (defensive check)', async () => {
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () =>
-                        createSearchStreamReader([
-                            'data: {"status":"searching","query":{"entire":"json"}}\n', // Invalid: object instead of string
-                            'data: {"choices":[{"delta":{"content":"Result"}}]}\n',
-                            'data: [DONE]\n',
-                        ]),
-                },
-            });
+        await askWithSearch({ userPrompt: 'Complex query' });
 
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: 'Test search',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
-
-            // Verify searchQuery was NOT set to the invalid object
-            // It should remain null (unchanged) when invalid query is received
-            expect(askService.state.searchQuery).toBeNull();
-        });
-
-        test('final citations array includes all sources from all searches', async () => {
-            // Custom stream with multiple citations from different searches
-            stream.mockResolvedValueOnce({
-                headers: new Map(),
-                body: {
-                    getReader: () =>
-                        createSearchStreamReader([
-                            'data: {"status":"searching","query":"First query"}\n',
-                            'data: {"choices":[{"delta":{"content":"First result. "}}]}\n',
-                            'data: {"status":"searching","query":"Second query"}\n',
-                            'data: {"choices":[{"delta":{"content":"Second result."}}]}\n',
-                            'data: {"citations":[{"url":"https://a.com","title":"Source A"},{"url":"https://b.com","title":"Source B"}]}\n',
-                            'data: [DONE]\n',
-                        ]),
-                },
-            });
-
-            askService.state.useScreenCapture = false;
-
-            await askService.sendMessage({
-                userPrompt: 'Complex query',
-                conversationHistory: [],
-                presetId: null,
-                useScreenCapture: false,
-                webSearchEnabled: true,
-            });
-
-            // Final citations should include all sources
-            expect(askService.state.citations).toHaveLength(2);
-            expect(askService.state.citations).toHaveProperty('0.url', 'https://a.com');
-            expect(askService.state.citations).toHaveProperty('1.url', 'https://b.com');
-        });
+        expect(ask.lastState()).toMatchObject({ citations: sources, currentResponse: 'First result. Second result.' });
     });
 });

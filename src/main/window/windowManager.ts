@@ -5,7 +5,7 @@ import type { Direction, WindowLayout } from './windowLayoutManager';
 import SmoothMovementManager from './smoothMovementManager';
 import path from 'node:path';
 import type { ShortcutsService } from '../shortcuts/shortcutsService';
-import askService from '../ask/askService';
+import type { AskService } from '../ask/askService';
 import { env } from '../config/env';
 import { logger } from '../logger/logger';
 import { sendEvent } from '../ipc/sendEvent';
@@ -761,14 +761,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                     const isFocusInApp = focusedWindow && Array.from(windowPool.values()).includes(focusedWindow);
 
                     // If focus moved outside app windows (clicked outside)
-                    if (!isFocusInApp) {
-                        const state = askService.state;
-                        const hasNoContent = !state.currentResponse && !state.isLoading && !state.isStreaming;
-
-                        if (hasNoContent) {
-                            askService.closeAskWindow();
-                        }
-                    }
+                    if (!isFocusInApp) askService?.closeIfEmpty();
                 });
 
                 break;
@@ -908,12 +901,14 @@ function destroyFeatureWindows() {
     });
 }
 
-// The shortcuts, registered again once the header has loaded and on each header state change.
-// The composition root passes them to createWindows.
+// The composition root passes these to createWindows: the shortcuts, registered again once the
+// header has loaded and on each header state change, and Ask, which closes when focus leaves the app.
 let shortcuts: Pick<ShortcutsService, 'registerShortcuts'> | null = null;
+let askService: Pick<AskService, 'closeIfEmpty'> | null = null;
 
-function createWindows(dependencies: { shortcuts: Pick<ShortcutsService, 'registerShortcuts'> }) {
+function createWindows(dependencies: { shortcuts: Pick<ShortcutsService, 'registerShortcuts'>; ask: Pick<AskService, 'closeIfEmpty'> }) {
     shortcuts = dependencies.shortcuts;
+    askService = dependencies.ask;
     const HEADER_HEIGHT = 47;
     const DEFAULT_WINDOW_WIDTH = 353;
 

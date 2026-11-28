@@ -1,5 +1,5 @@
 import type { GlobalShortcut } from 'electron';
-import type askService from '../ask/askService';
+import type { AskService } from '../ask/askService';
 import type { Direction, Windows } from '../window/windowManager';
 import { logger } from '../logger/logger';
 
@@ -12,7 +12,7 @@ export type ShortcutsServiceDependencies = {
     /** Electron's `globalShortcut`: the app's keys, taken from every other app while registered. */
     globalShortcut: Pick<GlobalShortcut, 'register' | 'unregisterAll'>;
     windows: Pick<Windows, 'toggleAllVisibility' | 'isVisible' | 'moveStep' | 'moveToEdge' | 'setIgnoreMouseEvents' | 'send' | 'executeJavaScript'>;
-    ask: Pick<typeof askService, 'toggleAskButton'>;
+    ask: Pick<AskService, 'toggleAskButton'>;
 };
 
 export type ShortcutsService = ReturnType<typeof createShortcutsService>;
@@ -62,7 +62,7 @@ export function createShortcutsService({ globalShortcut, windows, ask }: Shortcu
             windows.setIgnoreMouseEvents({ window: 'header', ignore: mouseEventsIgnored });
             windows.send({ window: 'header', channel: 'click-through-toggled', args: [mouseEventsIgnored] });
         },
-        nextStep: () => void ask.toggleAskButton(true),
+        nextStep: () => void ask.toggleAskButton({ fromShortcut: true }),
         manualScreenshot: () => {
             void windows.executeJavaScript({ window: 'header', code: 'window.captureManualScreenshot && window.captureManualScreenshot();' });
         },

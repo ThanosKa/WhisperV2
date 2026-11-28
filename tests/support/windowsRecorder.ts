@@ -4,8 +4,9 @@ import type { WindowName, Windows } from '../../src/main/window/windowManager';
 // A `windows` dependency for service tests: it opens no window, keeps every request a service makes
 // (`requests`), and keeps the events that reached an open window (`eventsTo`, or `argsSentTo` for one
 // channel's payloads, parsed with the IPC list's schema). Like the real one, a send to a closed
-// window is dropped. Which windows are open and visible is plain state the test
-// sets up; `setVisibility` changes it as the real window manager would.
+// window is dropped, and an event is copied when sent, as Electron serializes it. Which windows are
+// open and visible is plain state the test sets up; `setVisibility` changes it as the real window
+// manager would.
 
 type Queries = 'openWindowNames' | 'isOpen' | 'isVisible' | 'appDisplayId';
 type Command = Exclude<keyof Windows, Queries>;
@@ -39,7 +40,7 @@ export function createWindowsRecorder({ open = ALL_WINDOWS, visible = [] }: { op
     const received: { window: WindowName; channel: EventChannel; args: unknown[] }[] = [];
 
     const deliver = <C extends EventChannel>({ window, channel, args }: { window: WindowName; channel: C; args: EventArgs[C] }) => {
-        if (openWindows.has(window)) received.push({ window, channel, args: [...args] });
+        if (openWindows.has(window)) received.push({ window, channel, args: structuredClone([...args]) });
     };
     const focus = ({ window }: { window: WindowName }) => {
         requests.push({ method: 'focus', window });

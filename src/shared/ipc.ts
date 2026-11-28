@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { SessionIdSchema } from './sessionId';
-import type askService from '../main/ask/askService';
-import type { AskState } from '../main/ask/askService';
+import type { AskService, AskState } from '../main/ask/askService';
 import type { Auth } from '../main/auth/auth';
 import type { UserState } from '../main/auth/userState';
 import type { PermissionResult, SystemPermissions } from '../main/permissions/permissionService';
@@ -65,12 +64,12 @@ const invoke = {
     // Ask: the question, then `useScreenCapture` and `webSearchEnabled`, which the preload defaults
     'ask:sendQuestionFromAsk': {
         args: z.tuple([z.string(), z.boolean().optional(), z.boolean().optional()]),
-        result: result<Returns<typeof askService.sendMessageManual>>(),
+        result: result<Returns<AskService['sendMessageManual']>>(),
     },
-    'ask:sendQuestionFromSummary': { args: z.tuple([z.string()]), result: result<Returns<typeof askService.sendMessage>>() },
-    'ask:toggleAskButton': { args: none, result: result<Returns<typeof askService.toggleAskButton>>() },
+    'ask:sendQuestionFromSummary': { args: z.tuple([z.string()]), result: result<Returns<AskService['sendMessage']>>() },
+    'ask:toggleAskButton': { args: none, result: result<Returns<AskService['toggleAskButton']>>() },
     'ask:setUseScreenCapture': { args: z.tuple([z.boolean()]), result: result<void>() },
-    'ask:closeAskWindow': { args: none, result: result<Returns<typeof askService.closeAskWindow>>() },
+    'ask:closeAskWindow': { args: none, result: result<Returns<AskService['closeAskWindow']>>() },
     'ask:interruptStream': { args: none, result: result<void>() },
 
     // Listen

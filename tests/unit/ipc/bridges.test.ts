@@ -13,9 +13,11 @@ import { createSettingsService, type SettingsService } from '../../../src/main/s
 import { registerSettingsIpc } from '../../../src/main/settings/settingsIpc';
 import { createShortcutsService } from '../../../src/main/shortcuts/shortcutsService';
 import { registerShortcutsIpc } from '../../../src/main/shortcuts/shortcutsIpc';
+import { registerAskIpc } from '../../../src/main/ask/askIpc';
+import { createAskSetup } from '../ask/askSetup';
 
 // What is left in the two bridges until ticket 13 moves each channel to its feature's `ipc` module.
-// The settings and shortcuts channels are tested in their features (settingsIpc, shortcutsIpc).
+// The settings, shortcuts and Ask channels are tested in their features (settingsIpc, shortcutsIpc, askIpc).
 
 type Bridges = {
     featureBridge: typeof import('../../../src/main/bridge/featureBridge').default;
@@ -37,7 +39,7 @@ beforeEach(async () => {
         windowBridge: (await import('../../../src/main/bridge/windowBridge')).default,
     };
     const windowManager = await import('../../../src/main/window/windowManager');
-    windowManager.createWindows({ shortcuts: { registerShortcuts: () => undefined } });
+    windowManager.createWindows({ shortcuts: { registerShortcuts: () => undefined }, ask: { closeIfEmpty: () => undefined } });
     windowManager.handleHeaderStateChanged('main');
     // Signed out: the store (electron-store's stand-in) holds nothing.
     const whisperApp = createFakeWhisperApp();
@@ -80,6 +82,7 @@ const initializeAll = () => {
             ask: { toggleAskButton: async () => undefined },
         }),
     });
+    registerAskIpc({ askService: createAskSetup().askService });
 };
 
 const header = (): FakeElectronWindow => {
@@ -89,10 +92,10 @@ const header = (): FakeElectronWindow => {
 };
 
 describe('the bridges', () => {
-    test('leave the settings and shortcuts channels to their features', () => {
+    test('leave the settings, shortcuts and Ask channels to their features', () => {
         initialize();
 
-        expect(channelsRegisteredWith('handle').filter(channel => String(channel).match(/^(settings|shortcut):/))).toEqual([]);
+        expect(channelsRegisteredWith('handle').filter(channel => String(channel).match(/^(settings|shortcut|ask):/))).toEqual([]);
     });
 
     test('with the feature ipc modules, register a handler for every invoke channel in the list, and nothing else', () => {

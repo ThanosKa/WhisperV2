@@ -1,8 +1,7 @@
 import { BrowserWindow, shell } from 'electron';
 import Store from 'electron-store';
 import { z } from 'zod';
-import sessionRepository from '../db/repositories/session';
-import userRepository from '../db/repositories/user';
+import { liveRepositories } from '../db/liveRepositories';
 import { env } from '../config/env';
 import { logger } from '../logger/logger';
 import { sendEvent } from '../ipc/sendEvent';
@@ -138,10 +137,6 @@ export class AuthService {
     // This ensures the key is ready before any login/logout state change.
     initializationPromise: Promise<void> | null = null;
 
-    constructor() {
-        sessionRepository.setAuthService(this);
-    }
-
     initialize(): Promise<void> | null {
         if (this.isInitialized) return this.initializationPromise;
 
@@ -193,7 +188,7 @@ export class AuthService {
 
         // Ensure the user exists in the local SQLite database
         try {
-            userRepository.findOrCreate(userProfile);
+            liveRepositories().user.findOrCreate(userProfile);
             log.info({ uid: userProfile.uid }, 'User data synchronized with local database');
         } catch (err) {
             // Don't fail the sign-in process, but log the error
@@ -226,9 +221,6 @@ export class AuthService {
 
         // Clear stored session data
         sessionStore.clear();
-
-        // End active sessions for the unauthenticated state
-        void sessionRepository.endAllActiveSessions();
     }
 
     async startWebappAuthFlow(): Promise<{ success: true; sessionUuid: string } | { success: false; error: string }> {
@@ -300,7 +292,7 @@ export class AuthService {
     async signOut(): Promise<void> {
         try {
             // End all active sessions for the current user BEFORE signing out.
-            await sessionRepository.endAllActiveSessions();
+            liveRepositories().session.endAllActiveSessions({ userId: this.currentUserId });
 
             this.handleUserSignOut();
             log.info('User sign-out completed');

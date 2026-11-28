@@ -2,7 +2,7 @@ import { BrowserWindow } from 'electron';
 import Store from 'electron-store';
 import { z } from 'zod';
 import authService from '../auth/authService';
-import settingsRepository from './repositories';
+import { liveRepositories } from '../db/liveRepositories';
 import { windowPool } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
@@ -186,7 +186,7 @@ async function saveSettings(settings: Record<string, unknown>): Promise<{ succes
 async function getPresets() {
     try {
         // The adapter now handles which presets to return based on login state.
-        const presets = await settingsRepository.getPresets();
+        const presets = liveRepositories().settings.getPresets({ userId: authService.getCurrentUserId() });
         return presets;
     } catch (error) {
         log.error({ err: error }, 'Error getting presets');
@@ -196,7 +196,7 @@ async function getPresets() {
 
 async function getAutoUpdateSetting() {
     try {
-        return settingsRepository.getAutoUpdate();
+        return liveRepositories().settings.getAutoUpdate({ userId: authService.getCurrentUserId() });
     } catch (error) {
         log.error({ err: error }, 'Error getting auto update setting');
         return true; // Fallback to enabled
@@ -205,7 +205,7 @@ async function getAutoUpdateSetting() {
 
 async function setAutoUpdateSetting(isEnabled: boolean): Promise<{ success: true } | { success: false; error: string }> {
     try {
-        await settingsRepository.setAutoUpdate(isEnabled);
+        liveRepositories().settings.setAutoUpdate({ userId: authService.getCurrentUserId(), isEnabled });
         return { success: true };
     } catch (error) {
         log.error({ err: error }, 'Error setting auto update setting');

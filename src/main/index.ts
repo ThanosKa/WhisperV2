@@ -18,12 +18,8 @@ import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
 import authService, { type DeepLinkUser } from './auth/authService';
 import * as settingsService from './settings/settingsService';
-import sessionRepository from './db/repositories/session';
-import sttRepository from './listen/stt/repositories';
-import summaryRepository from './listen/summary/repositories';
-import askRepository from './ask/repositories';
-import userRepository from './db/repositories/user';
-import presetRepository from './db/repositories/preset';
+import { liveRepositories } from './db/liveRepositories';
+import { mergeCloudPlan } from './db/repositories/user';
 import { errorMessage } from './logger/errors';
 import { logger } from './logger/logger';
 import featureBridge from './bridge/featureBridge';
@@ -437,7 +433,7 @@ function isCurrentUsersSession({ sessionOwner, currentUid }: { sessionOwner: str
 
 async function getSessionDetails(payload: unknown) {
     const sessionId = SessionIdSchema.parse(payload);
-    const session = sessionRepository.getById(sessionId);
+    const session = liveRepositories().session.getById(sessionId);
     if (!session) return null;
 
     // Ownership check: ensure the requested session belongs to the current authenticated user
@@ -455,13 +451,13 @@ async function getSessionDetails(payload: unknown) {
         return null;
     }
     const [transcripts, ai_messages, summary] = await Promise.all([
-        sttRepository.getAllTranscriptsBySessionId(sessionId),
-        askRepository.getAllAiMessagesBySessionId(sessionId),
-        summaryRepository.getSummaryBySessionId(sessionId),
+        liveRepositories().stt.getAllTranscriptsBySessionId(sessionId),
+        liveRepositories().ask.getAllAiMessagesBySessionId(sessionId),
+        liveRepositories().summary.getSummaryBySessionId(sessionId),
     ]);
 
     // For active sessions (ended_at is null), fetch all insights
-    const insights = session.ended_at ? null : summaryRepository.getAllInsightsBySessionId(sessionId);
+    const insights = session.ended_at ? null : liveRepositories().summary.getAllInsightsBySessionId(sessionId);
 
     return { session, transcripts, ai_messages, summary, insights };
 }
@@ -471,7 +467,7 @@ async function deleteSession(payload: unknown) {
     // Ensure the session belongs to the current user before deletion
     try {
         const currentUidForDelete = authService.getCurrentUserId();
-        const sessionForDelete = sessionRepository.getById(sessionId);
+        const sessionForDelete = liveRepositories().session.getById(sessionId);
         if (!sessionForDelete || !isCurrentUsersSession({ sessionOwner: sessionForDelete.uid, currentUid: currentUidForDelete })) {
             webDataLog.warn(
                 { requestedSessionId: sessionId, sessionOwner: sessionForDelete?.uid, currentUidForDelete },
@@ -483,14 +479,14 @@ async function deleteSession(payload: unknown) {
         webDataLog.warn({ err: e }, 'Failed to validate session ownership for delete');
         return { success: false, error: 'Unauthorized' };
     }
-    return sessionRepository.deleteWithRelatedData(sessionId);
+    return liveRepositories().session.deleteWithRelatedData(sessionId);
 }
 
 async function createSession(payload: unknown) {
     const body = CreateSessionSchema.parse(payload);
-    const id = sessionRepository.create('ask');
+    const id = liveRepositories().session.create({ userId: authService.getCurrentUserId(), type: 'ask' });
     if (id && body && body.title) {
-        sessionRepository.updateTitle({ id, title: body.title });
+        liveRepositories().session.updateTitle({ id, title: body.title });
     }
     return { id };
 }
@@ -504,7 +500,7 @@ async function updateSessionTitle(payload: unknown) {
     // Ownership check for update
     try {
         const currentUidForUpdate = authService.getCurrentUserId();
-        const sessionForUpdate = sessionRepository.getById(id);
+        const sessionForUpdate = liveRepositories().session.getById(id);
         if (!sessionForUpdate || !isCurrentUsersSession({ sessionOwner: sessionForUpdate.uid, currentUid: currentUidForUpdate })) {
             webDataLog.warn(
                 { requestedSessionId: id, sessionOwner: sessionForUpdate?.uid, currentUidForUpdate },
@@ -516,12 +512,12 @@ async function updateSessionTitle(payload: unknown) {
         webDataLog.warn({ err: e }, 'Failed to validate session ownership for update');
         return { success: false, error: 'Unauthorized' };
     }
-    return sessionRepository.updateTitle({ id, title });
+    return liveRepositories().session.updateTitle({ id, title });
 }
 
 async function updatePreset(payload: unknown) {
     const { id, data } = UpdatePresetSchema.parse(payload);
-    const result = presetRepository.update({ id, changes: data });
+    const result = liveRepositories().preset.update({ id, changes: data, userId: authService.getCurrentUserId() });
     settingsService.notifyPresetUpdate({ action: 'updated', presetId: id, title: data.title ?? null });
     return result;
 }
@@ -531,9 +527,9 @@ async function getBatchData(payload: unknown) {
     const includes = include ? include.split(',').map(item => item.trim()) : ['profile', 'presets', 'sessions'];
 
     const [profile, presets, sessions] = await Promise.all([
-        includes.includes('profile') ? userRepository.getById() : undefined,
-        includes.includes('presets') ? presetRepository.getPresets() : undefined,
-        includes.includes('sessions') ? sessionRepository.getAllByUserId() : undefined,
+        includes.includes('profile') ? getUserProfile() : undefined,
+        includes.includes('presets') ? liveRepositories().preset.getPresets({ userId: authService.getCurrentUserId() }) : undefined,
+        includes.includes('sessions') ? liveRepositories().session.getAllByUserId({ userId: authService.getCurrentUserId() }) : undefined,
     ]);
 
     // Only the parts asked for, in the order asked: profile, presets, sessions
@@ -544,12 +540,23 @@ async function getBatchData(payload: unknown) {
     };
 }
 
+// The signed-in user's row, with the plan and quota from WhisperAPP added.
+function getUserProfile() {
+    const userId = authService.getCurrentUserId();
+    if (!userId) {
+        webDataLog.warn('Cannot get user: not authenticated');
+        return null;
+    }
+    const row = liveRepositories().user.getById({ userId });
+    return mergeCloudPlan({ row, cloud: authService.getCurrentUser().currentUser });
+}
+
 // Each repository call below takes the current user from authService.
 async function webDataResult({ channel, payload }: { channel: string; payload: unknown }): Promise<unknown> {
     switch (channel) {
         // SESSION
         case 'get-sessions':
-            return sessionRepository.getAllByUserId();
+            return liveRepositories().session.getAllByUserId({ userId: authService.getCurrentUserId() });
         case 'get-session-details':
             return getSessionDetails(payload);
         case 'delete-session':
@@ -561,17 +568,17 @@ async function webDataResult({ channel, payload }: { channel: string; payload: u
 
         // USER
         case 'get-user-profile':
-            return userRepository.getById();
+            return getUserProfile();
         case 'update-user-profile':
-            return userRepository.update(UpdateUserProfileSchema.parse(payload));
+            return liveRepositories().user.update({ userId: authService.getCurrentUserId(), ...UpdateUserProfileSchema.parse(payload) });
         case 'find-or-create-user':
-            return userRepository.findOrCreate(FindOrCreateUserSchema.parse(payload));
+            return liveRepositories().user.findOrCreate(FindOrCreateUserSchema.parse(payload));
         case 'delete-account':
-            return userRepository.deleteById();
+            return liveRepositories().user.deleteById({ userId: authService.getCurrentUserId() });
 
         // PRESET
         case 'get-presets':
-            return presetRepository.getPresets();
+            return liveRepositories().preset.getPresets({ userId: authService.getCurrentUserId() });
         case 'update-preset':
             return updatePreset(payload);
 

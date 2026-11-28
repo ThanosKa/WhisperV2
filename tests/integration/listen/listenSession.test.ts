@@ -26,9 +26,7 @@ vi.mock('../../../src/main/llm/llmClient', () => ({ chat, stream: vi.fn() }));
 type Modules = {
     listenService: typeof import('../../../src/main/listen/listenService').default;
     sqliteClient: typeof import('../../../src/main/db/sqliteClient').default;
-    sessionRepository: typeof import('../../../src/main/db/repositories/session').default;
-    sttRepository: typeof import('../../../src/main/listen/stt/repositories').default;
-    summaryRepository: typeof import('../../../src/main/listen/summary/repositories').default;
+    liveRepositories: typeof import('../../../src/main/db/liveRepositories').liveRepositories;
     internalBridge: EventEmitter;
 };
 
@@ -54,23 +52,18 @@ beforeAll(async () => {
     relay = await startFakeRelay();
     // sttService reads the relay URL when it loads, so the modules load after the relay is up.
     vi.stubEnv('STT_RELAY_URL', relay.url);
-    const [listen, sqlite, session, stt, summary, bridge] = await Promise.all([
+    const [listen, sqlite, repositories, bridge] = await Promise.all([
         import('../../../src/main/listen/listenService'),
         import('../../../src/main/db/sqliteClient'),
-        import('../../../src/main/db/repositories/session'),
-        import('../../../src/main/listen/stt/repositories'),
-        import('../../../src/main/listen/summary/repositories'),
+        import('../../../src/main/db/liveRepositories'),
         import('../../../src/main/bridge/internalBridge'),
     ]);
     m = {
         listenService: listen.default,
         sqliteClient: sqlite.default,
-        sessionRepository: session.default,
-        sttRepository: stt.default,
-        summaryRepository: summary.default,
+        liveRepositories: repositories.liveRepositories,
         internalBridge: bridge.default,
     };
-    m.sessionRepository.setAuthService(fakeAuth);
 });
 
 afterAll(async () => {
@@ -124,7 +117,7 @@ describe('Listen button', () => {
         expect(connection.headers['x-session-uuid']).toBe('desktop-session-uuid');
         expect(connection.received[0]).toMatchObject({ type: 'OPEN', streams: ['me', 'them'] });
 
-        const session = m.sessionRepository.getById(currentSessionId());
+        const session = m.liveRepositories().session.getById(currentSessionId());
         expect(session).toMatchObject({ uid: 'user-1', session_type: 'listen', ended_at: null });
         expect(m.listenService.isSessionActive()).toBe(true);
         m.internalBridge.removeAllListeners('window:requestVisibility');
@@ -162,7 +155,7 @@ describe('Listen button', () => {
         const sessionId = currentSessionId();
         relay.latest().send({ type: 'PARTIAL', stream: 'me', text: 'Let us plan the third quarter' });
         relay.latest().send({ type: 'TURN_COMPLETE', stream: 'me' });
-        await vi.waitFor(() => expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
+        await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
         const connection = relay.latest();
 
         await m.listenService.handleListenRequest('Done');
@@ -172,15 +165,15 @@ describe('Listen button', () => {
         await vi.waitFor(() => expect(connection.received.map(message => message.type)).toContain('CLOSE'));
         expect(m.listenService.isSessionActive()).toBe(false);
         expect(m.listenService.getConversationHistory()).toEqual([]);
-        expect(m.sessionRepository.getById(sessionId)?.ended_at).toEqual(expect.any(Number));
+        expect(m.liveRepositories().session.getById(sessionId)?.ended_at).toEqual(expect.any(Number));
 
-        await vi.waitFor(() => expect(m.sessionRepository.getById(sessionId)?.title).toBe('Quarterly planning'));
+        await vi.waitFor(() => expect(m.liveRepositories().session.getById(sessionId)?.title).toBe('Quarterly planning'));
         expect(chat).toHaveBeenCalledWith({
             profile: 'comprehensive_summary',
             userContent: '',
             context: { transcript: 'Me: Let us plan the third quarter' },
         });
-        expect(m.summaryRepository.getSummaryBySessionId(sessionId)).toMatchObject({
+        expect(m.liveRepositories().summary.getSummaryBySessionId(sessionId)).toMatchObject({
             tldr: 'We planned Q3.',
             bullet_json: '["budget"]',
             action_json: '["Send deck"]',
@@ -194,12 +187,12 @@ describe('Listen button', () => {
         const sessionId = currentSessionId();
         relay.latest().send({ type: 'PARTIAL', stream: 'them', text: 'Hello there everyone' });
         relay.latest().send({ type: 'TURN_COMPLETE', stream: 'them' });
-        await vi.waitFor(() => expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
+        await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
 
         await m.listenService.handleListenRequest('Done');
 
-        await vi.waitFor(() => expect(m.summaryRepository.getSummaryBySessionId(sessionId)).not.toBeNull());
-        expect(m.summaryRepository.getSummaryBySessionId(sessionId)).toMatchObject({
+        await vi.waitFor(() => expect(m.liveRepositories().summary.getSummaryBySessionId(sessionId)).not.toBeNull());
+        expect(m.liveRepositories().summary.getSummaryBySessionId(sessionId)).toMatchObject({
             tldr: 'Meeting transcript analysis completed. 1 conversation turns recorded.',
             text: 'Sorry, I cannot help with that.',
             bullet_json: '["Meeting recorded"]',
@@ -257,11 +250,11 @@ describe('Live transcription', () => {
         relay.latest().send({ type: 'PARTIAL', stream: 'them', text: 'How is the project going' });
         relay.latest().send({ type: 'TURN_COMPLETE', stream: 'them' });
 
-        await vi.waitFor(() => expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
+        await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
         const updates = sentTo(listenWindow, 'stt-update');
         expect(updates).toContainEqual(expect.objectContaining({ speaker: 'Them', text: 'How is the', isPartial: true, isFinal: false }));
         expect(updates.at(-1)).toMatchObject({ speaker: 'Them', text: 'How is the project going', isPartial: false, isFinal: true });
-        expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)[0]).toMatchObject({
+        expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)[0]).toMatchObject({
             session_id: sessionId,
             speaker: 'Them',
             text: 'How is the project going',
@@ -280,8 +273,8 @@ describe('Live transcription', () => {
         relay.latest().send({ type: 'PARTIAL', stream: 'them', text: 'Sounds good to me' });
         relay.latest().send({ type: 'TURN_COMPLETE', stream: 'them' });
 
-        await vi.waitFor(() => expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
-        expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)[0]).toMatchObject({ speaker: 'Them', text: 'Sounds good to me' });
+        await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
+        expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)[0]).toMatchObject({ speaker: 'Them', text: 'Sounds good to me' });
         expect(sentTo(listenWindow, 'stt-update')).not.toContainEqual(expect.objectContaining({ text: '<noise>' }));
     });
 
@@ -295,7 +288,7 @@ describe('Live transcription', () => {
         relay.latest().send({ type: 'PARTIAL', stream: 'me', text: 'Still listening here' });
         relay.latest().send({ type: 'TURN_COMPLETE', stream: 'me' });
 
-        await vi.waitFor(() => expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
+        await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
         expect(m.listenService.isSessionActive()).toBe(true);
     });
 
@@ -364,7 +357,7 @@ describe('Live insights', () => {
         for (const [index, text] of turns.entries()) {
             relay.latest().send({ type: 'PARTIAL', stream: index % 2 === 0 ? 'me' : 'them', text });
             relay.latest().send({ type: 'TURN_COMPLETE', stream: index % 2 === 0 ? 'me' : 'them' });
-            await vi.waitFor(() => expect(m.sttRepository.getAllTranscriptsBySessionId(sessionId)).toHaveLength(index + 1));
+            await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(index + 1));
         }
     };
 
@@ -400,8 +393,8 @@ describe('Live insights', () => {
             })
         );
 
-        await vi.waitFor(() => expect(m.summaryRepository.getAllInsightsBySessionId(sessionId)).toHaveLength(1));
-        expect(m.summaryRepository.getAllInsightsBySessionId(sessionId)[0]).toMatchObject({
+        await vi.waitFor(() => expect(m.liveRepositories().summary.getAllInsightsBySessionId(sessionId)).toHaveLength(1));
+        expect(m.liveRepositories().summary.getAllInsightsBySessionId(sessionId)[0]).toMatchObject({
             session_id: sessionId,
             payload: {
                 summary: ['Budget is tight this quarter'],
@@ -409,7 +402,7 @@ describe('Live insights', () => {
                 sections: [],
             },
         });
-        expect(m.summaryRepository.getSummaryBySessionId(sessionId)).toMatchObject({
+        expect(m.liveRepositories().summary.getSummaryBySessionId(sessionId)).toMatchObject({
             model: 'server',
             tldr: 'Budget is tight this quarter',
             action_json: JSON.stringify(['❓ Who owns the launch?', '📘 Define OKR', '🌐 Search: market size 2026']),
@@ -477,11 +470,11 @@ describe('Live insights', () => {
 
 describe('Recovering a session left open by a crash', () => {
     const leaveSessionOpen = () => {
-        const sessionId = m.sessionRepository.getOrCreateActive('listen');
+        const sessionId = m.liveRepositories().session.getOrCreateActive({ userId: fakeAuth.getCurrentUserId(), requestedType: 'listen' });
         if (typeof sessionId !== 'string') throw new Error('No session created');
-        m.sttRepository.addTranscript({ sessionId, speaker: 'Me', text: 'Before the crash we discussed hiring' });
-        m.sttRepository.addTranscript({ sessionId, speaker: 'Them', text: 'And the new office' });
-        m.summaryRepository.saveInsight({
+        m.liveRepositories().stt.addTranscript({ sessionId, speaker: 'Me', text: 'Before the crash we discussed hiring' });
+        m.liveRepositories().stt.addTranscript({ sessionId, speaker: 'Them', text: 'And the new office' });
+        m.liveRepositories().summary.saveInsight({
             sessionId,
             analysisRound: 1,
             payload: { summary: ['Hiring plan'], actions: ['❓ When do we hire?'], followUps: [], sections: [] },
@@ -532,9 +525,9 @@ describe('Recovering a session left open by a crash', () => {
 
         expect(result).toEqual({ success: true });
         expect(m.listenService.getStrandedSessionInfo()).toBeNull();
-        await vi.waitFor(() => expect(m.sessionRepository.getById(sessionId)?.ended_at).toEqual(expect.any(Number)));
-        expect(m.sessionRepository.getById(sessionId)?.title).toBe('Hiring sync');
-        expect(m.summaryRepository.getSummaryBySessionId(sessionId)).toMatchObject({ tldr: 'Hiring and office.' });
+        await vi.waitFor(() => expect(m.liveRepositories().session.getById(sessionId)?.ended_at).toEqual(expect.any(Number)));
+        expect(m.liveRepositories().session.getById(sessionId)?.title).toBe('Hiring sync');
+        expect(m.liveRepositories().summary.getSummaryBySessionId(sessionId)).toMatchObject({ tldr: 'Hiring and office.' });
     });
 
     test('an action for another session is refused', async () => {

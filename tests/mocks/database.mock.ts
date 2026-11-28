@@ -1,7 +1,6 @@
 import { vi } from 'vitest';
 
 const createSessionRepository = () => ({
-    setAuthService: vi.fn(),
     create: vi.fn(async () => 1),
     getById: vi.fn(async (id: number) => ({ id, uid: 'test-user', title: 'Test Session' })),
     getAllByUserId: vi.fn(async () => []),
@@ -41,4 +40,16 @@ export const repositoryMocks = {
     sttRepository: createSttRepository(),
     userRepository: createUserRepository(),
     presetRepository: createPresetRepository(),
+};
+
+// What `src/main/db/liveRepositories` exports, for tests that replace it.
+export const liveRepositoriesModule = {
+    liveRepositories: () => ({
+        session: repositoryMocks.sessionRepository,
+        ask: repositoryMocks.askRepository,
+        stt: repositoryMocks.sttRepository,
+        user: repositoryMocks.userRepository,
+        preset: repositoryMocks.presetRepository,
+        settings: repositoryMocks.presetRepository,
+    }),
 };

@@ -1,24 +1,16 @@
-import type { createAskRepository } from '../ask/askRepository';
-import type { createPresetRepository } from '../db/repositories/preset';
-import type { createSessionRepository } from '../db/repositories/session';
-import { mergeCloudPlan, type CloudPlan, type createUserRepository } from '../db/repositories/user';
-import type { createInsightsRepository } from '../listen/summary/insightsRepository';
-import type { createSttRepository } from '../listen/stt/sttRepository';
-import type { createSummaryRepository } from '../listen/summary/summaryRepository';
+import type { Repositories } from '../db/createRepositories';
+import { mergeCloudPlan, type CloudPlan } from '../db/repositories/user';
 import type { Logger } from '../logger/logger';
 import type { SettingsService } from '../settings/settingsService';
+import type { SessionRow } from '../db/repositories/session';
 import type { SessionId } from '../../shared/sessionId';
 
 /** What the dashboard API reads and writes: main's repositories, who is signed in, and the preset notice. */
 export type WebAppDependencies = {
-    repositories: {
-        session: ReturnType<typeof createSessionRepository>;
-        user: ReturnType<typeof createUserRepository>;
-        preset: ReturnType<typeof createPresetRepository>;
-        ask: Pick<ReturnType<typeof createAskRepository>, 'getAllAiMessagesBySessionId'>;
-        stt: Pick<ReturnType<typeof createSttRepository>, 'getAllTranscriptsBySessionId'>;
-        summary: Pick<ReturnType<typeof createSummaryRepository>, 'getSummaryBySessionId'> &
-            Pick<ReturnType<typeof createInsightsRepository>, 'getAllInsightsBySessionId'>;
+    repositories: Pick<Repositories, 'session' | 'user' | 'preset'> & {
+        ask: Pick<Repositories['ask'], 'getAllAiMessagesBySessionId'>;
+        stt: Pick<Repositories['stt'], 'getAllTranscriptsBySessionId'>;
+        summary: Pick<Repositories['summary'], 'getSummaryBySessionId' | 'getAllInsightsBySessionId'>;
     };
     currentUserId: () => string | null;
     /** The signed-in profile from WhisperAPP, for its plan and quota. */
@@ -35,9 +27,8 @@ export function createDesktopData({ repositories, currentUserId, currentCloudUse
         return !!currentUid && sessionOwner === currentUid;
     };
 
-    /** The session, if the signed-in user owns it. */
-    const ownSession = ({ sessionId, action }: { sessionId: SessionId; action: string }) => {
-        const session = repositories.session.getById(sessionId);
+    /** `session` if the signed-in user owns it; otherwise null, with the blocked access logged. */
+    const ownedOrNull = ({ session, sessionId, action }: { session: SessionRow | undefined; sessionId: SessionId; action: string }) => {
         if (!session || !isCurrentUsersSession({ sessionOwner: session.uid })) {
             log.warn({ sessionId, sessionOwner: session?.uid, currentUid: currentUserId(), action }, 'Session access by another user blocked');
             return null;
@@ -45,12 +36,18 @@ export function createDesktopData({ repositories, currentUserId, currentCloudUse
         return session;
     };
 
+    /** The session, if the signed-in user owns it. */
+    const ownSession = ({ sessionId, action }: { sessionId: SessionId; action: string }) =>
+        ownedOrNull({ session: repositories.session.getById(sessionId), sessionId, action });
+
     const sessions = () => repositories.session.getAllByUserId({ userId: currentUserId() });
 
     /** A session with its transcripts, messages, summary and, while it runs, its insights; null when missing or not the user's. */
     const sessionDetails = (sessionId: SessionId) => {
-        if (!repositories.session.getById(sessionId)) return null;
-        const session = ownSession({ sessionId, action: 'details' });
+        // A missing session is just not found; only another user's session logs a blocked access.
+        const found = repositories.session.getById(sessionId);
+        if (!found) return null;
+        const session = ownedOrNull({ session: found, sessionId, action: 'details' });
         if (!session) return null;
         return {
             session,

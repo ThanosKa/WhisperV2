@@ -8,12 +8,19 @@
 // type imports.
 import type { InferResponseType } from 'hono/client';
 import type { client } from '../../lib/api/client';
-import type { PromptPreset, Session, SessionDetails } from '../../lib/api/types';
+import type { PromptPreset, Session, SessionDetails, SessionPage } from '../../lib/api/types';
 import { SessionIdSchema } from '../../../src/shared/sessionId';
 
+// Each answer's body, read off its route by status.
+type AuthStatus = InferResponseType<typeof client.api.auth.status.$get, 200 | 500>;
 type Profile = InferResponseType<typeof client.api.user.profile.$get, 200>;
-type Page = InferResponseType<typeof client.api.conversations.meetings.$get, 200>;
+type ProfileMissing = InferResponseType<typeof client.api.user.profile.$get, 404>;
+type Presets = InferResponseType<typeof client.api.presets.$get, 200>;
+type PresetUpdate = InferResponseType<(typeof client.api.presets)[':id']['$put'], 200 | 500>;
 type Stats = InferResponseType<typeof client.api.conversations.stats.$get, 200>;
+type Details = InferResponseType<(typeof client.api.conversations)[':session_id']['$get'], 200 | 404>;
+type Rename = InferResponseType<(typeof client.api.conversations)[':session_id']['$put'], 200 | 400>;
+type Delete = InferResponseType<(typeof client.api.conversations)[':session_id']['$delete'], 200>;
 
 /** The row `GET /api/user/profile` returns: the SQLite user, plus the plan the desktop got from WhisperAPP. */
 export type DesktopUser = Omit<Extract<Profile, { auto_update_enabled: unknown }>, 'plan' | 'apiQuota'> & { plan?: string };
@@ -190,10 +197,13 @@ export const fixtureStoredUser = () => ({ uid: FIXTURE_UID, display_name: 'Dev U
 // The fake of the desktop's API
 
 export type ApiRequest = { method: string; url: URL; body: unknown };
-export type ApiAnswer = { status: number; json: unknown } | { status: number; text: string };
+/** What the fake answers: a route's JSON body, or the text a plain page server sends for a route it lacks. */
+export type ApiAnswer =
+    | { status: number; json: AuthStatus | Profile | ProfileMissing | Presets | PresetUpdate | SessionPage | Stats | Details | Rename | Delete }
+    | { status: number; text: string };
 
 /** The API's paging: `limit` 1-50 (default 10), `offset` from 0, `nextOffset` null on the last page. */
-const page = ({ sessions, url }: { sessions: Session[]; url: URL }): Page => {
+const page = ({ sessions, url }: { sessions: Session[]; url: URL }): SessionPage => {
     const limit = Math.max(1, Math.min(parseInt(url.searchParams.get('limit') || '10', 10), 50));
     const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10));
     const items = sessions.slice(offset, offset + limit);
@@ -222,32 +232,35 @@ export const answerApi = ({ state, request, now }: { state: FixtureState; reques
     if (method === 'GET' && path === '/api/auth/status') {
         // The signed-in check the pages make to tell the desktop app from a plain browser: 500 when no one is signed in.
         if (state.mode === 'web') return { status: 404, text: 'Not Found' };
-        if (!state.user) return { status: 500, json: { error: 'Default user not initialized' } };
-        return { status: 200, json: { authenticated: true, user: { id: state.user.uid, name: state.user.display_name } } };
+        if (!state.user) return { status: 500, json: { error: 'Default user not initialized' } satisfies AuthStatus };
+        return { status: 200, json: { authenticated: true, user: { id: state.user.uid, name: state.user.display_name } } satisfies AuthStatus };
     }
 
     if (method === 'GET' && path === '/api/user/profile') {
         if (!state.user) {
             return {
                 status: 404,
-                json: { error: 'User not found', details: 'User profile not found in local database. Authentication may be required.' },
+                json: {
+                    error: 'User not found',
+                    details: 'User profile not found in local database. Authentication may be required.',
+                } satisfies ProfileMissing,
             };
         }
         const profile: Profile = state.user;
         return { status: 200, json: profile };
     }
 
-    if (method === 'GET' && path === '/api/presets') return { status: 200, json: state.presets };
+    if (method === 'GET' && path === '/api/presets') return { status: 200, json: state.presets satisfies Presets };
 
     if (method === 'PUT' && path.startsWith('/api/presets/')) {
         const preset = state.presets.find(p => p.id === path.slice('/api/presets/'.length));
-        if (!isPresetBody(body)) return { status: 500, json: { error: 'Failed to update preset' } };
+        if (!isPresetBody(body)) return { status: 500, json: { error: 'Failed to update preset' } satisfies PresetUpdate };
         if (preset) {
             if (body.title !== undefined) preset.title = body.title;
             if (body.prompt !== undefined) preset.prompt = body.prompt;
             if (body.append_text !== undefined) preset.append_text = body.append_text;
         }
-        return { status: 200, json: { message: 'Preset updated successfully' } };
+        return { status: 200, json: { message: 'Preset updated successfully' } satisfies PresetUpdate };
     }
 
     if (method === 'GET' && path === '/api/conversations/meetings') return { status: 200, json: page({ sessions: ofType('listen'), url }) };
@@ -272,18 +285,18 @@ export const answerApi = ({ state, request, now }: { state: FixtureState; reques
     if (sessionId !== undefined) {
         if (method === 'GET') {
             const details = state.details[sessionId];
-            if (!details) return { status: 404, json: { error: 'Session not found' } };
-            return { status: 200, json: details };
+            if (!details) return { status: 404, json: { error: 'Session not found' } satisfies Details };
+            return { status: 200, json: details satisfies Details };
         }
         if (method === 'PUT') {
-            if (!isTitleBody(body) || !body.title) return { status: 400, json: { error: 'title is required' } };
+            if (!isTitleBody(body) || !body.title) return { status: 400, json: { error: 'title is required' } satisfies Rename };
             const session = state.sessions.find(s => s.id === sessionId);
             if (session) session.title = body.title;
-            return { status: 200, json: { changes: session ? 1 : 0 } };
+            return { status: 200, json: { changes: session ? 1 : 0 } satisfies Rename };
         }
         if (method === 'DELETE') {
             state.sessions = state.sessions.filter(s => s.id !== sessionId);
-            return { status: 200, json: { message: 'Session deleted successfully' } };
+            return { status: 200, json: { message: 'Session deleted successfully' } satisfies Delete };
         }
     }
 

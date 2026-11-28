@@ -14,8 +14,7 @@ export type ConversationStats = InferResponseType<typeof client.api.conversation
 
 export type PromptPreset = InferResponseType<typeof client.api.presets.$get, 200>[number];
 
-/** One page of a paged route. */
-export type PagedResult<T> = { items: T[]; nextOffset: number | null; total: number };
+/** One page of sessions, as the paged routes (meetings, questions, search page) answer it. */
+export type SessionPage = InferResponseType<typeof client.api.conversations.meetings.$get, 200>;
 
-/** The signed-in user the dashboard keeps in `localStorage`. */
-export type UserProfile = { uid: string; display_name: string; email: string; plan?: string | undefined };
+export type { UserProfile } from './userInfo';

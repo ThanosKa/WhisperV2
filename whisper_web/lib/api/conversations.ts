@@ -1,12 +1,12 @@
 import { client, userHeader } from './client';
-import type { ConversationStats, PagedResult, Session, SessionDetails } from './types';
+import type { ConversationStats, SessionDetails, SessionPage } from './types';
 
 export const searchConversationsPage = async (params: {
     query: string;
     scope?: 'title' | 'summary' | 'all';
     offset?: number;
     limit?: number;
-}): Promise<PagedResult<Session>> => {
+}): Promise<SessionPage> => {
     const { query, scope = 'title', offset = 0, limit = 10 } = params;
 
     const response = await client.api.conversations.search.page.$get({
@@ -19,7 +19,7 @@ export const searchConversationsPage = async (params: {
     return response.json();
 };
 
-export const getMeetingsPage = async ({ offset = 0, limit = 10 }: { offset?: number; limit?: number } = {}): Promise<PagedResult<Session>> => {
+export const getMeetingsPage = async ({ offset = 0, limit = 10 }: { offset?: number; limit?: number } = {}): Promise<SessionPage> => {
     const response = await client.api.conversations.meetings.$get({
         query: { offset: String(offset), limit: String(limit) },
         header: userHeader(),
@@ -28,7 +28,7 @@ export const getMeetingsPage = async ({ offset = 0, limit = 10 }: { offset?: num
     return response.json();
 };
 
-export const getQuestionsPage = async ({ offset = 0, limit = 10 }: { offset?: number; limit?: number } = {}): Promise<PagedResult<Session>> => {
+export const getQuestionsPage = async ({ offset = 0, limit = 10 }: { offset?: number; limit?: number } = {}): Promise<SessionPage> => {
     const response = await client.api.conversations.questions.$get({
         query: { offset: String(offset), limit: String(limit) },
         header: userHeader(),

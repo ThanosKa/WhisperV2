@@ -1,7 +1,6 @@
-import { shell, BrowserWindow } from 'electron';
+import { shell } from 'electron';
 import * as windowManager from '../window/windowManager';
 import { handle, on } from '../ipc/typedIpc';
-import { sendEvent } from '../ipc/sendEvent';
 
 // Bridge only registers IPC handlers (no business logic)
 export default {
@@ -60,13 +59,7 @@ export default {
         // Auth events: one window starting sign-in tells every window
         on({
             channel: 'auth-started',
-            listener: () => {
-                BrowserWindow.getAllWindows().forEach(win => {
-                    if (win && !win.isDestroyed() && win.webContents && !win.webContents.isDestroyed()) {
-                        sendEvent({ webContents: win.webContents, channel: 'auth-started', args: [] });
-                    }
-                });
-            },
+            listener: () => windowManager.windows.broadcast({ channel: 'auth-started', args: [] }),
         });
     },
 };

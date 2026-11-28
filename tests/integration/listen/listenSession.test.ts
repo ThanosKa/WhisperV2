@@ -1,46 +1,43 @@
 import fs from 'fs';
-import { EventEmitter } from 'events';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { startFakeRelay, type FakeRelay } from '../../support/fakeRelay';
+import type { WindowName } from '../../../src/main/window/windowManager';
 
 // Listen end to end in main: the real ListenService, SttService and SummaryService, the real
 // repositories on an in-memory SQLite database, and a local fake of the STT relay. Only what cannot
-// run here is replaced: the signed-in user (WhisperAPP), the LLM route (WhisperAPP) and the windows.
+// run here is replaced: the signed-in user (WhisperAPP), the LLM route (WhisperAPP) and the windows,
+// by the `windows` recorder with the header and Listen windows open.
 
-type FakeWindow = { isDestroyed: () => boolean; webContents: { send: ReturnType<typeof vi.fn> } };
-
-const { fakeAuth, windowPool, chat } = vi.hoisted(() => ({
+const { fakeAuth, chat } = vi.hoisted(() => ({
     fakeAuth: {
         sessionUuid: 'desktop-session-uuid',
         getCurrentUserId: () => 'user-1',
         getCurrentUser: () => ({ uid: 'user-1', isLoggedIn: true }),
     },
-    windowPool: new Map<string, FakeWindow>(),
     chat: vi.fn(async (): Promise<{ content: string }> => ({ content: '{}' })),
 }));
 
 vi.mock('../../../src/main/auth/authService', () => ({ default: fakeAuth }));
-vi.mock('../../../src/main/window/windowManager', () => ({ windowPool }));
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 vi.mock('../../../src/main/llm/llmClient', () => ({ chat, stream: vi.fn() }));
 
 type Modules = {
     listenService: typeof import('../../../src/main/listen/listenService').default;
     sqliteClient: typeof import('../../../src/main/db/sqliteClient').default;
     liveRepositories: typeof import('../../../src/main/db/liveRepositories').liveRepositories;
-    internalBridge: EventEmitter;
 };
 
 let relay: FakeRelay;
 let m: Modules;
 
-const fakeWindow = (): FakeWindow => ({ isDestroyed: () => false, webContents: { send: vi.fn() } });
-let header: FakeWindow;
-let listenWindow: FakeWindow;
+const sentTo = (window: WindowName, channel: string): unknown[] =>
+    windows
+        .eventsTo(window)
+        .filter(([sent]) => sent === channel)
+        .map(([, payload]) => payload);
 
-const sentTo = (win: FakeWindow, channel: string): unknown[] =>
-    win.webContents.send.mock.calls.filter(([sent]) => sent === channel).map(([, payload]) => payload);
-
-const lastResult = () => sentTo(header, 'listen:changeSessionResult').at(-1);
+const lastResult = () => sentTo('header', 'listen:changeSessionResult').at(-1);
 
 const currentSessionId = (): string => {
     const { sessionId } = m.listenService.getCurrentSessionData();
@@ -52,17 +49,15 @@ beforeAll(async () => {
     relay = await startFakeRelay();
     // sttService reads the relay URL when it loads, so the modules load after the relay is up.
     vi.stubEnv('STT_RELAY_URL', relay.url);
-    const [listen, sqlite, repositories, bridge] = await Promise.all([
+    const [listen, sqlite, repositories] = await Promise.all([
         import('../../../src/main/listen/listenService'),
         import('../../../src/main/db/sqliteClient'),
         import('../../../src/main/db/liveRepositories'),
-        import('../../../src/main/bridge/internalBridge'),
     ]);
     m = {
         listenService: listen.default,
         sqliteClient: sqlite.default,
         liveRepositories: repositories.liveRepositories,
-        internalBridge: bridge.default,
     };
 });
 
@@ -74,10 +69,7 @@ afterAll(async () => {
 beforeEach(() => {
     m.sqliteClient.connect(':memory:');
     m.sqliteClient.initTables();
-    header = fakeWindow();
-    listenWindow = fakeWindow();
-    windowPool.set('header', header);
-    windowPool.set('listen', listenWindow);
+    windows.reset();
     relay.connections.length = 0;
     relay.onOpen = connection => connection.send({ type: 'CONNECTED', provider: 'soniox', sessionId: 'relay-session' });
     // summaryService appends a debug trace to ./response.txt on every analysis round.
@@ -98,20 +90,16 @@ afterEach(async () => {
     m.listenService.summaryService.resetConversationHistory();
     await m.listenService.summaryService.setAnalysisPreset(null);
     m.sqliteClient.close();
-    windowPool.clear();
 });
 
 describe('Listen button', () => {
     test('Listen opens the relay, starts a listen session and tells both windows', async () => {
-        const visibility: unknown[] = [];
-        m.internalBridge.on('window:requestVisibility', request => visibility.push(request));
-
         await m.listenService.handleListenRequest('Listen');
 
         expect(lastResult()).toEqual({ success: true, nextStatus: 'inSession' });
-        expect(sentTo(listenWindow, 'change-listen-capture-state')).toContainEqual({ status: 'start' });
-        expect(sentTo(listenWindow, 'session-state-changed')).toContainEqual({ isActive: true, mode: 'start' });
-        expect(visibility).toContainEqual({ name: 'listen', visible: true });
+        expect(sentTo('listen', 'change-listen-capture-state')).toContainEqual({ status: 'start' });
+        expect(sentTo('listen', 'session-state-changed')).toContainEqual({ isActive: true, mode: 'start' });
+        expect(windows.requests).toContainEqual({ method: 'setVisibility', window: 'listen', visible: true });
 
         const connection = relay.latest();
         expect(connection.headers['x-session-uuid']).toBe('desktop-session-uuid');
@@ -120,7 +108,6 @@ describe('Listen button', () => {
         const session = m.liveRepositories().session.getById(currentSessionId());
         expect(session).toMatchObject({ uid: 'user-1', session_type: 'listen', ended_at: null });
         expect(m.listenService.isSessionActive()).toBe(true);
-        m.internalBridge.removeAllListeners('window:requestVisibility');
     });
 
     test('Stop pauses capture and keeps the relay; Resume restarts capture', async () => {
@@ -128,12 +115,12 @@ describe('Listen button', () => {
 
         await m.listenService.handleListenRequest('Stop');
         expect(lastResult()).toEqual({ success: true, nextStatus: 'paused' });
-        expect(sentTo(listenWindow, 'session-state-changed')).toContainEqual({ isActive: false, mode: 'pause' });
+        expect(sentTo('listen', 'session-state-changed')).toContainEqual({ isActive: false, mode: 'pause' });
         expect(m.listenService.isSessionActive()).toBe(true);
 
         await m.listenService.handleListenRequest('Resume');
         expect(lastResult()).toEqual({ success: true, nextStatus: 'inSession' });
-        expect(sentTo(listenWindow, 'session-state-changed')).toContainEqual({ isActive: true, mode: 'resume' });
+        expect(sentTo('listen', 'session-state-changed')).toContainEqual({ isActive: true, mode: 'resume' });
     });
 
     test('Listen during an active session reopens the window without a new relay connection', async () => {
@@ -161,7 +148,7 @@ describe('Listen button', () => {
         await m.listenService.handleListenRequest('Done');
 
         expect(lastResult()).toEqual({ success: true, nextStatus: 'beforeSession' });
-        expect(sentTo(listenWindow, 'session-state-changed')).toContainEqual({ isActive: false, mode: 'end' });
+        expect(sentTo('listen', 'session-state-changed')).toContainEqual({ isActive: false, mode: 'end' });
         await vi.waitFor(() => expect(connection.received.map(message => message.type)).toContain('CLOSE'));
         expect(m.listenService.isSessionActive()).toBe(false);
         expect(m.listenService.getConversationHistory()).toEqual([]);
@@ -219,7 +206,7 @@ describe('Starting a session', () => {
 
         expect(attempts).toBe(2);
         expect(lastResult()).toEqual({ success: true, nextStatus: 'inSession' });
-        expect(sentTo(listenWindow, 'change-listen-capture-state')).toContainEqual({ status: 'start' });
+        expect(sentTo('listen', 'change-listen-capture-state')).toContainEqual({ status: 'start' });
     });
 
     test('fails without a signed-in desktop session and leaves the header before the session', async () => {
@@ -236,7 +223,7 @@ describe('Starting a session', () => {
         }
 
         expect(lastResult()).toEqual({ success: false, nextStatus: 'beforeSession' });
-        expect(sentTo(listenWindow, 'change-listen-capture-state')).not.toContainEqual({ status: 'start' });
+        expect(sentTo('listen', 'change-listen-capture-state')).not.toContainEqual({ status: 'start' });
         expect(relay.connections).toHaveLength(0);
     });
 });
@@ -251,7 +238,7 @@ describe('Live transcription', () => {
         relay.latest().send({ type: 'TURN_COMPLETE', stream: 'them' });
 
         await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
-        const updates = sentTo(listenWindow, 'stt-update');
+        const updates = sentTo('listen', 'stt-update');
         expect(updates).toContainEqual(expect.objectContaining({ speaker: 'Them', text: 'How is the', isPartial: true, isFinal: false }));
         expect(updates.at(-1)).toMatchObject({ speaker: 'Them', text: 'How is the project going', isPartial: false, isFinal: true });
         expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)[0]).toMatchObject({
@@ -275,7 +262,7 @@ describe('Live transcription', () => {
 
         await vi.waitFor(() => expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)).toHaveLength(1));
         expect(m.liveRepositories().stt.getAllTranscriptsBySessionId(sessionId)[0]).toMatchObject({ speaker: 'Them', text: 'Sounds good to me' });
-        expect(sentTo(listenWindow, 'stt-update')).not.toContainEqual(expect.objectContaining({ text: '<noise>' }));
+        expect(sentTo('listen', 'stt-update')).not.toContainEqual(expect.objectContaining({ text: '<noise>' }));
     });
 
     test('relay messages that are not JSON, or events Listen does not use, are ignored', async () => {
@@ -325,10 +312,10 @@ describe('Live transcription', () => {
 
         relay.latest().close({ code: 4429, reason: 'quota resetAt=2026-11-29T00:00:00.000Z' });
 
-        await vi.waitFor(() => expect(sentTo(header, 'stt:quotaExceeded')).toEqual([{ resetAt: '2026-11-29T00:00:00.000Z' }]));
+        await vi.waitFor(() => expect(sentTo('header', 'stt:quotaExceeded')).toEqual([{ resetAt: '2026-11-29T00:00:00.000Z' }]));
         expect(lastResult()).toEqual({ success: false, nextStatus: 'beforeSession', error: 'STT_AUDIO_QUOTA_EXCEEDED' });
-        expect(sentTo(listenWindow, 'stt:quotaExceeded')).toEqual([{ resetAt: '2026-11-29T00:00:00.000Z' }]);
-        expect(sentTo(listenWindow, 'session-state-changed')).toContainEqual({ isActive: false, mode: 'quotaExceeded' });
+        expect(sentTo('listen', 'stt:quotaExceeded')).toEqual([{ resetAt: '2026-11-29T00:00:00.000Z' }]);
+        expect(sentTo('listen', 'session-state-changed')).toContainEqual({ isActive: false, mode: 'quotaExceeded' });
         expect(m.listenService.isSessionActive()).toBe(false);
     });
 
@@ -338,7 +325,7 @@ describe('Live transcription', () => {
         relay.latest().close({ code: 1011, reason: 'restart' });
 
         await vi.waitFor(() => expect(m.listenService.isSessionActive()).toBe(false));
-        expect(sentTo(header, 'stt:quotaExceeded')).toEqual([]);
+        expect(sentTo('header', 'stt:quotaExceeded')).toEqual([]);
     });
 });
 
@@ -374,8 +361,8 @@ describe('Live insights', () => {
 
         await sayTurns(sessionId, turns);
 
-        await vi.waitFor(() => expect(sentTo(listenWindow, 'summary-update')).toHaveLength(2));
-        const [initial, analysis] = sentTo(listenWindow, 'summary-update');
+        await vi.waitFor(() => expect(sentTo('listen', 'summary-update')).toHaveLength(2));
+        const [initial, analysis] = sentTo('listen', 'summary-update');
         expect(initial).toEqual({ summary: [], actions: [], followUps: [], presetId: 'meetings' });
         expect(analysis).toMatchObject({
             summary: ['Budget is tight this quarter'],
@@ -419,8 +406,8 @@ describe('Live insights', () => {
 
         await sayTurns(currentSessionId(), turns);
 
-        await vi.waitFor(() => expect(sentTo(listenWindow, 'summary-update')).toHaveLength(2));
-        expect(sentTo(listenWindow, 'summary-update')[1]).toMatchObject({
+        await vi.waitFor(() => expect(sentTo('listen', 'summary-update')).toHaveLength(2));
+        expect(sentTo('listen', 'summary-update')[1]).toMatchObject({
             summary: [],
             actions: ['✨ What should I say next?', '💬 Suggest follow-up questions'],
             followUps: ['✉️ Draft a follow-up email', '✅ Generate action items', '📝 Show summary'],
@@ -443,11 +430,11 @@ describe('Live insights', () => {
 
         await sayTurns(currentSessionId(), turns);
 
-        await vi.waitFor(() => expect(sentTo(listenWindow, 'summary-update')).toHaveLength(2));
+        await vi.waitFor(() => expect(sentTo('listen', 'summary-update')).toHaveLength(2));
         expect(chat).toHaveBeenCalledWith(
             expect.objectContaining({ profile: 'sales_analysis', role: expect.stringContaining('You are a real-time AI sales assistant') })
         );
-        expect(sentTo(listenWindow, 'summary-update')[1]).toMatchObject({
+        expect(sentTo('listen', 'summary-update')[1]).toMatchObject({
             summary: ['Upsell the team plan'],
             actions: ['❗❗ Objection: Price is too high', '📈 Sales Follow-Up: Send pricing'],
             presetId: 'sales',
@@ -487,7 +474,7 @@ describe('Recovering a session left open by a crash', () => {
 
         await m.listenService.bootstrapRecovery();
 
-        expect(sentTo(header, 'listen:stranded-session-detected')).toEqual([{ id: sessionId, title: expect.any(String), started_at: expect.any(Number) }]);
+        expect(sentTo('header', 'listen:stranded-session-detected')).toEqual([{ id: sessionId, title: expect.any(String), started_at: expect.any(Number) }]);
         expect(m.listenService.getStrandedSessionInfo()).toMatchObject({ id: sessionId });
 
         await m.listenService.handleListenRequest('Listen');
@@ -503,11 +490,11 @@ describe('Recovering a session left open by a crash', () => {
 
         expect(result).toEqual({ success: true });
         expect(lastResult()).toEqual({ success: true, nextStatus: 'inSession' });
-        expect(sentTo(listenWindow, 'stt-update')).toEqual([
+        expect(sentTo('listen', 'stt-update')).toEqual([
             { speaker: 'Me', text: 'Before the crash we discussed hiring', isFinal: true, isPartial: false },
             { speaker: 'Them', text: 'And the new office', isFinal: true, isPartial: false },
         ]);
-        expect(sentTo(listenWindow, 'summary-update')).toEqual([
+        expect(sentTo('listen', 'summary-update')).toEqual([
             { summary: ['Hiring plan'], actions: ['❓ When do we hire?'], followUps: [], sections: [], presetId: null },
         ]);
         expect(m.listenService.getConversationHistory()).toEqual(['me: Before the crash we discussed hiring', 'them: And the new office']);

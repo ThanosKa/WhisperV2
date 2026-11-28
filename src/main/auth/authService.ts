@@ -1,10 +1,10 @@
-import { BrowserWindow, shell } from 'electron';
+import { shell } from 'electron';
 import Store from 'electron-store';
 import { z } from 'zod';
 import { liveRepositories } from '../db/liveRepositories';
 import { env } from '../config/env';
 import { logger } from '../logger/logger';
-import { sendEvent } from '../ipc/sendEvent';
+import { windows } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
 
 const log = logger.child({ module: 'AuthService' });
@@ -322,17 +322,17 @@ export class AuthService {
         log.info({ uid: userState.currentUserId, isLoggedIn: userState.isLoggedIn }, 'Broadcasting user state change');
 
         // Send user state to all Electron windows
-        BrowserWindow.getAllWindows().forEach(win => {
-            if (win && !win.isDestroyed() && win.webContents && !win.webContents.isDestroyed()) {
-                sendEvent({ webContents: win.webContents, channel: 'user-state-changed', args: [userState] });
+        for (const window of windows.openWindowNames()) {
+            windows.send({ window, channel: 'user-state-changed', args: [userState] });
 
-                if (!userState.isLoggedIn) {
-                    // Clear user data from local webapp localStorage when signed out or unauthenticated
-                    log.info({ windowId: win.id }, 'Clearing user from local webapp localStorage');
+            if (!userState.isLoggedIn) {
+                // Clear user data from local webapp localStorage when signed out or unauthenticated
+                log.info({ window }, 'Clearing user from local webapp localStorage');
 
-                    win.webContents
-                        .executeJavaScript(
-                            `
+                windows
+                    .executeJavaScript({
+                        window,
+                        code: `
                         try {
                             localStorage.removeItem('whisper_user');
                             window.dispatchEvent(new Event('userInfoChanged'));
@@ -340,20 +340,19 @@ export class AuthService {
                         } catch (error) {
                             console.error('❌ Failed to clear user from localStorage:', error);
                         }
-                    `
-                        )
-                        .catch((error: unknown) => {
-                            log.info({ windowId: win.id, error: errorMessage(error) }, 'Failed to execute localStorage clear script');
-                        });
-                    // Redirect/reload to a neutral state
-                    try {
-                        win.webContents.reloadIgnoringCache();
-                    } catch (error) {
-                        log.warn({ windowId: win.id, error: errorMessage(error) }, 'Failed to reload window after logout');
-                    }
+                    `,
+                    })
+                    .catch((error: unknown) => {
+                        log.info({ window, error: errorMessage(error) }, 'Failed to execute localStorage clear script');
+                    });
+                // Redirect/reload to a neutral state
+                try {
+                    windows.reload({ window });
+                } catch (error) {
+                    log.warn({ window, error: errorMessage(error) }, 'Failed to reload window after logout');
                 }
             }
-        });
+        }
     }
 
     getCurrentUserId(): string | null {

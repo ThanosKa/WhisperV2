@@ -1,25 +1,32 @@
-import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { electronMock } from '../../setup/electronMocks';
 import { ipcChannels } from '../../../src/shared/ipc';
+import { installFakeElectronWindows, windowWithView, type FakeElectronWindow } from '../../support/fakeElectronWindow';
 
 type Bridges = {
     featureBridge: { initialize(): void };
     windowBridge: { initialize(): void };
-    internalBridge: import('node:events').EventEmitter;
 };
 
 let m: Bridges;
+let created: FakeElectronWindow[];
 
-beforeAll(async () => {
+// The bridges run on the real window manager, whose windows are the Electron stand-in's fakes.
+beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    created = installFakeElectronWindows();
     m = {
         featureBridge: (await import('../../../src/main/bridge/featureBridge')).default,
         windowBridge: (await import('../../../src/main/bridge/windowBridge')).default,
-        internalBridge: (await import('../../../src/main/bridge/internalBridge')).default,
     };
+    const windowManager = await import('../../../src/main/window/windowManager');
+    windowManager.createWindows();
+    windowManager.handleHeaderStateChanged('main');
 });
 
 afterEach(() => {
-    m.internalBridge.removeAllListeners();
+    vi.useRealTimers();
 });
 
 const initialize = () => {
@@ -36,7 +43,11 @@ const fromRenderer = ({ method, channel, args }: { method: 'handle' | 'on'; chan
     return listener({}, ...args);
 };
 
-const nextEmit = (name: string) => new Promise(resolve => m.internalBridge.once(name, resolve));
+const header = (): FakeElectronWindow => {
+    const [win] = created;
+    if (!win) throw new Error('no header window was opened');
+    return win;
+};
 
 describe('the bridges', () => {
     test('register a handler for every invoke channel in the list, and nothing else', () => {
@@ -53,39 +64,41 @@ describe('the bridges', () => {
 
     test('pass the window height the Ask view asks for on to the window layout', async () => {
         initialize();
-        const emitted = nextEmit('window:adjustWindowHeight');
 
         await fromRenderer({ method: 'handle', channel: 'adjust-window-height', args: [{ winName: 'ask', height: 420 }] });
+        vi.advanceTimersByTime(400);
 
-        await expect(emitted).resolves.toEqual({ winName: 'ask', targetHeight: 420 });
+        expect(windowWithView({ windows: created, view: 'ask' }).getBounds().height).toBe(420);
     });
 
     test('pass a header drag on as the new position', async () => {
         initialize();
-        const emitted = nextEmit('window:moveHeaderTo');
 
         await fromRenderer({ method: 'handle', channel: 'move-header-to', args: [412, 8] });
 
-        await expect(emitted).resolves.toEqual({ newX: 412, newY: 8 });
+        expect(header().getBounds()).toMatchObject({ x: 412, y: 8 });
     });
 
-    test('pass the plan tooltip hover on', async () => {
+    test('pass the plan tooltip hover on', () => {
         initialize();
-        const emitted = nextEmit('window:showPlanWindow');
+        const plan = windowWithView({ windows: created, view: 'plan' });
+        expect(plan.isVisible()).toBe(false);
 
         fromRenderer({ method: 'on', channel: 'window:showPlanWindow', args: [{ visible: true }] });
 
-        await expect(emitted).resolves.toEqual({ visible: true });
+        expect(plan.isVisible()).toBe(true);
     });
 
     test('reject a malformed payload before it reaches the window layout', async () => {
         initialize();
-        let emitted = false;
-        m.internalBridge.on('window:adjustWindowHeight', () => (emitted = true));
+        const ask = windowWithView({ windows: created, view: 'ask' });
+        const before = ask.getBounds();
 
         await expect(
             fromRenderer({ method: 'handle', channel: 'adjust-window-height', args: [{ winName: 'ask', height: 'tall' }] })
         ).rejects.toThrow(/adjust-window-height/);
-        expect(emitted).toBe(false);
+        vi.advanceTimersByTime(400);
+
+        expect(ask.getBounds()).toEqual(before);
     });
 });

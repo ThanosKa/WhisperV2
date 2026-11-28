@@ -3,12 +3,12 @@ import 'dotenv/config';
 // Then the environment, parsed once: a wrong value stops startup here with the variable's name.
 import { env } from './config/env';
 
-import { app, BrowserWindow, dialog, desktopCapturer, session, screen, type Streams } from 'electron';
+import { app, dialog, desktopCapturer, session, type Streams } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { autoUpdater, type UpdateInfo } from 'electron-updater';
-import { createWindows, windowPool } from './window/windowManager';
+import { createWindows, windows } from './window/windowManager';
 import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
 import authService, { type DeepLinkUser } from './auth/authService';
@@ -18,8 +18,6 @@ import { errorMessage } from './logger/errors';
 import { logger } from './logger/logger';
 import featureBridge from './bridge/featureBridge';
 import windowBridge from './bridge/windowBridge';
-import { sendEvent } from './ipc/sendEvent';
-import type { EventArgs } from '../shared/ipc';
 import { createWebApp } from './webStack/webApp';
 import { startWebStack } from './webStack/webStack';
 
@@ -149,26 +147,7 @@ function setupProtocolHandling() {
 }
 
 function focusMainWindow() {
-    if (windowPool) {
-        const header = windowPool.get('header');
-        if (header && !header.isDestroyed()) {
-            if (header.isMinimized()) header.restore();
-            header.focus();
-            return true;
-        }
-    }
-
-    // Fallback: focus any available window
-    const mainWindow = BrowserWindow.getAllWindows()[0];
-    if (mainWindow) {
-        if (!mainWindow.isDestroyed()) {
-            if (mainWindow.isMinimized()) mainWindow.restore();
-            mainWindow.focus();
-            return true;
-        }
-    }
-
-    return false;
+    return windows.focusApp();
 }
 
 if (process.platform === 'win32') {
@@ -188,21 +167,6 @@ if (process.platform === 'win32') {
     protocolLog.info({ argv: process.argv }, 'Initial process.argv');
 }
 
-// Sends an event to every open window.
-function broadcast<C extends 'app:update-available' | 'app:update-not-available' | 'app:update-error' | 'app:update-downloaded'>({
-    channel,
-    args,
-}: {
-    channel: C;
-    args: EventArgs[C];
-}) {
-    BrowserWindow.getAllWindows().forEach(win => {
-        if (win && !win.isDestroyed()) {
-            sendEvent({ webContents: win.webContents, channel, args });
-        }
-    });
-}
-
 void app.whenReady().then(async () => {
     // Configure auto-updater
     void autoUpdater.checkForUpdatesAndNotify();
@@ -215,29 +179,23 @@ void app.whenReady().then(async () => {
     autoUpdater.on('update-available', (info: UpdateInfo) => {
         updaterLog.info({ info }, 'Update available');
         // Broadcast to all windows
-        if (windowPool) {
-            const releaseUrl = `https://github.com/ThanosKa/whisper-desktop/releases/latest`;
-            broadcast({
-                channel: 'app:update-available',
-                args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName, releaseUrl }],
-            });
-        }
+        const releaseUrl = `https://github.com/ThanosKa/whisper-desktop/releases/latest`;
+        windows.broadcast({
+            channel: 'app:update-available',
+            args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName, releaseUrl }],
+        });
     });
 
     autoUpdater.on('update-not-available', (info: UpdateInfo) => {
         updaterLog.info({ info }, 'Update not available');
         // Broadcast to all windows
-        if (windowPool) {
-            broadcast({ channel: 'app:update-not-available', args: [{ currentVersion: app.getVersion() }] });
-        }
+        windows.broadcast({ channel: 'app:update-not-available', args: [{ currentVersion: app.getVersion() }] });
     });
 
     autoUpdater.on('error', err => {
         updaterLog.error({ err }, 'Auto-updater error');
         // Broadcast to all windows
-        if (windowPool) {
-            broadcast({ channel: 'app:update-error', args: [{ error: err.message || 'Unknown update error' }] });
-        }
+        windows.broadcast({ channel: 'app:update-error', args: [{ error: err.message || 'Unknown update error' }] });
     });
 
     autoUpdater.on('download-progress', progressObj => {
@@ -247,29 +205,17 @@ void app.whenReady().then(async () => {
     autoUpdater.on('update-downloaded', info => {
         updaterLog.info({ info }, 'Update downloaded');
         // Broadcast to all windows
-        if (windowPool) {
-            broadcast({
-                channel: 'app:update-downloaded',
-                args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName }],
-            });
-        }
+        windows.broadcast({
+            channel: 'app:update-downloaded',
+            args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName }],
+        });
     });
 
     // Setup native loopback audio capture for Windows
     session.defaultSession.setDisplayMediaRequestHandler((_request, callback) => {
         try {
             // Try to detect which display the app is on (prefer Ask window)
-            const askWin = windowPool.get('ask');
-            const headerWin = windowPool.get('header');
-            const refWin = askWin && !askWin.isDestroyed() && askWin.isVisible() ? askWin : headerWin;
-
-            let targetDisplayId: number | null = null;
-            if (refWin && !refWin.isDestroyed()) {
-                const b = refWin.getBounds();
-                const center = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-                const disp = screen.getDisplayNearestPoint(center);
-                targetDisplayId = disp.id;
-            }
+            const targetDisplayId = windows.appDisplayId();
 
             desktopCapturer
                 .getSources({ types: ['screen'] })
@@ -319,16 +265,6 @@ void app.whenReady().then(async () => {
         log.info({ dashboardUrl }, 'Dashboard listening');
 
         createWindows();
-
-        // Open dev tools for recovery toast window on app launch (dev mode only)
-        if (!app.isPackaged) {
-            const recoveryToastWin = windowPool.get('recoveryToast');
-            if (recoveryToastWin && !recoveryToastWin.isDestroyed()) {
-                recoveryToastWin.webContents.once('dom-ready', () => {
-                    recoveryToastWin.webContents.openDevTools({ mode: 'detach' });
-                });
-            }
-        }
 
         // Bootstrap recovery check AFTER windows are created (so header can receive notification)
         void (async () => {
@@ -402,7 +338,7 @@ app.on('before-quit', async event => {
 });
 
 app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
+    if (windows.openWindowNames().length === 0) {
         createWindows();
     }
 });
@@ -438,18 +374,14 @@ async function handleCustomUrl(rawUrl: string) {
                 handlePersonalizeFromUrl(params);
                 break;
             default: {
-                const header = windowPool.get('header');
-                if (header) {
-                    if (header.isMinimized()) header.restore();
-                    header.focus();
-
+                if (windows.focus({ window: 'header' })) {
                     if (!dashboardUrl) {
                         customUrlLog.warn({ action }, 'Dashboard not started, not navigating');
                         return;
                     }
                     const targetUrl = `${dashboardUrl}/${action}`;
                     customUrlLog.info({ targetUrl }, 'Navigating webview');
-                    void header.webContents.loadURL(targetUrl);
+                    windows.loadUrl({ window: 'header', url: targetUrl });
                 }
             }
         }
@@ -488,39 +420,27 @@ async function handleWebappAuthCallback(params: Record<string, string>) {
         authLog.info({ sessionUuid }, 'Signed in with session UUID');
 
         // Focus the app window
-        const header = windowPool.get('header');
-        if (header) {
-            if (header.isMinimized()) header.restore();
-            header.focus();
-        } else {
+        if (!windows.focus({ window: 'header' })) {
             authLog.error('Header window not found after auth callback');
         }
     } catch (error) {
         authLog.error({ err: error }, 'Error during session validation or sign-in');
         // The UI will not change, and the user can try again.
-        const header = windowPool.get('header');
-        if (header) {
-            sendEvent({ webContents: header.webContents, channel: 'auth-failed', args: [{ message: errorMessage(error) }] });
-        }
+        windows.send({ window: 'header', channel: 'auth-failed', args: [{ message: errorMessage(error) }] });
     }
 }
 
 function handlePersonalizeFromUrl(params: Record<string, string>) {
     customUrlLog.info({ params }, 'Personalize params');
 
-    const header = windowPool.get('header');
-
-    if (header) {
-        if (header.isMinimized()) header.restore();
-        header.focus();
-
+    if (windows.focus({ window: 'header' })) {
         if (!dashboardUrl) {
             customUrlLog.warn('Dashboard not started, not navigating to personalize');
             return;
         }
         const personalizeUrl = `${dashboardUrl}/settings`;
         customUrlLog.info({ personalizeUrl }, 'Navigating to personalize page');
-        void header.webContents.loadURL(personalizeUrl);
+        windows.loadUrl({ window: 'header', url: personalizeUrl });
     } else {
         customUrlLog.error('Header window not found for personalize');
     }
@@ -571,7 +491,7 @@ async function initAutoUpdater() {
         autoUpdater.on('update-available', (info: UpdateInfo) => {
             updaterLog.info({ info }, 'Update available, downloading');
             // Broadcast to all windows
-            broadcast({
+            windows.broadcast({
                 channel: 'app:update-available',
                 args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName }],
             });
@@ -582,7 +502,7 @@ async function initAutoUpdater() {
         autoUpdater.on('update-downloaded', event => {
             updaterLog.info({ event }, 'Update downloaded');
             // Broadcast to all windows
-            broadcast({ channel: 'app:update-downloaded', args: [{ version: undefined, releaseDate: undefined, releaseName: undefined }] });
+            windows.broadcast({ channel: 'app:update-downloaded', args: [{ version: undefined, releaseDate: undefined, releaseName: undefined }] });
             // Don't show dialog automatically - let UI handle it
         });
         autoUpdater.on('error', err => {

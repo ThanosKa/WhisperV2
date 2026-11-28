@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import SttService from '../../../src/main/listen/stt/sttService';
 
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: new Map(),
-}));
+// No window is open.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: [] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 vi.mock('../../../src/main/config/config', () => ({
     default: {

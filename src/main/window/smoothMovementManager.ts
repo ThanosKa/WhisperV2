@@ -10,6 +10,9 @@ type AnimationOptions = {
 
 type FadeOptions = { win: BrowserWindow; from?: number | undefined; to: number; duration?: number | undefined; onComplete?: (() => void) | undefined };
 
+// Every `onComplete` acts on the animated window (hide it, restore its resizable flag), so it runs
+// only when the animation ends on a live window. A window destroyed mid-animation (the app quitting
+// during a fade-out) ends the animation without it: calling it threw `Object has been destroyed`.
 class SmoothMovementManager {
     private readonly windowPool: Map<string, BrowserWindow>;
     private readonly animationDuration = 300;
@@ -34,18 +37,12 @@ class SmoothMovementManager {
     }
 
     fade({ win, from, to, duration = 250, onComplete }: FadeOptions) {
-        if (!this.isWindowValid(win)) {
-            if (onComplete) onComplete();
-            return;
-        }
+        if (!this.isWindowValid(win)) return;
         const startOpacity = from ?? win.getOpacity();
         const startTime = Date.now();
 
         const step = () => {
-            if (!this.isWindowValid(win)) {
-                if (onComplete) onComplete();
-                return;
-            }
+            if (!this.isWindowValid(win)) return;
             const progress = Math.min(1, (Date.now() - startTime) / duration);
             const eased = 1 - Math.pow(1 - progress, 3);
             win.setOpacity(startOpacity + (to - startOpacity) * eased);
@@ -66,10 +63,7 @@ class SmoothMovementManager {
             clearTimeout(pending);
         }
 
-        if (!this.isWindowValid(win)) {
-            if (options.onComplete) options.onComplete();
-            return;
-        }
+        if (!this.isWindowValid(win)) return;
 
         this.isAnimating = true;
 
@@ -78,10 +72,7 @@ class SmoothMovementManager {
         const duration = options.duration || this.animationDuration;
 
         const step = () => {
-            if (!this.isWindowValid(win)) {
-                if (options.onComplete) options.onComplete();
-                return;
-            }
+            if (!this.isWindowValid(win)) return;
 
             const progress = Math.min(1, (Date.now() - startTime) / duration);
             const eased = 1 - Math.pow(1 - progress, 3);
@@ -112,10 +103,7 @@ class SmoothMovementManager {
     }
 
     animateWindowPosition({ win, targetPosition, ...options }: { win: BrowserWindow; targetPosition: Position } & AnimationOptions) {
-        if (!this.isWindowValid(win)) {
-            if (options.onComplete) options.onComplete();
-            return;
-        }
+        if (!this.isWindowValid(win)) return;
         const currentBounds = win.getBounds();
         const targetBounds = { ...currentBounds, ...targetPosition };
         this.animateWindowBounds({ win, targetBounds, ...options });

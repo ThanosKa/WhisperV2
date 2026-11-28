@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import listenService from '../../../src/main/listen/listenService';
 
-const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, mockWindow, SttServiceMock } = vi.hoisted(() => {
+const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, SttServiceMock } = vi.hoisted(() => {
     const mockSessionRepo = {
         findLatestUnfinishedListen: vi.fn(),
         end: vi.fn(),
@@ -22,10 +22,6 @@ const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, 
         hydrateInsights: vi.fn(),
         selectedPresetId: 'meeting',
     };
-    const mockWindow = {
-        isDestroyed: vi.fn(() => false),
-        webContents: { send: vi.fn() },
-    };
     // listenService builds its STT service when the module loads, so the stand-in needs a working
     // implementation from the start; each test sets its own again.
     const SttServiceMock = vi.fn(function SttService(): Record<string, unknown> {
@@ -36,7 +32,7 @@ const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, 
         };
     });
 
-    return { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, mockWindow, SttServiceMock };
+    return { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, SttServiceMock };
 });
 
 vi.mock('../../../src/main/db/liveRepositories', () => ({
@@ -60,11 +56,9 @@ vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceM
 
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 
-const windowPoolGet = vi.hoisted(() => vi.fn<(name: string) => object | null | undefined>(() => mockWindow));
-
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: { get: windowPoolGet },
-}));
+// The windows: the header and Listen windows are open.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('Crash Recovery - Edge Cases', () => {
     beforeEach(async () => {
@@ -74,8 +68,7 @@ describe('Crash Recovery - Edge Cases', () => {
         listenService.currentSessionId = null;
         mockAuthService.getCurrentUserId.mockReturnValue('test-user-id');
 
-        windowPoolGet.mockImplementation(() => mockWindow);
-        mockWindow.isDestroyed.mockReturnValue(false);
+        windows.reset();
 
         SttServiceMock.mockImplementation(function () {
             return {
@@ -140,7 +133,9 @@ describe('Crash Recovery - Edge Cases', () => {
 
         const transcripts = [{ id: 1, speaker: 'User', text: 'Test', timestamp: 1000 }];
 
-        windowPoolGet.mockReturnValue(null); // Window not ready
+        // Window not ready
+        windows.close('listen');
+        windows.close('header');
 
         mockSessionRepo.findLatestUnfinishedListen.mockReturnValue(session);
         mockTranscriptRepo.getAllTranscriptsBySessionId.mockResolvedValue(transcripts);
@@ -151,6 +146,7 @@ describe('Crash Recovery - Edge Cases', () => {
 
         // Should not throw error, just skip sending to UI
         expect(listenService.strandedSession).toBeNull();
+        expect(windows.eventsTo('listen')).toEqual([]);
     });
 
     test('should block Listen button clicked before recovery resolved', async () => {
@@ -169,14 +165,6 @@ describe('Crash Recovery - Edge Cases', () => {
         mockInsightsRepo.getAllInsightsBySessionId.mockReturnValue([]);
 
         listenService.strandedSession = await listenService.findStrandedSession();
-
-        // Simulate Listen button click
-        const headerWindow = {
-            isDestroyed: vi.fn(() => false),
-            webContents: { send: vi.fn() },
-        };
-
-        windowPoolGet.mockReturnValue(headerWindow);
 
         // Should block and notify header
         expect(listenService.strandedSession).not.toBeNull();

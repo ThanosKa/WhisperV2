@@ -7,8 +7,6 @@ const {
     mockInsightsRepo,
     mockAuthService,
     mockSummaryService,
-    mockHeaderWindow,
-    mockListenWindow,
     SttServiceMock,
 } = vi.hoisted(() => {
     const mockSessionRepo = {
@@ -31,14 +29,6 @@ const {
         hydrateInsights: vi.fn(),
         selectedPresetId: 'meeting',
     };
-    const mockHeaderWindow = {
-        isDestroyed: vi.fn(() => false),
-        webContents: { send: vi.fn() },
-    };
-    const mockListenWindow = {
-        isDestroyed: vi.fn(() => false),
-        webContents: { send: vi.fn() },
-    };
     // listenService builds its STT service when the module loads, so the stand-in needs a working
     // implementation from the start; each test sets its own again.
     const SttServiceMock = vi.fn(function SttService(): Record<string, unknown> {
@@ -55,8 +45,6 @@ const {
         mockInsightsRepo,
         mockAuthService,
         mockSummaryService,
-        mockHeaderWindow,
-        mockListenWindow,
         SttServiceMock,
     };
 });
@@ -82,15 +70,9 @@ vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceM
 
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 
-const windowPoolGet = vi.hoisted(() => vi.fn<(name: string) => object | null | undefined>((name: string) => {
-            if (name === 'header') return mockHeaderWindow;
-            if (name === 'listen') return mockListenWindow;
-            return null;
-        }));
-
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: { get: windowPoolGet },
-}));
+// The windows: the header and Listen windows are open.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('Crash Recovery - UI Recovery', () => {
     beforeEach(async () => {
@@ -102,13 +84,7 @@ describe('Crash Recovery - UI Recovery', () => {
         mockSessionRepo.end.mockResolvedValue(undefined);
         listenService._generateAndSaveComprehensiveSummary = vi.fn(async () => {});
 
-        windowPoolGet.mockImplementation((name: string) => {
-            if (name === 'header') return mockHeaderWindow;
-            if (name === 'listen') return mockListenWindow;
-            return null;
-        });
-        mockHeaderWindow.isDestroyed.mockReturnValue(false);
-        mockListenWindow.isDestroyed.mockReturnValue(false);
+        windows.reset();
 
         SttServiceMock.mockImplementation(function () {
             return {
@@ -136,13 +112,13 @@ describe('Crash Recovery - UI Recovery', () => {
 
         await listenService.bootstrapRecovery();
 
-        expect(mockHeaderWindow.webContents.send).toHaveBeenCalledWith(
+        expect(windows.eventsTo('header')).toContainEqual([
             'listen:stranded-session-detected',
             expect.objectContaining({
                 id: 'session-123',
                 title: 'Test Session',
             })
-        );
+        ]);
     });
 
     test('should trigger resumeStrandedSession on Resume button', async () => {
@@ -232,8 +208,8 @@ describe('Crash Recovery - UI Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        expect(mockListenWindow.webContents.send).toHaveBeenCalledWith('stt-update', expect.objectContaining({ text: 'First' }));
-        expect(mockListenWindow.webContents.send).toHaveBeenCalledWith('stt-update', expect.objectContaining({ text: 'Second' }));
+        expect(windows.eventsTo('listen')).toContainEqual(['stt-update', expect.objectContaining({ text: 'First' })]);
+        expect(windows.eventsTo('listen')).toContainEqual(['stt-update', expect.objectContaining({ text: 'Second' })]);
     });
 
     test('should show insights in insights view after resume', async () => {
@@ -262,7 +238,7 @@ describe('Crash Recovery - UI Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        expect(mockListenWindow.webContents.send).toHaveBeenCalledWith('summary-update', expect.objectContaining({ summary: ['Test summary'] }));
+        expect(windows.eventsTo('listen')).toContainEqual(['summary-update', expect.objectContaining({ summary: ['Test summary'] })]);
     });
 
     test('should enable audio capture after resume', async () => {
@@ -283,7 +259,7 @@ describe('Crash Recovery - UI Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        const calls = mockListenWindow.webContents.send.mock.calls;
+        const calls = windows.eventsTo('listen');
         const captureCall = calls.find(call => call[0] === 'change-listen-capture-state');
         expect(captureCall).toBeDefined();
         expect(captureCall?.[1]).toMatchObject({ status: 'start' });
@@ -307,7 +283,7 @@ describe('Crash Recovery - UI Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        const calls = mockListenWindow.webContents.send.mock.calls;
+        const calls = windows.eventsTo('listen');
         const sessionStateCall = calls.find(call => call[0] === 'session-state-changed');
         expect(sessionStateCall).toBeDefined();
         expect(sessionStateCall?.[1]).toMatchObject({ isActive: true, mode: 'resume' });

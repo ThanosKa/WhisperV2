@@ -1,16 +1,13 @@
-import { BrowserWindow, desktopCapturer, screen } from 'electron';
-import type { Display } from 'electron';
+import { desktopCapturer } from 'electron';
 import { z } from 'zod';
 import * as llmClient from '../llm/llmClient';
 import type { LlmPayload } from '../llm/llmClient';
-import * as windowManager from '../window/windowManager';
-import internalBridge from '../bridge/internalBridge';
+import { windows } from '../window/windowManager';
 import summaryService from '../listen/summary/summaryService';
 import authService from '../auth/authService';
 import { liveRepositories } from '../db/liveRepositories';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
-import { sendEvent } from '../ipc/sendEvent';
 import type { SessionId } from '../../shared/sessionId';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -21,14 +18,6 @@ import { execFile as execFileCallback } from 'child_process';
 const log = logger.child({ module: 'AskService' });
 
 const execFile = util.promisify(execFileCallback);
-
-const getWindowPool = () => {
-    try {
-        return windowManager.windowPool;
-    } catch {
-        return null;
-    }
-};
 
 // The part of `listenService` that Ask uses. It is imported where it is used (see toggleAskButton).
 type ListenApi = {
@@ -70,11 +59,7 @@ function broadcastQuotaUpdateFromResponse(response: Response) {
 
         if (typeof limit === 'undefined' && typeof used === 'undefined' && typeof remaining === 'undefined') return;
 
-        BrowserWindow.getAllWindows().forEach(win => {
-            if (win && !win.isDestroyed() && win.webContents && !win.webContents.isDestroyed()) {
-                sendEvent({ webContents: win.webContents, channel: 'quota:update', args: [{ limit, used, remaining }] });
-            }
-        });
+        windows.broadcast({ channel: 'quota:update', args: [{ limit, used, remaining }] });
     } catch (e) {
         log.warn({ err: e }, 'Failed to broadcast quota headers');
     }
@@ -121,17 +106,9 @@ async function captureScreenshot(): Promise<ScreenshotResult> {
 
     try {
         // Determine which display the app is currently on (prefer Ask window, fallback to header)
-        let targetDisplay: Display | null = null;
+        let targetDisplayId: number | null = null;
         try {
-            const pool = getWindowPool?.() || null;
-            const askWin = pool?.get('ask');
-            const headerWin = pool?.get('header');
-            const refWin = askWin && !askWin.isDestroyed() && askWin.isVisible() ? askWin : headerWin;
-            if (refWin && !refWin.isDestroyed()) {
-                const b = refWin.getBounds();
-                const center = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-                targetDisplay = screen.getDisplayNearestPoint(center);
-            }
+            targetDisplayId = windows.appDisplayId();
         } catch {
             // No reference window: use the first screen.
         }
@@ -148,8 +125,8 @@ async function captureScreenshot(): Promise<ScreenshotResult> {
         if (!source) {
             throw new Error('No screen sources available');
         }
-        if (targetDisplay) {
-            const targetId = String(targetDisplay.id);
+        if (targetDisplayId !== null) {
+            const targetId = String(targetDisplayId);
             const matchByDisplayId = sources.find(s => String(s.display_id || '') === targetId);
             if (matchByDisplayId) {
                 source = matchByDisplayId;
@@ -525,16 +502,13 @@ class AskService {
     }
 
     _broadcastState() {
-        const askWindow = getWindowPool()?.get('ask');
-        if (askWindow && !askWindow.isDestroyed()) {
-            sendEvent({ webContents: askWindow.webContents, channel: 'ask:stateUpdate', args: [this.state] });
-        }
+        windows.send({ window: 'ask', channel: 'ask:stateUpdate', args: [this.state] });
     }
 
     async toggleAskButton(inputScreenOnly = false) {
-        const askWindow = getWindowPool()?.get('ask');
+        const askVisible = windows.isVisible({ window: 'ask' });
 
-        if (inputScreenOnly && this.state.showTextInput && askWindow && askWindow.isVisible()) {
+        if (inputScreenOnly && this.state.showTextInput && askVisible) {
             const listenService = await loadListenService();
             const conversationHistory = listenService.getConversationHistory();
             await this.sendMessage({ userPrompt: 'Assist me', conversationHistory, presetId: null, useScreenCapture: this.state.useScreenCapture });
@@ -543,16 +517,16 @@ class AskService {
 
         const hasContent = this.state.isLoading || this.state.isStreaming || (this.state.currentResponse && this.state.currentResponse.length > 0);
 
-        if (askWindow && askWindow.isVisible() && hasContent) {
+        if (askVisible && hasContent) {
             this.state.showTextInput = !this.state.showTextInput;
             this._broadcastState();
         } else {
-            if (askWindow && askWindow.isVisible()) {
-                internalBridge.emit('window:requestVisibility', { name: 'ask', visible: false });
+            if (askVisible) {
+                windows.setVisibility({ window: 'ask', visible: false });
                 this.state.isVisible = false;
             } else {
                 log.info('Showing hidden Ask window');
-                internalBridge.emit('window:requestVisibility', { name: 'ask', visible: true });
+                windows.setVisibility({ window: 'ask', visible: true });
                 this.state.isVisible = true;
             }
             if (this.state.isVisible) {
@@ -580,7 +554,7 @@ class AskService {
         };
         this._broadcastState();
 
-        internalBridge.emit('window:requestVisibility', { name: 'ask', visible: false });
+        windows.setVisibility({ window: 'ask', visible: false });
 
         return { success: true };
     }
@@ -625,7 +599,7 @@ class AskService {
             actualPrompt = 'Help me';
         }
 
-        internalBridge.emit('window:requestVisibility', { name: 'ask', visible: true });
+        windows.setVisibility({ window: 'ask', visible: true });
         this.state = {
             ...this.state,
             isLoading: true,
@@ -811,9 +785,7 @@ class AskService {
 
                 log.info('LLM responded, starting to process stream');
 
-                const askWin = getWindowPool()?.get('ask');
-
-                if (!askWin || askWin.isDestroyed()) {
+                if (!windows.isOpen({ window: 'ask' })) {
                     log.error('Ask window is not available to send stream to');
                     void response.body?.getReader().cancel();
                     return { success: false, error: 'Ask window is not available.' };
@@ -827,7 +799,7 @@ class AskService {
                     });
                 });
 
-                await this._processStream({ reader, askWin, sessionId, signal });
+                await this._processStream({ reader, sessionId, signal });
                 log.info({ screenshotTaken }, 'LLM stream finished');
                 return { success: true };
             } catch (multimodalError) {
@@ -850,9 +822,7 @@ class AskService {
                     const fallbackResponse = await llmClient.stream({ payload: textOnlyPayload, signal });
                     // Broadcast quota headers for fallback as well
                     broadcastQuotaUpdateFromResponse(fallbackResponse);
-                    const askWin = getWindowPool()?.get('ask');
-
-                    if (!askWin || askWin.isDestroyed()) {
+                    if (!windows.isOpen({ window: 'ask' })) {
                         log.error('Ask window is not available for fallback response');
                         void fallbackResponse.body?.getReader().cancel();
                         return { success: false, error: 'Ask window is not available.' };
@@ -864,7 +834,7 @@ class AskService {
                         fallbackReader.cancel(signal.reason).catch(() => {});
                     });
 
-                    await this._processStream({ reader: fallbackReader, askWin, sessionId, signal });
+                    await this._processStream({ reader: fallbackReader, sessionId, signal });
                     log.info({ screenshotTaken }, 'LLM stream finished (fallback)');
                     return { success: true };
                 } else {
@@ -883,16 +853,13 @@ class AskService {
             this._broadcastState();
 
             const message = errorMessage(error);
-            const askWin = getWindowPool()?.get('ask');
-            if (askWin && !askWin.isDestroyed()) {
-                // Detect quota exceeded via status text to keep logic simple
-                const msg = message.toLowerCase();
-                if (msg.includes('429') || msg.includes('too many requests')) {
-                    sendEvent({ webContents: askWin.webContents, channel: 'ask-response-stream-error', args: [{ error: 'quota_exceeded' }] });
-                } else {
-                    const streamError = message || 'Unknown error occurred';
-                    sendEvent({ webContents: askWin.webContents, channel: 'ask-response-stream-error', args: [{ error: streamError }] });
-                }
+            // Detect quota exceeded via status text to keep logic simple
+            const msg = message.toLowerCase();
+            if (msg.includes('429') || msg.includes('too many requests')) {
+                windows.send({ window: 'ask', channel: 'ask-response-stream-error', args: [{ error: 'quota_exceeded' }] });
+            } else {
+                const streamError = message || 'Unknown error occurred';
+                windows.send({ window: 'ask', channel: 'ask-response-stream-error', args: [{ error: streamError }] });
             }
 
             return { success: false, error: message };
@@ -908,12 +875,10 @@ class AskService {
 
     async _processStream({
         reader,
-        askWin,
         sessionId,
         signal,
     }: {
         reader: ReadableStreamDefaultReader<Uint8Array>;
-        askWin: BrowserWindow;
         sessionId: SessionId | null;
         signal: AbortSignal;
     }): Promise<void> {
@@ -992,13 +957,7 @@ class AskService {
                 log.info({ reason: signal.reason }, 'Stream reading was intentionally cancelled');
             } else {
                 log.error({ err: streamError, sessionId }, 'Error while processing stream');
-                if (askWin && !askWin.isDestroyed()) {
-                    sendEvent({
-                        webContents: askWin.webContents,
-                        channel: 'ask-response-stream-error',
-                        args: [{ error: errorMessage(streamError) }],
-                    });
-                }
+                windows.send({ window: 'ask', channel: 'ask-response-stream-error', args: [{ error: errorMessage(streamError) }] });
             }
         } finally {
             this.state.isStreaming = false;

@@ -5,13 +5,11 @@ import authService from '../auth/authService';
 import { liveRepositories } from '../db/liveRepositories';
 import type { SessionRow } from '../db/repositories/session';
 import type { TranscriptRow } from './stt/sttRepository';
-import internalBridge from '../bridge/internalBridge';
 import type { Insight } from './summary/insightsRepository';
 import * as llmClient from '../llm/llmClient';
 import * as settingsService from '../settings/settingsService';
-import { windowPool } from '../window/windowManager';
+import { windows } from '../window/windowManager';
 import { logger } from '../logger/logger';
-import { sendEvent } from '../ipc/sendEvent';
 import type { SessionId } from '../../shared/sessionId';
 import { ListenButtonTextSchema, type EventArgs, type EventChannel, type Outcome, type RecoveryAction } from '../../shared/ipc';
 import { errorMessage } from '../logger/errors';
@@ -72,11 +70,7 @@ class ListenService {
     }
 
     sendToRenderer<C extends EventChannel>({ channel, args }: { channel: C; args: EventArgs[C] }): void {
-        const listenWindow = windowPool?.get('listen');
-
-        if (listenWindow && !listenWindow.isDestroyed()) {
-            sendEvent({ webContents: listenWindow.webContents, channel, args });
-        }
+        windows.send({ window: 'listen', channel, args });
     }
 
     async findStrandedSession(): Promise<StrandedSession | null> {
@@ -122,20 +116,17 @@ class ListenService {
     }
 
     notifyHeaderOfStrandedSession(session: SessionRow): void {
-        const header = windowPool?.get('header');
-        if (header && !header.isDestroyed()) {
-            sendEvent({
-                webContents: header.webContents,
-                channel: 'listen:stranded-session-detected',
-                args: [
-                    {
-                        id: session.id,
-                        title: session.title || 'Untitled Session',
-                        started_at: session.started_at,
-                    },
-                ],
-            });
-        }
+        windows.send({
+            window: 'header',
+            channel: 'listen:stranded-session-detected',
+            args: [
+                {
+                    id: session.id,
+                    title: session.title || 'Untitled Session',
+                    started_at: session.started_at,
+                },
+            ],
+        });
     }
 
     getStrandedSessionInfo(): StrandedSessionInfo | null {
@@ -158,13 +149,11 @@ class ListenService {
     // The IPC schema already limits the text to the header's buttons; this parses it again so main's
     // own callers get the same check.
     async handleListenRequest(listenButtonText: string): Promise<void> {
-        const listenWindow = windowPool.get('listen');
-        const header = windowPool.get('header');
-        // The untyped code called `header.webContents` without a check, so a missing header threw;
-        // this keeps that.
         const sendResultToHeader = (result: EventArgs['listen:changeSessionResult'][0]) => {
-            if (!header) throw new Error('Header window is not open');
-            sendEvent({ webContents: header.webContents, channel: 'listen:changeSessionResult', args: [result] });
+            windows.send({ window: 'header', channel: 'listen:changeSessionResult', args: [result] });
+        };
+        const sendSessionState = (state: EventArgs['session-state-changed'][0]) => {
+            windows.send({ window: 'listen', channel: 'session-state-changed', args: [state] });
         };
 
         try {
@@ -185,7 +174,7 @@ class ListenService {
                     }
 
                     if (this.isSessionActive()) {
-                        internalBridge.emit('window:requestVisibility', { name: 'listen', visible: true });
+                        windows.setVisibility({ window: 'listen', visible: true });
                         setTimeout(() => {
                             try {
                                 const history = this.getConversationHistory();
@@ -194,25 +183,13 @@ class ListenService {
                                 log.warn({ err: e, sessionId: this.currentSessionId }, 'Failed to sync conversation history');
                             }
                         }, 100);
-                        if (listenWindow && !listenWindow.isDestroyed()) {
-                            sendEvent({
-                                webContents: listenWindow.webContents,
-                                channel: 'session-state-changed',
-                                args: [{ isActive: true, mode: 'start' }],
-                            });
-                        }
+                        sendSessionState({ isActive: true, mode: 'start' });
                         nextStatus = 'inSession';
                     } else {
                         const initOk = await this.initializeSession();
                         if (initOk) {
-                            internalBridge.emit('window:requestVisibility', { name: 'listen', visible: true });
-                            if (listenWindow && !listenWindow.isDestroyed()) {
-                                sendEvent({
-                                    webContents: listenWindow.webContents,
-                                    channel: 'session-state-changed',
-                                    args: [{ isActive: true, mode: 'start' }],
-                                });
-                            }
+                            windows.setVisibility({ window: 'listen', visible: true });
+                            sendSessionState({ isActive: true, mode: 'start' });
                             nextStatus = 'inSession';
                         } else {
                             // Initialization failed: do not flip UI to inSession, keep as beforeSession
@@ -227,35 +204,22 @@ class ListenService {
                 case 'Stop':
                     log.info({ sessionId: this.currentSessionId }, 'changeSession to "Stop"');
                     await this.pauseSession();
-                    if (listenWindow && !listenWindow.isDestroyed()) {
-                        sendEvent({
-                            webContents: listenWindow.webContents,
-                            channel: 'session-state-changed',
-                            args: [{ isActive: false, mode: 'pause' }],
-                        });
-                    }
+                    sendSessionState({ isActive: false, mode: 'pause' });
                     nextStatus = 'paused';
                     break;
 
                 case 'Resume':
                     log.info({ sessionId: this.currentSessionId }, 'changeSession to "Resume"');
                     await this.resumeSession();
-                    if (listenWindow && !listenWindow.isDestroyed()) {
-                        sendEvent({
-                            webContents: listenWindow.webContents,
-                            channel: 'session-state-changed',
-                            args: [{ isActive: true, mode: 'resume' }],
-                        });
-                    }
+                    sendSessionState({ isActive: true, mode: 'resume' });
                     nextStatus = 'inSession';
                     break;
 
                 case 'Done':
                     log.info({ sessionId: this.currentSessionId }, 'changeSession to "Done"');
                     await this.closeSession();
-                    internalBridge.emit('window:requestVisibility', { name: 'listen', visible: false });
-                    if (!listenWindow) throw new Error('Listen window is not open');
-                    sendEvent({ webContents: listenWindow.webContents, channel: 'session-state-changed', args: [{ isActive: false, mode: 'end' }] });
+                    windows.setVisibility({ window: 'listen', visible: false });
+                    sendSessionState({ isActive: false, mode: 'end' });
                     this.summaryService.resetConversationHistory();
                     nextStatus = 'beforeSession';
                     break;
@@ -301,37 +265,22 @@ class ListenService {
         }
 
         // Notify header window
-        const header = windowPool.get('header');
-        if (header && !header.isDestroyed()) {
-            sendEvent({ webContents: header.webContents, channel: 'stt:quotaExceeded', args: [{ resetAt }] });
-            sendEvent({
-                webContents: header.webContents,
-                channel: 'listen:changeSessionResult',
-                args: [
-                    {
-                        success: false,
-                        nextStatus: 'beforeSession',
-                        error: 'STT_AUDIO_QUOTA_EXCEEDED',
-                    },
-                ],
-            });
-        }
+        windows.send({ window: 'header', channel: 'stt:quotaExceeded', args: [{ resetAt }] });
+        windows.send({
+            window: 'header',
+            channel: 'listen:changeSessionResult',
+            args: [
+                {
+                    success: false,
+                    nextStatus: 'beforeSession',
+                    error: 'STT_AUDIO_QUOTA_EXCEEDED',
+                },
+            ],
+        });
 
         // Notify listen window (for SttView to show quota exceeded message)
-        const listenWindow = windowPool.get('listen');
-        if (listenWindow && !listenWindow.isDestroyed()) {
-            sendEvent({ webContents: listenWindow.webContents, channel: 'stt:quotaExceeded', args: [{ resetAt }] });
-            sendEvent({
-                webContents: listenWindow.webContents,
-                channel: 'session-state-changed',
-                args: [
-                    {
-                        isActive: false,
-                        mode: 'quotaExceeded',
-                    },
-                ],
-            });
-        }
+        windows.send({ window: 'listen', channel: 'stt:quotaExceeded', args: [{ resetAt }] });
+        windows.send({ window: 'listen', channel: 'session-state-changed', args: [{ isActive: false, mode: 'quotaExceeded' }] });
     }
 
     async saveConversationTurn({ speaker, transcription }: { speaker: Speaker; transcription: string }): Promise<void> {
@@ -669,32 +618,24 @@ class ListenService {
         }
 
         // Send recovered transcripts to UI
-        if (transcripts && transcripts.length > 0) {
-            const listenWindow = windowPool?.get('listen');
-            if (listenWindow && !listenWindow.isDestroyed()) {
-                log.info({ sessionId: session.id, transcripts: transcripts.length }, 'Recovery: sending transcripts to UI');
-                transcripts.forEach(t => {
-                    sendEvent({
-                        webContents: listenWindow.webContents,
-                        channel: 'stt-update',
-                        args: [
-                            {
-                                speaker: t.speaker,
-                                text: t.text,
-                                isFinal: true,
-                                isPartial: false,
-                            },
-                        ],
-                    });
+        if (transcripts && transcripts.length > 0 && windows.isOpen({ window: 'listen' })) {
+            log.info({ sessionId: session.id, transcripts: transcripts.length }, 'Recovery: sending transcripts to UI');
+            transcripts.forEach(t => {
+                this.sendToRenderer({
+                    channel: 'stt-update',
+                    args: [
+                        {
+                            speaker: t.speaker,
+                            text: t.text,
+                            isFinal: true,
+                            isPartial: false,
+                        },
+                    ],
                 });
-                // Force height recalculation after transcripts load (fixes cut-off issue)
-                setTimeout(() => {
-                    if (listenWindow && !listenWindow.isDestroyed()) {
-                        // Trigger manual height adjustment to force ResizeObserver update
-                        sendEvent({ webContents: listenWindow.webContents, channel: 'force-height-recalc', args: [] });
-                    }
-                }, 200);
-            }
+            });
+            // Force height recalculation after transcripts load (fixes cut-off issue): a manual
+            // height adjustment forces the ResizeObserver update.
+            setTimeout(() => this.sendToRenderer({ channel: 'force-height-recalc', args: [] }), 200);
         }
 
         // Notify SummaryView about existing transcripts (fixes "Insights will appear here" placeholder)
@@ -713,13 +654,12 @@ class ListenService {
         await this.connectSttWithRetry({ language: 'en', failure: 'STT resume failed after retries' });
 
         // Send restored insights to renderer
-        const listenWindow = windowPool?.get('listen');
-        if (Array.isArray(insights) && insights.length > 0 && listenWindow && !listenWindow.isDestroyed()) {
+        const hasListenWindow = windows.isOpen({ window: 'listen' });
+        if (Array.isArray(insights) && insights.length > 0 && hasListenWindow) {
             log.info({ sessionId: session.id, insightRounds: insights.length }, 'Recovery: sending insight rounds to UI');
             // Reverse so newest arrives first (matches normal operation)
             [...insights].reverse().forEach(insight => {
-                sendEvent({
-                    webContents: listenWindow.webContents,
+                this.sendToRenderer({
                     channel: 'summary-update',
                     args: [
                         {
@@ -731,7 +671,7 @@ class ListenService {
             });
         } else {
             log.info(
-                { sessionId: session.id, insightRounds: Array.isArray(insights) ? insights.length : 0, hasWindow: !!listenWindow },
+                { sessionId: session.id, insightRounds: Array.isArray(insights) ? insights.length : 0, hasWindow: hasListenWindow },
                 'Recovery: not sending insights'
             );
         }
@@ -739,18 +679,13 @@ class ListenService {
         this.sendToRenderer({ channel: 'change-listen-capture-state', args: [{ status: 'start' }] });
 
         // Notify Listen window that session is active (enables transcription)
-        if (listenWindow && !listenWindow.isDestroyed()) {
-            sendEvent({ webContents: listenWindow.webContents, channel: 'session-state-changed', args: [{ isActive: true, mode: 'resume' }] });
-        }
+        this.sendToRenderer({ channel: 'session-state-changed', args: [{ isActive: true, mode: 'resume' }] });
 
         // Show listen window
-        internalBridge.emit('window:requestVisibility', { name: 'listen', visible: true });
+        windows.setVisibility({ window: 'listen', visible: true });
 
         // Notify header to transition to inSession
-        const header = windowPool.get('header');
-        if (header) {
-            sendEvent({ webContents: header.webContents, channel: 'listen:changeSessionResult', args: [{ success: true, nextStatus: 'inSession' }] });
-        }
+        windows.send({ window: 'header', channel: 'listen:changeSessionResult', args: [{ success: true, nextStatus: 'inSession' }] });
 
         return { success: true };
     }

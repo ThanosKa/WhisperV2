@@ -222,3 +222,4 @@ export type EventArgs = { [C in EventChannel]: z.output<(typeof event)[C]['args'
 // the channel and its arguments (indexing `invoke` with a generic `C` widens to every channel's schema).
 export const invokeArgSchemas: { [C in InvokeChannel]: { args: z.ZodType<InvokeParsedArgs[C], InvokeArgs[C]> } } = invoke;
 export const sendArgSchemas: { [C in SendChannel]: { args: z.ZodType<SendParsedArgs[C], SendArgs[C]> } } = send;
+export const eventArgSchemas: { [C in EventChannel]: { args: z.ZodType<EventArgs[C]> } } = event;

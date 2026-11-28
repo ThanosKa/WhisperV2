@@ -1,9 +1,7 @@
 import { globalShortcut, screen } from 'electron';
-import type { BrowserWindow } from 'electron';
-import internalBridge from '../bridge/internalBridge';
 import askService from '../ask/askService';
+import { windows, type Direction } from '../window/windowManager';
 import { logger } from '../logger/logger';
-import { sendEvent } from '../ipc/sendEvent';
 
 const log = logger.child({ module: 'ShortcutsService' });
 
@@ -22,17 +20,7 @@ type Keybinds = {
 
 class ShortcutsService {
     private mouseEventsIgnored = false;
-    private windowPool: Map<string, BrowserWindow> | null = null;
     private allWindowVisibility = true;
-
-    initialize(windowPool: Map<string, BrowserWindow>) {
-        this.windowPool = windowPool;
-        internalBridge.on('reregister-shortcuts', () => {
-            log.info('Reregistering shortcuts due to header state change');
-            void this.registerShortcuts();
-        });
-        log.info('Initialized with dependencies and event listener');
-    }
 
     getDefaultKeybinds(): Keybinds {
         // Use CommandOrControl for cross-platform compatibility.
@@ -57,9 +45,7 @@ class ShortcutsService {
 
     async toggleAllWindowsVisibility() {
         const targetVisibility = !this.allWindowVisibility;
-        internalBridge.emit('window:requestToggleAllWindowsVisibility', {
-            targetVisibility: targetVisibility,
-        });
+        windows.toggleAllVisibility({ visible: targetVisibility });
 
         if (this.allWindowVisibility) {
             await this.registerShortcuts(true);
@@ -71,16 +57,10 @@ class ShortcutsService {
     }
 
     async registerShortcuts(registerOnlyToggleVisibility = false) {
-        const windowPool = this.windowPool;
-        if (!windowPool) {
-            log.error('Service not initialized. Cannot register shortcuts.');
-            return;
-        }
         const keybinds = await this.loadKeybinds();
         globalShortcut.unregisterAll();
 
-        const header = windowPool.get('header');
-        const mainWindow = header;
+        const headerVisible = () => windows.isVisible({ window: 'header' });
 
         if (registerOnlyToggleVisibility) {
             if (keybinds.toggleVisibility) {
@@ -101,26 +81,26 @@ class ShortcutsService {
             if (displays.length > 1) {
                 displays.forEach((display, index) => {
                     const key = `${modifier}+Shift+${index + 1}`;
-                    globalShortcut.register(key, () => internalBridge.emit('window:moveToDisplay', { displayId: display.id }));
+                    globalShortcut.register(key, () => windows.moveToDisplay({ displayId: display.id }));
                 });
             }
         }
 
         // Edge snapping
-        const edgeDirections = [
+        const edgeDirections: { key: string; direction: Direction }[] = [
             { key: `${modifier}+Shift+Left`, direction: 'left' },
             { key: `${modifier}+Shift+Right`, direction: 'right' },
         ];
         edgeDirections.forEach(({ key, direction }) => {
             globalShortcut.register(key, () => {
-                if (header && header.isVisible()) internalBridge.emit('window:moveToEdge', { direction });
+                if (headerVisible()) windows.moveToEdge({ direction });
             });
         });
 
         // --- User-configurable shortcuts ---
 
-        const moveStep = (direction: string) => () => {
-            if (header && header.isVisible()) internalBridge.emit('window:moveStep', { direction });
+        const moveStep = (direction: Direction) => () => {
+            if (headerVisible()) windows.moveStep({ direction });
         };
 
         for (const [action, accelerator] of Object.entries(keybinds)) {
@@ -149,17 +129,16 @@ class ShortcutsService {
                 case 'toggleClickThrough':
                     callback = () => {
                         this.mouseEventsIgnored = !this.mouseEventsIgnored;
-                        if (mainWindow && !mainWindow.isDestroyed()) {
-                            mainWindow.setIgnoreMouseEvents(this.mouseEventsIgnored, { forward: true });
-                            sendEvent({ webContents: mainWindow.webContents, channel: 'click-through-toggled', args: [this.mouseEventsIgnored] });
-                        }
+                        windows.setIgnoreMouseEvents({ window: 'header', ignore: this.mouseEventsIgnored });
+                        windows.send({ window: 'header', channel: 'click-through-toggled', args: [this.mouseEventsIgnored] });
                     };
                     break;
                 case 'manualScreenshot':
                     callback = () => {
-                        if (mainWindow && !mainWindow.isDestroyed()) {
-                            void mainWindow.webContents.executeJavaScript('window.captureManualScreenshot && window.captureManualScreenshot();');
-                        }
+                        void windows.executeJavaScript({
+                            window: 'header',
+                            code: 'window.captureManualScreenshot && window.captureManualScreenshot();',
+                        });
                     };
                     break;
                 case 'previousResponse':

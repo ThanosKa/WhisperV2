@@ -92,8 +92,6 @@ beforeEach(() => {
     windows.reset();
     relay.connections.length = 0;
     relay.onOpen = connection => connection.send({ type: 'CONNECTED', provider: 'soniox', sessionId: 'relay-session' });
-    // summaryService appends a debug trace to ./response.txt on every analysis round.
-    vi.spyOn(fs, 'appendFileSync').mockImplementation(() => undefined);
 });
 
 afterEach(async () => {
@@ -108,7 +106,7 @@ afterEach(async () => {
     m.listenService.strandedSession = null;
     m.listenService.isRecoveryDismissed = false;
     m.listenService.summaryService.resetConversationHistory();
-    await m.listenService.summaryService.setAnalysisPreset(null);
+    await m.listenService.summaryService.setAnalysisPreset({ presetId: null });
     m.sqliteClient.close();
 });
 
@@ -463,7 +461,7 @@ describe('Live insights', () => {
         });
         expect(m.listenService.getCurrentSessionData()).toMatchObject({
             totalTexts: 3,
-            analysisData: { conversationLength: 3, definedTerms: [], detectedQuestions: [] },
+            analysisData: { conversationLength: 3 },
         });
     });
 
@@ -505,7 +503,7 @@ describe('Live insights', () => {
             }),
         });
         await m.listenService.handleListenRequest('Listen');
-        const preset = await m.listenService.summaryService.setAnalysisPreset('sales');
+        const preset = await m.listenService.summaryService.setAnalysisPreset({ presetId: 'sales' });
         expect(preset).toEqual({ success: true });
 
         await sayTurns(currentSessionId(), turns);
@@ -519,19 +517,18 @@ describe('Live insights', () => {
             actions: ['❗❗ Objection: Price is too high', '📈 Sales Follow-Up: Send pricing'],
             presetId: 'sales',
         });
-        expect(m.listenService.summaryService.getCurrentContext()).toEqual({
-            definedTerms: [],
-            detectedQuestions: [],
+        expect(m.listenService.getAnalysisContext()).toEqual({
             analysisProfile: 'sales_analysis',
             selectedPresetId: 'sales',
+            roleText: expect.stringContaining('You are a real-time AI sales assistant'),
         });
     });
 
     test('an unknown preset is reported and clears the role', async () => {
-        const result = await m.listenService.summaryService.setAnalysisPreset('no-such-preset');
+        const result = await m.listenService.summaryService.setAnalysisPreset({ presetId: 'no-such-preset' });
 
         expect(result).toEqual({ success: false, error: 'preset_not_found' });
-        expect(m.listenService.summaryService.selectedRoleText).toBe('');
+        expect(m.listenService.getAnalysisContext().roleText).toBe('');
     });
 });
 

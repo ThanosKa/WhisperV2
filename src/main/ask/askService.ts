@@ -3,7 +3,6 @@ import { z } from 'zod';
 import * as llmClient from '../llm/llmClient';
 import type { LlmPayload } from '../llm/llmClient';
 import { windows } from '../window/windowManager';
-import summaryService from '../listen/summary/summaryService';
 import { userIdOf } from '../auth/auth';
 import { currentUser } from '../auth/liveAuth';
 import { liveRepositories } from '../db/liveRepositories';
@@ -24,6 +23,7 @@ const execFile = util.promisify(execFileCallback);
 type ListenApi = {
     getConversationHistory(): string[];
     getCurrentSessionData(): { sessionId?: string | null } | null | undefined;
+    getAnalysisContext(): { selectedPresetId: string | null; roleText: string };
 };
 
 async function loadListenService(): Promise<ListenApi> {
@@ -165,12 +165,6 @@ const StreamChunkSchema = z.object({
     query: z.unknown().optional(),
     citations: z.unknown().optional(),
     choices: z.array(z.object({ delta: z.object({ content: z.string().nullish() }).nullish() })).optional(),
-});
-
-// What `summaryService.getCurrentContext()` hands over: the terms and questions already surfaced.
-const SummaryContextSchema = z.object({
-    definedTerms: z.array(z.string()),
-    detectedQuestions: z.array(z.string()),
 });
 
 type ScreenshotData = { base64: string; timestamp: number };
@@ -633,6 +627,7 @@ class AskService {
             // Check if we're in a meeting context (open listen session exists)
             const listenService = await loadListenService();
             const currentListenSessionId = listenService.getCurrentSessionData()?.sessionId || null;
+            const analysisContext = listenService.getAnalysisContext();
             const isInMeeting = Boolean(currentListenSessionId);
 
             if (isInMeeting) {
@@ -693,7 +688,7 @@ class AskService {
 
             // Prefer explicit click intent detection from pill labels/prefixes
             const explicitIntent = this._detectIntentFromClickPill(userPrompt) || expansion.mode;
-            const activePreset = presetId || (summaryService && summaryService.selectedPresetId) || null;
+            const activePreset = presetId || analysisContext.selectedPresetId || null;
 
             log.info({ intent: explicitIntent, preset: activePreset }, 'Routing');
 
@@ -707,8 +702,8 @@ class AskService {
                 // Keep context decision based on intent (e.g., define=false), do not override
             }
 
-            // Get role context from summaryService (contains default + user custom context)
-            const roleContext = summaryService.selectedRoleText || '';
+            // The role text of Listen's analysis preset
+            const roleContext = analysisContext.roleText;
             log.info({ chars: roleContext.length }, 'Role context length');
 
             // Build context for prompt - conversation transcript
@@ -733,20 +728,7 @@ class AskService {
             // Server expects this structure for both analysis and action profiles
             let context: { transcript: string; previousItems: string[] } | null = null;
             if (useConversationContext && contextForPrompt) {
-                const parsedContext = SummaryContextSchema.safeParse(summaryService.getCurrentContext());
-                const summaryContext = parsedContext.success ? parsedContext.data : null;
-                const hasPreviousItems = summaryContext && (summaryContext.definedTerms.length > 0 || summaryContext.detectedQuestions.length > 0);
-
-                context = {
-                    transcript: contextForPrompt,
-                    previousItems:
-                        summaryContext && hasPreviousItems
-                            ? [
-                                  ...summaryContext.definedTerms.map(term => `📘 Define ${term}`),
-                                  ...summaryContext.detectedQuestions.map(question => `❓ ${question}`),
-                              ]
-                            : [],
-                };
+                context = { transcript: contextForPrompt, previousItems: [] };
                 log.info({ transcriptChars: contextForPrompt.length, previousItems: context.previousItems.length }, 'Context built');
             }
 

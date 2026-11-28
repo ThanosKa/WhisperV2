@@ -1,17 +1,15 @@
-import { afterEach, beforeEach, describe, expect, test, vi, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { firstStreamPayload, stream } from '../../mocks/llmClient.mock';
 import { electronMock } from '../../setup/electronMocks';
 
-// The part of summaryService that Ask reads.
-type AskContext = { definedTerms: string[]; detectedQuestions: string[]; analysisProfile: string };
-type SummaryServiceStandIn = { selectedRoleText: string; selectedPresetId: string | null; getCurrentContext: Mock<() => AskContext> };
+// What Ask reads of Listen's analysis (`listenService.getAnalysisContext`).
+type SummaryServiceStandIn = { selectedRoleText: string; selectedPresetId: string | null };
 
 // Mutable objects, so test changes are visible to the code under test.
 const { mockSummaryService, listenServiceMock } = vi.hoisted(() => {
     const mockSummaryService: SummaryServiceStandIn = {
         selectedRoleText: '',
         selectedPresetId: null,
-        getCurrentContext: vi.fn((): AskContext => ({ definedTerms: [], detectedQuestions: [], analysisProfile: 'meeting_analysis' })),
     };
 
     return {
@@ -19,6 +17,7 @@ const { mockSummaryService, listenServiceMock } = vi.hoisted(() => {
         listenServiceMock: {
             getConversationHistory: vi.fn((): string[] => []),
             getCurrentSessionData: vi.fn(() => ({ sessionId: 'test-session-id' })),
+            getAnalysisContext: () => ({ selectedPresetId: mockSummaryService.selectedPresetId, roleText: mockSummaryService.selectedRoleText }),
         },
     };
 });
@@ -27,7 +26,6 @@ vi.mock('../../../src/main/llm/llmClient', () => import('../../mocks/llmClient.m
 vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks/database.mock').then(m => m.liveRepositoriesModule));
 vi.mock('../../../src/main/auth/liveAuth', () => ({ currentUser: () => ({ kind: 'signedIn', sessionUuid: 'test-session-uuid', profile: { uid: 'test-user-id' } }) }));
 vi.mock('../../../src/main/listen/listenService', () => ({ default: listenServiceMock }));
-vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 // The Ask and header windows are open and visible.
 const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ visible: ['ask', 'header'] }));
 vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
@@ -43,11 +41,6 @@ describe('AskService', () => {
         // Reset mockSummaryService properties for test isolation
         mockSummaryService.selectedRoleText = '';
         mockSummaryService.selectedPresetId = null;
-        mockSummaryService.getCurrentContext.mockReturnValue({
-            definedTerms: [],
-            detectedQuestions: [],
-            analysisProfile: 'meeting_analysis',
-        });
 
         askService = (await import('../../../src/main/ask/askService')).default;
     });
@@ -597,15 +590,9 @@ describe('AskService', () => {
                 expect(callArgs).not.toHaveProperty('role');
             });
 
-            test('includes both role and previousItems in payload', async () => {
-                // Set mock properties directly
+            test('includes the role, and no previous items, in the payload', async () => {
                 mockSummaryService.selectedRoleText = 'You are a sales assistant.';
                 mockSummaryService.selectedPresetId = 'sales';
-                mockSummaryService.getCurrentContext.mockReturnValue({
-                    definedTerms: ['API', 'SaaS'],
-                    detectedQuestions: ['What is the pricing?'],
-                    analysisProfile: 'sales_analysis',
-                });
 
                 stream.mockResolvedValueOnce({
                     headers: new Map(),
@@ -627,9 +614,7 @@ describe('AskService', () => {
 
                 const callArgs = firstStreamPayload();
                 expect(callArgs.role).toBe('You are a sales assistant.');
-                expect(callArgs.context.previousItems).toContain('📘 Define API');
-                expect(callArgs.context.previousItems).toContain('📘 Define SaaS');
-                expect(callArgs.context.previousItems).toContain('❓ What is the pricing?');
+                expect(callArgs.context.previousItems).toEqual([]);
             });
         });
     });

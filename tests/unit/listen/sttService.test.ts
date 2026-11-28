@@ -1,91 +1,159 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
-import SttService from '../../../src/main/listen/stt/sttService';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createSttService, type SttService, type SttServiceDependencies } from '../../../src/main/listen/stt/sttService';
+import type { CurrentUser } from '../../../src/main/auth/auth';
+import { startFakeRelay, type FakeRelay } from '../../support/fakeRelay';
+import { createWindowsRecorder, type WindowsRecorder } from '../../support/windowsRecorder';
 
-// No window is open.
-const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: [] }));
-vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
+// sttService on a local fake of the STT relay, with the `windows` recorder (Listen open) and a
+// signed-in user. What it shows is what the Listen window gets (`stt-update`) and what it hands
+// Listen as finished utterances.
 
-vi.mock('../../../src/main/config/config', () => ({
-    default: {
-        get: vi.fn((key: string) => {
-            if (key === 'utteranceSilenceMs') return 800;
-            if (key === 'maxUtteranceChars') return 50;
-            return undefined;
-        }),
-    },
-}));
+const signedIn: CurrentUser = { kind: 'signedIn', sessionUuid: 'desktop-session-uuid', profile: { uid: 'user-1' } };
 
-vi.mock('../../../src/main/auth/liveAuth', () => ({ currentUser: () => ({ kind: 'signedOut' }) }));
+let relay: FakeRelay;
+let windows: WindowsRecorder;
+let service: SttService;
+let utterances: { speaker: string; text: string }[];
 
-describe('SttService utterance segmentation', () => {
-    let service: SttService;
-    const onTranscriptionComplete = vi.fn((_utterance: { speaker: string; text: string }) => undefined);
-
-    beforeEach(() => {
-        service = new SttService();
-        service.sendToRenderer = vi.fn();
-        service.setCallbacks({ onTranscriptionComplete, onQuotaExceeded: vi.fn() });
+const build = (overrides: Partial<SttServiceDependencies> = {}) => {
+    service = createSttService({
+        relayUrl: relay.url,
+        maxUtteranceChars: 50,
+        languageOverride: undefined,
+        systemAudioPath: () => '/no/SystemAudioDump',
+        currentUser: () => signedIn,
+        windows,
+        ...overrides,
     });
+    service.setCallbacks({ onTranscriptionComplete: utterance => utterances.push(utterance), onQuotaExceeded: () => undefined });
+    return service;
+};
 
-    test('forces splits when partial text exceeds configured limit', () => {
+const updates = () => windows.argsSentTo({ window: 'listen', channel: 'stt-update' }).map(([update]) => update);
+const finals = () => updates().filter(update => update.isFinal);
+const partials = () => updates().filter(update => update.isPartial);
+
+beforeAll(async () => {
+    relay = await startFakeRelay();
+});
+
+afterAll(async () => {
+    await relay.stop();
+});
+
+beforeEach(() => {
+    windows = createWindowsRecorder({ open: ['listen'] });
+    utterances = [];
+    relay.connections.length = 0;
+});
+
+afterEach(async () => {
+    vi.useRealTimers();
+    await service.closeSessions();
+    relay.connections.forEach(connection => connection.terminate());
+    await Promise.all(relay.connections.map(connection => connection.closed));
+});
+
+describe('long partials', () => {
+    test('a partial over the limit is sent as final utterances of at most 50 characters, and the rest stays partial', async () => {
+        await build().initializeSttSessions({ language: 'en' });
         const longText = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. '.repeat(5);
 
-        const remainder = service._handlePartialSegmentation({
-            speakerLabel: 'Me',
-            textChunk: longText,
-            committedKey: 'meCommittedLength',
-        });
+        relay.latest().send({ type: 'PARTIAL', stream: 'me', text: longText });
 
-        expect(onTranscriptionComplete).toHaveBeenCalled();
-        const emittedLengths = onTranscriptionComplete.mock.calls.map(([{ text }]) => text.length);
-        emittedLengths.forEach((len: number) => expect(len).toBeLessThanOrEqual(50));
-
-        expect(remainder.length).toBeLessThanOrEqual(50);
-        expect(service.meCommittedLength).toBe(longText.length - remainder.length);
-    });
-
-    test('returns untouched text when below limit', () => {
-        const shortText = 'Short message stays partial';
-
-        const remainder = service._handlePartialSegmentation({
-            speakerLabel: 'Me',
-            textChunk: shortText,
-            committedKey: 'meCommittedLength',
-        });
-
-        expect(onTranscriptionComplete).not.toHaveBeenCalled();
-        expect(remainder).toBe(shortText);
-        expect(service.meCommittedLength).toBe(0);
-    });
-
-    test('handles single-character partial without emitting final utterance', () => {
-        const shortText = 'a';
-
-        const remainder = service._handlePartialSegmentation({
-            speakerLabel: 'Them',
-            textChunk: shortText,
-            committedKey: 'themCommittedLength',
-        });
-
-        expect(onTranscriptionComplete).not.toHaveBeenCalled();
-        expect(remainder).toBe(shortText);
-        expect(service.themCommittedLength).toBe(0);
-    });
-
-    test('splits deterministic long text into multiple utterances', () => {
-        const chunk = 'x'.repeat(250);
-
-        const remainder = service._handlePartialSegmentation({
-            speakerLabel: 'Me',
-            textChunk: chunk,
-            committedKey: 'meCommittedLength',
-        });
-
-        expect(onTranscriptionComplete).toHaveBeenCalledTimes(4);
-        onTranscriptionComplete.mock.calls.forEach(([{ text }]) => {
+        await vi.waitFor(() => expect(partials()).toHaveLength(1));
+        expect(utterances.length).toBeGreaterThan(1);
+        utterances.forEach(({ speaker, text }) => {
+            expect(speaker).toBe('Me');
             expect(text.length).toBeLessThanOrEqual(50);
         });
-        expect(remainder.length).toBeLessThanOrEqual(50);
-        expect(service.meCommittedLength).toBe(chunk.length - remainder.length);
+        expect(finals().map(update => update.text)).toEqual(utterances.map(({ text }) => text));
+        const [rest] = partials();
+        expect(rest?.text?.length).toBeLessThanOrEqual(50);
+        // Nothing is lost: the finals and the partial rest add up to the text, without the spaces at the cuts.
+        expect([...utterances.map(({ text }) => text), rest?.text?.trim()].join(' ')).toBe(longText.trim());
+    });
+
+    test('250 characters without a break become four finals of 50 and a partial of 50', async () => {
+        await build().initializeSttSessions({ language: 'en' });
+
+        relay.latest().send({ type: 'PARTIAL', stream: 'them', text: 'x'.repeat(250) });
+
+        await vi.waitFor(() => expect(partials()).toHaveLength(1));
+        expect(utterances).toEqual(Array.from({ length: 4 }, () => ({ speaker: 'Them', text: 'x'.repeat(50) })));
+        expect(partials()[0]).toMatchObject({ speaker: 'Them', text: 'x'.repeat(50) });
+    });
+
+    test('with no limit (0) a long partial stays one partial', async () => {
+        await build({ maxUtteranceChars: 0 }).initializeSttSessions({ language: 'en' });
+
+        relay.latest().send({ type: 'PARTIAL', stream: 'me', text: 'x'.repeat(250) });
+
+        await vi.waitFor(() => expect(partials()).toHaveLength(1));
+        expect(utterances).toEqual([]);
+    });
+});
+
+describe('short partials', () => {
+    test('a partial under the limit stays partial until the turn ends, then is final once', async () => {
+        await build().initializeSttSessions({ language: 'en' });
+
+        relay.latest().send({ type: 'PARTIAL', stream: 'me', text: 'Short message stays partial' });
+        await vi.waitFor(() => expect(partials()).toHaveLength(1));
+        expect(utterances).toEqual([]);
+
+        relay.latest().send({ type: 'TURN_COMPLETE', stream: 'me' });
+        await vi.waitFor(() => expect(utterances).toEqual([{ speaker: 'Me', text: 'Short message stays partial' }]));
+        expect(finals()).toEqual([expect.objectContaining({ speaker: 'Me', text: 'Short message stays partial' })]);
+    });
+
+    test('a one-character partial is shown as partial and not handed on', async () => {
+        await build().initializeSttSessions({ language: 'en' });
+
+        relay.latest().send({ type: 'PARTIAL', stream: 'them', text: 'a' });
+
+        await vi.waitFor(() => expect(partials()).toEqual([expect.objectContaining({ speaker: 'Them', text: 'a' })]));
+        expect(utterances).toEqual([]);
+    });
+
+    test('with no turn end, the text is handed on after 3 seconds without being shown as final', async () => {
+        await build().initializeSttSessions({ language: 'en' });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        relay.latest().send({ type: 'PARTIAL', stream: 'me', text: 'We paused here' });
+        await vi.waitFor(() => expect(partials()).toHaveLength(1));
+        vi.advanceTimersByTime(3000);
+
+        expect(utterances).toEqual([{ speaker: 'Me', text: 'We paused here' }]);
+        expect(finals()).toEqual([]);
+    });
+});
+
+describe('the relay connection', () => {
+    test('a late close from the previous socket leaves the new session working', async () => {
+        build();
+        await service.initializeSttSessions({ language: 'en' });
+        const old = relay.latest();
+        old.holdIncoming();
+
+        await service.closeSessions();
+        await service.initializeSttSessions({ language: 'en' });
+        const fresh = relay.latest();
+        old.releaseIncoming();
+        await old.closed;
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(service.isSessionActive()).toBe(true);
+        await service.sendMicAudioContent({ data: 'AAAA', mimeType: undefined });
+        await vi.waitFor(() => expect(fresh.received).toContainEqual(expect.objectContaining({ type: 'AUDIO', stream: 'me', data: 'AAAA' })));
+        expect(old.received.filter(message => message.type === 'AUDIO')).toEqual([]);
+    });
+
+    test('a signed-out user gets no relay connection', async () => {
+        build({ currentUser: () => ({ kind: 'signedOut' }) });
+
+        await expect(service.initializeSttSessions({ language: 'en' })).rejects.toThrow('missing authenticated session');
+        expect(relay.connections).toHaveLength(0);
+        expect(service.isSessionActive()).toBe(false);
     });
 });

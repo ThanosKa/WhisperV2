@@ -40,13 +40,7 @@ export function createWebApp(dependencies: WebAppDependencies & { staticDir: str
                 log.warn({ method: c.req.method, path: c.req.path, status: c.res.status }, 'Dashboard request failed');
             }
         })
-        .route('/api', api)
-        // Until the dashboard's typed client (ticket 10): today's dashboard reads its API origin from
-        // here, and the API is now on its own origin.
-        .get('/runtime-config.json', c => {
-            const origin = new URL(c.req.url).origin;
-            return c.json({ API_URL: origin, WEB_URL: origin, timestamp: Date.now() }, 200);
-        });
+        .route('/api', api);
 
     app.onError((err, c) => {
         if (err instanceof HTTPException) return err.getResponse();

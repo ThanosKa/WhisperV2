@@ -4,7 +4,8 @@ import { handle, on } from '../ipc/typedIpc';
 
 // Bridge only registers IPC handlers (no business logic)
 export default {
-    initialize() {
+    /** `dashboardUrl` is read when it is needed: the dashboard starts after the bridges. */
+    initialize({ dashboardUrl }: { dashboardUrl: () => string | null }) {
         handle({ channel: 'toggle-content-protection', handler: () => windowManager.toggleContentProtection() });
         handle({ channel: 'resize-header-window', handler: args => windowManager.resizeHeaderWindow(args) });
         handle({ channel: 'get-content-protection-status', handler: () => windowManager.getContentProtectionStatus() });
@@ -32,7 +33,7 @@ export default {
             },
         });
 
-        handle({ channel: 'open-personalize-page', handler: () => windowManager.openLoginPage() });
+        handle({ channel: 'open-personalize-page', handler: () => windowManager.openLoginPage({ dashboardUrl: dashboardUrl() }) });
         handle({ channel: 'move-window-step', handler: direction => windowManager.moveWindowStep(direction) });
         handle({ channel: 'open-external', handler: url => shell.openExternal(url) });
 

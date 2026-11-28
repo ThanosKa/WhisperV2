@@ -75,12 +75,6 @@ describe('the web app', () => {
         expect(await (await buildApp().request('/api/auth/status')).json()).toEqual({ authenticated: true, user: { id: 'ann', name: 'Ann' } });
     });
 
-    test('the runtime config points at its own origin', async () => {
-        const res = await buildApp().request('http://localhost:4321/runtime-config.json');
-
-        expect(await res.json()).toMatchObject({ API_URL: 'http://localhost:4321', WEB_URL: 'http://localhost:4321' });
-    });
-
     test('logs each failed request with its method, path and status', async () => {
         const app = buildApp();
         await app.request('/api/user/profile');
@@ -115,9 +109,6 @@ describe('the web stack', () => {
             expect(stack.port).toBeGreaterThan(0);
             const res = await fetch(`http://127.0.0.1:${stack.port}/api/auth/status`);
             expect(await res.json()).toEqual({ authenticated: true, user: { id: 'ann', name: 'Ann' } });
-            expect(await (await fetch(`http://127.0.0.1:${stack.port}/runtime-config.json`)).json()).toMatchObject({
-                API_URL: `http://127.0.0.1:${stack.port}`,
-            });
         } finally {
             await stack.close();
         }

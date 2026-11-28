@@ -56,3 +56,4 @@
 - `bridges.test`: +1 (the bridges leave the settings and shortcuts channels to their features); its two "every channel" tests now register the bridges plus both feature `ipc` modules, as startup does.
 - `pnpm lint` was not run: ESLint finds no config file until the oxlint effort (as in tickets 01-04). No disable comment and no rule added. The Electron/Playwright suite and the six screenshots were not run (ticket 14).
 
+- Merged the `step-4a2-4b2` tip (tickets 10, 11, 12). Conflicts in `index.ts` (imports; the composition-root block with ticket 12's `windowBridge.initialize({ dashboardUrl })` and `const dashboardUrl`; ticket 12 deleted the deep-link handlers, and the top-level `activate` stays inside `whenReady` as above) and `bridges.test` (kept the derived bridge types, with `dashboardUrl: () => null`). After `pnpm install`: `pnpm type-check` and `pnpm build:app` pass; `pnpm test`: 43 files, 453 tests pass (main 33 / 390).

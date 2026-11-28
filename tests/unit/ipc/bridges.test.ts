@@ -66,7 +66,7 @@ afterEach(() => {
 
 const initialize = () => {
     m.featureBridge.initialize({ auth, settingsService });
-    m.windowBridge.initialize();
+    m.windowBridge.initialize({ dashboardUrl: () => null });
 };
 
 // Every registration the composition root makes: the bridges and each feature's `ipc` module.

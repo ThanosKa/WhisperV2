@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { type Session, deleteSession, getConversationStats, getMeetingsPage, getQuestionsPage } from '@/lib/api';
+import { deleteSession, getConversationStats, getMeetingsPage, getQuestionsPage } from '@/lib/api/conversations';
+import { type Session } from '@/lib/api/types';
 import { useToast } from '@/hooks/use-toast';
 import { type ActivityTab } from './SessionList';
 

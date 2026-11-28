@@ -1,10 +1,10 @@
 'use client';
 
 import { Search, MessageSquare, HelpCircle } from 'lucide-react';
-import { type Session } from '@/lib/api';
+import { type Session } from '@/lib/api/types';
 
 function SearchResultRow({ result, onSelect }: { result: Session; onSelect: (sessionId: string) => void }) {
-    const timestamp = new Date(result.started_at * 1000).toLocaleString();
+    const timestamp = new Date((result.started_at ?? 0) * 1000).toLocaleString();
     const typeLabel = result.session_type === 'listen' ? 'Meeting' : 'Question';
     const typeColor = result.session_type === 'listen' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800';
 

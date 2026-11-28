@@ -5,7 +5,8 @@
 // - URL param ?dev=1 (or disable with ?dev=0)
 
 import { z } from 'zod';
-import type { AiMessage, PromptPreset, Session, SessionDetails, Summary, Transcript, UserProfile } from './api';
+import { SessionIdSchema, type SessionId } from '../../src/shared/sessionId';
+import type { AiMessage, PromptPreset, Session, SessionDetails, Summary, Transcript, UserProfile } from './api/types';
 
 // The mock data has the same shape as the app's types, so these are aliases.
 export type DevUserProfile = UserProfile;
@@ -20,51 +21,51 @@ const syncStateSchema = z.enum(['clean', 'dirty']);
 
 // What is read back from localStorage is parsed once here; each schema is checked against the app type it must produce.
 const sessionSchema: z.ZodType<Session> = z.object({
-    id: z.string(),
+    id: SessionIdSchema,
     uid: z.string(),
-    title: z.string(),
-    session_type: z.string(),
-    started_at: z.number(),
-    ended_at: z.number().optional(),
-    sync_state: syncStateSchema,
-    updated_at: z.number(),
+    title: z.string().nullable(),
+    session_type: z.string().nullable(),
+    started_at: z.number().nullable(),
+    ended_at: z.number().nullable(),
+    sync_state: z.string().nullable(),
+    updated_at: z.number().nullable(),
 });
 
 const transcriptSchema: z.ZodType<Transcript> = z.object({
     id: z.string(),
-    session_id: z.string(),
-    start_at: z.number(),
-    end_at: z.number().optional(),
-    speaker: z.string().optional(),
-    text: z.string(),
-    lang: z.string().optional(),
-    created_at: z.number(),
-    sync_state: syncStateSchema,
+    session_id: SessionIdSchema,
+    start_at: z.number().nullable(),
+    end_at: z.number().nullable(),
+    speaker: z.string().nullable(),
+    text: z.string().nullable(),
+    lang: z.string().nullable(),
+    created_at: z.number().nullable(),
+    sync_state: z.string().nullable(),
 });
 
 const aiMessageSchema: z.ZodType<AiMessage> = z.object({
     id: z.string(),
-    session_id: z.string(),
-    sent_at: z.number(),
-    role: z.enum(['user', 'assistant']),
-    content: z.string(),
-    tokens: z.number().optional(),
-    model: z.string().optional(),
-    created_at: z.number(),
-    sync_state: syncStateSchema,
+    session_id: SessionIdSchema,
+    sent_at: z.number().nullable(),
+    role: z.string().nullable(),
+    content: z.string().nullable(),
+    tokens: z.number().nullable(),
+    model: z.string().nullable(),
+    created_at: z.number().nullable(),
+    sync_state: z.string().nullable(),
 });
 
 const summarySchema: z.ZodType<Summary> = z.object({
-    session_id: z.string(),
-    generated_at: z.number(),
-    model: z.string().optional(),
-    text: z.string(),
-    tldr: z.string(),
-    bullet_json: z.string(),
-    action_json: z.string(),
-    tokens_used: z.number().optional(),
-    updated_at: z.number(),
-    sync_state: syncStateSchema,
+    session_id: SessionIdSchema,
+    generated_at: z.number().nullable(),
+    model: z.string().nullable(),
+    text: z.string().nullable(),
+    tldr: z.string().nullable(),
+    bullet_json: z.string().nullable(),
+    action_json: z.string().nullable(),
+    tokens_used: z.number().nullable(),
+    updated_at: z.number().nullable(),
+    sync_state: z.string().nullable(),
 });
 
 const sessionDetailsSchema: z.ZodType<SessionDetails> = z.object({
@@ -72,6 +73,8 @@ const sessionDetailsSchema: z.ZodType<SessionDetails> = z.object({
     transcripts: z.array(transcriptSchema),
     ai_messages: z.array(aiMessageSchema),
     summary: summarySchema.nullable(),
+    // The mock has no running-session insights: a stored detail without the key reads as null.
+    insights: z.null().default(null),
 });
 
 const promptPresetSchema: z.ZodType<PromptPreset> = z.object({
@@ -79,10 +82,10 @@ const promptPresetSchema: z.ZodType<PromptPreset> = z.object({
     uid: z.string(),
     title: z.string(),
     prompt: z.string(),
-    append_text: z.string().optional(),
-    is_default: z.union([z.literal(0), z.literal(1)]),
-    created_at: z.number(),
-    sync_state: syncStateSchema,
+    append_text: z.string(),
+    is_default: z.number(),
+    created_at: z.number().nullable(),
+    sync_state: z.string().nullable(),
 });
 
 const presetListSchema = z.array(promptPresetSchema);
@@ -195,11 +198,11 @@ export function ensureMockData() {
         localStorage.setItem(PRESETS_KEY, JSON.stringify(presets));
 
         // Seed sessions and details
-        const sessions: DevSession[] = [];
+        const sessions = [];
         for (let i = 1; i <= 26; i++) {
             const isListen = i % 2 === 0;
             const start = now - i * 3600;
-            const end = isListen ? start + Math.floor(1800 + Math.random() * 1800) : undefined;
+            const end = isListen ? start + Math.floor(1800 + Math.random() * 1800) : null;
             let title: string;
             if (isListen) {
                 if (i <= 16) {
@@ -230,7 +233,7 @@ export function ensureMockData() {
                     title = questionTitles[(i - 17) % 5] ?? '';
                 }
             }
-            const s: DevSession = {
+            const s = {
                 id: `sess-${i}`,
                 uid: 'dev_user',
                 title: title,
@@ -242,7 +245,7 @@ export function ensureMockData() {
             };
             sessions.push(s);
 
-            const details: DevSessionDetails = {
+            const details = {
                 session: s,
                 transcripts: isListen
                     ? [
@@ -252,6 +255,7 @@ export function ensureMockData() {
                               start_at: start,
                               end_at: start + 60,
                               speaker: 'me',
+                              lang: null,
                               text: i <= 16 ? `Opening remarks for meeting ${i}` : getMeetingTranscript(i),
                               created_at: start + 61,
                               sync_state: 'clean',
@@ -262,6 +266,7 @@ export function ensureMockData() {
                               start_at: start + 120,
                               end_at: start + 180,
                               speaker: 'them',
+                              lang: null,
                               text: i <= 16 ? 'Discussion about roadmap and priorities' : getMeetingDiscussion(i),
                               created_at: start + 181,
                               sync_state: 'clean',
@@ -272,6 +277,7 @@ export function ensureMockData() {
                               start_at: start + 240,
                               end_at: start + 300,
                               speaker: 'me',
+                              lang: null,
                               text: i <= 16 ? `Following up on the key points from last meeting` : getMeetingTranscript2(i),
                               created_at: start + 301,
                               sync_state: 'clean',
@@ -282,6 +288,7 @@ export function ensureMockData() {
                               start_at: start + 360,
                               end_at: start + 420,
                               speaker: 'them',
+                              lang: null,
                               text: i <= 16 ? 'Good progress made on the deliverables' : getMeetingDiscussion2(i),
                               created_at: start + 421,
                               sync_state: 'clean',
@@ -292,6 +299,7 @@ export function ensureMockData() {
                               start_at: start + 480,
                               end_at: start + 540,
                               speaker: 'me',
+                              lang: null,
                               text: i <= 16 ? `Let's schedule the next follow-up session` : getMeetingTranscript3(i),
                               created_at: start + 541,
                               sync_state: 'clean',
@@ -303,6 +311,8 @@ export function ensureMockData() {
                     ? {
                           session_id: s.id,
                           generated_at: start + 200,
+                          model: null,
+                          tokens_used: null,
                           text: i <= 16 ? `Summary for meeting ${i}` : getMeetingSummaryText(i),
                           tldr: i <= 16 ? `Meeting ${i} covered roadmap and tasks` : getMeetingTLDR(i),
                           bullet_json:
@@ -595,8 +605,8 @@ function getQuestionAnswer(i: number): string {
     return answers[(i - 17) % 5] ?? '';
 }
 
-function generateAIMessages({ sessionIndex, sessionId, startTime }: { sessionIndex: number; sessionId: string; startTime: number }): DevAiMessage[] {
-    const messages: DevAiMessage[] = [];
+function generateAIMessages({ sessionIndex, sessionId, startTime }: { sessionIndex: number; sessionId: string; startTime: number }) {
+    const messages = [];
     const now = Math.floor(Date.now() / 1000);
 
     // User messages
@@ -609,6 +619,8 @@ function generateAIMessages({ sessionIndex, sessionId, startTime }: { sessionInd
             sent_at: sentAt,
             role: 'user',
             content: content,
+            tokens: null,
+            model: null,
             created_at: sentAt,
             sync_state: 'clean',
         });
@@ -624,6 +636,8 @@ function generateAIMessages({ sessionIndex, sessionId, startTime }: { sessionInd
             sent_at: sentAt,
             role: 'assistant',
             content: content,
+            tokens: null,
+            model: null,
             created_at: sentAt,
             sync_state: 'clean',
         });

@@ -125,8 +125,6 @@ export const test = base.extend<Fixtures>({
                     WHISPER_E2E_FAKE_SCREEN: FAKE_SCREEN_JPEG,
                     API_BASE_URL: fakeServer.url,
                     STT_RELAY_URL: fakeServer.wsUrl,
-                    whisper_API_URL: fakeServer.url,
-                    whisper_WEB_URL: fakeServer.url,
                 },
             });
             launched.push(electronApp);

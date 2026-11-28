@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Mic, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { type Session, updateSessionTitle } from '@/lib/api';
+import { updateSessionTitle } from '@/lib/api/conversations';
+import { type Session } from '@/lib/api/types';
 import { useToast } from '@/hooks/use-toast';
 
 interface SessionCardProps {
@@ -105,7 +106,7 @@ export function SessionCard({ session, onDelete, deletingId, onTitleUpdate }: Se
                                 />
                             ) : (
                                 <div className="text-lg font-medium text-gray-900 hover:underline truncate block">
-                                    {optimisticTitle || `${typeLabel} - ${new Date(session.started_at * 1000).toLocaleDateString()}`}
+                                    {optimisticTitle || `${typeLabel} - ${new Date((session.started_at ?? 0) * 1000).toLocaleDateString()}`}
                                 </div>
                             )}
                         </div>
@@ -136,7 +137,7 @@ export function SessionCard({ session, onDelete, deletingId, onTitleUpdate }: Se
                             )}
                         </div>
                     </div>
-                    <div className="text-sm text-gray-500">{new Date(session.started_at * 1000).toLocaleString()}</div>
+                    <div className="text-sm text-gray-500">{new Date((session.started_at ?? 0) * 1000).toLocaleString()}</div>
                 </div>
             </div>
             <span className={`capitalize inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${typeColor}`}>

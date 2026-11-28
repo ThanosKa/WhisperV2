@@ -1,28 +1,24 @@
 import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import type { Session, SessionDetails } from '@/lib/api';
+import type { InferResponseType } from 'hono/client';
+import type { client } from '@/lib/api/client';
+import type { Session, SessionDetails } from '@/lib/api/types';
+import { SessionIdSchema } from '../../../src/shared/sessionId';
 
-// A fake of what the dashboard talks to: the page server's `/runtime-config.json` and the
-// desktop app's dashboard API (`src/main/webStack/`). Each route answers the way that API does,
-// from an in-memory desktop that a test sets up with `desktop.*` before it renders a page.
-
-/** The origin Vitest's jsdom gives the page: the Next server in production, port 3000. */
-export const WEB_URL = 'http://localhost:3000';
-/** The `API_URL` the desktop app writes into `runtime-config.json`. */
-export const API_URL = 'http://localhost:9001';
+// A fake of the desktop app's dashboard API (`src/main/webStack/`), at the page's own origin. Each route
+// answers the way that API does, from an in-memory desktop that a test sets up with `desktop.*` before it
+// renders a page. What a route answers is typed from the route, so a fake that drifts from the server fails
+// at type-check.
 
 /** The row `GET /api/user/profile` returns: the SQLite user, plus the plan the desktop got from WhisperAPP. */
-export type DesktopUser = {
-    uid: string;
-    display_name: string;
-    email: string;
-    created_at: number;
-    auto_update_enabled: number;
-    plan?: string;
-};
+export type DesktopUser = Omit<Extract<Profile, { auto_update_enabled: unknown }>, 'plan' | 'apiQuota'> & { plan?: string };
+
+type Profile = InferResponseType<typeof client.api.user.profile.$get, 200>;
+type Page = InferResponseType<typeof client.api.conversations.meetings.$get, 200>;
+type Stats = InferResponseType<typeof client.api.conversations.stats.$get, 200>;
 
 type DesktopState = {
-    /** `electron`: the page is served by the desktop app, so `/runtime-config.json` exists. */
+    /** `electron`: the page is served by the desktop app. `web`: a plain page server, where `/api/...` answers 404. */
     mode: 'electron' | 'web';
     /** `null`: the desktop has no signed-in user, and `/api/user/profile` answers 404. */
     user: DesktopUser | null;
@@ -47,7 +43,7 @@ export const makeUser = (fields: Partial<DesktopUser> = {}): DesktopUser => ({
 export const makeMeeting = ({ id, title, minutes = 30, hoursAgo = 1 }: { id: string; title: string; minutes?: number; hoursAgo?: number }): Session => {
     const startedAt = NOW - hoursAgo * 3600;
     return {
-        id,
+        id: SessionIdSchema.parse(id),
         uid: 'user-1',
         title,
         session_type: 'listen',
@@ -59,11 +55,12 @@ export const makeMeeting = ({ id, title, minutes = 30, hoursAgo = 1 }: { id: str
 };
 
 export const makeQuestion = ({ id, title, hoursAgo = 1 }: { id: string; title: string; hoursAgo?: number }): Session => ({
-    id,
+    id: SessionIdSchema.parse(id),
     uid: 'user-1',
     title,
     session_type: 'ask',
     started_at: NOW - hoursAgo * 3600,
+    ended_at: null,
     sync_state: 'clean',
     updated_at: NOW - hoursAgo * 3600,
 });
@@ -84,7 +81,7 @@ export const resetDesktop = () => {
 };
 
 /** The API's paging: `limit` 1-50 (default 10), `offset` from 0, `nextOffset` null on the last page. */
-const page = ({ sessions, url }: { sessions: Session[]; url: URL }) => {
+const page = ({ sessions, url }: { sessions: Session[]; url: URL }): Page => {
     const limit = Math.max(1, Math.min(parseInt(url.searchParams.get('limit') || '10', 10), 50));
     const offset = Math.max(0, parseInt(url.searchParams.get('offset') || '0', 10));
     const items = sessions.slice(offset, offset + limit);
@@ -97,17 +94,17 @@ const page = ({ sessions, url }: { sessions: Session[]; url: URL }) => {
 
 const ofType = (type: 'listen' | 'ask') => desktop.sessions.filter(s => s.session_type === type);
 
-const api = (path: string) => `${API_URL}${path}`;
+const api = (path: string) => path;
 
 const isTitleBody = (body: unknown): body is { title: string } =>
     typeof body === 'object' && body !== null && 'title' in body && typeof body.title === 'string';
 
 export const handlers = [
-    http.get(`${WEB_URL}/runtime-config.json`, () => {
-        if (desktop.mode === 'web') {
-            return new HttpResponse('Not Found', { status: 404 });
-        }
-        return HttpResponse.json({ API_URL, WEB_URL, timestamp: NOW * 1000 });
+    /** The signed-in check the pages make to tell the desktop app from a plain browser: 500 when no one is signed in. */
+    http.get(api('/api/auth/status'), () => {
+        if (desktop.mode === 'web') return new HttpResponse('Not Found', { status: 404 });
+        if (!desktop.user) return HttpResponse.json({ error: 'Default user not initialized' }, { status: 500 });
+        return HttpResponse.json({ authenticated: true, user: { id: desktop.user.uid, name: desktop.user.display_name } });
     }),
 
     http.get(api('/api/user/profile'), () => {
@@ -117,7 +114,8 @@ export const handlers = [
                 { status: 404 }
             );
         }
-        return HttpResponse.json(desktop.user);
+        const profile: Profile = desktop.user;
+        return HttpResponse.json(profile);
     }),
 
     http.get(api('/api/conversations/meetings'), ({ request }) => HttpResponse.json(page({ sessions: ofType('listen'), url: new URL(request.url) }))),
@@ -125,8 +123,9 @@ export const handlers = [
     http.get(api('/api/conversations/questions'), ({ request }) => HttpResponse.json(page({ sessions: ofType('ask'), url: new URL(request.url) }))),
 
     http.get(api('/api/conversations/stats'), () => {
-        const totalMeetingSeconds = ofType('listen').reduce((sum, s) => sum + Math.max(0, (s.ended_at || NOW) - s.started_at), 0);
-        return HttpResponse.json({ totalMeetingSeconds, totalQuestions: desktop.userQuestionCount });
+        const totalMeetingSeconds = ofType('listen').reduce((sum, s) => sum + Math.max(0, (s.ended_at || NOW) - (s.started_at ?? 0)), 0);
+        const stats: Stats = { totalMeetingSeconds, totalQuestions: desktop.userQuestionCount };
+        return HttpResponse.json(stats);
     }),
 
     /** Title search; the summary scopes match every session, as the test sessions have no summary index. */

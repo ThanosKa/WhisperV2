@@ -6,10 +6,10 @@ import { cn } from '@/lib/utils';
 import Markdown from '@/components/activity/Markdown';
 
 interface MessageBubbleProps {
-    content: string;
-    role?: 'user' | 'assistant' | 'speaker';
-    speaker?: string | undefined;
-    timestamp?: number;
+    content: string | null;
+    role?: string | null;
+    speaker?: string | null | undefined;
+    timestamp?: number | null;
     isTranscript?: boolean;
 }
 
@@ -26,9 +26,9 @@ export function MessageBubble({ content, role = 'assistant', speaker, timestamp,
             .trim();
     };
 
-    const filteredContent = filterSonioxTags(content);
+    const filteredContent = filterSonioxTags(content ?? '');
 
-    const formatTime = (timestamp?: number) => {
+    const formatTime = (timestamp?: number | null) => {
         if (!timestamp) return '';
         return new Date(timestamp * 1000).toLocaleTimeString('en-US', {
             hour: '2-digit',
@@ -62,7 +62,7 @@ export function MessageBubble({ content, role = 'assistant', speaker, timestamp,
                             </div>
                         )}
                         {role === 'assistant' && !isTranscript ? (
-                            <Markdown content={content} className="prose-sm prose-gray max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0" />
+                            <Markdown content={content ?? ''} className="prose-sm prose-gray max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0" />
                         ) : (
                             <p className="whitespace-pre-wrap wrap-break-word">{filteredContent}</p>
                         )}

@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
-import { searchConversationsPage, type Session, type PagedResult } from '@/lib/api';
+import { searchConversationsPage } from '@/lib/api/conversations';
+import { type PagedResult, type Session } from '@/lib/api/types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';

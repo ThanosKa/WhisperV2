@@ -59,8 +59,8 @@ describe('a question typed in the Ask window', () => {
     });
 
     test('uses the generic whisper profile, with the transcript and without the role', async () => {
-        ask.summary.selectedPresetId = 'sales';
-        ask.summary.selectedRoleText = 'You are a sales assistant.';
+        ask.listen.presetId = 'sales';
+        ask.listen.roleText = 'You are a sales assistant.';
         ask.listen.history = ['me: some context'];
 
         await typeInAsk({ userPrompt: '✨ What should I say next?' });
@@ -320,7 +320,7 @@ describe('a question clicked in the summary', () => {
         { prompt: '📘 Define API', preset: 'unknown-preset', profile: 'meeting_define' },
         { prompt: 'Random text input', preset: 'meeting', profile: 'whisper' },
     ])('"$prompt" under the $preset preset asks for $profile', async ({ prompt, preset, profile }) => {
-        ask.summary.selectedPresetId = preset;
+        ask.listen.presetId = preset;
 
         await ask.askService.sendMessage({ userPrompt: prompt });
 
@@ -328,8 +328,8 @@ describe('a question clicked in the summary', () => {
     });
 
     test('an action goes with the transcript and the role', async () => {
-        ask.summary.selectedPresetId = 'sales';
-        ask.summary.selectedRoleText = 'You are a sales assistant helping sell CRM software.';
+        ask.listen.presetId = 'sales';
+        ask.listen.roleText = 'You are a sales assistant helping sell CRM software.';
         ask.listen.history = ['me: hi', 'them: hello'];
 
         await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
@@ -343,8 +343,8 @@ describe('a question clicked in the summary', () => {
     });
 
     test('a definition goes without the transcript and without the role', async () => {
-        ask.summary.selectedPresetId = 'sales';
-        ask.summary.selectedRoleText = 'You are a sales assistant.';
+        ask.listen.presetId = 'sales';
+        ask.listen.roleText = 'You are a sales assistant.';
         ask.listen.history = ['me: we use an API'];
 
         await ask.askService.sendMessage({ userPrompt: '📘 Define API' });
@@ -353,8 +353,8 @@ describe('a question clicked in the summary', () => {
     });
 
     test.each(['🗒️ Recap meeting so far', '📝 Show summary'])('"%s" goes with the transcript, without the role', async prompt => {
-        ask.summary.selectedPresetId = 'recruiting';
-        ask.summary.selectedRoleText = 'You are a recruiting assistant.';
+        ask.listen.presetId = 'recruiting';
+        ask.listen.roleText = 'You are a recruiting assistant.';
         ask.listen.history = ['me: candidate looks great'];
 
         await ask.askService.sendMessage({ userPrompt: prompt });
@@ -364,25 +364,10 @@ describe('a question clicked in the summary', () => {
     });
 
     test('with no role set, sends none', async () => {
-        ask.summary.selectedPresetId = 'sales';
+        ask.listen.presetId = 'sales';
 
         await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
 
         expect(firstPayload()).not.toHaveProperty('role');
-    });
-
-    test('lists the terms and questions the analysis already surfaced', async () => {
-        ask.summary.selectedPresetId = 'sales';
-        ask.listen.history = ['me: hi'];
-        ask.summary.getCurrentContext = () => ({
-            definedTerms: ['API', 'SaaS'],
-            detectedQuestions: ['What is the pricing?'],
-            analysisProfile: 'sales_analysis',
-            selectedPresetId: 'sales',
-        });
-
-        await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
-
-        expect(firstPayload().context).toEqual({ transcript: 'me: hi', previousItems: ['📘 Define API', '📘 Define SaaS', '❓ What is the pricing?'] });
     });
 });

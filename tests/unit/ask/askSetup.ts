@@ -9,13 +9,11 @@ import { createWindowsRecorder } from '../../support/windowsRecorder';
 
 // Ask as the composition root builds it, at seam 2: the real repositories on SQLite `:memory:`, the
 // `windows` recorder (Ask and the header open and visible), the fake `llm`, and stand-ins for what
-// cannot run here: Listen's history and summary (plain state the test sets) and the screen capture.
+// cannot run here: Listen (plain state the test sets) and the screen capture.
 
 export const ann: CurrentUser = { kind: 'signedIn', sessionUuid: 'ann-session', profile: { uid: 'ann' } };
 
 export const SCREENSHOT = 'c2NyZWVuc2hvdA==';
-
-type Summary = AskServiceDependencies['summary'];
 
 export function createAskSetup() {
     sqliteClient.connect(':memory:');
@@ -24,21 +22,23 @@ export function createAskSetup() {
     const windows = createWindowsRecorder({ visible: ['ask', 'header'] });
     const llm = createFakeLlm();
 
-    // What Listen holds: its transcript and its open session (none until Listen starts).
-    const listen: { history: string[]; sessionId: SessionId | null } = { history: [], sessionId: null };
+    // What Listen holds: its transcript, its open session (none until Listen starts), and the
+    // analysis preset and its role text.
+    const listen: { history: string[]; sessionId: SessionId | null; presetId: string | null; roleText: string } = {
+        history: [],
+        sessionId: null,
+        presetId: null,
+        roleText: '',
+    };
     const listenHistory: AskServiceDependencies['listenHistory'] = {
         getConversationHistory: () => listen.history,
         getCurrentSessionData: () => ({
             sessionId: listen.sessionId,
             conversationHistory: listen.history,
             totalTexts: listen.history.length,
-            analysisData: { previousResult: null, history: [], conversationLength: listen.history.length, definedTerms: [], detectedQuestions: [] },
+            analysisData: { previousResult: null, history: [], conversationLength: listen.history.length },
         }),
-    };
-    const summary: { -readonly [K in keyof Summary]: Summary[K] } = {
-        selectedPresetId: null,
-        selectedRoleText: '',
-        getCurrentContext: () => ({ definedTerms: [], detectedQuestions: [], analysisProfile: null, selectedPresetId: null }),
+        getAnalysisContext: () => ({ analysisProfile: null, selectedPresetId: listen.presetId, roleText: listen.roleText }),
     };
     const screen: { captures: number; result: ScreenshotResult } = {
         captures: 0,
@@ -51,7 +51,6 @@ export function createAskSetup() {
         windows,
         currentUser: () => ann,
         listenHistory,
-        summary,
         captureScreen: async () => {
             screen.captures++;
             return screen.result;
@@ -74,7 +73,7 @@ export function createAskSetup() {
             messages: repositories.ask.getAllAiMessagesBySessionId(session.id).map(({ role, content }) => ({ role, content })),
         }));
 
-    return { askService, repositories, windows, llm, listen, summary, screen, states, lastState, streamErrors, savedSessions };
+    return { askService, repositories, windows, llm, listen, screen, states, lastState, streamErrors, savedSessions };
 }
 
 export const closeAskSetup = () => sqliteClient.close();

@@ -23,10 +23,8 @@ export type AskServiceDependencies = {
     llm: Pick<typeof llmClient, 'stream'>;
     windows: Pick<Windows, 'send' | 'broadcast' | 'isOpen' | 'isVisible' | 'setVisibility'>;
     currentUser: Auth['currentUser'];
-    /** Listen's transcript so far, and its open session, which an Ask question joins. */
-    listenHistory: Pick<ListenService, 'getConversationHistory' | 'getCurrentSessionData'>;
-    /** The Listen preset and role, and the items its analysis has surfaced. */
-    summary: Pick<ListenService['summaryService'], 'selectedPresetId' | 'selectedRoleText' | 'getCurrentContext'>;
+    /** Listen's transcript so far, its open session (which an Ask question joins), and its preset and role. */
+    listenHistory: Pick<ListenService, 'getConversationHistory' | 'getCurrentSessionData' | 'getAnalysisContext'>;
     /** A screenshot of the screen the app is on (screenCapture.ts). */
     captureScreen: () => Promise<ScreenshotResult>;
 };
@@ -40,12 +38,6 @@ const StreamChunkSchema = z.object({
     query: z.unknown().optional(),
     citations: z.unknown().optional(),
     choices: z.array(z.object({ delta: z.object({ content: z.string().nullish() }).nullish() })).optional(),
-});
-
-// What `summaryService.getCurrentContext()` hands over: the terms and questions already surfaced.
-const SummaryContextSchema = z.object({
-    definedTerms: z.array(z.string()),
-    detectedQuestions: z.array(z.string()),
 });
 
 type ScreenshotData = { base64: string; timestamp: number };
@@ -124,7 +116,7 @@ function formatConversationForPrompt(conversationTexts: string[]): string {
     return conversationTexts.join('\n'); // Send full conversation
 }
 
-export function createAskService({ repositories, llm, windows, currentUser, listenHistory, summary, captureScreen }: AskServiceDependencies) {
+export function createAskService({ repositories, llm, windows, currentUser, listenHistory, captureScreen }: AskServiceDependencies) {
     let state = initialAskState({ useScreenCapture: true });
     let abortController: AbortController | null = null;
 
@@ -266,6 +258,7 @@ export function createAskService({ repositories, llm, windows, currentUser, list
 
             // In a meeting (an open Listen session), the question joins the Listen session.
             const isInMeeting = Boolean(listenHistory.getCurrentSessionData().sessionId);
+            const analysisContext = listenHistory.getAnalysisContext();
             const userId = userIdOf(currentUser());
 
             if (isInMeeting) {
@@ -312,7 +305,7 @@ export function createAskService({ repositories, llm, windows, currentUser, list
 
             // Prefer explicit click intent detection from pill labels/prefixes
             const explicitIntent = detectIntentFromPill({ prompt: userPrompt }) || expansion.mode;
-            const activePreset = summary.selectedPresetId || null;
+            const activePreset = analysisContext.selectedPresetId || null;
 
             log.info({ intent: explicitIntent, preset: activePreset }, 'Routing');
 
@@ -326,8 +319,8 @@ export function createAskService({ repositories, llm, windows, currentUser, list
                 // Keep context decision based on intent (e.g., define=false), do not override
             }
 
-            // The role context of the Listen preset (default + user custom context)
-            const roleContext = summary.selectedRoleText || '';
+            // The role text of Listen's analysis preset (default + user custom context)
+            const roleContext = analysisContext.roleText;
             log.info({ chars: roleContext.length }, 'Role context length');
 
             const contextForPrompt = useConversationContext ? conversationHistory : '';
@@ -346,18 +339,7 @@ export function createAskService({ repositories, llm, windows, currentUser, list
             // The server expects { transcript, previousItems } for both analysis and action profiles
             let context: { transcript: string; previousItems: string[] } | null = null;
             if (useConversationContext && contextForPrompt) {
-                const parsedContext = SummaryContextSchema.safeParse(summary.getCurrentContext());
-                const summaryContext = parsedContext.success ? parsedContext.data : null;
-
-                context = {
-                    transcript: contextForPrompt,
-                    previousItems: summaryContext
-                        ? [
-                              ...summaryContext.definedTerms.map(term => `📘 Define ${term}`),
-                              ...summaryContext.detectedQuestions.map(question => `❓ ${question}`),
-                          ]
-                        : [],
-                };
+                context = { transcript: contextForPrompt, previousItems: [] };
                 log.info({ transcriptChars: contextForPrompt.length, previousItems: context.previousItems.length }, 'Context built');
             }
 

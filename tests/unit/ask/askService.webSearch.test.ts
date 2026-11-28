@@ -39,7 +39,7 @@ describe('what Ask asks the server for', () => {
     });
 
     test('a search for a suggested search from the summary, asking its query', async () => {
-        ask.summary.selectedPresetId = 'sales';
+        ask.listen.presetId = 'sales';
 
         await ask.askService.sendMessage({ userPrompt: '🌐 Search: Latest Stock Price | AAPL stock price December 2025' });
 

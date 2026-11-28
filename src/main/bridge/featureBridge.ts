@@ -133,7 +133,7 @@ export default {
                     // Persist selection
                     await settingsService.saveSettings({ analysisPresetId: presetId || null });
                     // Apply to summary service via listenService
-                    await listenService.summaryService.setAnalysisPreset(presetId || null);
+                    await listenService.summaryService.setAnalysisPreset({ presetId: presetId || null });
                     return { success: true };
                 } catch (error) {
                     log.error({ err: error, presetId }, 'listen:setAnalysisPreset failed');

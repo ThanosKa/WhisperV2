@@ -117,14 +117,13 @@ void app.whenReady().then(async () => {
             windows,
         });
         provideLiveSettings(settingsService);
-        // Until ticket 08, Listen is still its singleton: Ask reads its history and summary from it.
+        // Until ticket 08, Listen is still its singleton: Ask reads its history and analysis preset from it.
         const askService = createAskService({
             repositories,
             llm: llmClient,
             windows,
             currentUser: auth.currentUser,
             listenHistory: listenService,
-            summary: listenService.summaryService,
             captureScreen: () => captureScreenshot({ windows }),
         });
         const shortcutsService = createShortcutsService({ globalShortcut, windows, ask: askService });

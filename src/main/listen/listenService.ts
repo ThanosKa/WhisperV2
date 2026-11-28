@@ -1,8 +1,12 @@
+import { app } from 'electron';
+import path from 'path';
 import { z } from 'zod';
-import SttService, { type AudioContent, type Speaker } from './stt/sttService';
-import summaryService from './summary/summaryService';
+import { createSttService, type AudioContent, type Speaker } from './stt/sttService';
+import { createSummaryService, type AnalysisContext } from './summary/summaryService';
 import { userIdOf } from '../auth/auth';
 import { currentUser } from '../auth/liveAuth';
+import config from '../config/config';
+import { env } from '../config/env';
 import { liveRepositories } from '../db/liveRepositories';
 import type { SessionRow } from '../db/repositories/session';
 import type { TranscriptRow } from './stt/sttRepository';
@@ -40,9 +44,42 @@ export type HandlerResult = Outcome<{ error?: null }>;
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
+// Where the SystemAudioDump binary is, in the packaged app and in development.
+const systemAudioPath = () =>
+    app.isPackaged
+        ? path.join(process.resourcesPath, 'app.asar.unpacked', 'src', 'renderer', 'assets', 'SystemAudioDump')
+        : path.join(app.getAppPath(), 'src', 'renderer', 'assets', 'SystemAudioDump');
+
+// Until ticket 08 builds Listen in the composition root, Listen builds its STT and summary services
+// here, from the live stop-gaps (`liveAuth`, `liveRepositories`, `liveSettings`), read at call time.
+function createListenParts() {
+    return {
+        sttService: createSttService({
+            relayUrl: env.STT_RELAY_URL ?? config.get('sttRelayUrl'),
+            maxUtteranceChars: Math.max(0, config.get('maxUtteranceChars')),
+            languageOverride: env.OPENAI_TRANSCRIBE_LANG,
+            systemAudioPath,
+            currentUser,
+            windows,
+        }),
+        summaryService: createSummaryService({
+            llm: llmClient,
+            sessions: { touch: id => liveRepositories().session.touch(id) },
+            summaries: {
+                saveSummary: summary => liveRepositories().summary.saveSummary(summary),
+                saveInsight: insight => liveRepositories().summary.saveInsight(insight),
+            },
+            presets: { getPresets: () => liveSettings().getPresets() },
+            windows,
+            triggers: { analysisStep: config.get('analysisStep'), recapStep: config.get('recapStep'), smartTrigger: config.get('smartTrigger') },
+        }),
+    };
+}
+
 class ListenService {
-    sttService = new SttService();
-    summaryService = summaryService;
+    private readonly parts = createListenParts();
+    sttService = this.parts.sttService;
+    summaryService = this.parts.summaryService;
     currentSessionId: SessionId | null = null;
     isInitializingSession = false;
     strandedSession: StrandedSession | null = null;
@@ -62,11 +99,6 @@ class ListenService {
             onQuotaExceeded: resetAt => {
                 void this.handleSttQuotaExceeded(resetAt);
             },
-        });
-
-        // Summary service callbacks
-        this.summaryService.setCallbacks({
-            onAnalysisComplete: () => {},
         });
     }
 
@@ -248,7 +280,7 @@ class ListenService {
         await this.saveConversationTurn({ speaker, transcription: trimmedText });
 
         // Add to summary service for analysis
-        this.summaryService.addConversationTurn({ speaker, text: trimmedText });
+        void this.summaryService.addConversationTurn({ speaker, text: trimmedText });
     }
 
     async handleSttQuotaExceeded(resetAt: string): Promise<void> {
@@ -310,7 +342,7 @@ class ListenService {
             log.info({ sessionId: this.currentSessionId }, 'Listen session ensured');
 
             // Set session ID for summary service
-            this.summaryService.setSessionId(this.currentSessionId);
+            this.summaryService.setSessionId({ sessionId: this.currentSessionId });
 
             // Reset conversation history
             this.summaryService.resetConversationHistory();
@@ -318,7 +350,7 @@ class ListenService {
             // Apply persisted analysis preset selection (Phase 1)
             try {
                 const currentSettings = await liveSettings().getSettings();
-                await this.summaryService.setAnalysisPreset(currentSettings?.analysisPresetId || 'meetings');
+                await this.summaryService.setAnalysisPreset({ presetId: currentSettings?.analysisPresetId || 'meetings' });
             } catch (e) {
                 log.warn({ err: e, sessionId: this.currentSessionId }, 'Failed to apply saved analysis preset');
             }
@@ -336,7 +368,7 @@ class ListenService {
     async connectSttWithRetry({ language, failure }: { language: string; failure: string }): Promise<void> {
         for (let attempt = 1; attempt <= STT_MAX_RETRY; attempt++) {
             try {
-                await this.sttService.initializeSttSessions(language);
+                await this.sttService.initializeSttSessions({ language });
                 return;
             } catch (err) {
                 log.warn({ err, attempt, sessionId: this.currentSessionId }, 'STT connection attempt failed');
@@ -483,6 +515,11 @@ class ListenService {
         return this.summaryService.getConversationHistory();
     }
 
+    /** What Ask reads from the running analysis: the profile and preset in use, and its role text. */
+    getAnalysisContext(): AnalysisContext {
+        return this.summaryService.getCurrentContext();
+    }
+
     async _generateAndSaveComprehensiveSummary(sessionId: SessionId): Promise<void> {
         try {
             // Get the full transcript
@@ -589,10 +626,10 @@ class ListenService {
 
         // Set as current session (DON'T create new one)
         this.currentSessionId = session.id;
-        this.summaryService.setSessionId(session.id);
+        this.summaryService.setSessionId({ sessionId: session.id });
 
         // Hydrate transcripts WITHOUT triggering analysis
-        this.summaryService.hydrateConversation(transcripts);
+        this.summaryService.hydrateConversation({ transcripts });
 
         // Hydrate insights if they exist
         const latestInsight = insights.at(-1);
@@ -605,7 +642,7 @@ class ListenService {
                 },
                 'Recovery: hydrating insights'
             );
-            this.summaryService.hydrateInsights(latestInsight.payload);
+            this.summaryService.hydrateInsights({ payload: latestInsight.payload });
         } else {
             log.info({ sessionId: session.id }, 'Recovery: no insights to hydrate');
         }
@@ -657,7 +694,7 @@ class ListenService {
                     args: [
                         {
                             ...insight.payload,
-                            presetId: this.summaryService.selectedPresetId || null,
+                            presetId: this.summaryService.getCurrentContext().selectedPresetId,
                         },
                     ],
                 });

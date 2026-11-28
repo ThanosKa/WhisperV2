@@ -41,7 +41,7 @@ describe('registerAskIpc', () => {
     });
 
     test('a question from the summary is routed by the Listen preset, with the transcript', async () => {
-        ask.summary.selectedPresetId = 'sales';
+        ask.listen.presetId = 'sales';
         ask.listen.history = ['them: what does it cost?'];
         ask.llm.answer({ events: [token('Ten euros'), '[DONE]'] });
 

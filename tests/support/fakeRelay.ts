@@ -19,6 +19,10 @@ export type RelayConnection = {
     sendRaw: (text: string) => void;
     close: ({ code, reason }: { code: number; reason: string }) => void;
     terminate: () => void;
+    // Stops reading what the app sends, so the app's close handshake stalls and its socket reports
+    // `close` only after `releaseIncoming`: a late close from an old socket.
+    holdIncoming: () => void;
+    releaseIncoming: () => void;
 };
 
 export type FakeRelay = {
@@ -64,6 +68,8 @@ export async function startFakeRelay(): Promise<FakeRelay> {
             sendRaw: text => socket.send(text),
             close: ({ code, reason }) => socket.close(code, reason),
             terminate: () => socket.terminate(),
+            holdIncoming: () => request.socket.pause(),
+            releaseIncoming: () => request.socket.resume(),
         };
         relay.connections.push(connection);
         socket.on('message', raw => {

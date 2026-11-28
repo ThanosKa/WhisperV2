@@ -6,12 +6,13 @@ import { env } from './config/env';
 import { app, dialog, desktopCapturer, session, type Streams } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { autoUpdater, type UpdateInfo } from 'electron-updater';
+import { autoUpdater } from 'electron-updater';
+import { startAutoUpdate } from './autoUpdate';
+import { setupDeepLinks } from './deepLinks';
 import { createWindows, windows } from './window/windowManager';
 import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
-import { userIdOf, type Auth, type CurrentUser, type DeepLinkUser } from './auth/auth';
+import { userIdOf, type Auth, type CurrentUser } from './auth/auth';
 import { startLiveAuth } from './auth/liveAuth';
 import { toUserState } from './auth/userState';
 import * as settingsService from './settings/settingsService';
@@ -24,195 +25,32 @@ import { createWebApp } from './webStack/webApp';
 import { startWebStack } from './webStack/webStack';
 
 const log = logger.child({ module: 'Main' });
-const protocolLog = logger.child({ module: 'Protocol' });
 const shutdownLog = logger.child({ module: 'Shutdown' });
 const webLog = logger.child({ module: 'WebStack' });
-const customUrlLog = logger.child({ module: 'CustomUrl' });
 const authLog = logger.child({ module: 'Auth' });
-const updaterLog = logger.child({ module: 'AutoUpdater' });
 
 // The app name and the single-instance lock are set by ./entry before this module loads.
 
-// -------------------------------------------------
-//  auto-register protocol for dev (Windows only)
-// -------------------------------------------------
-if (process.platform === 'win32' && !app.isPackaged) {
-    const repoRoot = path.resolve(__dirname, '../..'); // repo folder (this file runs from out/main/)
-    const correctCmd = `"${process.execPath}" "${repoRoot}" "%1"`;
+// Protocol registration and link listeners start now, after the single-instance lock (./entry), so
+// second-instance events are caught. Links that come before startup finishes wait for `deepLinks.start`.
+const deepLinks = setupDeepLinks({
+    app,
+    windows,
+    platform: process.platform,
+    argv: process.argv,
+    execPath: process.execPath,
+    defaultApp: Boolean(process.defaultApp),
+});
 
-    const key = 'HKCU\\Software\\Classes\\whisper\\shell\\open\\command';
-
-    // 1) check current value
-    const { stdout } = spawnSync('reg', ['query', key, '/ve'], { encoding: 'utf8' });
-    const needsUpdate = !stdout || !stdout.includes(correctCmd);
-
-    if (needsUpdate) {
-        log.info('Dev: re-registering whisper:// protocol');
-        // 2) set new value
-        const { status, stderr } = spawnSync('reg', ['add', key, '/ve', '/d', correctCmd, '/f'], { encoding: 'utf8' });
-        if (status !== 0) {
-            log.warn({ stderr }, 'Dev: protocol auto-registration failed');
-        }
-    }
-}
-
-// Setup protocol after single instance lock (./entry) so second-instance events are caught correctly
-setupProtocolHandling();
-
-// Global variables
-// The dashboard's address, from the web stack once it listens; `null` before, or when its build is missing and startup quits.
-let dashboardUrl: string | null = null;
-// Who is signed in; `null` until startup has opened the database and restored the stored session.
-let auth: Auth | null = null;
 let isShuttingDown = false; // Flag to prevent infinite shutdown loop
 
-// Native deep link handling - cross-platform compatible
-let pendingDeepLinkUrl: string | null = null;
-
-function setupProtocolHandling() {
-    // Protocol registration - must be done before app is ready
-    try {
-        const isDevRegistration = process.defaultApp || !app.isPackaged;
-        if (!app.isDefaultProtocolClient('whisper')) {
-            // In dev, pass the app folder as an argument so Windows launches the correct project
-            let success = false;
-            if (isDevRegistration) {
-                const appArgument = process.argv[1];
-                const appArg = appArgument === undefined ? [] : [path.resolve(appArgument)];
-                success = app.setAsDefaultProtocolClient('whisper', process.execPath, appArg);
-            } else {
-                success = app.setAsDefaultProtocolClient('whisper');
-            }
-            if (success) {
-                protocolLog.info('Set as default protocol client for whisper://');
-            } else {
-                protocolLog.warn('Failed to set as default protocol client - this may affect deep linking');
-            }
-        } else {
-            protocolLog.info('Already registered as default protocol client for whisper://');
-        }
-    } catch (error) {
-        protocolLog.error({ err: error }, 'Error during protocol registration');
-    }
-
-    // Handle protocol URLs on Windows/Linux
-    app.on('second-instance', (_event, commandLine) => {
-        protocolLog.info({ commandLine }, 'Second instance command line');
-
-        focusMainWindow();
-
-        let protocolUrl = null;
-
-        // Search through all command line arguments for a valid protocol URL
-        for (const arg of commandLine) {
-            if (arg && typeof arg === 'string' && arg.startsWith('whisper://')) {
-                // Clean up the URL by removing problematic characters
-                const cleanUrl = arg.replace(/[\\₩]/g, '');
-
-                // Additional validation for Windows
-                if (process.platform === 'win32') {
-                    // On Windows, ensure the URL doesn't contain file path indicators
-                    if (!cleanUrl.includes(':') || cleanUrl.indexOf('://') === cleanUrl.lastIndexOf(':')) {
-                        protocolUrl = cleanUrl;
-                        break;
-                    }
-                } else {
-                    protocolUrl = cleanUrl;
-                    break;
-                }
-            }
-        }
-
-        if (protocolUrl) {
-            protocolLog.info({ url: protocolUrl }, 'Valid URL found from second instance');
-            void handleCustomUrl(protocolUrl);
-        } else {
-            protocolLog.info({ commandLine }, 'No valid protocol URL found in command line arguments');
-        }
-    });
-
-    // Handle protocol URLs on macOS
-    app.on('open-url', (event, url) => {
-        event.preventDefault();
-        protocolLog.info({ url }, 'Received URL via open-url');
-
-        if (!url || !url.startsWith('whisper://')) {
-            protocolLog.warn({ url }, 'Invalid URL format');
-            return;
-        }
-
-        if (app.isReady()) {
-            void handleCustomUrl(url);
-        } else {
-            pendingDeepLinkUrl = url;
-            protocolLog.info('App not ready, storing URL for later');
-        }
-    });
-}
-
-function focusMainWindow() {
-    return windows.focusApp();
-}
-
-if (process.platform === 'win32') {
-    for (const arg of process.argv) {
-        if (arg && typeof arg === 'string' && arg.startsWith('whisper://')) {
-            // Clean up the URL by removing problematic characters (korean characters issue...)
-            const cleanUrl = arg.replace(/[\\₩]/g, '');
-
-            if (!cleanUrl.includes(':') || cleanUrl.indexOf('://') === cleanUrl.lastIndexOf(':')) {
-                protocolLog.info({ url: cleanUrl }, 'Found protocol URL in initial arguments');
-                pendingDeepLinkUrl = cleanUrl;
-                break;
-            }
-        }
-    }
-
-    protocolLog.info({ argv: process.argv }, 'Initial process.argv');
-}
-
 void app.whenReady().then(async () => {
-    // Configure auto-updater
-    void autoUpdater.checkForUpdatesAndNotify();
-
-    // Log update events for debugging
-    autoUpdater.on('checking-for-update', () => {
-        updaterLog.info('Checking for update');
-    });
-
-    autoUpdater.on('update-available', (info: UpdateInfo) => {
-        updaterLog.info({ info }, 'Update available');
-        // Broadcast to all windows
-        const releaseUrl = `https://github.com/ThanosKa/whisper-desktop/releases/latest`;
-        windows.broadcast({
-            channel: 'app:update-available',
-            args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName, releaseUrl }],
-        });
-    });
-
-    autoUpdater.on('update-not-available', (info: UpdateInfo) => {
-        updaterLog.info({ info }, 'Update not available');
-        // Broadcast to all windows
-        windows.broadcast({ channel: 'app:update-not-available', args: [{ currentVersion: app.getVersion() }] });
-    });
-
-    autoUpdater.on('error', err => {
-        updaterLog.error({ err }, 'Auto-updater error');
-        // Broadcast to all windows
-        windows.broadcast({ channel: 'app:update-error', args: [{ error: err.message || 'Unknown update error' }] });
-    });
-
-    autoUpdater.on('download-progress', progressObj => {
-        updaterLog.info({ percent: progressObj.percent }, 'Download progress');
-    });
-
-    autoUpdater.on('update-downloaded', info => {
-        updaterLog.info({ info }, 'Update downloaded');
-        // Broadcast to all windows
-        windows.broadcast({
-            channel: 'app:update-downloaded',
-            args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName }],
-        });
+    startAutoUpdate({
+        updater: autoUpdater,
+        windows,
+        currentVersion: app.getVersion(),
+        releaseUrl: 'https://github.com/ThanosKa/whisper-desktop/releases/latest',
+        isDevelopment: env.NODE_ENV === 'development',
     });
 
     // Setup native loopback audio capture for Windows
@@ -256,7 +94,7 @@ void app.whenReady().then(async () => {
         await databaseInitializer.initialize();
         log.info('Database initialized');
 
-        auth = await startLiveAuth();
+        const auth = await startLiveAuth();
         auth.subscribe(broadcastUserState);
 
         featureBridge.initialize({ auth });
@@ -266,10 +104,14 @@ void app.whenReady().then(async () => {
         listenService.initialize();
 
         // Start web server and create windows ONLY after all initializations are successful
-        dashboardUrl = await startDashboard({ auth });
+        // The dashboard's address; `null` when its build is missing and startup quits.
+        const dashboardUrl = await startDashboard({ auth });
         log.info({ dashboardUrl }, 'Dashboard listening');
 
         createWindows();
+
+        // Links that arrived during startup are handled now.
+        deepLinks.start({ auth, dashboardUrl });
 
         // Bootstrap recovery check AFTER windows are created (so header can receive notification)
         void (async () => {
@@ -287,16 +129,6 @@ void app.whenReady().then(async () => {
             'Application Error',
             'A critical error occurred during startup. Some features might be disabled. Please restart the application.'
         );
-    }
-
-    // initAutoUpdater should be called after auth is initialized
-    void initAutoUpdater();
-
-    // Process any pending deep link after everything is initialized
-    if (pendingDeepLinkUrl) {
-        protocolLog.info({ url: pendingDeepLinkUrl }, 'Processing pending URL');
-        void handleCustomUrl(pendingDeepLinkUrl);
-        pendingDeepLinkUrl = null;
     }
 });
 
@@ -347,116 +179,6 @@ app.on('activate', () => {
         createWindows();
     }
 });
-
-async function handleCustomUrl(rawUrl: string) {
-    try {
-        customUrlLog.info({ url: rawUrl }, 'Processing URL');
-
-        // Validate and clean URL
-        if (!rawUrl || typeof rawUrl !== 'string' || !rawUrl.startsWith('whisper://')) {
-            customUrlLog.error({ url: rawUrl }, 'Invalid URL format');
-            return;
-        }
-
-        // Clean up URL by removing problematic characters
-        const url = rawUrl.replace(/[\\₩]/g, '');
-        if (url !== rawUrl) {
-            customUrlLog.info({ from: rawUrl, to: url }, 'Cleaned URL');
-        }
-
-        if (!auth) {
-            // A second instance can pass a link while startup is still restoring the session.
-            customUrlLog.info({ url }, 'Auth not started, keeping the URL for after startup');
-            pendingDeepLinkUrl = url;
-            return;
-        }
-
-        const urlObj = new URL(url);
-        const action = urlObj.hostname;
-        const params = Object.fromEntries(urlObj.searchParams);
-
-        customUrlLog.info({ action, params }, 'Custom URL action');
-
-        switch (action) {
-            case 'login':
-            case 'auth-success':
-                await handleWebappAuthCallback({ auth, params });
-                break;
-            case 'personalize':
-                handlePersonalizeFromUrl(params);
-                break;
-            default: {
-                if (windows.focus({ window: 'header' })) {
-                    if (!dashboardUrl) {
-                        customUrlLog.warn({ action }, 'Dashboard not started, not navigating');
-                        return;
-                    }
-                    const targetUrl = `${dashboardUrl}/${action}`;
-                    customUrlLog.info({ targetUrl }, 'Navigating webview');
-                    windows.loadUrl({ window: 'header', url: targetUrl });
-                }
-            }
-        }
-    } catch (error) {
-        customUrlLog.error({ err: error }, 'Error parsing URL');
-    }
-}
-
-async function handleWebappAuthCallback({ auth, params }: { auth: Auth; params: Record<string, string> }) {
-    const { sessionUuid, uid, email, displayName } = params;
-
-    authLog.info({ params }, 'Deep link callback received');
-
-    if (!sessionUuid) {
-        authLog.error('Webapp auth callback is missing session UUID');
-        return;
-    }
-
-    authLog.info('Received session UUID from deep link, validating session');
-
-    try {
-        // Prepare user data from deep link parameters if available
-        let deepLinkUser: DeepLinkUser | null = null;
-        if (uid && email) {
-            deepLinkUser = {
-                uid: uid,
-                email: email,
-                displayName: displayName ? decodeURIComponent(displayName) : 'User',
-            };
-            authLog.info({ deepLinkUser }, 'Using user data from deep link');
-        }
-
-        // The user-change notice tells the windows (broadcastUserState).
-        await auth.completeSignIn({ sessionUuid, deepLinkUser });
-
-        authLog.info({ sessionUuid }, 'Signed in with session UUID');
-
-        // Focus the app window
-        if (!windows.focus({ window: 'header' })) {
-            authLog.error('Header window not found after auth callback');
-        }
-    } catch (error) {
-        authLog.error({ err: error }, 'Error during session validation or sign-in');
-        // The UI will not change, and the user can try again.
-        windows.send({ window: 'header', channel: 'auth-failed', args: [{ message: errorMessage(error) }] });
-    }
-}
-
-function handlePersonalizeFromUrl(params: Record<string, string>) {
-    customUrlLog.info({ params }, 'Personalize params');
-
-    if (windows.focus({ window: 'header' })) {
-        if (!dashboardUrl) {
-            customUrlLog.warn('Dashboard not started, not navigating to personalize');
-            return;
-        }
-        const personalizeUrl = `${dashboardUrl}/settings`;
-        customUrlLog.info({ personalizeUrl }, 'Navigating to personalize page');
-        windows.loadUrl({ window: 'header', url: personalizeUrl });
-    } else {
-        customUrlLog.error('Header window not found for personalize');
-    }
-}
 
 // Tells every open window who is signed in, each time the user changes. On sign-out it also clears
 // the dashboard's copy of the user in localStorage and reloads the window. Nothing is written to
@@ -529,38 +251,4 @@ async function startDashboard({ auth }: { auth: Auth }): Promise<string | null> 
 
     webLog.info({ url: stack.url, staticDir }, 'Dashboard and API served on one port');
     return stack.url;
-}
-
-// Auto-update initialization
-async function initAutoUpdater() {
-    if (env.NODE_ENV === 'development') {
-        updaterLog.info('Development environment, skipping auto-updater');
-        return;
-    }
-
-    try {
-        await autoUpdater.checkForUpdates();
-        autoUpdater.on('update-available', (info: UpdateInfo) => {
-            updaterLog.info({ info }, 'Update available, downloading');
-            // Broadcast to all windows
-            windows.broadcast({
-                channel: 'app:update-available',
-                args: [{ version: info.version, releaseDate: info.releaseDate, releaseName: info.releaseName }],
-            });
-            void autoUpdater.downloadUpdate();
-        });
-        // Kept bug (4a-2): this listener read `(event, releaseNotes, releaseName, date, url)`, but
-        // electron-updater passes only the event, so the version, date and name it sent were undefined.
-        autoUpdater.on('update-downloaded', event => {
-            updaterLog.info({ event }, 'Update downloaded');
-            // Broadcast to all windows
-            windows.broadcast({ channel: 'app:update-downloaded', args: [{ version: undefined, releaseDate: undefined, releaseName: undefined }] });
-            // Don't show dialog automatically - let UI handle it
-        });
-        autoUpdater.on('error', err => {
-            updaterLog.error({ err }, 'Error in auto-updater');
-        });
-    } catch (err) {
-        updaterLog.error({ err }, 'Error initializing auto-updater');
-    }
 }

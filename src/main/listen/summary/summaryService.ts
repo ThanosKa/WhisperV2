@@ -1,12 +1,16 @@
 import { z } from 'zod';
+import { definePill, PILL_PREFIX } from '../../llm/actionPills';
 import type { LlmClient } from '../../llm/llmClient';
+import { profilePresetOf } from '../../llm/presetProfiles';
 import type { Repositories } from '../../db/createRepositories';
 import type { Settings } from '../../config/config';
 import type { SettingsService } from '../../settings/settingsService';
 import type { Windows } from '../../window/windowManager';
 import type { InsightPayload } from './insightsRepository';
+import type { Speaker } from '../stt/sttService';
 import { logger } from '../../logger/logger';
 import { errorMessage } from '../../logger/errors';
+import type { Outcome } from '../../../shared/ipcTypes';
 import type { SessionId } from '../../../shared/sessionId';
 
 const log = logger.child({ module: 'SummaryService' });
@@ -71,17 +75,17 @@ const SECTION_RULES: Record<string, SectionRule> = {
     strengths: { kind: 'summary' },
     issue_summary: { kind: 'summary' },
     key_concepts: { kind: 'summary' },
-    questions: { kind: 'action', prefix: '❓ ', keepEmpty: true },
-    buyer_questions: { kind: 'action', prefix: '❓ ' },
-    follow_ups: { kind: 'action', prefix: '📈 Sales Follow-Up: ' },
-    objections: { kind: 'action', prefix: '❗❗ Objection: ' },
-    gaps: { kind: 'action', prefix: '❗❗Gap: ' },
-    suggested_questions: { kind: 'action', prefix: '👆 Suggested Question: ' },
-    root_causes: { kind: 'action', prefix: '🔎 Root Cause: ' },
-    troubleshooting: { kind: 'action', prefix: '🔍 Troubleshooting Step: ' },
-    unclear_points: { kind: 'action', prefix: '❓ Clarify: ' },
-    study_questions: { kind: 'action', prefix: '📚 Study Question: ' },
-    searches: { kind: 'action', prefix: '🌐 Search: ', strip: /^Search:\s*/i },
+    questions: { kind: 'action', prefix: PILL_PREFIX.question, keepEmpty: true },
+    buyer_questions: { kind: 'action', prefix: PILL_PREFIX.question },
+    follow_ups: { kind: 'action', prefix: `${PILL_PREFIX.salesFollowUp}: ` },
+    objections: { kind: 'action', prefix: `${PILL_PREFIX.objection}: ` },
+    gaps: { kind: 'action', prefix: `${PILL_PREFIX.gap}: ` },
+    suggested_questions: { kind: 'action', prefix: `${PILL_PREFIX.suggestedQuestion}: ` },
+    root_causes: { kind: 'action', prefix: `${PILL_PREFIX.rootCause}: ` },
+    troubleshooting: { kind: 'action', prefix: `${PILL_PREFIX.troubleshooting}: ` },
+    unclear_points: { kind: 'action', prefix: `${PILL_PREFIX.clarify}: ` },
+    study_questions: { kind: 'action', prefix: `${PILL_PREFIX.studyQuestion}: ` },
+    searches: { kind: 'action', prefix: `${PILL_PREFIX.search}: `, strip: /^Search:\s*/i },
     defines: { kind: 'define' },
 };
 
@@ -192,7 +196,7 @@ export function parseAnalysisAnswer({
                     break;
                 }
                 case 'define':
-                    structuredData.actions.push(`📘 Define ${definedTerm(cleanItem({ item }))}`);
+                    structuredData.actions.push(definePill({ term: definedTerm(cleanItem({ item })) }));
                     break;
             }
         }
@@ -204,22 +208,6 @@ export function parseAnalysisAnswer({
     structuredData.rawLLMOutput = jsonData;
     structuredData.followUps.push(...DEFAULT_FOLLOW_UPS);
     return structuredData;
-}
-
-// The WhisperAPP analysis profile of a default preset.
-function profileForPreset(presetId: string): string {
-    switch (presetId) {
-        case 'sales':
-            return 'sales_analysis';
-        case 'recruiting':
-            return 'recruiting_analysis';
-        case 'customer-support':
-            return 'customer_support_analysis';
-        case 'school':
-            return 'school_analysis';
-        default:
-            return 'meeting_analysis';
-    }
 }
 
 function roleFromPrompt(prompt: string): string {
@@ -401,7 +389,7 @@ export function createSummaryService({ llm, sessions, summaries, presets, window
          * Set the active analysis preset and cache its role text (trimmed to ~100 words).
          * Accepts null/empty to clear and fall back to base template without role.
          */
-        async setAnalysisPreset({ presetId }: { presetId: string | null }): Promise<{ success: true } | { success: false; error: string }> {
+        async setAnalysisPreset({ presetId }: { presetId: string | null }): Promise<Outcome> {
             try {
                 selectedPresetId = presetId || null;
                 if (!presetId) {
@@ -420,7 +408,7 @@ export function createSummaryService({ llm, sessions, summaries, presets, window
                 const fullPrompt = preset.prompt + (preset.append_text || '');
                 if (preset.is_default === 1) {
                     selectedRoleText = trimToWordLimit({ text: roleFromPrompt(fullPrompt), maxWords: 100 });
-                    analysisProfile = profileForPreset(presetId);
+                    analysisProfile = `${profilePresetOf({ presetId })}_analysis`;
                     log.info({ presetId, profile: analysisProfile, sessionId: currentSessionId }, 'Set default analysis preset');
                 } else {
                     // A custom preset: WhisperAPP builds the prompt; no role and no base profile.
@@ -459,7 +447,7 @@ export function createSummaryService({ llm, sessions, summaries, presets, window
          * Adds a finished utterance. The first one shows the Listen window's default actions; once
          * the batch is ready, an analysis runs. Resolves when that analysis is done.
          */
-        addConversationTurn({ speaker, text }: { speaker: string; text: string }): Promise<void> {
+        addConversationTurn({ speaker, text }: { speaker: Speaker; text: string }): Promise<void> {
             const trimmedText = text.trim();
             if (trimmedText.length < 5) {
                 log.info({ sessionId: currentSessionId, speaker, chars: trimmedText.length }, 'Skipping short utterance for batching');

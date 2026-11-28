@@ -3,6 +3,7 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { SessionIdSchema, type SessionId } from '../../../shared/sessionId';
 import { logger } from '../../logger/logger';
+import { nowSeconds } from '../../db/nowSeconds';
 
 const log = logger.child({ module: 'InsightsRepository' });
 
@@ -17,7 +18,7 @@ export const InsightPayloadSchema = z.object({
 
 export type InsightPayload = z.infer<typeof InsightPayloadSchema>;
 
-// A row of `session_insights` (config/schema.ts); every column is NOT NULL.
+// A row of `session_insights` (db/schema.ts); every column is NOT NULL.
 const InsightRowSchema = z.object({
     id: z.string(),
     session_id: SessionIdSchema,
@@ -35,7 +36,7 @@ export function createInsightsRepository({ db }: { db: Database.Database }) {
         id: string;
     } {
         const id = crypto.randomUUID();
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         const payloadJson = JSON.stringify(payload);
 
         const query = `INSERT INTO session_insights (id, session_id, analysis_round, payload_json, created_at) VALUES (?, ?, ?, ?, ?)`;

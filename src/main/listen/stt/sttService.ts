@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import type { Readable } from 'stream';
 import WebSocket from 'ws';
 import { z } from 'zod';
-import type { Auth } from '../../auth/auth';
+import type { ReadCurrentUser } from '../../db/currentUser';
 import { logger } from '../../logger/logger';
 import type { Windows } from '../../window/windowManager';
 
@@ -49,7 +49,7 @@ export type SttServiceDependencies = {
     languageOverride: string | undefined;
     /** Where the SystemAudioDump binary is; read when system audio capture starts. */
     systemAudioPath: () => string;
-    currentUser: Auth['currentUser'];
+    currentUser: ReadCurrentUser;
     windows: Pick<Windows, 'send'>;
 };
 

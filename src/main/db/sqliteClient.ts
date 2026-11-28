@@ -1,8 +1,9 @@
 import Database from 'better-sqlite3';
 import { z } from 'zod';
-import LATEST_SCHEMA, { type TableSchema } from '../config/schema';
+import LATEST_SCHEMA, { type TableSchema } from './schema';
 import { logger } from '../logger/logger';
 import { DEFAULT_USER_ID } from './defaultUser';
+import { nowSeconds } from './nowSeconds';
 
 const log = logger.child({ module: 'SQLiteClient' });
 
@@ -139,7 +140,7 @@ class SQLiteClient {
 
     initDefaultData(): void {
         const db = this.getDb();
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         const initUserQuery = `
             INSERT OR IGNORE INTO users (uid, display_name, email, created_at)
             VALUES (?, ?, ?, ?)

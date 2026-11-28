@@ -7,7 +7,7 @@ import type Database from 'better-sqlite3';
 import sqliteClient from '../../../src/main/db/sqliteClient';
 import { createSettingsRepository } from '../../../src/main/settings/settingsRepository';
 import { createSettingsService } from '../../../src/main/settings/settingsService';
-import type { CurrentUser } from '../../../src/main/auth/auth';
+import type { CurrentUser } from '../../../src/main/db/currentUser';
 import { createWindowsRecorder, type WindowsRecorder } from '../../support/windowsRecorder';
 
 // settingsService on the real electron-store (in a temporary folder) and the real settings
@@ -92,6 +92,19 @@ describe('settingsService', () => {
         const settings = await launch({ settingsStore }).getSettings();
 
         expect(settings).toMatchObject({ profile: 'school', language: 'en' });
+    });
+
+    test('a saved analysis preset reads back, also when cleared, and one that is not text reads as the default', async () => {
+        const settingsService = launch();
+        await settingsService.saveSettings({ analysisPresetId: 'sales' });
+        expect((await settingsService.getSettings()).analysisPresetId).toBe('sales');
+
+        await settingsService.saveSettings({ analysisPresetId: null });
+        expect((await settingsService.getSettings()).analysisPresetId).toBeNull();
+
+        const settingsStore = store();
+        settingsStore.set('users.ann', { analysisPresetId: 5, fontSize: 16 });
+        expect(await launch({ settingsStore }).getSettings()).toMatchObject({ analysisPresetId: 'meetings', fontSize: 16 });
     });
 
     test('tells the Settings window and a visible Listen window once the debounce ends, once per burst', async () => {

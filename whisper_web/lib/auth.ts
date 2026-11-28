@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { isServedByDesktop } from './api/auth';
 import { getUserProfile } from './api/user';
-import { setUserInfo } from './api/userInfo';
+import { getUserInfo, setUserInfo } from './api/userInfo';
 import type { UserProfile } from './api/types';
 // Removed Firebase imports - using webapp authentication
 
@@ -20,7 +20,6 @@ export const useAuth = (): AuthState => {
             try {
                 // Detect electron mode: the desktop app serves the API on this origin
                 const isElectronMode = await isServedByDesktop();
-                console.log(isElectronMode ? '🖥️ Detected Electron mode' : '🌐 Detected Web mode');
 
                 if (isElectronMode) {
                     // In Electron mode, SERVER IS AUTHORITATIVE
@@ -52,9 +51,8 @@ export const useAuth = (): AuthState => {
                     }
                 } else {
                     // Web mode: Check localStorage for webapp authentication
-                    const storedUserInfo = localStorage.getItem('whisper_user');
-                    if (storedUserInfo) {
-                        const profile = JSON.parse(storedUserInfo);
+                    const profile = getUserInfo();
+                    if (profile) {
                         if (profile.uid && profile.uid !== 'default_user') {
                             console.log('🌐 Webapp mode activated from localStorage:', profile.uid);
                             setMode('webapp');

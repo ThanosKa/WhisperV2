@@ -7,7 +7,8 @@ import type Database from 'better-sqlite3';
 import sqliteClient from '../../../src/main/db/sqliteClient';
 import { createSessionRepository } from '../../../src/main/db/repositories/session';
 import { createUserRepository } from '../../../src/main/db/repositories/user';
-import { startAuth, type CurrentUser } from '../../../src/main/auth/auth';
+import { startAuth } from '../../../src/main/auth/auth';
+import type { CurrentUser } from '../../../src/main/db/currentUser';
 import { createFakeWhisperApp, type FakeWhisperApp } from '../../support/fakeWhisperApp';
 
 // `auth` on the real electron-store (in a temporary folder), the real repositories on SQLite
@@ -98,6 +99,17 @@ describe('auth', () => {
         await expect(auth.completeSignIn({ sessionUuid: 'bad-profile-0000' })).rejects.toThrow('unexpected profile');
 
         expect(uidOf(auth.currentUser())).toBe('ann');
+    });
+
+    test("a profile whose uid is the text 'undefined' or 'null' does not parse", async () => {
+        const auth = await launch();
+
+        for (const uid of ['undefined', 'null']) {
+            whisperApp.signInInBrowser({ sessionUuid: `${uid}-uid-0000`, profile: { ...bob, uid } });
+            await expect(auth.completeSignIn({ sessionUuid: `${uid}-uid-0000` })).rejects.toThrow('unexpected profile');
+        }
+
+        expect(auth.currentUser()).toEqual({ kind: 'signedOut' });
     });
 
     test('a failed start of sign-in answers the error and opens no page', async () => {

@@ -1,7 +1,5 @@
 import { handle } from '../ipc/typedIpc';
-import type permissionService from './permissionService';
-
-type PermissionService = typeof permissionService;
+import type { PermissionService } from './permissionService';
 
 /** The permission header's channels: read the macOS permissions, ask for the microphone, open a settings pane. */
 export function registerPermissionsIpc({

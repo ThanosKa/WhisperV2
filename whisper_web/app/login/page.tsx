@@ -68,8 +68,8 @@ export default function SyncPage() {
                 } else {
                     console.log('🌐 Detected Web mode');
                 }
-            } catch (error) {
-                console.log('🌐 Detected Web mode (the desktop API did not answer)');
+            } catch {
+                // The desktop API did not answer: a plain browser page.
             }
         };
 

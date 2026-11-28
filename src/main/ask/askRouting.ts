@@ -1,10 +1,35 @@
+import { PILL_PREFIX } from '../llm/actionPills';
+import { profilePresetOf, type ProfilePreset } from '../llm/presetProfiles';
+
 // How Ask picks the server prompt for a question: the intent from a pill's label or the words of
 // the question, then the profile for that intent and the Listen preset. Pure functions.
 
-type ProfileTable = Record<string, string>;
+/** What a question asks for. `default` is a question with no known intent; it gets the generic profile. */
+export type Intent =
+    | 'next'
+    | 'generic_followup'
+    | 'followup'
+    | 'email'
+    | 'actions'
+    | 'summary'
+    | 'recap'
+    | 'search'
+    | 'define'
+    | 'question'
+    | 'buyer_question'
+    | 'objection'
+    | 'gaps'
+    | 'suggested_questions'
+    | 'root_causes'
+    | 'troubleshooting'
+    | 'study_questions'
+    | 'unclear'
+    | 'default';
+
+type ProfileTable = Partial<Record<Intent, string>>;
 
 /** The intent from a pill's label or prefix, checked before the words of the question; `null` when none matches. */
-export function detectIntentFromPill({ prompt: userPromptRaw }: { prompt: string }): string | null {
+export function detectIntentFromPill({ prompt: userPromptRaw }: { prompt: string }): Intent | null {
     const raw = (userPromptRaw || '').trim();
     const lower = raw.toLowerCase();
 
@@ -19,22 +44,22 @@ export function detectIntentFromPill({ prompt: userPromptRaw }: { prompt: string
     // Search intent - handle variations of globe emoji and spacing
     if (/^[\u{1F310}\u{1F30D}\u{1F30E}\u{1F30F}]?\s*Search:/iu.test(raw)) return 'search';
 
-    // Prefixed items from analysis parsing
-    if (raw.startsWith('📘 Define')) return 'define';
-    if (raw.startsWith('📈 Sales Follow-Up')) return 'followup';
-    if (raw.startsWith('❗❗ Objection')) return 'objection';
-    if (raw.startsWith('❗❗Gap')) return 'gaps';
-    if (raw.startsWith('👆 Suggested Question')) return 'suggested_questions';
-    if (raw.startsWith('🔎 Root Cause')) return 'root_causes';
-    if (raw.startsWith('🔍 Troubleshooting Step')) return 'troubleshooting';
-    if (raw.startsWith('📚 Study Question')) return 'study_questions';
-    if (raw.startsWith('❓ Clarify')) return 'unclear';
+    // The pills the Listen analysis writes (llm/actionPills.ts)
+    if (raw.startsWith(PILL_PREFIX.define)) return 'define';
+    if (raw.startsWith(PILL_PREFIX.salesFollowUp)) return 'followup';
+    if (raw.startsWith(PILL_PREFIX.objection)) return 'objection';
+    if (raw.startsWith(PILL_PREFIX.gap)) return 'gaps';
+    if (raw.startsWith(PILL_PREFIX.suggestedQuestion)) return 'suggested_questions';
+    if (raw.startsWith(PILL_PREFIX.rootCause)) return 'root_causes';
+    if (raw.startsWith(PILL_PREFIX.troubleshooting)) return 'troubleshooting';
+    if (raw.startsWith(PILL_PREFIX.studyQuestion)) return 'study_questions';
+    if (raw.startsWith(PILL_PREFIX.clarify)) return 'unclear';
 
     // Generic question pill (placed last so Clarify takes precedence)
-    if (raw.startsWith('❓ ')) return 'question';
+    if (raw.startsWith(PILL_PREFIX.question)) return 'question';
 
     // Search intent for suggested searches
-    if (raw.startsWith('🌐 Search:')) return 'search';
+    if (raw.startsWith(`${PILL_PREFIX.search}:`)) return 'search';
     if (raw.toLowerCase().startsWith('search:')) return 'search';
 
     // Heuristic fallbacks (if labels localized or slightly edited)
@@ -51,10 +76,9 @@ export function detectIntentFromPill({ prompt: userPromptRaw }: { prompt: string
 }
 
 /** The server profile for an intent under a preset, and whether the transcript and the role go with it. */
-export function resolveProfileForIntent({ intent, presetId }: { intent: string; presetId: string | null }) {
-    const preset = (presetId || '').trim() || 'meeting';
+export function resolveProfileForIntent({ intent, presetId }: { intent: Intent; presetId: string | null }) {
     // Centralized, low-risk routing table
-    const MAP: { meeting: ProfileTable; [preset: string]: ProfileTable | undefined } = {
+    const MAP: Record<ProfilePreset, ProfileTable> = {
         meeting: {
             next: 'meeting_next',
             generic_followup: 'meeting_followup',
@@ -95,7 +119,7 @@ export function resolveProfileForIntent({ intent, presetId }: { intent: string; 
             email: 'recruiting_email',
             search: 'recruiting_search',
         },
-        'customer-support': {
+        customer_support: {
             next: 'customer_support_next',
             generic_followup: 'customer_support_followup',
             followup: 'customer_support_followup',
@@ -125,15 +149,15 @@ export function resolveProfileForIntent({ intent, presetId }: { intent: string; 
         },
     };
 
-    const table = MAP[preset] ?? MAP.meeting;
+    const table = MAP[profilePresetOf({ presetId: (presetId || '').trim() })];
     const profileToUse = table[intent] || MAP.meeting[intent] || 'whisper';
 
     // Conversation context policy per intent
-    const intentsWithoutContext = new Set(['define']);
+    const intentsWithoutContext = new Set<Intent>(['define']);
     const useConversationContext = !intentsWithoutContext.has(intent);
 
     // Actions that should NOT receive role context (keep objective/factual)
-    const intentsWithoutRole = new Set(['define', 'recap', 'summary']);
+    const intentsWithoutRole = new Set<Intent>(['define', 'recap', 'summary']);
     const shouldIncludeRole = !intentsWithoutRole.has(intent);
 
     return { profileToUse, useConversationContext, shouldIncludeRole };
@@ -159,7 +183,7 @@ export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
 }
 
 /** The intent from the words of a question, used when no pill label matches. */
-export function expandInsightRequest({ prompt: userPromptRaw }: { prompt: string }): { mode: string } {
+export function expandInsightRequest({ prompt: userPromptRaw }: { prompt: string }): { mode: Intent } {
     const text = (userPromptRaw || '').toLowerCase();
     const stripEmoji = (value: string) => value.replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, '').trim();
     const normalized = stripEmoji(text);

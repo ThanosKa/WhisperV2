@@ -20,6 +20,25 @@ describe('api against the desktop', () => {
 
         expect(sentUserId).toBe('user-42');
     });
+
+    it.each([
+        { stored: 'not json', kept: null },
+        { stored: JSON.stringify({ email: 'no-uid@example.com' }), kept: JSON.stringify({ email: 'no-uid@example.com' }) },
+    ])('sends no user id when the stored user is $stored, and drops it only when it is not JSON', async ({ stored, kept }) => {
+        localStorage.setItem('whisper_user', stored);
+        let sentUserId: string | null = 'not read';
+        server.use(
+            http.get('/api/user/profile', ({ request }) => {
+                sentUserId = request.headers.get('X-User-ID');
+                return HttpResponse.json(makeUser({ uid: 'desktop-user' }));
+            })
+        );
+
+        await getUserProfile();
+
+        expect(sentUserId).toBeNull();
+        expect(localStorage.getItem('whisper_user')).toBe(kept);
+    });
 });
 
 describe('api on the fixture desktop', () => {

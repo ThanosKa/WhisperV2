@@ -23,7 +23,7 @@
 
 ## Comments
 
-- Moved by a script that rewrote every relative import (also vi.mock and import() strings). Layout: src/main/{ask,listen,settings,shortcuts,window,config,auth,db,llm,permissions,logger,ipc}. db/ holds sqliteClient, databaseInitializer and db/repositories/{session,user,preset}. logger/ holds logger.ts and errors.ts (errorMessage). The config schema stays in config/schema.ts.
+- Moved by a script that rewrote every relative import (also vi.mock and import() strings). Layout: src/main/{ask,listen,settings,shortcuts,window,config,auth,db,llm,permissions,logger,ipc}. db/ holds sqliteClient, databaseInitializer and db/repositories/{session,user,preset}. logger/ holds logger.ts and errors.ts (errorMessage). The config schema stayed in config/schema.ts; the review fixes moved it to db/schema.ts.
 - Tests mirror: tests/unit/{ask,listen,settings,config,logger}. tests/unit/common/preloadArguments.test.ts stays (it tests preload). Integration tests did not move. README and an e2e comment path updated.
 - Results: pnpm type-check passes; pnpm test: 33 files, 331 tests pass; pnpm build:all passes (build:app alone needs whisper_web/backend_node/dist built first, as before).
 - pnpm lint cannot run: ESLint 10 finds no config file in the repo (same failure before this ticket). Waiting for the oxlint effort.

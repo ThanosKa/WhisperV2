@@ -1,18 +1,18 @@
 import type Store from 'electron-store';
 import { z } from 'zod';
-import { userIdOf, type Auth } from '../auth/auth';
+import { userIdOf, type ReadCurrentUser } from '../db/currentUser';
 import type { Windows, WindowName } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import type { EventArgs } from '../../shared/ipc';
-import type { Outcome } from '../../shared/ipcTypes';
+import type { Keybinds, Outcome } from '../../shared/ipcTypes';
 import type { ResolvedPreset } from '../../shared/preset';
 import type { createSettingsRepository } from './settingsRepository';
 
 // The pattern every feature follows (tickets 06-08 and 13 copy it):
 // - `createXService(dependencies)` takes one object and returns the service's public methods. It
 //   imports no other service, no `auth`, no `windowManager` and no module-level singleton: each
-//   comes in as a dependency, typed from what it stands for (`Pick`, `ReturnType`, `Auth[...]`).
+//   comes in as a dependency, typed from what it stands for (`Pick`, `ReturnType`, `ReadCurrentUser`).
 // - `type XService = ReturnType<typeof createXService>` is the one type callers in main use. The
 //   IPC list's results and payloads are its own types (src/shared/ipcTypes.ts), which the service
 //   implements.
@@ -27,7 +27,7 @@ export type SettingsServiceDependencies = {
     /** The `whisper-settings` electron-store: each user's settings under `users.<uid>`. */
     store: Pick<Store<Record<string, unknown>>, 'get' | 'set'>;
     repository: ReturnType<typeof createSettingsRepository>;
-    currentUser: Auth['currentUser'];
+    currentUser: ReadCurrentUser;
     windows: Pick<Windows, 'send' | 'isOpen' | 'isVisible'>;
 };
 
@@ -46,7 +46,7 @@ const NOTICE_DEBOUNCE_MS = 300;
 type SettingsEvent = 'settings-updated' | 'presets-updated';
 
 // The app's keybinds, kept in the defaults as before. Nothing reads them from the settings: the
-// shortcuts come from shortcutsService.
+// shortcuts come from shortcutsService, whose accelerators differ (`CommandOrControl`).
 const DEFAULT_KEYBINDS = {
     moveUp: 'Cmd+Up',
     moveDown: 'Cmd+Down',
@@ -56,7 +56,9 @@ const DEFAULT_KEYBINDS = {
     toggleClickThrough: 'Cmd+M',
     nextStep: 'Cmd+Enter',
     manualScreenshot: 'Cmd+Shift+S',
-};
+} satisfies Keybinds;
+
+const DEFAULT_ANALYSIS_PRESET_ID = 'meetings';
 
 function getDefaultSettings() {
     return {
@@ -72,11 +74,18 @@ function getDefaultSettings() {
         backgroundTransparency: 0.5,
         fontSize: 14,
         contentProtection: true,
-        analysisPresetId: 'meetings',
+        analysisPresetId: DEFAULT_ANALYSIS_PRESET_ID,
     };
 }
 
-export type Settings = ReturnType<typeof getDefaultSettings> & Record<string, unknown>;
+// The user's settings over the defaults. Main reads one of them, the analysis preset (`null` when
+// cleared); the rest pass through untyped, as the store holds them. A stored preset that is not
+// text reads as the default.
+const SettingsSchema = z.looseObject({
+    analysisPresetId: z.string().nullable().catch(DEFAULT_ANALYSIS_PRESET_ID),
+});
+
+export type Settings = z.infer<typeof SettingsSchema>;
 
 const userSettingsKey = (uid: string | null) => (uid ? `users.${uid}` : 'users.default');
 
@@ -115,14 +124,14 @@ export function createSettingsService({ store, repository, currentUser, windows 
     async function getSettings(): Promise<Settings> {
         try {
             const savedSettings = StoredSettingsSchema.parse(store.get(userSettingsKey(uid()), {}));
-            return { ...getDefaultSettings(), ...savedSettings };
+            return SettingsSchema.parse({ ...getDefaultSettings(), ...savedSettings });
         } catch (error) {
             log.error({ err: error }, 'Error getting settings from store');
-            return getDefaultSettings();
+            return SettingsSchema.parse(getDefaultSettings());
         }
     }
 
-    async function saveSettings(settings: Record<string, unknown>): Promise<Outcome> {
+    async function saveSettings(settings: Partial<Settings>): Promise<Outcome> {
         try {
             const key = userSettingsKey(uid());
             const newSettings = { ...StoredSettingsSchema.parse(store.get(key, {})), ...settings };

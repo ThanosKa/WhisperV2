@@ -81,7 +81,14 @@ function managers(): { layoutManager: WindowLayoutManager; movementManager: Smoo
     return layoutManager && movementManager ? { layoutManager, movementManager } : null;
 }
 
-function requestVisibility({ name, visible }: { name: string; visible: boolean }) {
+/** The managers and the named window, when all exist: a move or resize asked for before then is dropped. */
+function movable({ name }: { name: string }): { layoutManager: WindowLayoutManager; movementManager: SmoothMovementManager; win: BrowserWindow } | null {
+    const m = managers();
+    const win = windowPool.get(name);
+    return m && win ? { ...m, win } : null;
+}
+
+function requestVisibility({ name, visible }: { name: WindowName; visible: boolean }) {
     const m = managers();
     if (!m) return;
     handleWindowVisibilityRequest({ ...m, name, shouldBeVisible: visible });
@@ -328,9 +335,9 @@ const positionRecoveryToast = ({ toastWin, headerBounds }: { toastWin: BrowserWi
 };
 
 const moveWindowStep = (direction: Direction) => {
-    const m = managers();
-    const header = windowPool.get('header');
-    if (!m || !header) return;
+    const m = movable({ name: 'header' });
+    if (!m) return;
+    const header = m.win;
     const newHeaderPosition = m.layoutManager.calculateStepMovePosition({ header, direction });
 
     const futureHeaderBounds = { ...header.getBounds(), ...newHeaderPosition };
@@ -344,9 +351,9 @@ const moveWindowStep = (direction: Direction) => {
 };
 
 const moveToEdge = ({ direction }: { direction: Direction }) => {
-    const m = managers();
-    const header = windowPool.get('header');
-    if (!m || !header) return;
+    const m = movable({ name: 'header' });
+    if (!m) return;
+    const header = m.win;
     const newPosition = m.layoutManager.calculateEdgePosition({ header, direction });
     m.movementManager.animateWindowPosition({
         win: header,
@@ -356,9 +363,9 @@ const moveToEdge = ({ direction }: { direction: Direction }) => {
 };
 
 const moveHeaderToDisplay = ({ displayId }: { displayId: number }) => {
-    const m = managers();
-    const header = windowPool.get('header');
-    if (!m || !header) return;
+    const m = movable({ name: 'header' });
+    if (!m) return;
+    const header = m.win;
     const newPosition = m.layoutManager.calculateNewPositionForDisplay({ window: header, targetDisplayId: displayId });
     if (!newPosition) return;
     m.movementManager.animateWindowPosition({
@@ -369,9 +376,9 @@ const moveHeaderToDisplay = ({ displayId }: { displayId: number }) => {
 };
 
 const resizeHeaderWindow = ({ width, height }: { width: number; height: number }) => {
-    const m = managers();
-    const header = windowPool.get('header');
-    if (!m || !header || m.movementManager.isAnimating) return;
+    const m = movable({ name: 'header' });
+    if (!m || m.movementManager.isAnimating) return;
+    const header = m.win;
 
     const newHeaderBounds = m.layoutManager.calculateHeaderResize({ header, width, height });
 
@@ -412,9 +419,9 @@ const moveHeaderTo = ({ newX, newY }: { newX: number; newY: number }) => {
 };
 
 const adjustWindowHeight = ({ winName, targetHeight }: { winName: string; targetHeight: number }) => {
-    const m = managers();
-    const senderWindow = windowPool.get(winName);
-    if (!m || !senderWindow) return;
+    const m = movable({ name: winName });
+    if (!m) return;
+    const senderWindow = m.win;
     const newBounds = m.layoutManager.calculateWindowHeightAdjustment({ senderWindow, targetHeight });
 
     const wasResizable = senderWindow.isResizable();
@@ -433,6 +440,11 @@ const adjustWindowHeight = ({ winName, targetHeight }: { winName: string; target
 // Expose visibility controls for specific windows (e.g., 'listen')
 function setWindowVisibility({ name, visible }: { name: string; visible: boolean }): Outcome {
     try {
+        if (!isWindowName(name)) {
+            // As before: a name that is no window is logged and dropped, and the request still succeeds.
+            log.warn({ name }, 'Window not found or destroyed');
+            return { success: true };
+        }
         requestVisibility({ name, visible });
         return { success: true };
     } catch (e) {
@@ -497,7 +509,7 @@ function handleWindowVisibilityRequest({
 }: {
     layoutManager: WindowLayoutManager;
     movementManager: SmoothMovementManager;
-    name: string;
+    name: WindowName;
     shouldBeVisible: boolean;
 }) {
     log.info({ name, shouldBeVisible }, 'Request: set window visibility');

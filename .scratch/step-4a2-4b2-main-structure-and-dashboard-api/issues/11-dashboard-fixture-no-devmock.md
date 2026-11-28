@@ -14,8 +14,8 @@
 - [x] One fixture module, typed from the route types, with fixed values and no `Math.random()`
 - [x] The MSW handlers in the test support folder use it
 - [x] The screenshot script answers `/api/...` from it through Playwright's request routing against `next dev`, and its pixel diff uses it
-- [ ] Two runs of the script give identical images
-- [ ] Only the activity page is re-baselined (its total changes because random values became fixed); the reason and the diff image are recorded in this ticket. Any other difference is a bug
+- [ ] Two runs of the script give identical images (runs in ticket 14)
+- [ ] Only the activity page is re-baselined (its total changes because random values became fixed); the reason and the diff image are recorded in this ticket. Any other difference is a bug (runs in ticket 14)
 - [x] The login, activity and settings page tests stay green
 - [x] `pnpm type-check` and `pnpm test` pass (`pnpm lint` not run: no ESLint config until the oxlint effort). The test counts are recorded in this ticket's comments
 - [x] No lint rule is silenced with a disable comment, and none is added

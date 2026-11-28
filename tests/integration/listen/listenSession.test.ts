@@ -1,4 +1,6 @@
-import fs from 'fs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { WindowName } from '../../../src/main/window/windowManager';
 import { startFakeRelay, type FakeRelay } from '../../support/fakeRelay';
@@ -405,17 +407,23 @@ describe('Live insights', () => {
         });
     });
 
-    test('an analysis round writes no file', async () => {
-        const appends = vi.spyOn(fs, 'appendFileSync').mockImplementation(() => undefined);
-        const writes = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => undefined);
-        w.chat.mockResolvedValue({ content: analysisAnswer });
-        await w.listenService.handleListenRequest('Listen');
+    test('an analysis round leaves no file in the folder the app runs from', async () => {
+        // The old summaryService appended each round to `<cwd>/response.txt`.
+        const appFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'whisper-cwd-'));
+        const startFolder = process.cwd();
+        process.chdir(appFolder);
+        try {
+            w.chat.mockResolvedValue({ content: analysisAnswer });
+            await w.listenService.handleListenRequest('Listen');
 
-        await sayTurns(currentSessionId(), turns);
+            await sayTurns(currentSessionId(), turns);
 
-        await vi.waitFor(() => expect(sentTo('listen', 'summary-update')).toHaveLength(2));
-        expect(appends).not.toHaveBeenCalled();
-        expect(writes).not.toHaveBeenCalled();
+            await vi.waitFor(() => expect(sentTo('listen', 'summary-update')).toHaveLength(2));
+            expect(fs.readdirSync(appFolder)).toEqual([]);
+        } finally {
+            process.chdir(startFolder);
+            fs.rmSync(appFolder, { recursive: true, force: true });
+        }
     });
 
     test('a non-JSON analysis answer shows the default actions', async () => {

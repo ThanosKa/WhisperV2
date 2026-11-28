@@ -13,15 +13,29 @@ export const userHeader = zValidator(
     z.object({ 'x-user-id': z.string().optional() }).transform(headers => ({ headerUserId: headers['x-user-id'] || DEFAULT_USER_ID }))
 );
 
-/** backend_node's paging: `limit` 1-50 (default 10), `offset` from 0 (default 0). */
-export const PageQuerySchema = z.object({
-    limit: z.string().optional(),
-    offset: z.string().optional(),
-});
+/**
+ * One paging number as backend_node read it: `parseInt` of the text (so `5abc` is 5), `whenMissing`
+ * for no text, then `bounded`. Text that is no number at all reads as `whenNotANumber`, the value
+ * that gives backend_node's answer to the `NaN` it computed.
+ */
+const pageNumber = ({ whenMissing, whenNotANumber, bounded }: { whenMissing: number; whenNotANumber: number; bounded: (value: number) => number }) =>
+    z
+        .string()
+        .optional()
+        .transform(text => {
+            if (!text) return whenMissing;
+            const value = parseInt(text, 10);
+            return Number.isNaN(value) ? whenNotANumber : bounded(value);
+        });
 
-export const pageBounds = ({ limit, offset }: z.infer<typeof PageQuerySchema>) => ({
-    limit: Math.max(1, Math.min(parseInt(limit || '10', 10), 50)),
-    offset: Math.max(0, parseInt(offset || '0', 10)),
+/**
+ * backend_node's paging: `limit` 1-50 (default 10), `offset` from 0 (default 0). A `limit` that is no
+ * number reads as 0, which answers no rows; an `offset` that is no number reads as past the end,
+ * which answers no rows and no next page.
+ */
+export const PageQuerySchema = z.object({
+    limit: pageNumber({ whenMissing: 10, whenNotANumber: 0, bounded: limit => Math.max(1, Math.min(limit, 50)) }),
+    offset: pageNumber({ whenMissing: 0, whenNotANumber: Number.POSITIVE_INFINITY, bounded: offset => Math.max(0, offset) }),
 });
 
 /** One page of `items`, with `nextOffset` null on the last page. */

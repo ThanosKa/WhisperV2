@@ -319,6 +319,14 @@ describe('a question clicked in the summary', () => {
         { prompt: '❓ Clarify the deadline', preset: 'school', profile: 'school_question' },
         { prompt: '📘 Define API', preset: 'unknown-preset', profile: 'meeting_define' },
         { prompt: 'Random text input', preset: 'meeting', profile: 'whisper' },
+        // Each pill the analysis writes (summaryService), clicked back into Ask.
+        { prompt: '📈 Sales Follow-Up: pricing tiers', preset: 'sales', profile: 'sales_followup' },
+        { prompt: '❗❗Gap: no team lead experience', preset: 'recruiting', profile: 'recruiting_gap' },
+        { prompt: '👆 Suggested Question: why this role?', preset: 'recruiting', profile: 'recruiting_suggested_question' },
+        { prompt: '🔍 Troubleshooting Step: clear the cache', preset: 'customer-support', profile: 'customer_support_troubleshooting' },
+        { prompt: '📚 Study Question: what is entropy?', preset: 'school', profile: 'school_followup' },
+        { prompt: '❓ Who owns the launch?', preset: 'meeting', profile: 'meeting_question' },
+        { prompt: '📘 Define OKR', preset: 'school', profile: 'school_define' },
     ])('"$prompt" under the $preset preset asks for $profile', async ({ prompt, preset, profile }) => {
         ask.listen.presetId = preset;
 

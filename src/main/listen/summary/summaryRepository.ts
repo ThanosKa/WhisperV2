@@ -2,10 +2,11 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { SessionIdSchema, type SessionId } from '../../../shared/sessionId';
 import { logger } from '../../logger/logger';
+import { nowSeconds } from '../../db/nowSeconds';
 
 const log = logger.child({ module: 'SummaryRepository' });
 
-// A row of `summaries` (config/schema.ts). Only `session_id` is NOT NULL.
+// A row of `summaries` (db/schema.ts). Only `session_id` is NOT NULL.
 export const SummaryRowSchema = z.object({
     session_id: SessionIdSchema,
     generated_at: z.number().nullable(),
@@ -34,7 +35,7 @@ export function createSummaryRepository({ db }: { db: Database.Database }) {
     function saveSummary({ sessionId, tldr, text, bullet_json, action_json, model = 'unknown' }: NewSummary): Promise<{ changes: number }> {
         return new Promise((resolve, reject) => {
             try {
-                const now = Math.floor(Date.now() / 1000);
+                const now = nowSeconds();
                 const query = `
                     INSERT INTO summaries (session_id, generated_at, model, text, tldr, bullet_json, action_json, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)

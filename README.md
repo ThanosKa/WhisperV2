@@ -48,7 +48,7 @@ npm run setup
 ## Dev
 
 - Desktop: `pnpm dev` (electron-vite: rebuilds and restarts the app on change; it builds the dashboard export first when missing). `pnpm start` builds and launches once.
-- Web UI alone: `cd whisper_web && npm run dev` (uses mocks; the API runs only inside the desktop app).
+- Web UI alone: `cd whisper_web && npm run dev`. It has no API: `/api/...` runs only inside the desktop app, so the pages show a signed-out browser (the tests and the screenshot script answer `/api/...` from `whisper_web/__tests__/support/fixture.ts`).
 
 ## Build / package
 

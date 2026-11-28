@@ -2,7 +2,7 @@ import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Auth } from '../auth/auth';
-import { userIdOf } from '../auth/auth';
+import { userIdOf } from '../db/currentUser';
 import type { Repositories } from '../db/createRepositories';
 import type { SettingsService } from '../settings/settingsService';
 import { logger } from '../logger/logger';

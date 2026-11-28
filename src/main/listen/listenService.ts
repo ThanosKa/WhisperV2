@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { AudioContent, Speaker, SttService } from './stt/sttService';
 import type { AnalysisContext, SummaryService } from './summary/summaryService';
-import { userIdOf, type Auth } from '../auth/auth';
+import { userIdOf, type ReadCurrentUser } from '../db/currentUser';
 import type { Repositories } from '../db/createRepositories';
 import type { SessionRow } from '../db/repositories/session';
 import type { TranscriptRow } from './stt/sttRepository';
@@ -49,7 +49,7 @@ export type ListenServiceDependencies = {
     /** WhisperAPP's LLM route, for the meeting summary when a session ends. */
     llm: Pick<LlmClient, 'chat'>;
     windows: Pick<Windows, 'send' | 'setVisibility' | 'isOpen'>;
-    currentUser: Auth['currentUser'];
+    currentUser: ReadCurrentUser;
 };
 
 export type ListenService = ReturnType<typeof createListenService>;
@@ -199,7 +199,7 @@ export function createListenService({ sttService, summaryService, repositories, 
         throw new Error(failure);
     }
 
-    async function initializeSession(language = 'en'): Promise<boolean> {
+    async function initializeSession({ language = 'en' }: { language?: string } = {}): Promise<boolean> {
         if (isInitializingSession) {
             log.info('Session initialization already in progress');
             return false;

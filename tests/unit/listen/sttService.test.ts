@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createSttService, type SttService, type SttServiceDependencies } from '../../../src/main/listen/stt/sttService';
-import type { CurrentUser } from '../../../src/main/auth/auth';
+import type { CurrentUser } from '../../../src/main/db/currentUser';
 import { startFakeRelay, type FakeRelay } from '../../support/fakeRelay';
 import { createWindowsRecorder, type WindowsRecorder } from '../../support/windowsRecorder';
 

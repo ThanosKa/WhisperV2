@@ -321,3 +321,9 @@ The seams match [Which tests to delete](../whisper-cleanup/issues/09-which-tests
 - **Risk: the two tracks touch shared files**: root `package.json`, `pnpm-lock.yaml`, and the composition root, when the web stack is wired in. Each ticket merges the integration branch tip before it reports done, and re-runs `pnpm install`.
 - **The branch base:** `step-4a2-4b2` starts from `dev` at 65da816, the merge of PR #15 (steps 4a-1 and 4b-1).
 - `/to-tickets` cuts this spec into tickets in `issues/`, each with its model.
+- **Behaviour changes kept on purpose.** The code review found these beyond the kept-bugs list. Each is recorded in its ticket, and each stays, because undoing it would bring back a bug or a second code path:
+  - Ticket 04: switching from user A to user B sends `user-state-changed`, so the header shows B at once (before, it showed A until a reload). The notice now fires on a change of uid, which is the fix.
+  - Ticket 04: a refused sign-in's `auth-failed` carries WhisperAPP's message (for example `Session not found`) instead of a zod dump of the error answer.
+  - Ticket 12: `app:update-available` is sent once, not twice, and the second `checkForUpdates()` is gone. The two came from two listener sets on the same updater; one set is what fixes the `undefined` version.
+  - Ticket 09: `PUT /api/presets/:id` with no body answers 200 with no change (before 500), since Hono reads a missing JSON body as `{}`. The dashboard always sends a body.
+  - Ticket 09: `GET /` serves the dashboard page instead of `{ message: 'whisper API is running' }`, since the pages and the API now share one origin. Nothing read that message.

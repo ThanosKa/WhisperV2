@@ -1,6 +1,6 @@
 import Store from 'electron-store';
 import { vi } from 'vitest';
-import type { CurrentUser } from '../../src/main/auth/auth';
+import type { CurrentUser } from '../../src/main/db/currentUser';
 import { settingsFromUserConfig } from '../../src/main/config/config';
 import { createRepositories, type Repositories } from '../../src/main/db/createRepositories';
 import sqliteClient from '../../src/main/db/sqliteClient';

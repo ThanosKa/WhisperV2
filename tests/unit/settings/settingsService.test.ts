@@ -94,6 +94,19 @@ describe('settingsService', () => {
         expect(settings).toMatchObject({ profile: 'school', language: 'en' });
     });
 
+    test('a saved analysis preset reads back, also when cleared, and one that is not text reads as the default', async () => {
+        const settingsService = launch();
+        await settingsService.saveSettings({ analysisPresetId: 'sales' });
+        expect((await settingsService.getSettings()).analysisPresetId).toBe('sales');
+
+        await settingsService.saveSettings({ analysisPresetId: null });
+        expect((await settingsService.getSettings()).analysisPresetId).toBeNull();
+
+        const settingsStore = store();
+        settingsStore.set('users.ann', { analysisPresetId: 5, fontSize: 16 });
+        expect(await launch({ settingsStore }).getSettings()).toMatchObject({ analysisPresetId: 'meetings', fontSize: 16 });
+    });
+
     test('tells the Settings window and a visible Listen window once the debounce ends, once per burst', async () => {
         const settingsService = launch();
         await settingsService.saveSettings({ fontSize: 17 });

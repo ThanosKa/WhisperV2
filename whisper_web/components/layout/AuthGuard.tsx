@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { isServedByDesktop } from '@/lib/api/auth';
 import { useAuth } from '@/lib/auth';
-import { isDevMockEnabled } from '@/lib/devMock';
 
 interface AuthGuardProps {
     children: React.ReactNode;
@@ -17,7 +16,7 @@ export default function AuthGuard({ children, requireAuth = false, redirectTo = 
     const router = useRouter();
 
     useEffect(() => {
-        if (isLoading || isDevMockEnabled()) return;
+        if (isLoading) return;
 
         const checkAuth = async () => {
             // Check if we're in Electron mode

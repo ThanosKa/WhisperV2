@@ -31,7 +31,7 @@ describe('windowManager', () => {
 
         windowManager = await import('../../../src/main/window/windowManager');
         shortcutRegistrations = 0;
-        windowManager.createWindows({ shortcuts: { registerShortcuts: () => void shortcutRegistrations++ } });
+        windowManager.createWindows({ shortcuts: { registerShortcuts: () => void shortcutRegistrations++ }, ask: { closeIfEmpty: () => undefined } });
     });
 
     test('registers the shortcuts again on each header state change', () => {

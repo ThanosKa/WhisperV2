@@ -5,7 +5,7 @@ import sqliteClient from './sqliteClient';
 let cached: { db: Database.Database; repositories: Repositories } | null = null;
 
 // The repositories over the app's open database, for the services not yet built by the composition
-// root (ask, listen, summary) and liveAuth. A stop-gap until tickets 06-08 pass the repositories into
+// root (listen, summary) and liveAuth. A stop-gap until tickets 07-08 pass the repositories into
 // each service from the composition root, and this file is deleted. It reads `sqliteClient` at call
 // time, so it follows a database that is closed and opened again.
 export function liveRepositories(): Repositories {

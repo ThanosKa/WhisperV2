@@ -33,7 +33,7 @@ const launch = () =>
         globalShortcut: keyboard.globalShortcut,
         windows,
         ask: {
-            toggleAskButton: async (fromShortcut?: boolean) => {
+            toggleAskButton: async ({ fromShortcut } = {}) => {
                 askToggles.push(fromShortcut);
             },
         },

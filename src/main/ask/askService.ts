@@ -1,162 +1,35 @@
-import { desktopCapturer } from 'electron';
 import { z } from 'zod';
-import * as llmClient from '../llm/llmClient';
+import type * as llmClient from '../llm/llmClient';
 import type { LlmPayload } from '../llm/llmClient';
-import { windows } from '../window/windowManager';
-import { userIdOf } from '../auth/auth';
-import { currentUser } from '../auth/liveAuth';
-import { liveRepositories } from '../db/liveRepositories';
+import type listenService from '../listen/listenService';
+import type { Windows } from '../window/windowManager';
+import type { Repositories } from '../db/createRepositories';
+import { userIdOf, type Auth } from '../auth/auth';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import type { SessionId } from '../../shared/sessionId';
-import path from 'node:path';
-import fs from 'node:fs';
-import os from 'os';
-import util from 'util';
-import { execFile as execFileCallback } from 'child_process';
+import { deriveTitleFromPrompt, detectIntentFromPill, expandInsightRequest, resolveProfileForIntent } from './askRouting';
+import type { ScreenshotResult } from './screenCapture';
+
+// Built like settingsService (see the pattern note there): one object of dependencies in, the
+// service's methods out. The composition root builds it once.
 
 const log = logger.child({ module: 'AskService' });
 
-const execFile = util.promisify(execFileCallback);
+type ListenService = typeof listenService;
 
-// The part of `listenService` that Ask uses. It is imported where it is used (see toggleAskButton).
-type ListenApi = {
-    getConversationHistory(): string[];
-    getCurrentSessionData(): { sessionId?: string | null } | null | undefined;
-    getAnalysisContext(): { selectedPresetId: string | null; roleText: string };
+export type AskServiceDependencies = {
+    repositories: Pick<Repositories, 'session' | 'ask'>;
+    llm: Pick<typeof llmClient, 'stream'>;
+    windows: Pick<Windows, 'send' | 'broadcast' | 'isOpen' | 'isVisible' | 'setVisibility'>;
+    currentUser: Auth['currentUser'];
+    /** Listen's transcript so far, its open session (which an Ask question joins), and its preset and role. */
+    listenHistory: Pick<ListenService, 'getConversationHistory' | 'getCurrentSessionData' | 'getAnalysisContext'>;
+    /** A screenshot of the screen the app is on (screenCapture.ts). */
+    captureScreen: () => Promise<ScreenshotResult>;
 };
 
-async function loadListenService(): Promise<ListenApi> {
-    // Imported here, not at the top: a static import closes the cycle summaryService ->
-    // settingsService -> windowManager -> askService -> listenService, whose constructor needs
-    // summaryService loaded.
-    const { default: listenService } = await import('../listen/listenService');
-    return listenService;
-}
-
-// Try to load sharp, but don't fail if it's not available
-const sharpLoading = import('sharp').then(
-    module => {
-        log.info('Sharp module loaded successfully');
-        return module.default;
-    },
-    (error: unknown) => {
-        log.warn({ err: error }, 'Sharp module not available');
-        log.warn('Screenshot functionality will work with reduced image processing capabilities');
-        return null;
-    }
-);
-
-function broadcastQuotaUpdateFromResponse(response: Response) {
-    try {
-        const headers = response.headers;
-        const limitHeader = headers.get('x-ratelimit-limit') || headers.get('X-RateLimit-Limit');
-        const usedHeader = headers.get('x-ratelimit-used') || headers.get('X-RateLimit-Used');
-        const remainingHeader = headers.get('x-ratelimit-remaining') || headers.get('X-RateLimit-Remaining');
-
-        const limit = Number.isFinite(Number(limitHeader)) ? Number(limitHeader) : undefined;
-        const used = Number.isFinite(Number(usedHeader)) ? Number(usedHeader) : undefined;
-        const remaining = Number.isFinite(Number(remainingHeader)) ? Number(remainingHeader) : undefined;
-
-        if (typeof limit === 'undefined' && typeof used === 'undefined' && typeof remaining === 'undefined') return;
-
-        windows.broadcast({ channel: 'quota:update', args: [{ limit, used, remaining }] });
-    } catch (e) {
-        log.warn({ err: e }, 'Failed to broadcast quota headers');
-    }
-}
-
-type ScreenshotResult =
-    { success: true; base64: string; width: number | null | undefined; height: number | null | undefined } | { success: false; error: string };
-
-async function captureScreenshot(): Promise<ScreenshotResult> {
-    if (process.platform === 'darwin') {
-        try {
-            const tempPath = path.join(os.tmpdir(), `screenshot-${Date.now()}.jpg`);
-
-            await execFile('screencapture', ['-x', '-t', 'jpg', tempPath]);
-
-            const imageBuffer = await fs.promises.readFile(tempPath);
-            await fs.promises.unlink(tempPath);
-
-            const sharp = await sharpLoading;
-            if (sharp) {
-                try {
-                    // Try using sharp for optimal image processing
-                    const resizedBuffer = await sharp(imageBuffer).resize({ height: 384 }).jpeg({ quality: 80 }).toBuffer();
-
-                    const base64 = resizedBuffer.toString('base64');
-                    const metadata = await sharp(resizedBuffer).metadata();
-
-                    return { success: true, base64, width: metadata.width, height: metadata.height };
-                } catch (sharpError) {
-                    log.warn({ err: sharpError }, 'Sharp module failed, falling back to basic image processing');
-                }
-            }
-
-            // Fallback: Return the original image without resizing
-            log.info('Using fallback image processing (no resize/compression)');
-            const base64 = imageBuffer.toString('base64');
-
-            return { success: true, base64, width: null, height: null };
-        } catch (error) {
-            log.error({ err: error }, 'Failed to capture screenshot');
-            return { success: false, error: errorMessage(error) };
-        }
-    }
-
-    try {
-        // Determine which display the app is currently on (prefer Ask window, fallback to header)
-        let targetDisplayId: number | null = null;
-        try {
-            targetDisplayId = windows.appDisplayId();
-        } catch {
-            // No reference window: use the first screen.
-        }
-
-        const sources = await desktopCapturer.getSources({
-            types: ['screen'],
-            thumbnailSize: {
-                width: 1920,
-                height: 1080,
-            },
-        });
-
-        let source = sources[0];
-        if (!source) {
-            throw new Error('No screen sources available');
-        }
-        if (targetDisplayId !== null) {
-            const targetId = String(targetDisplayId);
-            const matchByDisplayId = sources.find(s => String(s.display_id || '') === targetId);
-            if (matchByDisplayId) {
-                source = matchByDisplayId;
-            } else {
-                const parsedMatch = sources.find(s => {
-                    const parts = String(s.id || '').split(':');
-                    return parts.length >= 2 && parts[1] === targetId;
-                });
-                if (parsedMatch) source = parsedMatch;
-            }
-        }
-        const buffer = source.thumbnail.toJPEG(70);
-        const base64 = buffer.toString('base64');
-        const size = source.thumbnail.getSize();
-
-        return {
-            success: true,
-            base64,
-            width: size.width,
-            height: size.height,
-        };
-    } catch (error) {
-        log.error({ err: error }, 'Failed to capture screenshot using desktopCapturer');
-        return {
-            success: false,
-            error: errorMessage(error),
-        };
-    }
-}
+export type AskService = ReturnType<typeof createAskService>;
 
 // One chunk of the server's SSE stream (`data: {...}`). Every field is optional: the server sends
 // a "searching" signal, the citations, or a content delta. A chunk that does not fit is skipped.
@@ -169,8 +42,7 @@ const StreamChunkSchema = z.object({
 
 type ScreenshotData = { base64: string; timestamp: number };
 
-// What the Ask window renders (sent as `ask:stateUpdate`). `closeAskWindow` resets the state to the
-// first nine fields only, so the rest are optional.
+/** What the Ask window renders (sent as `ask:stateUpdate`). */
 export type AskState = {
     isVisible: boolean;
     isLoading: boolean;
@@ -180,403 +52,164 @@ export type AskState = {
     showTextInput: boolean;
     interrupted: boolean;
     screenshotData: ScreenshotData | null;
-    useScreenCapture?: boolean;
-    isSearching?: boolean;
-    searchCompleted?: boolean;
-    searchQuery?: string | null;
-    searchQueries?: string[];
-    citations?: unknown;
-    webSearchEnabled?: boolean;
+    /** Whether Cmd+Enter sends a screenshot. Set from the Ask window; kept until the app quits. */
+    useScreenCapture: boolean;
+    isSearching: boolean;
+    searchCompleted: boolean;
+    searchQuery: string | null;
+    citations: unknown;
 };
 
-type ProfileTable = Record<string, string>;
-
 /**
- * @class
- * @description
+ * The state of an empty Ask window. Startup and closing Ask both start from it; closing keeps the
+ * screen capture setting, which the Ask window still shows.
  */
-class AskService {
-    abortController: AbortController | null = null;
-    state: AskState;
-    _forceDefaultProfileOnce = false;
+export const initialAskState = ({ useScreenCapture }: Pick<AskState, 'useScreenCapture'>): AskState => ({
+    isVisible: false,
+    isLoading: false,
+    isStreaming: false,
+    currentQuestion: '',
+    currentResponse: '',
+    showTextInput: true,
+    interrupted: false,
+    screenshotData: null,
+    useScreenCapture,
+    isSearching: false,
+    searchCompleted: false,
+    searchQuery: null,
+    citations: [],
+});
 
-    constructor() {
-        this.state = {
-            isVisible: false,
-            isLoading: false,
-            isStreaming: false,
-            currentQuestion: '',
-            currentResponse: '',
-            showTextInput: true,
-            interrupted: false,
-            screenshotData: null, // Store screenshot data for current message
-            useScreenCapture: true, // Default enabled, session-only (resets on app restart)
-            isSearching: false,
-            searchCompleted: false,
-            searchQuery: null,
-            citations: [],
-            webSearchEnabled: false,
-        };
-        log.info('Service instance created');
-    }
+type SendResult = { success: true } | { success: false; error: string };
 
-    /**
-     * Determine explicit click intent from known action labels/prefixes.
-     * This is evaluated BEFORE NLP heuristics to ensure precise routing.
-     * @param {string} userPromptRaw
-     * @returns {string|null} intent key (e.g., 'next', 'generic_followup', 'email', 'actions', 'summary', 'recap', 'define', 'root_causes', 'troubleshooting', 'study_questions', 'unclear', 'suggested_questions', 'gaps', 'objection', 'question')
-     */
-    _detectIntentFromClickPill(userPromptRaw: string | null | undefined): string | null {
-        const raw = (userPromptRaw || '').trim();
-        const lower = raw.toLowerCase();
+type Question = {
+    userPrompt: string;
+    useScreenCapture: boolean;
+    webSearchEnabled: boolean;
+    /** Typed in the Ask window: the generic `whisper` profile, and a screenshot when capture is on. */
+    manual: boolean;
+};
 
-        // Exact common defaults
-        if (raw === '✨ What should I say next?') return 'next';
-        if (raw === '💬 Suggest follow-up questions') return 'generic_followup';
-        if (raw === '✉️ Draft a follow-up email') return 'email';
-        if (raw === '✅ Generate action items') return 'actions';
-        if (raw === '📝 Show summary') return 'summary';
-        if (raw === '🗒️ Recap meeting so far') return 'recap';
-
-        // Search intent - handle variations of globe emoji and spacing
-        if (/^[\u{1F310}\u{1F30D}\u{1F30E}\u{1F30F}]?\s*Search:/iu.test(raw)) return 'search';
-
-        // Prefixed items from analysis parsing
-        if (raw.startsWith('📘 Define')) return 'define';
-        if (raw.startsWith('📈 Sales Follow-Up')) return 'followup';
-        if (raw.startsWith('❗❗ Objection')) return 'objection';
-        if (raw.startsWith('❗❗Gap')) return 'gaps';
-        if (raw.startsWith('👆 Suggested Question')) return 'suggested_questions';
-        if (raw.startsWith('🔎 Root Cause')) return 'root_causes';
-        if (raw.startsWith('🔍 Troubleshooting Step')) return 'troubleshooting';
-        if (raw.startsWith('📚 Study Question')) return 'study_questions';
-        if (raw.startsWith('❓ Clarify')) return 'unclear';
-
-        // Generic question pill (placed last so Clarify takes precedence)
-        if (raw.startsWith('❓ ')) return 'question';
-
-        // Search intent for suggested searches
-        if (raw.startsWith('🌐 Search:')) return 'search';
-        if (raw.toLowerCase().startsWith('search:')) return 'search';
-
-        // Heuristic fallbacks (if labels localized or slightly edited)
-        if (lower.includes('what should i say next')) return 'next';
-        if (lower.includes('follow-up')) return 'generic_followup';
-        if (lower.includes('action item')) return 'actions';
-        if (lower.includes('recap')) return 'recap';
-        if (lower.includes('summary')) return 'summary';
-        if (lower.includes('email')) return 'email';
-        if (lower.includes('root cause')) return 'root_causes';
-        if (lower.includes('troubleshooting')) return 'troubleshooting';
-
+// A line that is not JSON, or not one of the chunk shapes, is skipped (as before).
+function parseChunk(data: string): z.infer<typeof StreamChunkSchema> | null {
+    let raw: unknown;
+    try {
+        raw = JSON.parse(data);
+    } catch {
         return null;
     }
+    const parsed = StreamChunkSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+}
 
-    /**
-     * Resolve profile id and whether to include conversation context based on intent and preset.
-     * @param {string} intent
-     * @param {string|null} presetId
-     * @returns {{ profileToUse: string, useConversationContext: boolean }}
-     */
-    _resolveProfileForIntent({ intent, presetId }: { intent: string; presetId: string | null }) {
-        const preset = (presetId || '').trim() || 'meeting';
-        // Centralized, low-risk routing table
-        const MAP: { meeting: ProfileTable; [preset: string]: ProfileTable | undefined } = {
-            meeting: {
-                next: 'meeting_next',
-                generic_followup: 'meeting_followup',
-                followup: 'meeting_followup',
-                define: 'meeting_define',
-                question: 'meeting_question',
-                actions: 'meeting_actions',
-                summary: 'meeting_summary',
-                recap: 'meeting_recap',
-                email: 'meeting_email',
-                search: 'meeting_search',
-            },
-            sales: {
-                next: 'sales_next',
-                generic_followup: 'sales_followup',
-                followup: 'sales_followup',
-                define: 'sales_define',
-                question: 'sales_answer_buyer',
-                objection: 'sales_objection',
-                suggested_questions: 'sales_followup',
-                actions: 'sales_actions',
-                summary: 'sales_summary',
-                recap: 'sales_recap',
-                email: 'sales_email',
-                search: 'sales_search',
-            },
-            recruiting: {
-                next: 'recruiting_should_say_next',
-                generic_followup: 'recruiting_followup',
-                followup: 'recruiting_followup',
-                define: 'recruiting_define',
-                question: 'recruiting_question',
-                suggested_questions: 'recruiting_suggested_question',
-                gaps: 'recruiting_gap',
-                actions: 'recruiting_actions',
-                summary: 'recruiting_summary',
-                recap: 'recruiting_recap',
-                email: 'recruiting_email',
-                search: 'recruiting_search',
-            },
-            'customer-support': {
-                next: 'customer_support_next',
-                generic_followup: 'customer_support_followup',
-                followup: 'customer_support_followup',
-                define: 'customer_support_define',
-                question: 'customer_support_question',
-                root_causes: 'customer_support_root_cause',
-                troubleshooting: 'customer_support_troubleshooting',
-                actions: 'customer_support_actions',
-                summary: 'customer_support_summary',
-                recap: 'customer_support_recap',
-                email: 'customer_support_email',
-                search: 'customer_support_search',
-            },
-            school: {
-                next: 'school_next',
-                generic_followup: 'school_followup',
-                followup: 'school_followup',
-                define: 'school_define',
-                question: 'school_question',
-                study_questions: 'school_followup',
-                unclear: 'school_question',
-                actions: 'school_actions',
-                summary: 'school_summary',
-                recap: 'school_recap',
-                email: 'school_email',
-                search: 'school_search',
-            },
-        };
-
-        const table = MAP[preset] ?? MAP.meeting;
-        const profileToUse = table[intent] || MAP.meeting[intent] || 'whisper';
-
-        // Conversation context policy per intent
-        const intentsWithoutContext = new Set(['define']);
-        const useConversationContext = !intentsWithoutContext.has(intent);
-
-        // Actions that should NOT receive role context (keep objective/factual)
-        const intentsWithoutRole = new Set(['define', 'recap', 'summary']);
-        const shouldIncludeRole = !intentsWithoutRole.has(intent);
-
-        return { profileToUse, useConversationContext, shouldIncludeRole };
+function readerOf(response: Response): ReadableStreamDefaultReader<Uint8Array> {
+    if (!response.body) {
+        throw new Error('LLM response has no body');
     }
+    return response.body.getReader();
+}
 
-    _deriveTitleFromPrompt(prompt: string | null | undefined): string {
+function formatConversationForPrompt(conversationTexts: string[]): string {
+    if (conversationTexts.length === 0) {
+        return 'No conversation history available.';
+    }
+    return conversationTexts.join('\n'); // Send full conversation
+}
+
+export function createAskService({ repositories, llm, windows, currentUser, listenHistory, captureScreen }: AskServiceDependencies) {
+    let state = initialAskState({ useScreenCapture: true });
+    let abortController: AbortController | null = null;
+
+    const broadcastState = () => windows.send({ window: 'ask', channel: 'ask:stateUpdate', args: [state] });
+
+    function broadcastQuotaUpdateFromResponse(response: Response) {
         try {
-            const raw = (prompt || '').replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, '').trim();
-            if (!raw) return '';
-            // Use first sentence or up to ~12 words
-            const sentence = raw.split(/(?<=[\.\!\?])\s+/)[0] || raw;
-            const words = sentence.split(/\s+/).slice(0, 12).join(' ');
-            const cleaned = words
-                .replace(/[\r\n]+/g, ' ')
-                .replace(/\s{2,}/g, ' ')
-                .trim();
-            // Capitalize first letter
-            return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-        } catch {
-            return '';
+            const headers = response.headers;
+            const limitHeader = headers.get('x-ratelimit-limit') || headers.get('X-RateLimit-Limit');
+            const usedHeader = headers.get('x-ratelimit-used') || headers.get('X-RateLimit-Used');
+            const remainingHeader = headers.get('x-ratelimit-remaining') || headers.get('X-RateLimit-Remaining');
+
+            const limit = Number.isFinite(Number(limitHeader)) ? Number(limitHeader) : undefined;
+            const used = Number.isFinite(Number(usedHeader)) ? Number(usedHeader) : undefined;
+            const remaining = Number.isFinite(Number(remainingHeader)) ? Number(remainingHeader) : undefined;
+
+            if (typeof limit === 'undefined' && typeof used === 'undefined' && typeof remaining === 'undefined') return;
+
+            windows.broadcast({ channel: 'quota:update', args: [{ limit, used, remaining }] });
+        } catch (e) {
+            log.warn({ err: e }, 'Failed to broadcast quota headers');
         }
+    }
+
+    function interruptStream() {
+        if (!abortController) return;
+        log.info('User interrupted the stream');
+        abortController.abort('User interrupted');
+        abortController = null;
+
+        // To avoid race conditions, ensure this is the definitive final state update.
+        state = { ...state, isLoading: false, isStreaming: false, showTextInput: true, interrupted: true, screenshotData: null };
+        broadcastState();
+    }
+
+    function setUseScreenCapture({ useScreenCapture }: Pick<AskState, 'useScreenCapture'>) {
+        state.useScreenCapture = useScreenCapture;
     }
 
     /**
-     * Detects the intent/mode from user input to select the appropriate prompt template.
-     *
-     * @param {string} userPromptRaw
-     * @returns {{ mode: 'default'|'define'|'email'|'actions'|'summary'|'recap'|'next'|'followup' }}
+     * The Ask button and Cmd+Enter. From the shortcut, with the Ask window open on its input, it
+     * asks "Assist me" about the screen; otherwise it shows or hides the window, or its input.
      */
-    _expandInsightRequest(userPromptRaw: string | null | undefined): { mode: string } {
-        const text = (userPromptRaw || '').toLowerCase();
-        const stripEmoji = (value: string) => value.replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, '').trim();
-        const normalized = stripEmoji(text);
-
-        // Draft follow-up email
-        if (normalized.includes('draft') && normalized.includes('email')) {
-            return { mode: 'email' };
-        }
-
-        // Define term (📘 Define "...")
-        const defineQuoted = normalized.match(/define\s+"([^"]+)"/);
-        if (normalized.startsWith('📘') || normalized.startsWith('define') || defineQuoted) {
-            const raw = (userPromptRaw || '').trim();
-            const fromQuotes = raw.match(/"([^"]+)"/);
-            let term =
-                fromQuotes?.[1] ||
-                raw
-                    .replace(/^📘\s*/i, '')
-                    .replace(/^define\s*/i, '')
-                    .replace(/"/g, '')
-                    .trim();
-            term = term.replace(/^about\s+/i, '').trim();
-            if (term && term.length > 1) {
-                return { mode: 'define' };
-            }
-        }
-
-        // Generate action items
-        if (normalized.includes('action') && normalized.includes('item')) {
-            return { mode: 'actions' };
-        }
-
-        // Show summary
-        if (normalized.includes('show summary') || normalized === 'summary' || normalized.includes('summar')) {
-            return { mode: 'summary' };
-        }
-
-        // Recap meeting so far
-        if (normalized.includes('recap') && normalized.includes('meeting')) {
-            return { mode: 'recap' };
-        }
-
-        // What should I say next (enhanced for support)
-        if (
-            normalized.includes('what should i say next') ||
-            normalized.includes('what to say next') ||
-            normalized.includes('next support step') ||
-            normalized.includes('what to respond') ||
-            normalized.includes('support next action')
-        ) {
-            return { mode: 'next' }; // Now catches support variants
-        }
-
-        // Suggest follow-up questions
-        if (normalized.includes('suggest follow-up') || normalized.includes('follow-up questions') || normalized.includes('💬')) {
-            return { mode: 'generic_followup' };
-        }
-        if (normalized.includes('sales follow-up') || normalized.includes('💡') || normalized.includes('📈')) {
-            return { mode: 'followup' };
-        }
-        if (normalized.includes('buyer asks') || normalized.includes('them asks')) {
-            return { mode: 'buyer_question' };
-        }
-        if (normalized.includes('address objection') || normalized.includes('🔄')) {
-            return { mode: 'objection' };
-        }
-        if (normalized.includes('objection') || normalized.includes('‼️')) {
-            return { mode: 'objection' };
-        }
-        if (normalized.includes('gap') || normalized.includes('🔍')) {
-            return { mode: 'gaps' };
-        } else if (normalized.includes('root cause') || normalized.includes('🔎')) {
-            return { mode: 'root_causes' };
-        } else if (normalized.includes('clarify') || normalized.includes('❓ clarify')) {
-            return { mode: 'unclear' };
-        } else if (normalized.includes('study question') || normalized.includes('📚')) {
-            return { mode: 'study_questions' };
-        } else if (normalized.includes('troubleshooting') || normalized.includes('🛠️')) {
-            return { mode: 'troubleshooting' };
-        } else if (normalized.includes('suggested question') || normalized.includes('💡 suggested')) {
-            return { mode: 'suggested_questions' };
-        }
-
-        return { mode: 'default' };
-    }
-
-    interruptStream() {
-        if (this.abortController) {
-            log.info('User interrupted the stream');
-            this.abortController.abort('User interrupted');
-            this.abortController = null;
-
-            // To avoid race conditions, ensure this is the definitive final state update.
-            this.state = {
-                ...this.state,
-                isLoading: false,
-                isStreaming: false,
-                showTextInput: true,
-                interrupted: true,
-                screenshotData: null, // Clear screenshot on interrupt
-            };
-            this._broadcastState();
-        }
-    }
-
-    _broadcastState() {
-        windows.send({ window: 'ask', channel: 'ask:stateUpdate', args: [this.state] });
-    }
-
-    async toggleAskButton(inputScreenOnly = false) {
+    async function toggleAskButton({ fromShortcut = false }: { fromShortcut?: boolean } = {}) {
         const askVisible = windows.isVisible({ window: 'ask' });
 
-        if (inputScreenOnly && this.state.showTextInput && askVisible) {
-            const listenService = await loadListenService();
-            const conversationHistory = listenService.getConversationHistory();
-            await this.sendMessage({ userPrompt: 'Assist me', conversationHistory, presetId: null, useScreenCapture: this.state.useScreenCapture });
+        if (fromShortcut && state.showTextInput && askVisible) {
+            await ask({ userPrompt: 'Assist me', useScreenCapture: state.useScreenCapture, webSearchEnabled: false, manual: false });
             return;
         }
 
-        const hasContent = this.state.isLoading || this.state.isStreaming || (this.state.currentResponse && this.state.currentResponse.length > 0);
+        const hasContent = state.isLoading || state.isStreaming || state.currentResponse.length > 0;
 
         if (askVisible && hasContent) {
-            this.state.showTextInput = !this.state.showTextInput;
-            this._broadcastState();
+            state.showTextInput = !state.showTextInput;
+            broadcastState();
+            return;
+        }
+        if (askVisible) {
+            windows.setVisibility({ window: 'ask', visible: false });
+            state.isVisible = false;
         } else {
-            if (askVisible) {
-                windows.setVisibility({ window: 'ask', visible: false });
-                this.state.isVisible = false;
-            } else {
-                log.info('Showing hidden Ask window');
-                windows.setVisibility({ window: 'ask', visible: true });
-                this.state.isVisible = true;
-            }
-            if (this.state.isVisible) {
-                this.state.showTextInput = true;
-                this._broadcastState();
-            }
+            log.info('Showing hidden Ask window');
+            windows.setVisibility({ window: 'ask', visible: true });
+            state.isVisible = true;
+            state.showTextInput = true;
+            broadcastState();
         }
     }
 
-    async closeAskWindow() {
-        if (this.abortController) {
-            this.abortController.abort('Window closed by user');
-            this.abortController = null;
+    async function closeAskWindow() {
+        if (abortController) {
+            abortController.abort('Window closed by user');
+            abortController = null;
         }
 
-        this.state = {
-            isVisible: false,
-            isLoading: false,
-            isStreaming: false,
-            currentQuestion: '',
-            currentResponse: '',
-            showTextInput: true,
-            interrupted: false,
-            screenshotData: null,
-        };
-        this._broadcastState();
+        state = initialAskState({ useScreenCapture: state.useScreenCapture });
+        broadcastState();
 
         windows.setVisibility({ window: 'ask', visible: false });
 
         return { success: true };
     }
 
-    _formatConversationForPrompt(conversationTexts: string[] | null | undefined): string {
-        if (!conversationTexts || conversationTexts.length === 0) {
-            return 'No conversation history available.';
-        }
-        // return conversationTexts.slice(-30).join('\n'); // Former limit
-        return conversationTexts.join('\n'); // Send full conversation
+    /** Closes Ask when focus leaves the app while the window shows no answer. */
+    function closeIfEmpty() {
+        const hasNoContent = !state.currentResponse && !state.isLoading && !state.isStreaming;
+        if (hasNoContent) void closeAskWindow();
     }
 
-    async sendMessage({
-        userPrompt: rawPrompt,
-        conversationHistory: conversationHistoryRaw = [],
-        presetId = null,
-        useScreenCapture = true,
-        webSearchEnabled = false,
-    }: {
-        userPrompt: string;
-        conversationHistory?: string[] | undefined;
-        presetId?: string | null | undefined;
-        useScreenCapture?: boolean | undefined;
-        webSearchEnabled?: boolean | undefined;
-    }): Promise<{ success: true } | { success: false; error: string }> {
-        // Normalize and fallback to default help text when empty
-        const userPrompt = String(rawPrompt ?? '').trim();
+    async function ask({ userPrompt: rawPrompt, useScreenCapture, webSearchEnabled, manual }: Question): Promise<SendResult> {
+        const userPrompt = rawPrompt.trim();
+        const conversationHistoryRaw = listenHistory.getConversationHistory();
 
         // Detect if this is a suggested search from summary
         const isSuggestedSearch = userPrompt.startsWith('🌐 Search:');
@@ -595,14 +228,13 @@ class AskService {
         }
 
         windows.setVisibility({ window: 'ask', visible: true });
-        this.state = {
-            ...this.state,
+        state = {
+            ...state,
             isLoading: true,
             isStreaming: false,
             isSearching: false, // Don't assume search until status signal is received
             searchCompleted: false,
             searchQuery: null,
-            searchQueries: [], // Initialize search queries array
             citations: [],
             currentQuestion: actualPrompt,
             currentResponse: '',
@@ -610,113 +242,93 @@ class AskService {
             interrupted: false,
             screenshotData: null, // Reset screenshot data, will be set after capture
         };
-        this._broadcastState();
+        broadcastState();
 
-        if (this.abortController) {
-            this.abortController.abort('New request received.');
+        if (abortController) {
+            abortController.abort('New request received.');
         }
-        const abortController = new AbortController();
-        this.abortController = abortController;
-        const { signal } = abortController;
+        const controller = new AbortController();
+        abortController = controller;
+        const { signal } = controller;
 
         let sessionId: SessionId | null = null;
 
         try {
-            log.info({ promptPreview: actualPrompt.substring(0, 50), historyItems: conversationHistoryRaw?.length || 0 }, 'Processing message');
+            log.info({ promptPreview: actualPrompt.substring(0, 50), historyItems: conversationHistoryRaw.length }, 'Processing message');
 
-            // Check if we're in a meeting context (open listen session exists)
-            const listenService = await loadListenService();
-            const currentListenSessionId = listenService.getCurrentSessionData()?.sessionId || null;
-            const analysisContext = listenService.getAnalysisContext();
-            const isInMeeting = Boolean(currentListenSessionId);
+            // In a meeting (an open Listen session), the question joins the Listen session.
+            const isInMeeting = Boolean(listenHistory.getCurrentSessionData().sessionId);
+            const analysisContext = listenHistory.getAnalysisContext();
+            const userId = userIdOf(currentUser());
 
             if (isInMeeting) {
-                // We're in a meeting - use or promote to listen session for context
-                sessionId = await liveRepositories().session.getOrCreateActive({ userId: userIdOf(currentUser()), requestedType: 'listen' });
+                sessionId = repositories.session.getOrCreateActive({ userId, requestedType: 'listen' });
                 log.info({ sessionId }, 'Using meeting session for ask question');
             } else {
                 // Standalone question - create new session for each question
-                sessionId = await liveRepositories().session.create({ userId: userIdOf(currentUser()), type: 'ask' });
+                sessionId = repositories.session.create({ userId, type: 'ask' });
                 log.info({ sessionId }, 'Created new question session');
-                // Derive and save a concise title from user prompt
-                const derived = this._deriveTitleFromPrompt(originalPrompt);
+                const derived = deriveTitleFromPrompt({ prompt: originalPrompt });
                 if (derived && sessionId) {
                     try {
-                        await liveRepositories().session.updateTitle({ id: sessionId, title: derived });
+                        repositories.session.updateTitle({ id: sessionId, title: derived });
                         log.info({ sessionId, title: derived }, 'Titled question session');
                     } catch (e) {
                         log.warn({ err: e, sessionId }, 'Failed to update session title for ask session');
                     }
                 }
             }
-            await liveRepositories().ask.addAiMessage({ sessionId, role: 'user', content: actualPrompt.trim() });
+            repositories.ask.addAiMessage({ sessionId, role: 'user', content: actualPrompt.trim() });
             log.info({ sessionId }, 'Saved user prompt');
 
-            // LLM is server-backed only; no client-side provider/model
-            log.info({ provider: 'server', model: 'remote-default' }, 'Model');
-
-            // Capture screenshot when useScreenCapture is enabled AND (manual Ask OR prompt equals 'Assist me')
-            // 'Assist me' is the Ask template's empty-input fallback and should include a screenshot
-            const isAssistMe = (actualPrompt || '').trim().toLowerCase() === 'assist me';
-            const shouldCaptureScreenshot = useScreenCapture && (this._forceDefaultProfileOnce === true || isAssistMe);
+            // A screenshot goes with a question typed in the Ask window, and with 'Assist me' (the
+            // Ask template's empty-input fallback), when screen capture is on.
+            const isAssistMe = actualPrompt.trim().toLowerCase() === 'assist me';
+            const shouldCaptureScreenshot = useScreenCapture && (manual || isAssistMe);
             let screenshotBase64: string | null = null;
             if (shouldCaptureScreenshot) {
-                const screenshotResult = await captureScreenshot();
+                const screenshotResult = await captureScreen();
                 screenshotBase64 = screenshotResult.success ? screenshotResult.base64 : null;
             }
             const screenshotTaken = Boolean(screenshotBase64);
 
-            // Store screenshot data in state for frontend display
-            const screenshotData = screenshotBase64
-                ? {
-                      base64: screenshotBase64,
-                      timestamp: Date.now(),
-                  }
-                : null;
+            state.screenshotData = screenshotBase64 ? { base64: screenshotBase64, timestamp: Date.now() } : null;
+            broadcastState();
 
-            // Update state with screenshot data
-            this.state.screenshotData = screenshotData;
-            this._broadcastState();
-
-            const conversationHistory = this._formatConversationForPrompt(conversationHistoryRaw);
+            const conversationHistory = formatConversationForPrompt(conversationHistoryRaw);
             log.info(
                 { clickLen: actualPrompt.trim().length, historyChars: conversationHistory.length, screenshot: screenshotBase64 ? 1 : 0 },
                 'What the LLM sees'
             );
-            const expansion = this._expandInsightRequest(actualPrompt);
+            const expansion = expandInsightRequest({ prompt: actualPrompt });
             log.info({ mode: expansion.mode }, 'Expanded intent (heuristic)');
 
             // Prefer explicit click intent detection from pill labels/prefixes
-            const explicitIntent = this._detectIntentFromClickPill(userPrompt) || expansion.mode;
-            const activePreset = presetId || analysisContext.selectedPresetId || null;
+            const explicitIntent = detectIntentFromPill({ prompt: userPrompt }) || expansion.mode;
+            const activePreset = analysisContext.selectedPresetId || null;
 
             log.info({ intent: explicitIntent, preset: activePreset }, 'Routing');
 
-            const resolved = this._resolveProfileForIntent({ intent: explicitIntent, presetId: activePreset });
+            const resolved = resolveProfileForIntent({ intent: explicitIntent, presetId: activePreset });
             const { useConversationContext, shouldIncludeRole } = resolved;
             let profileToUse = resolved.profileToUse;
 
-            if (this._forceDefaultProfileOnce) {
-                log.info({ force: this._forceDefaultProfileOnce }, 'Manual Ask detected, forcing default profile: whisper');
+            if (manual) {
+                log.info('Manual Ask detected, forcing default profile: whisper');
                 profileToUse = 'whisper';
                 // Keep context decision based on intent (e.g., define=false), do not override
             }
 
-            // The role text of Listen's analysis preset
+            // The role text of Listen's analysis preset (default + user custom context)
             const roleContext = analysisContext.roleText;
             log.info({ chars: roleContext.length }, 'Role context length');
 
-            // Build context for prompt - conversation transcript
             const contextForPrompt = useConversationContext ? conversationHistory : '';
 
-            // Build new payload format for server-side prompt construction
             const userContent = screenshotBase64
                 ? [
                       { type: 'text', text: actualPrompt.trim() },
-                      {
-                          type: 'image_url',
-                          image_url: { url: `data:image/jpeg;base64,${screenshotBase64}` },
-                      },
+                      { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${screenshotBase64}` } },
                   ]
                 : actualPrompt.trim();
 
@@ -724,20 +336,15 @@ class AskService {
                 log.info({ b64Len: screenshotBase64.length, head: screenshotBase64.slice(0, 32) }, 'Screenshot present');
             }
 
-            // Build context object - ALWAYS use structured format { transcript, previousItems }
-            // Server expects this structure for both analysis and action profiles
+            // The server expects { transcript, previousItems } for both analysis and action profiles
             let context: { transcript: string; previousItems: string[] } | null = null;
             if (useConversationContext && contextForPrompt) {
                 context = { transcript: contextForPrompt, previousItems: [] };
                 log.info({ transcriptChars: contextForPrompt.length, previousItems: context.previousItems.length }, 'Context built');
             }
 
-            // Build base payload
-            const payload: LlmPayload = {
-                profile: profileToUse,
-                userContent: userContent,
-                context: context,
-            };
+            const includeRole = shouldIncludeRole && roleContext && profileToUse !== 'whisper';
+            const payload: LlmPayload = { profile: profileToUse, userContent, context };
 
             if (searchForce) {
                 payload.forceSearch = true;
@@ -745,7 +352,7 @@ class AskService {
             }
 
             // Add role unless excluded for this intent type OR profile is whisper (generic chatbot)
-            if (shouldIncludeRole && roleContext && profileToUse !== 'whisper') {
+            if (includeRole) {
                 payload.role = roleContext;
                 log.info({ intent: explicitIntent }, 'Including role context');
             } else if (!shouldIncludeRole) {
@@ -754,86 +361,38 @@ class AskService {
                 log.info('Excluding role context for whisper profile (generic chatbot)');
             }
 
-            // concise request log
             log.info(
                 { profile: profileToUse, hasImage: Boolean(screenshotBase64), hasContext: !!context, hasRole: !!payload.role },
                 'Sending request to LLM'
             );
 
             try {
-                const response = await llmClient.stream({ payload, signal });
-
-                // Broadcast quota headers immediately on stream start
-                broadcastQuotaUpdateFromResponse(response);
-
-                log.info('LLM responded, starting to process stream');
-
-                if (!windows.isOpen({ window: 'ask' })) {
-                    log.error('Ask window is not available to send stream to');
-                    void response.body?.getReader().cancel();
-                    return { success: false, error: 'Ask window is not available.' };
-                }
-
-                const reader = this._readerOf(response);
-                signal.addEventListener('abort', () => {
-                    log.info({ reason: signal.reason }, 'Aborting stream reader');
-                    reader.cancel(signal.reason).catch(() => {
-                        /* Ignore errors when already cancelled */
-                    });
-                });
-
-                await this._processStream({ reader, sessionId, signal });
+                const streamed = await streamAnswer({ payload, sessionId, signal });
+                if (streamed.kind === 'noWindow') return { success: false, error: streamed.error };
                 log.info({ screenshotTaken }, 'LLM stream finished');
                 return { success: true };
             } catch (multimodalError) {
+                // Another kind of error, or there was no screenshot: throw it as it is.
+                if (!screenshotBase64) throw multimodalError;
+
                 // The server did not take the image: retry with text only. (`_isMultimodalError`
                 // was an async method whose Promise was always truthy, so any failure with a
                 // screenshot retried. The retry rule is kept as it ran.)
-                if (screenshotBase64) {
-                    log.info({ reason: errorMessage(multimodalError) }, 'Multimodal request failed, retrying with text-only');
+                log.info({ reason: errorMessage(multimodalError) }, 'Multimodal request failed, retrying with text-only');
 
-                    const textOnlyPayload: LlmPayload = {
-                        profile: profileToUse,
-                        userContent: `User Request: ${userPrompt.trim()}`,
-                        context: context,
-                    };
-
-                    // Include role in fallback if it was in original payload (exclude whisper)
-                    if (shouldIncludeRole && roleContext && profileToUse !== 'whisper') {
-                        textOnlyPayload.role = roleContext;
-                    }
-                    const fallbackResponse = await llmClient.stream({ payload: textOnlyPayload, signal });
-                    // Broadcast quota headers for fallback as well
-                    broadcastQuotaUpdateFromResponse(fallbackResponse);
-                    if (!windows.isOpen({ window: 'ask' })) {
-                        log.error('Ask window is not available for fallback response');
-                        void fallbackResponse.body?.getReader().cancel();
-                        return { success: false, error: 'Ask window is not available.' };
-                    }
-
-                    const fallbackReader = this._readerOf(fallbackResponse);
-                    signal.addEventListener('abort', () => {
-                        log.info({ reason: signal.reason }, 'Aborting fallback stream reader');
-                        fallbackReader.cancel(signal.reason).catch(() => {});
-                    });
-
-                    await this._processStream({ reader: fallbackReader, sessionId, signal });
-                    log.info({ screenshotTaken }, 'LLM stream finished (fallback)');
-                    return { success: true };
-                } else {
-                    // Another kind of error, or there was no screenshot: throw it as it is.
-                    throw multimodalError;
+                const textOnlyPayload: LlmPayload = { profile: profileToUse, userContent: `User Request: ${userPrompt.trim()}`, context };
+                if (includeRole) {
+                    textOnlyPayload.role = roleContext;
                 }
+                const streamed = await streamAnswer({ payload: textOnlyPayload, sessionId, signal });
+                if (streamed.kind === 'noWindow') return { success: false, error: streamed.error };
+                log.info({ screenshotTaken }, 'LLM stream finished (fallback)');
+                return { success: true };
             }
         } catch (error) {
             log.error({ err: error, sessionId }, 'Error during message processing');
-            this.state = {
-                ...this.state,
-                isLoading: false,
-                isStreaming: false,
-                showTextInput: true,
-            };
-            this._broadcastState();
+            state = { ...state, isLoading: false, isStreaming: false, showTextInput: true };
+            broadcastState();
 
             const message = errorMessage(error);
             // Detect quota exceeded via status text to keep logic simple
@@ -841,22 +400,50 @@ class AskService {
             if (msg.includes('429') || msg.includes('too many requests')) {
                 windows.send({ window: 'ask', channel: 'ask-response-stream-error', args: [{ error: 'quota_exceeded' }] });
             } else {
-                const streamError = message || 'Unknown error occurred';
-                windows.send({ window: 'ask', channel: 'ask-response-stream-error', args: [{ error: streamError }] });
+                windows.send({ window: 'ask', channel: 'ask-response-stream-error', args: [{ error: message || 'Unknown error occurred' }] });
             }
 
             return { success: false, error: message };
         }
     }
 
-    _readerOf(response: Response): ReadableStreamDefaultReader<Uint8Array> {
-        if (!response.body) {
-            throw new Error('LLM response has no body');
+    // Sends the payload and streams the answer into the Ask window. Throws when the request fails
+    // or the answer has no body (the caller may retry). With no Ask window to stream into, the
+    // answer is dropped, and the question fails without an error event.
+    async function streamAnswer({
+        payload,
+        sessionId,
+        signal,
+    }: {
+        payload: LlmPayload;
+        sessionId: SessionId | null;
+        signal: AbortSignal;
+    }): Promise<{ kind: 'streamed' } | { kind: 'noWindow'; error: string }> {
+        const response = await llm.stream({ payload, signal });
+
+        // Broadcast quota headers immediately on stream start
+        broadcastQuotaUpdateFromResponse(response);
+        log.info('LLM responded, starting to process stream');
+
+        if (!windows.isOpen({ window: 'ask' })) {
+            log.error('Ask window is not available to send stream to');
+            void response.body?.getReader().cancel();
+            return { kind: 'noWindow', error: 'Ask window is not available.' };
         }
-        return response.body.getReader();
+
+        const reader = readerOf(response);
+        signal.addEventListener('abort', () => {
+            log.info({ reason: signal.reason }, 'Aborting stream reader');
+            reader.cancel(signal.reason).catch(() => {
+                /* Ignore errors when already cancelled */
+            });
+        });
+
+        await processStream({ reader, sessionId, signal });
+        return { kind: 'streamed' };
     }
 
-    async _processStream({
+    async function processStream({
         reader,
         sessionId,
         signal,
@@ -870,9 +457,9 @@ class AskService {
         let tokenCount = 0;
 
         try {
-            this.state.isLoading = false;
-            this.state.isStreaming = true;
-            this._broadcastState();
+            state.isLoading = false;
+            state.isStreaming = true;
+            broadcastState();
 
             log.info('Starting to process LLM response stream');
 
@@ -880,56 +467,55 @@ class AskService {
                 const { done, value } = await reader.read();
                 if (done) break;
 
-                const chunk = decoder.decode(value);
-                const lines = chunk.split('\n').filter(line => line.trim() !== '');
+                const lines = decoder
+                    .decode(value)
+                    .split('\n')
+                    .filter(line => line.trim() !== '');
 
                 for (const line of lines) {
-                    if (line.startsWith('data: ')) {
-                        const data = line.substring(6);
-                        if (data === '[DONE]') {
-                            log.info('LLM stream completed with [DONE] signal');
-                            return;
-                        }
-                        const json = this._parseChunk(data);
-                        if (!json) continue;
+                    if (!line.startsWith('data: ')) continue;
+                    const data = line.substring(6);
+                    if (data === '[DONE]') {
+                        log.info('LLM stream completed with [DONE] signal');
+                        return;
+                    }
+                    const json = parseChunk(data);
+                    if (!json) continue;
 
-                        // Handle immediate feedback signal (status: searching)
-                        if (json.status === 'searching') {
-                            this.state.isSearching = true;
-                            this.state.searchCompleted = false;
-                            // Update query ONLY if server provides it explicitly AND it's a string
-                            if (json.query && typeof json.query === 'string') {
-                                this.state.searchQuery = json.query.trim();
-                            } else if (json.query) {
-                                // Log unexpected format for debugging
-                                log.warn({ type: typeof json.query, value: json.query }, 'Unexpected query format received');
-                            }
-                            this._broadcastState();
-                            continue;
+                    // Handle immediate feedback signal (status: searching)
+                    if (json.status === 'searching') {
+                        state.isSearching = true;
+                        state.searchCompleted = false;
+                        // Update query ONLY if server provides it explicitly AND it's a string
+                        if (json.query && typeof json.query === 'string') {
+                            state.searchQuery = json.query.trim();
+                        } else if (json.query) {
+                            log.warn({ type: typeof json.query, value: json.query }, 'Unexpected query format received');
+                        }
+                        broadcastState();
+                        continue;
+                    }
+
+                    if (json.citations) {
+                        state.citations = json.citations;
+                        state.isSearching = false;
+                        state.searchCompleted = true;
+                        broadcastState();
+                        continue;
+                    }
+
+                    const token = json.choices?.[0]?.delta?.content || '';
+                    if (token) {
+                        if (state.isSearching) {
+                            // Searching was active, but now we have real result tokens
+                            state.isSearching = false;
+                            state.searchCompleted = true;
                         }
 
-                        // Handle streaming citations
-                        if (json.citations) {
-                            this.state.citations = json.citations;
-                            this.state.isSearching = false;
-                            this.state.searchCompleted = true;
-                            this._broadcastState();
-                            continue;
-                        }
-
-                        const token = json.choices?.[0]?.delta?.content || '';
-                        if (token) {
-                            if (this.state.isSearching) {
-                                // Searching was active, but now we have real result tokens
-                                this.state.isSearching = false;
-                                this.state.searchCompleted = true;
-                            }
-
-                            tokenCount++;
-                            fullResponse += token;
-                            this.state.currentResponse = fullResponse;
-                            this._broadcastState();
-                        }
+                        tokenCount++;
+                        fullResponse += token;
+                        state.currentResponse = fullResponse;
+                        broadcastState();
                     }
                 }
             }
@@ -943,16 +529,16 @@ class AskService {
                 windows.send({ window: 'ask', channel: 'ask-response-stream-error', args: [{ error: errorMessage(streamError) }] });
             }
         } finally {
-            this.state.isStreaming = false;
+            state.isStreaming = false;
             // If the stream was aborted, `interruptStream` is responsible for state.
             if (!signal.aborted) {
-                this.state.currentResponse = fullResponse;
-                this._broadcastState();
+                state.currentResponse = fullResponse;
+                broadcastState();
             }
 
             if (fullResponse) {
                 try {
-                    await liveRepositories().ask.addAiMessage({ sessionId, role: 'assistant', content: fullResponse });
+                    repositories.ask.addAiMessage({ sessionId, role: 'assistant', content: fullResponse });
                     log.info({ sessionId }, 'Saved partial or full assistant response after stream ended');
                 } catch (dbError) {
                     log.error({ err: dbError, sessionId }, 'Failed to save assistant response after stream ended');
@@ -961,38 +547,21 @@ class AskService {
         }
     }
 
-    // A line that is not JSON, or not one of the chunk shapes, is skipped (as before).
-    _parseChunk(data: string): z.infer<typeof StreamChunkSchema> | null {
-        let raw: unknown;
-        try {
-            raw = JSON.parse(data);
-        } catch {
-            return null;
-        }
-        const parsed = StreamChunkSchema.safeParse(raw);
-        return parsed.success ? parsed.data : null;
-    }
+    return {
+        /** The state the Ask window shows. */
+        getState: (): Readonly<AskState> => state,
+        setUseScreenCapture,
+        toggleAskButton,
+        closeAskWindow,
+        closeIfEmpty,
+        interruptStream,
 
-    async sendMessageManual({
-        userPrompt,
-        conversationHistory = [],
-        useScreenCapture = true,
-        webSearchEnabled = false,
-    }: {
-        userPrompt: string;
-        conversationHistory?: string[] | undefined;
-        useScreenCapture?: boolean | undefined;
-        webSearchEnabled?: boolean | undefined;
-    }) {
-        this._forceDefaultProfileOnce = true;
-        try {
-            return await this.sendMessage({ userPrompt, conversationHistory, presetId: null, useScreenCapture, webSearchEnabled });
-        } finally {
-            this._forceDefaultProfileOnce = false;
-        }
-    }
+        /** A question typed in the Ask window: the generic profile, with the window's settings. */
+        sendMessageManual: ({ userPrompt, useScreenCapture, webSearchEnabled }: { userPrompt: string; useScreenCapture: boolean; webSearchEnabled: boolean }) =>
+            ask({ userPrompt, useScreenCapture, webSearchEnabled, manual: true }),
+
+        /** A question clicked in Listen's summary: routed by its pill and the Listen preset. */
+        sendMessage: ({ userPrompt }: { userPrompt: string }) =>
+            ask({ userPrompt, useScreenCapture: true, webSearchEnabled: false, manual: false }),
+    };
 }
-
-const askService = new AskService();
-
-export default askService;

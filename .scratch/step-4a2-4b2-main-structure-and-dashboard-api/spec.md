@@ -143,8 +143,7 @@ Nothing the user sees changes, except that the kept bugs no longer happen.
 - **End:** code review, fixes, then the Electron suite and the dashboard screenshots once.
 - `/to-tickets` sets the exact cut and each ticket's model.
 - **Branches:**
-  - The integration branch is `step-4a2-4b2`. It was cut from `step-4a1-4b1`, because PR #15 is not merged into `dev` yet.
-  - When #15 merges, the integration branch rebases onto `dev` and re-runs `pnpm install`.
+  - The integration branch is `step-4a2-4b2`, from `dev` after PR #15 merged.
   - Ticket branches merge into the integration branch. It goes to `dev` as one PR, merged only when the owner says. Nothing goes to `main`.
 
 ### Folders
@@ -320,5 +319,5 @@ The seams match [Which tests to delete](../whisper-cleanup/issues/09-which-tests
 - **Risk: a route that differs from `backend_node`.** The route tests are written against the old app before it is deleted. The dashboard page tests and screenshots then check the pages.
 - **Risk: the dashboard type-checks against main's code.** The `import type` of `AppType` pulls main's types into `whisper_web`'s type-check. `whisper_web`'s tsconfig must resolve them without bundling them. If the strict options of the two projects clash, the shared base config already makes them the same.
 - **Risk: the two tracks touch shared files**: root `package.json`, `pnpm-lock.yaml`, and the composition root, when the web stack is wired in. Each ticket merges the integration branch tip before it reports done, and re-runs `pnpm install`.
-- **The branch base:** `step-4a2-4b2` starts from `step-4a1-4b1` (b407bd9), with PR #15 still open into `dev`.
+- **The branch base:** `step-4a2-4b2` starts from `dev` at 65da816, the merge of PR #15 (steps 4a-1 and 4b-1).
 - `/to-tickets` cuts this spec into tickets in `issues/`, each with its model.

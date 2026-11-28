@@ -34,12 +34,20 @@ const { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService
     return { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService, SttServiceMock };
 });
 
-vi.mock('../../../src/main/db/repositories/session', () => ({
-    default: {
-        findLatestUnfinishedListen: () => mockSessionRepo.findLatestUnfinishedListen(),
-        end: (id: string) => mockSessionRepo.end(id),
-        endAllActiveSessions: () => mockSessionRepo.endAllActiveSessions(),
-    },
+vi.mock('../../../src/main/db/liveRepositories', () => ({
+    liveRepositories: () => ({
+        session: {
+            findLatestUnfinishedListen: () => mockSessionRepo.findLatestUnfinishedListen(),
+            end: (id: string) => mockSessionRepo.end(id),
+            endAllActiveSessions: () => mockSessionRepo.endAllActiveSessions(),
+        },
+        stt: {
+            getAllTranscriptsBySessionId: () => mockTranscriptRepo.getAllTranscriptsBySessionId(),
+        },
+        summary: {
+            getAllInsightsBySessionId: vi.fn(() => []),
+        },
+    }),
 }));
 
 vi.mock('../../../src/main/auth/authService', () => ({ default: mockAuthService }));
@@ -47,18 +55,6 @@ vi.mock('../../../src/main/auth/authService', () => ({ default: mockAuthService 
 vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceMock }));
 
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
-
-vi.mock('../../../src/main/listen/stt/repositories', () => ({
-    default: {
-        getAllTranscriptsBySessionId: () => mockTranscriptRepo.getAllTranscriptsBySessionId(),
-    },
-}));
-
-vi.mock('../../../src/main/listen/summary/repositories', () => ({
-    default: {
-        getAllInsightsBySessionId: vi.fn(() => []),
-    },
-}));
 
 const windowPoolGet = vi.hoisted(() => vi.fn<(name: string) => object | null | undefined>(() => ({
             isDestroyed: vi.fn(() => false),

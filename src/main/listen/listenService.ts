@@ -2,13 +2,11 @@ import { z } from 'zod';
 import SttService, { type AudioContent, type Speaker } from './stt/sttService';
 import summaryService from './summary/summaryService';
 import authService from '../auth/authService';
-import sessionRepository from '../db/repositories/session';
+import { liveRepositories } from '../db/liveRepositories';
 import type { SessionRow } from '../db/repositories/session';
-import sttRepository from './stt/repositories';
-import type { TranscriptRow } from './stt/repositories';
+import type { TranscriptRow } from './stt/sttRepository';
 import internalBridge from '../bridge/internalBridge';
-import summaryRepository from './summary/repositories';
-import type { Insight } from './summary/repositories';
+import type { Insight } from './summary/insightsRepository';
 import * as llmClient from '../llm/llmClient';
 import * as settingsService from '../settings/settingsService';
 import { windowPool } from '../window/windowManager';
@@ -89,19 +87,19 @@ class ListenService {
                 return null;
             }
 
-            const session = sessionRepository.findLatestUnfinishedListen();
+            const session = liveRepositories().session.findLatestUnfinishedListen({ userId: uid });
             if (!session) {
                 log.info({ uid }, 'Recovery: no unfinished sessions');
                 return null;
             }
 
-            const transcripts = await sttRepository.getAllTranscriptsBySessionId(session.id);
+            const transcripts = await liveRepositories().stt.getAllTranscriptsBySessionId(session.id);
             if (!transcripts || transcripts.length === 0) {
                 log.info({ uid, sessionId: session.id }, 'Recovery: session found but no transcripts');
                 return null;
             }
 
-            const allInsights = summaryRepository.getAllInsightsBySessionId(session.id);
+            const allInsights = liveRepositories().summary.getAllInsightsBySessionId(session.id);
 
             log.info(
                 { uid, sessionId: session.id, transcripts: transcripts.length, insightRounds: allInsights?.length || 0 },
@@ -344,8 +342,8 @@ class ListenService {
         if (transcription.trim() === '') return;
 
         try {
-            await sessionRepository.touch(this.currentSessionId);
-            await sttRepository.addTranscript({
+            await liveRepositories().session.touch(this.currentSessionId);
+            await liveRepositories().stt.addTranscript({
                 sessionId: this.currentSessionId,
                 speaker: speaker,
                 text: transcription.trim(),
@@ -366,7 +364,7 @@ class ListenService {
                 throw new Error('Cannot initialize session: auth service not ready.');
             }
 
-            this.currentSessionId = await sessionRepository.getOrCreateActive('listen');
+            this.currentSessionId = await liveRepositories().session.getOrCreateActive({ userId: authService.getCurrentUserId(), requestedType: 'listen' });
             log.info({ sessionId: this.currentSessionId }, 'Listen session ensured');
 
             // Set session ID for summary service
@@ -479,7 +477,7 @@ class ListenService {
             // End database session
             if (this.currentSessionId) {
                 const endedSessionId = this.currentSessionId;
-                await sessionRepository.end(endedSessionId);
+                await liveRepositories().session.end(endedSessionId);
                 log.info({ sessionId: endedSessionId }, 'Session ended');
 
                 // Fire-and-forget: generate comprehensive summary with full transcript
@@ -547,7 +545,7 @@ class ListenService {
         try {
             // Get the full transcript
             log.info({ sessionId }, 'Looking for transcripts for comprehensive summary');
-            const allTranscripts = await sttRepository.getAllTranscriptsBySessionId(sessionId);
+            const allTranscripts = await liveRepositories().stt.getAllTranscriptsBySessionId(sessionId);
             log.info({ sessionId, transcripts: allTranscripts ? allTranscripts.length : 0 }, 'Found transcripts for comprehensive summary');
 
             if (!allTranscripts || allTranscripts.length === 0) {
@@ -593,7 +591,7 @@ class ListenService {
             }
 
             // Save comprehensive summary to database
-            await summaryRepository.saveSummary({
+            await liveRepositories().summary.saveSummary({
                 sessionId: sessionId,
                 tldr: summaryData.summary,
                 text: responseText, // Store the full LLM response
@@ -606,7 +604,7 @@ class ListenService {
             // Update the session title if a better one was generated
             if (summaryData.title && summaryData.title !== 'Meeting Summary') {
                 try {
-                    await sessionRepository.updateTitle({ id: sessionId, title: summaryData.title });
+                    await liveRepositories().session.updateTitle({ id: sessionId, title: summaryData.title });
                     log.info({ sessionId, title: summaryData.title, profile: 'comprehensive_summary' }, 'Session title updated');
                 } catch (titleError) {
                     log.warn({ err: titleError, sessionId }, 'Could not update session title');
@@ -788,7 +786,7 @@ class ListenService {
         }
 
         try {
-            await sessionRepository.end(sessionId);
+            await liveRepositories().session.end(sessionId);
             log.info({ sessionId }, 'Finalized stranded session');
         } catch (err) {
             log.error({ err, sessionId }, 'Failed to mark stranded session as ended');

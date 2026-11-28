@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { z } from 'zod';
 import LATEST_SCHEMA, { type TableSchema } from '../config/schema';
 import { logger } from '../logger/logger';
+import { DEFAULT_USER_ID } from './defaultUser';
 
 const log = logger.child({ module: 'SQLiteClient' });
 
@@ -11,7 +12,7 @@ const IdRowSchema = z.object({ id: z.string() });
 class SQLiteClient {
     db: Database.Database | null = null;
     dbPath: string | null = null;
-    readonly defaultUserId = 'default_user';
+    readonly defaultUserId = DEFAULT_USER_ID;
 
     connect(dbPath: string): void {
         if (this.db) {

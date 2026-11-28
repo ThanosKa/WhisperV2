@@ -6,9 +6,7 @@ vi.mock('../../../src/main/auth/authService', () => ({
     },
 }));
 
-vi.mock('../../../src/main/settings/repositories', async () => ({
-    default: (await import('../../mocks/database.mock')).repositoryMocks.presetRepository,
-}));
+vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks/database.mock').then(m => m.liveRepositoriesModule));
 
 vi.mock('../../../src/main/window/windowManager', async () => {
     const { electronMock } = await import('../../setup/electronMocks');

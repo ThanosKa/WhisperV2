@@ -6,8 +6,8 @@ import type { LlmPayload } from '../llm/llmClient';
 import * as windowManager from '../window/windowManager';
 import internalBridge from '../bridge/internalBridge';
 import summaryService from '../listen/summary/summaryService';
-import sessionRepository from '../db/repositories/session';
-import askRepository from './repositories';
+import authService from '../auth/authService';
+import { liveRepositories } from '../db/liveRepositories';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import { sendEvent } from '../ipc/sendEvent';
@@ -662,24 +662,24 @@ class AskService {
 
             if (isInMeeting) {
                 // We're in a meeting - use or promote to listen session for context
-                sessionId = await sessionRepository.getOrCreateActive('listen');
+                sessionId = await liveRepositories().session.getOrCreateActive({ userId: authService.getCurrentUserId(), requestedType: 'listen' });
                 log.info({ sessionId }, 'Using meeting session for ask question');
             } else {
                 // Standalone question - create new session for each question
-                sessionId = await sessionRepository.create('ask');
+                sessionId = await liveRepositories().session.create({ userId: authService.getCurrentUserId(), type: 'ask' });
                 log.info({ sessionId }, 'Created new question session');
                 // Derive and save a concise title from user prompt
                 const derived = this._deriveTitleFromPrompt(originalPrompt);
                 if (derived && sessionId) {
                     try {
-                        await sessionRepository.updateTitle({ id: sessionId, title: derived });
+                        await liveRepositories().session.updateTitle({ id: sessionId, title: derived });
                         log.info({ sessionId, title: derived }, 'Titled question session');
                     } catch (e) {
                         log.warn({ err: e, sessionId }, 'Failed to update session title for ask session');
                     }
                 }
             }
-            await askRepository.addAiMessage({ sessionId, role: 'user', content: actualPrompt.trim() });
+            await liveRepositories().ask.addAiMessage({ sessionId, role: 'user', content: actualPrompt.trim() });
             log.info({ sessionId }, 'Saved user prompt');
 
             // LLM is server-backed only; no client-side provider/model
@@ -1010,7 +1010,7 @@ class AskService {
 
             if (fullResponse) {
                 try {
-                    await askRepository.addAiMessage({ sessionId, role: 'assistant', content: fullResponse });
+                    await liveRepositories().ask.addAiMessage({ sessionId, role: 'assistant', content: fullResponse });
                     log.info({ sessionId }, 'Saved partial or full assistant response after stream ended');
                 } catch (dbError) {
                     log.error({ err: dbError, sessionId }, 'Failed to save assistant response after stream ended');

@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import * as llmClient from '../../llm/llmClient';
-import sessionRepository from '../../db/repositories/session';
+import { liveRepositories } from '../../db/liveRepositories';
 import type { ResolvedPreset } from '../../db/repositories/preset';
-import summaryRepository from './repositories';
-import type { InsightPayload } from './repositories';
+import type { InsightPayload } from './insightsRepository';
 import config from '../../config/config';
 import * as settingsService from '../../settings/settingsService';
 import { windowPool } from '../../window/windowManager';
@@ -107,9 +106,6 @@ class SummaryService {
     // Callbacks
     onAnalysisComplete: SummaryCallbacks['onAnalysisComplete'] | null = null;
     batchTimer: NodeJS.Timeout | null = null; // For time fallback
-
-    // Insights repository for crash recovery
-    insightsRepo = summaryRepository;
 
     /**
      * Write debug log to response.txt file
@@ -392,7 +388,7 @@ PREV ROUND ACTIONS: ${prevActions} | TOTAL SENDING TO LLM: ${totalSending} (acti
 
         try {
             if (this.currentSessionId) {
-                await sessionRepository.touch(this.currentSessionId);
+                await liveRepositories().session.touch(this.currentSessionId);
             }
 
             // Build payload with role from database
@@ -419,7 +415,7 @@ PREV ROUND ACTIONS: ${prevActions} | TOTAL SENDING TO LLM: ${totalSending} (acti
 
             if (this.currentSessionId) {
                 try {
-                    await summaryRepository.saveSummary({
+                    await liveRepositories().summary.saveSummary({
                         sessionId: this.currentSessionId,
                         text: responseText,
                         tldr: structuredData.summary.join('\n'),
@@ -841,7 +837,7 @@ PREV ROUND ACTIONS: ${prevActions} | TOTAL SENDING TO LLM: ${totalSending} (acti
             // Persist insights to SQLite
             if (this.currentSessionId) {
                 try {
-                    this.insightsRepo.saveInsight({
+                    liveRepositories().summary.saveInsight({
                         sessionId: this.currentSessionId,
                         analysisRound: this.analysisRound,
                         payload: {

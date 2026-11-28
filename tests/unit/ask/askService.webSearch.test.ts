@@ -40,12 +40,8 @@ const { mockSummaryService, listenServiceMock, askWindow, headerWindow } = vi.ho
 });
 
 vi.mock('../../../src/main/llm/llmClient', () => import('../../mocks/llmClient.mock'));
-vi.mock('../../../src/main/db/repositories/session', async () => ({
-    default: (await import('../../mocks/database.mock')).repositoryMocks.sessionRepository,
-}));
-vi.mock('../../../src/main/ask/repositories', async () => ({
-    default: (await import('../../mocks/database.mock')).repositoryMocks.askRepository,
-}));
+vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks/database.mock').then(m => m.liveRepositoriesModule));
+vi.mock('../../../src/main/auth/authService', () => ({ default: { getCurrentUserId: vi.fn(() => 'test-user-id') } }));
 vi.mock('../../../src/main/listen/listenService', () => ({ default: listenServiceMock }));
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 vi.mock('../../../src/main/window/windowManager', () => ({

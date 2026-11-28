@@ -257,7 +257,7 @@ The same tests, unchanged in what they check, then decide whether each React win
 - **Risk: streaming markdown.** `smd` streamed markdown incrementally. `react-markdown` re-parses the whole answer per chunk. For answer lengths Whisper produces this is fast, but the Ask ticket checks a long answer for visible lag, and memoises finished blocks if needed.
 - **Risk: Kosmos components behave differently from Radix ones.** Base UI's focus handling, portals and animations differ. The dashboard page tests catch behaviour changes, and the pixel diff catches look changes.
 - **Map and work order.** When the spec closes:
-  - the map's decision line for this spec is added;
-  - the line for steps 4a-2 and 4b-2 says it was merged into `dev` through PR #16;
-  - the work order records that steps 5 and 6 ran as one spec.
+  - the map's line for this spec changes from open to done, with the results.
+
+  The map's line for steps 4a-2 and 4b-2 already says PR #16. The work order already records that steps 5 and 6 run as one spec.
 - **Behaviour changes kept on purpose:** none yet. Tickets add them here with their reason.

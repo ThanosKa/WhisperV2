@@ -1,5 +1,5 @@
 import type { UserState } from '../../shared/ipcTypes';
-import type { CurrentUser } from './auth';
+import type { CurrentUser } from '../db/currentUser';
 
 /** The user state the windows show (shared/ipcTypes.ts), for the user `auth` holds. */
 export function toUserState(user: CurrentUser): UserState {

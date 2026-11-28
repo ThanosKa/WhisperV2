@@ -1,5 +1,6 @@
 import type Store from 'electron-store';
 import { z } from 'zod';
+import { UserProfileSchema, userIdOf, type CurrentUser, type UserProfile } from '../db/currentUser';
 import type { createSessionRepository } from '../db/repositories/session';
 import type { createUserRepository } from '../db/repositories/user';
 import { errorMessage } from '../logger/errors';
@@ -20,29 +21,6 @@ const ApiEnvelopeSchema = z.object({
 const SessionInitDataSchema = z.object({ session_uuid: z.string().min(1) });
 
 const SessionStatusDataSchema = z.object({ status: z.string() });
-
-// Main passes the quotas on to the windows without reading them.
-const QuotaSchema = z.record(z.string(), z.unknown());
-
-// The signed-in user, from /api/auth/user-by-session and from the stored copy in electron-store.
-// A uid that is the text 'undefined' or 'null' (a JavaScript value printed by mistake) is refused
-// here, so the repositories can trust every uid they are given.
-export const UserProfileSchema = z.object({
-    uid: z
-        .string()
-        .min(1)
-        .refine(uid => uid !== 'undefined' && uid !== 'null', { message: 'uid is not a user id' }),
-    email: z.string().nullish(),
-    displayName: z.string().nullish(),
-    plan: z.string().nullish(),
-    apiQuota: QuotaSchema.nullish(),
-    sttQuota: QuotaSchema.nullish(),
-});
-
-export type UserProfile = z.infer<typeof UserProfileSchema>;
-
-/** Who is signed in. The session UUID is what WhisperAPP and the relay accept as the user's key. */
-export type CurrentUser = { kind: 'signedOut' } | { kind: 'signedIn'; profile: UserProfile; sessionUuid: string };
 
 /** The user fields a sign-in deep link carries. */
 export type DeepLinkUser = { uid: string; email: string; displayName: string };
@@ -68,9 +46,6 @@ export type Auth = Awaited<ReturnType<typeof startAuth>>;
 const signedOut: CurrentUser = { kind: 'signedOut' };
 
 const shortId = (sessionUuid: string) => `${sessionUuid.substring(0, 8)}...`;
-
-/** The signed-in user's id, or `null` when signed out. */
-export const userIdOf = (user: CurrentUser): string | null => (user.kind === 'signedIn' ? user.profile.uid : null);
 
 function whisperAppAuth({ apiBaseUrl, fetch }: Pick<AuthDependencies, 'apiBaseUrl' | 'fetch'>) {
     const jsonGet = (url: string) => fetch(url, { method: 'GET', headers: { 'Content-Type': 'application/json' } });

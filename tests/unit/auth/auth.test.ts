@@ -7,7 +7,8 @@ import type Database from 'better-sqlite3';
 import sqliteClient from '../../../src/main/db/sqliteClient';
 import { createSessionRepository } from '../../../src/main/db/repositories/session';
 import { createUserRepository } from '../../../src/main/db/repositories/user';
-import { startAuth, type CurrentUser } from '../../../src/main/auth/auth';
+import { startAuth } from '../../../src/main/auth/auth';
+import type { CurrentUser } from '../../../src/main/db/currentUser';
 import { createFakeWhisperApp, type FakeWhisperApp } from '../../support/fakeWhisperApp';
 
 // `auth` on the real electron-store (in a temporary folder), the real repositories on SQLite

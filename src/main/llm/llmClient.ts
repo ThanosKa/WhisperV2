@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Auth } from '../auth/auth';
+import type { ReadCurrentUser } from '../db/currentUser';
 
 // What the features send to WhisperAPP's /api/llm routes. `profile` picks the server prompt; the
 // other fields (userContent, context, role, forceSearch, images) depend on the profile.
@@ -33,7 +33,7 @@ export type LlmClientDependencies = {
     /** WhisperAPP's address (`env.API_BASE_URL`). */
     apiBaseUrl: string;
     /** The desktop session WhisperAPP knows the user by. */
-    currentUser: Auth['currentUser'];
+    currentUser: ReadCurrentUser;
 };
 
 export type LlmClient = ReturnType<typeof createLlmClient>;

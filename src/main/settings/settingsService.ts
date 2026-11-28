@@ -1,6 +1,6 @@
 import type Store from 'electron-store';
 import { z } from 'zod';
-import { userIdOf, type Auth } from '../auth/auth';
+import { userIdOf, type ReadCurrentUser } from '../db/currentUser';
 import type { Windows, WindowName } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
@@ -12,7 +12,7 @@ import type { createSettingsRepository } from './settingsRepository';
 // The pattern every feature follows (tickets 06-08 and 13 copy it):
 // - `createXService(dependencies)` takes one object and returns the service's public methods. It
 //   imports no other service, no `auth`, no `windowManager` and no module-level singleton: each
-//   comes in as a dependency, typed from what it stands for (`Pick`, `ReturnType`, `Auth[...]`).
+//   comes in as a dependency, typed from what it stands for (`Pick`, `ReturnType`, `ReadCurrentUser`).
 // - `type XService = ReturnType<typeof createXService>` is the one type callers in main use. The
 //   IPC list's results and payloads are its own types (src/shared/ipcTypes.ts), which the service
 //   implements.
@@ -27,7 +27,7 @@ export type SettingsServiceDependencies = {
     /** The `whisper-settings` electron-store: each user's settings under `users.<uid>`. */
     store: Pick<Store<Record<string, unknown>>, 'get' | 'set'>;
     repository: ReturnType<typeof createSettingsRepository>;
-    currentUser: Auth['currentUser'];
+    currentUser: ReadCurrentUser;
     windows: Pick<Windows, 'send' | 'isOpen' | 'isVisible'>;
 };
 

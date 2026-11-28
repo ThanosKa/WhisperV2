@@ -3,7 +3,7 @@ import type { LlmClient, LlmPayload } from '../llm/llmClient';
 import type { ListenService } from '../listen/listenService';
 import type { Windows } from '../window/windowManager';
 import type { Repositories } from '../db/createRepositories';
-import { userIdOf, type Auth } from '../auth/auth';
+import { userIdOf, type ReadCurrentUser } from '../db/currentUser';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import type { SessionId } from '../../shared/sessionId';
@@ -20,7 +20,7 @@ export type AskServiceDependencies = {
     repositories: Pick<Repositories, 'session' | 'ask'>;
     llm: Pick<LlmClient, 'stream'>;
     windows: Pick<Windows, 'send' | 'broadcast' | 'isOpen' | 'isVisible' | 'setVisibility'>;
-    currentUser: Auth['currentUser'];
+    currentUser: ReadCurrentUser;
     /** Listen's transcript so far, its open session (which an Ask question joins), and its preset and role. */
     listenHistory: Pick<ListenService, 'getConversationHistory' | 'getCurrentSessionData' | 'getAnalysisContext'>;
     /** A screenshot of the screen the app is on (screenCapture.ts). */

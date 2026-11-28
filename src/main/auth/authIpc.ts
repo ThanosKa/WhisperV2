@@ -2,7 +2,8 @@ import type { Windows } from '../window/windowManager';
 import { handle, on } from '../ipc/typedIpc';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
-import type { Auth, CurrentUser } from './auth';
+import type { Auth } from './auth';
+import type { CurrentUser } from '../db/currentUser';
 import { toUserState } from './userState';
 
 const log = logger.child({ module: 'AuthIpc' });

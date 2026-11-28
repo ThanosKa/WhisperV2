@@ -3,7 +3,7 @@ import { createRepositories } from '../../../src/main/db/createRepositories';
 import { createAskService, type AskServiceDependencies } from '../../../src/main/ask/askService';
 import type { AskState } from '../../../src/shared/ipcTypes';
 import type { ScreenshotResult } from '../../../src/main/ask/screenCapture';
-import type { CurrentUser } from '../../../src/main/auth/auth';
+import type { CurrentUser } from '../../../src/main/db/currentUser';
 import type { SessionId } from '../../../src/shared/sessionId';
 import { createFakeLlm } from '../../support/fakeLlm';
 import { createWindowsRecorder } from '../../support/windowsRecorder';

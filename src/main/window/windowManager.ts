@@ -4,13 +4,12 @@ import WindowLayoutManager, { getCurrentDisplay } from './windowLayoutManager';
 import type { Direction, WindowLayout } from './windowLayoutManager';
 import SmoothMovementManager from './smoothMovementManager';
 import path from 'node:path';
-import type { ShortcutsService } from '../shortcuts/shortcutsService';
-import type { AskService } from '../ask/askService';
 import { env } from '../config/env';
 import { logger } from '../logger/logger';
 import { sendEvent } from '../ipc/sendEvent';
 import type { EventArgs, EventChannel } from '../../shared/ipc';
 import { apiBaseUrlArgument } from '../../shared/preloadArguments';
+import type { DisplayList, Outcome } from '../../shared/ipcTypes';
 
 const log = logger.child({ module: 'WindowManager' });
 
@@ -432,7 +431,7 @@ const adjustWindowHeight = ({ winName, targetHeight }: { winName: string; target
 };
 
 // Expose visibility controls for specific windows (e.g., 'listen')
-function setWindowVisibility({ name, visible }: { name: string; visible: boolean }) {
+function setWindowVisibility({ name, visible }: { name: string; visible: boolean }): Outcome {
     try {
         requestVisibility({ name, visible });
         return { success: true };
@@ -652,7 +651,7 @@ const openLoginPage = ({ dashboardUrl }: { dashboardUrl: string | null }) => {
 };
 
 // List available displays and identify current/primary
-function listDisplays() {
+function listDisplays(): DisplayList {
     try {
         const allDisplays = screen.getAllDisplays();
         const primaryId = screen.getPrimaryDisplay().id;
@@ -675,8 +674,8 @@ function listDisplays() {
     }
 }
 
-// Move header (and thus the app) to a specific display via internal bridge
-function moveToDisplay(displayId: number) {
+// Move header (and thus the app) to a specific display
+function moveToDisplay(displayId: number): Outcome {
     try {
         moveHeaderToDisplay({ displayId });
         return { success: true };
@@ -903,10 +902,14 @@ function destroyFeatureWindows() {
 
 // The composition root passes these to createWindows: the shortcuts, registered again once the
 // header has loaded and on each header state change, and Ask, which closes when focus leaves the app.
-let shortcuts: Pick<ShortcutsService, 'registerShortcuts'> | null = null;
-let askService: Pick<AskService, 'closeIfEmpty'> | null = null;
+// They are the two calls the windows make back, written here rather than picked from
+// ShortcutsService and AskService: both services take `Windows`, so importing their types here
+// would make an import cycle.
+type WindowsDependencies = { shortcuts: { registerShortcuts: () => void }; ask: { closeIfEmpty: () => void } };
+let shortcuts: WindowsDependencies['shortcuts'] | null = null;
+let askService: WindowsDependencies['ask'] | null = null;
 
-function createWindows(dependencies: { shortcuts: Pick<ShortcutsService, 'registerShortcuts'>; ask: Pick<AskService, 'closeIfEmpty'> }) {
+function createWindows(dependencies: WindowsDependencies) {
     shortcuts = dependencies.shortcuts;
     askService = dependencies.ask;
     const HEADER_HEIGHT = 47;
@@ -1036,7 +1039,7 @@ const handleHeaderStateChanged = (state: string) => {
     shortcuts?.registerShortcuts();
 };
 
-function forceShowPermissionOnboarding() {
+function forceShowPermissionOnboarding(): Outcome {
     try {
         const header = windowPool.get('header');
         if (!header || header.isDestroyed()) {

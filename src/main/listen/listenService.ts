@@ -11,7 +11,8 @@ import type { SettingsService } from '../settings/settingsService';
 import type { Windows } from '../window/windowManager';
 import { logger } from '../logger/logger';
 import type { SessionId } from '../../shared/sessionId';
-import { ListenButtonTextSchema, type EventArgs, type EventChannel, type Outcome, type RecoveryAction } from '../../shared/ipc';
+import { ListenButtonTextSchema, type EventArgs, type EventChannel, type RecoveryAction } from '../../shared/ipc';
+import type { ListenResult, StrandedSessionInfo } from '../../shared/ipcTypes';
 import { errorMessage } from '../logger/errors';
 
 // Built like settingsService (see the pattern note in ticket 05): one object of dependencies in, the
@@ -34,11 +35,6 @@ type ComprehensiveSummary = z.infer<typeof ComprehensiveSummarySchema>;
 
 // A listen session left open by a crash, found at startup.
 export type StrandedSession = { session: SessionRow; transcripts: TranscriptRow[]; insights: Insight[] };
-
-export type StrandedSessionInfo = { id: SessionId; title: string; started_at: number | null };
-
-// Some handlers answer success with `error: null`, which the wire keeps.
-export type HandlerResult = Outcome<{ error?: null }>;
 
 export type ListenServiceDependencies = {
     sttService: SttService;
@@ -388,7 +384,7 @@ export function createListenService({ sttService, summaryService, repositories, 
         return { success: true };
     }
 
-    function finalizeStrandedSession(stranded: StrandedSession): HandlerResult {
+    function finalizeStrandedSession(stranded: StrandedSession): ListenResult {
         const sessionId = stranded.session.id;
         log.info({ sessionId }, 'Finalizing stranded session in the background');
 
@@ -415,10 +411,10 @@ export function createListenService({ sttService, summaryService, repositories, 
         successMessage,
         failureMessage,
     }: {
-        run: (...args: Args) => Promise<HandlerResult | void>;
+        run: (...args: Args) => Promise<ListenResult | void>;
         successMessage: string | null;
         failureMessage: string;
-    }): (...args: Args) => Promise<HandlerResult> {
+    }): (...args: Args) => Promise<ListenResult> {
         return async (...args: Args) => {
             try {
                 const result = await run(...args);
@@ -461,7 +457,7 @@ export function createListenService({ sttService, summaryService, repositories, 
         },
 
         // `dismiss` is main's own: the toast sends only `resume` and `finalize`.
-        async handleRecoveryAction({ action, sessionId }: { action: RecoveryAction | 'dismiss'; sessionId: string }): Promise<HandlerResult> {
+        async handleRecoveryAction({ action, sessionId }: { action: RecoveryAction | 'dismiss'; sessionId: string }): Promise<ListenResult> {
             const stranded = strandedSession;
             if (!stranded || stranded.session.id !== sessionId) {
                 log.warn({ expectedSessionId: stranded?.session.id, sessionId, action }, 'Recovery action session mismatch');

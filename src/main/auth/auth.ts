@@ -4,6 +4,7 @@ import type { createSessionRepository } from '../db/repositories/session';
 import type { createUserRepository } from '../db/repositories/user';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
+import type { SignInStart } from '../../shared/ipcTypes';
 
 const log = logger.child({ module: 'Auth' });
 
@@ -157,7 +158,7 @@ export async function startAuth({ store, apiBaseUrl, fetch, openBrowser, users, 
     }
 
     /** Step 1 of sign-in: a new WhisperAPP session, opened in the browser. The deep link back calls `completeSignIn`. */
-    async function startSignIn(): Promise<{ success: true; sessionUuid: string } | { success: false; error: string }> {
+    async function startSignIn(): Promise<SignInStart> {
         try {
             const sessionUuid = await whisperApp.initSession();
             log.info({ sessionUuid: shortId(sessionUuid) }, 'Opening the session page');

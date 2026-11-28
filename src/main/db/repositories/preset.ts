@@ -2,27 +2,9 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { DEFAULT_USER_ID } from '../defaultUser';
 import { logger } from '../../logger/logger';
+import { PresetRowSchema, ResolvedPresetSchema, type PresetRow, type ResolvedPreset } from '../../../shared/preset';
 
 const log = logger.child({ module: 'PresetRepository' });
-
-// A row of `prompt_presets` (config/schema.ts), as `SELECT *` reads it.
-export const PresetRowSchema = z.object({
-    id: z.string(),
-    uid: z.string(),
-    title: z.string(),
-    prompt: z.string(),
-    is_default: z.number(),
-    created_at: z.number().nullable(),
-    sync_state: z.string().nullable(),
-    append_text: z.string().nullable(),
-});
-
-export type PresetRow = z.infer<typeof PresetRowSchema>;
-
-// A preset with the user's append text resolved (the per-user override for a default preset).
-export const ResolvedPresetSchema = PresetRowSchema.extend({ append_text: z.string() });
-
-export type ResolvedPreset = z.infer<typeof ResolvedPresetSchema>;
 
 export type PresetChanges = { title?: string | undefined; prompt?: string | undefined; append_text?: string | null | undefined };
 

@@ -4,7 +4,7 @@ import type { UpdateInfo } from 'electron-updater';
 import { startAutoUpdate, type Updater } from '../../../src/main/autoUpdate';
 import { createWindowsRecorder } from '../../support/windowsRecorder';
 
-// A fake updater: a real EventEmitter plus the two calls `autoUpdate` makes.
+// A fake updater: a real EventEmitter plus the calls the `Updater` type names.
 function createFakeUpdater() {
     const emitter = new EventEmitter();
     const calls: string[] = [];
@@ -16,6 +16,9 @@ function createFakeUpdater() {
         downloadUpdate: () => {
             calls.push('download');
             return Promise.resolve([]);
+        },
+        quitAndInstall: () => {
+            calls.push('install');
         },
     }) satisfies Updater;
     return { updater, calls };

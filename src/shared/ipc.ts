@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { SessionIdSchema } from './sessionId';
-import type askService from '../main/features/ask/askService';
-import type { AskState } from '../main/features/ask/askService';
-import type authService from '../main/features/common/services/authService';
-import type { PermissionResult, SystemPermissions } from '../main/features/common/services/permissionService';
-import type listenService from '../main/features/listen/listenService';
-import type { StrandedSessionInfo } from '../main/features/listen/listenService';
-import type * as settingsService from '../main/features/settings/settingsService';
-import type shortcutsService from '../main/features/shortcuts/shortcutsService';
+import type askService from '../main/ask/askService';
+import type { AskState } from '../main/ask/askService';
+import type authService from '../main/auth/authService';
+import type { PermissionResult, SystemPermissions } from '../main/permissions/permissionService';
+import type listenService from '../main/listen/listenService';
+import type { StrandedSessionInfo } from '../main/listen/listenService';
+import type * as settingsService from '../main/settings/settingsService';
+import type shortcutsService from '../main/shortcuts/shortcutsService';
 import type * as windowManager from '../main/window/windowManager';
 
 // Every IPC channel between main and the Lit windows, by kind:

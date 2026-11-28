@@ -19,16 +19,16 @@ const { fakeAuth, windowPool, chat } = vi.hoisted(() => ({
     chat: vi.fn(async (): Promise<{ content: string }> => ({ content: '{}' })),
 }));
 
-vi.mock('../../../src/main/features/common/services/authService', () => ({ default: fakeAuth }));
+vi.mock('../../../src/main/auth/authService', () => ({ default: fakeAuth }));
 vi.mock('../../../src/main/window/windowManager', () => ({ windowPool }));
-vi.mock('../../../src/main/features/common/ai/llmClient', () => ({ chat, stream: vi.fn() }));
+vi.mock('../../../src/main/llm/llmClient', () => ({ chat, stream: vi.fn() }));
 
 type Modules = {
-    listenService: typeof import('../../../src/main/features/listen/listenService').default;
-    sqliteClient: typeof import('../../../src/main/features/common/services/sqliteClient').default;
-    sessionRepository: typeof import('../../../src/main/features/common/repositories/session').default;
-    sttRepository: typeof import('../../../src/main/features/listen/stt/repositories').default;
-    summaryRepository: typeof import('../../../src/main/features/listen/summary/repositories').default;
+    listenService: typeof import('../../../src/main/listen/listenService').default;
+    sqliteClient: typeof import('../../../src/main/db/sqliteClient').default;
+    sessionRepository: typeof import('../../../src/main/db/repositories/session').default;
+    sttRepository: typeof import('../../../src/main/listen/stt/repositories').default;
+    summaryRepository: typeof import('../../../src/main/listen/summary/repositories').default;
     internalBridge: EventEmitter;
 };
 
@@ -55,11 +55,11 @@ beforeAll(async () => {
     // sttService reads the relay URL when it loads, so the modules load after the relay is up.
     vi.stubEnv('STT_RELAY_URL', relay.url);
     const [listen, sqlite, session, stt, summary, bridge] = await Promise.all([
-        import('../../../src/main/features/listen/listenService'),
-        import('../../../src/main/features/common/services/sqliteClient'),
-        import('../../../src/main/features/common/repositories/session'),
-        import('../../../src/main/features/listen/stt/repositories'),
-        import('../../../src/main/features/listen/summary/repositories'),
+        import('../../../src/main/listen/listenService'),
+        import('../../../src/main/db/sqliteClient'),
+        import('../../../src/main/db/repositories/session'),
+        import('../../../src/main/listen/stt/repositories'),
+        import('../../../src/main/listen/summary/repositories'),
         import('../../../src/main/bridge/internalBridge'),
     ]);
     m = {

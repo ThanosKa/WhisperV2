@@ -86,5 +86,5 @@ cp .env.example .env
 
 ## Notes
 
-- Env vars: see `.env.example` for all options, `src/main/features/common/config/env.ts` for how they are parsed; app settings and their defaults are in `src/main/features/common/config/config.ts` (overridden by `~/.whisper/config.json`).
+- Env vars: see `.env.example` for all options, `src/main/config/env.ts` for how they are parsed; app settings and their defaults are in `src/main/config/config.ts` (overridden by `~/.whisper/config.json`).
 - Keep `whisper_web/backend_node` rebuilt (`pnpm --filter whisper-frontend run build:backend`, part of `pnpm run build:web`) before packaging.

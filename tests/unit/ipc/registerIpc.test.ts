@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import Store from 'electron-store';
 import { ipcChannels } from '../../../src/shared/ipc';
 import { startAuth } from '../../../src/main/auth/auth';
-import permissionService from '../../../src/main/permissions/permissionService';
+import { desktopCapturer, shell, systemPreferences } from 'electron';
+import { createPermissionService } from '../../../src/main/permissions/permissionService';
 import { createShortcutsService } from '../../../src/main/shortcuts/shortcutsService';
 import { registerIpc } from '../../../src/main/registerIpc';
 import sqliteClient from '../../../src/main/db/sqliteClient';
@@ -35,7 +36,7 @@ beforeEach(async () => {
         quit: () => undefined,
         auth,
         windows,
-        permissionService,
+        permissionService: createPermissionService({ systemPreferences, shell, desktopCapturer, platform: process.platform }),
         updater: { checkForUpdatesAndNotify: () => Promise.resolve(null), quitAndInstall: () => undefined },
         isDevelopment: false,
         settingsService,

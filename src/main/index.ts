@@ -3,7 +3,7 @@ import 'dotenv/config';
 // Then the environment, parsed once: a wrong value stops startup here with the variable's name.
 import { env } from './config/env';
 
-import { app, desktopCapturer, dialog, globalShortcut, session, shell } from 'electron';
+import { app, desktopCapturer, dialog, globalShortcut, session, shell, systemPreferences } from 'electron';
 import Store from 'electron-store';
 import { autoUpdater } from 'electron-updater';
 import { startAutoUpdate } from './autoUpdate';
@@ -16,7 +16,7 @@ import { createAskService } from './ask/askService';
 import { captureScreenshot } from './ask/screenCapture';
 import { createLlmClient } from './llm/llmClient';
 import { startAuth } from './auth/auth';
-import permissionService from './permissions/permissionService';
+import { createPermissionService } from './permissions/permissionService';
 import { createSettingsService } from './settings/settingsService';
 import { createShortcutsService } from './shortcuts/shortcutsService';
 import config from './config/config';
@@ -126,7 +126,7 @@ void app.whenReady().then(async () => {
             quit: () => app.quit(),
             auth,
             windows,
-            permissionService,
+            permissionService: createPermissionService({ systemPreferences, shell, desktopCapturer, platform: process.platform }),
             updater: autoUpdater,
             isDevelopment,
             settingsService,

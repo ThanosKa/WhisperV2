@@ -199,7 +199,7 @@ export function createListenService({ sttService, summaryService, repositories, 
         throw new Error(failure);
     }
 
-    async function initializeSession(language = 'en'): Promise<boolean> {
+    async function initializeSession({ language = 'en' }: { language?: string } = {}): Promise<boolean> {
         if (isInitializingSession) {
             log.info('Session initialization already in progress');
             return false;

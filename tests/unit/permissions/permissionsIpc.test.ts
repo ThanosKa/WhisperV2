@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import permissionService from '../../../src/main/permissions/permissionService';
+import { desktopCapturer, shell, systemPreferences } from 'electron';
+import { createPermissionService } from '../../../src/main/permissions/permissionService';
 import { registerPermissionsIpc } from '../../../src/main/permissions/permissionsIpc';
 import { electronMock } from '../../setup/electronMocks';
 import { channelsRegisteredWith, fromRenderer } from '../../support/fromRenderer';
@@ -8,7 +9,9 @@ import { channelsRegisteredWith, fromRenderer } from '../../support/fromRenderer
 // (`systemPreferences`) are Electron's stand-in.
 
 beforeEach(() => {
-    registerPermissionsIpc({ permissionService });
+    registerPermissionsIpc({
+        permissionService: createPermissionService({ systemPreferences, shell, desktopCapturer, platform: process.platform }),
+    });
 });
 
 const invoke = (channel: string, ...args: unknown[]) => fromRenderer({ method: 'handle', channel, args });

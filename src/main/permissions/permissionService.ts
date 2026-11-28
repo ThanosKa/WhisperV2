@@ -1,4 +1,4 @@
-import { systemPreferences, shell, desktopCapturer } from 'electron';
+import type { DesktopCapturer, Shell, SystemPreferences } from 'electron';
 import { logger } from '../logger/logger';
 import { errorMessage } from '../logger/errors';
 import type { MediaAccessStatus, PermissionResult, SystemPermissions } from '../../shared/ipcTypes';
@@ -8,16 +8,27 @@ const log = logger.child({ module: 'Permissions' });
 // Only macOS asks the user; elsewhere both count as granted.
 const NOT_MAC_PERMISSIONS: SystemPermissions = { microphone: 'granted', screen: 'granted', needsSetup: false };
 
-const readMacPermissions = (): SystemPermissions => {
-    const microphone: MediaAccessStatus = systemPreferences.getMediaAccessStatus('microphone');
-    const screen: MediaAccessStatus = systemPreferences.getMediaAccessStatus('screen');
-    return { microphone, screen, needsSetup: microphone !== 'granted' || screen !== 'granted' };
+// Built like settingsService (see the pattern note there): Electron's privacy and shell APIs come in
+// as dependencies, so the composition root and the tests hand them over.
+export type PermissionServiceDependencies = {
+    systemPreferences: Pick<SystemPreferences, 'getMediaAccessStatus' | 'askForMediaAccess'>;
+    shell: Pick<Shell, 'openExternal'>;
+    desktopCapturer: Pick<DesktopCapturer, 'getSources'>;
+    platform: NodeJS.Platform;
 };
 
-class PermissionService {
-    async checkSystemPermissions(): Promise<SystemPermissions> {
+export type PermissionService = ReturnType<typeof createPermissionService>;
+
+export function createPermissionService({ systemPreferences, shell, desktopCapturer, platform }: PermissionServiceDependencies) {
+    const readMacPermissions = (): SystemPermissions => {
+        const microphone: MediaAccessStatus = systemPreferences.getMediaAccessStatus('microphone');
+        const screen: MediaAccessStatus = systemPreferences.getMediaAccessStatus('screen');
+        return { microphone, screen, needsSetup: microphone !== 'granted' || screen !== 'granted' };
+    };
+
+    async function checkSystemPermissions(): Promise<SystemPermissions> {
         try {
-            const permissions = process.platform === 'darwin' ? readMacPermissions() : NOT_MAC_PERMISSIONS;
+            const permissions = platform === 'darwin' ? readMacPermissions() : NOT_MAC_PERMISSIONS;
 
             log.info({ permissions }, 'System permissions status');
             return permissions;
@@ -32,8 +43,8 @@ class PermissionService {
         }
     }
 
-    async requestMicrophonePermission(): Promise<PermissionResult> {
-        if (process.platform !== 'darwin') {
+    async function requestMicrophonePermission(): Promise<PermissionResult> {
+        if (platform !== 'darwin') {
             return { success: true };
         }
 
@@ -55,8 +66,8 @@ class PermissionService {
         }
     }
 
-    async openSystemPreferences(section: string): Promise<PermissionResult> {
-        if (process.platform !== 'darwin') {
+    async function openSystemPreferences(section: string): Promise<PermissionResult> {
+        if (platform !== 'darwin') {
             return { success: false, error: 'Not supported on this platform' };
         }
 
@@ -82,7 +93,6 @@ class PermissionService {
             return { success: false, error: errorMessage(err) };
         }
     }
-}
 
-const permissionService = new PermissionService();
-export default permissionService;
+    return { checkSystemPermissions, requestMicrophonePermission, openSystemPreferences };
+}

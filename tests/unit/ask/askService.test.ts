@@ -330,6 +330,21 @@ describe('AskService', () => {
         });
     });
 
+    describe('closing Ask', () => {
+        test('keeps the screen capture setting, and sends the search fields at their defaults', async () => {
+            Object.defineProperty(process, 'platform', { value: 'linux', writable: true });
+            askService.state.useScreenCapture = false;
+
+            await askService.closeAskWindow();
+            const [closed] = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
+            expect(closed).toMatchObject({ useScreenCapture: false, isSearching: false, searchCompleted: false, searchQuery: null, citations: [] });
+
+            windows.open('ask', { visible: true });
+            await askService.toggleAskButton(true);
+            expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
+        });
+    });
+
     describe('Role Context Passing', () => {
         describe('_resolveProfileForIntent - shouldIncludeRole flag', () => {
             test('returns shouldIncludeRole=true for next intent', () => {

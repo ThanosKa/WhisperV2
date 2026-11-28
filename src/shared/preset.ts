@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// A row of `prompt_presets` (src/main/config/schema.ts), as `SELECT *` reads it. Main parses the
+// A row of `prompt_presets` (src/main/db/schema.ts), as `SELECT *` reads it. Main parses the
 // rows with it; Listen's preset picker receives the resolved presets (`listen:listAnalysisPresets`).
 export const PresetRowSchema = z.object({
     id: z.string(),

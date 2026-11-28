@@ -3,12 +3,11 @@ import { z } from 'zod';
 import { DEFAULT_USER_ID } from '../defaultUser';
 import { logger } from '../../logger/logger';
 import { PresetRowSchema, ResolvedPresetSchema, type PresetRow, type ResolvedPreset } from '../../../shared/preset';
+import { nowSeconds } from '../nowSeconds';
 
 const log = logger.child({ module: 'PresetRepository' });
 
 export type PresetChanges = { title?: string | undefined; prompt?: string | undefined; append_text?: string | null | undefined };
-
-const normalizeUid = (uid: string | null | undefined): string | null => (uid && uid !== 'undefined' && uid !== 'null' ? uid : null);
 
 const RESOLVED_PRESET_COLUMNS = `
             p.id,
@@ -25,21 +24,19 @@ const RESOLVED_PRESET_COLUMNS = `
 
 export function createPresetRepository({ db }: { db: Database.Database }) {
     function getPresets({ userId: uid }: { userId: string | null }): ResolvedPreset[] {
-
-        const normalizedUid = normalizeUid(uid);
-        const targetUid = normalizedUid || DEFAULT_USER_ID;
+        const targetUid = uid || DEFAULT_USER_ID;
 
         const baseQuery = `
             SELECT ${RESOLVED_PRESET_COLUMNS}
             FROM prompt_presets p
             LEFT JOIN preset_append_overrides o
                 ON p.id = o.preset_id AND o.uid = ?
-            WHERE p.is_default = 1${normalizedUid ? ' OR p.uid = ?' : ''}
+            WHERE p.is_default = 1${uid ? ' OR p.uid = ?' : ''}
             ORDER BY p.is_default DESC, p.title ASC
         `;
 
         try {
-            const params = normalizedUid ? [targetUid, normalizedUid] : [targetUid];
+            const params = uid ? [targetUid, uid] : [targetUid];
             return z.array(ResolvedPresetSchema).parse(db.prepare(baseQuery).all(...params));
         } catch (err) {
             log.error({ err, uid }, 'Failed to get presets');
@@ -48,7 +45,7 @@ export function createPresetRepository({ db }: { db: Database.Database }) {
     }
 
     function getById({ id, userId: uid }: { id: string; userId: string | null }): ResolvedPreset | null {
-        const targetUid = normalizeUid(uid) || DEFAULT_USER_ID;
+        const targetUid = uid || DEFAULT_USER_ID;
 
         const query = `
             SELECT ${RESOLVED_PRESET_COLUMNS}
@@ -104,9 +101,9 @@ export function createPresetRepository({ db }: { db: Database.Database }) {
                 }
 
                 if (append_text !== undefined) {
-                    const targetUid = normalizeUid(uid) || DEFAULT_USER_ID;
+                    const targetUid = uid || DEFAULT_USER_ID;
                     const normalized = append_text || '';
-                    const timestamp = Math.floor(Date.now() / 1000);
+                    const timestamp = nowSeconds();
 
                     if (normalized) {
                         db.prepare(

@@ -25,8 +25,13 @@ const SessionStatusDataSchema = z.object({ status: z.string() });
 const QuotaSchema = z.record(z.string(), z.unknown());
 
 // The signed-in user, from /api/auth/user-by-session and from the stored copy in electron-store.
+// A uid that is the text 'undefined' or 'null' (a JavaScript value printed by mistake) is refused
+// here, so the repositories can trust every uid they are given.
 export const UserProfileSchema = z.object({
-    uid: z.string().min(1),
+    uid: z
+        .string()
+        .min(1)
+        .refine(uid => uid !== 'undefined' && uid !== 'null', { message: 'uid is not a user id' }),
     email: z.string().nullish(),
     displayName: z.string().nullish(),
     plan: z.string().nullish(),

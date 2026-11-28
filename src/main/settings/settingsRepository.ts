@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ResolvedPresetSchema, type ResolvedPreset } from '../../shared/preset';
 import { DEFAULT_USER_ID } from '../db/defaultUser';
 import { logger } from '../logger/logger';
+import { nowSeconds } from '../db/nowSeconds';
 
 const log = logger.child({ module: 'SettingsRepository' });
 
@@ -10,9 +11,8 @@ const AutoUpdateRowSchema = z.object({ auto_update_enabled: z.number().nullable(
 
 export function createSettingsRepository({ db }: { db: Database.Database }) {
     function getPresets({ userId: uid }: { userId: string | null }): ResolvedPreset[] {
-        const normalizedUid = uid && uid !== 'undefined' && uid !== 'null' ? uid : null;
-        const targetUid = normalizedUid || DEFAULT_USER_ID;
-        const includeCustomPresets = !!normalizedUid;
+        const targetUid = uid || DEFAULT_USER_ID;
+        const includeCustomPresets = !!uid;
 
         const query = `
             SELECT
@@ -35,7 +35,7 @@ export function createSettingsRepository({ db }: { db: Database.Database }) {
         `;
 
         try {
-            const params = includeCustomPresets ? [targetUid, normalizedUid] : [targetUid];
+            const params = uid ? [targetUid, uid] : [targetUid];
             return z.array(ResolvedPresetSchema).parse(db.prepare(query).all(...params));
         } catch (err) {
             log.error({ err, uid }, 'Failed to get presets');
@@ -55,7 +55,7 @@ export function createSettingsRepository({ db }: { db: Database.Database }) {
                 return row.auto_update_enabled !== 0;
             } else {
                 // User doesn't exist, create them with default settings
-                const now = Math.floor(Date.now() / 1000);
+                const now = nowSeconds();
                 const stmt = db.prepare(
                     'INSERT OR REPLACE INTO users (uid, display_name, email, created_at, auto_update_enabled) VALUES (?, ?, ?, ?, ?)'
                 );
@@ -76,7 +76,7 @@ export function createSettingsRepository({ db }: { db: Database.Database }) {
 
             // If no rows were updated, the user might not exist, so create them
             if (result.changes === 0) {
-                const now = Math.floor(Date.now() / 1000);
+                const now = nowSeconds();
                 const stmt = db.prepare(
                     'INSERT OR REPLACE INTO users (uid, display_name, email, created_at, auto_update_enabled) VALUES (?, ?, ?, ?, ?)'
                 );

@@ -3,10 +3,11 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { SessionIdSchema, type SessionId } from '../../../shared/sessionId';
 import { logger } from '../../logger/logger';
+import { nowSeconds } from '../../db/nowSeconds';
 
 const log = logger.child({ module: 'SttRepository' });
 
-// A row of `transcripts` (config/schema.ts). Only `id` and `session_id` are NOT NULL.
+// A row of `transcripts` (db/schema.ts). Only `id` and `session_id` are NOT NULL.
 export const TranscriptRowSchema = z.object({
     id: z.string(),
     session_id: SessionIdSchema,
@@ -26,7 +27,7 @@ export type NewTranscript = { sessionId: SessionId; speaker: string; text: strin
 export function createSttRepository({ db }: { db: Database.Database }) {
     function addTranscript({ sessionId, speaker, text }: NewTranscript): { id: string } {
             const transcriptId = randomUUID();
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         const query = `INSERT INTO transcripts (id, session_id, start_at, speaker, text, created_at) VALUES (?, ?, ?, ?, ?, ?)`;
 
         try {

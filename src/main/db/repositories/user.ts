@@ -2,10 +2,12 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { logger } from '../../logger/logger';
 import { errorMessage } from '../../logger/errors';
+import { SessionIdSchema } from '../../../shared/sessionId';
+import { nowSeconds } from '../nowSeconds';
 
 const log = logger.child({ module: 'UserRepository' });
 
-// A row of `users` (config/schema.ts).
+// A row of `users` (db/schema.ts).
 export const UserRowSchema = z.object({
     uid: z.string(),
     display_name: z.string(),
@@ -41,7 +43,7 @@ export function mergeCloudPlan<Row extends UserRow>({ row, cloud }: { row: Row |
     };
 }
 
-const SessionIdRowSchema = z.object({ id: z.string() });
+const SessionIdRowSchema = z.object({ id: SessionIdSchema });
 
 export function createUserRepository({ db }: { db: Database.Database }) {
     function findOrCreate(user: NewUser | null | undefined): UserRow | null | undefined {
@@ -50,7 +52,7 @@ export function createUserRepository({ db }: { db: Database.Database }) {
         }
 
         const { uid, displayName, email } = user;
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
 
         // Validate inputs
         const safeDisplayName = displayName || 'User';
@@ -79,7 +81,7 @@ export function createUserRepository({ db }: { db: Database.Database }) {
     function getById({ userId: uid }: { userId: string | null | undefined }): UserRow | null | undefined {
         log.info({ uid }, 'getById called');
 
-        if (!uid || uid === 'undefined' || uid === 'null') {
+        if (!uid) {
             log.info({ uid }, 'Invalid uid provided, returning null');
             return null;
         }

@@ -3,10 +3,11 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { SessionIdSchema, type SessionId } from '../../../shared/sessionId';
 import { logger } from '../../logger/logger';
+import { nowSeconds } from '../nowSeconds';
 
 const log = logger.child({ module: 'SessionRepository' });
 
-// A row of `sessions` (config/schema.ts). Only `id` and `uid` are NOT NULL.
+// A row of `sessions` (db/schema.ts). Only `id` and `uid` are NOT NULL.
 export const SessionRowSchema = z.object({
     id: SessionIdSchema,
     uid: z.string(),
@@ -39,7 +40,7 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
         }
         const uid = userId;
         const sessionId = SessionIdSchema.parse(randomUUID());
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         const query = `INSERT INTO sessions (id, uid, title, session_type, started_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`;
 
         try {
@@ -81,21 +82,21 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     }
 
     function end(id: SessionId): { changes: number } {
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         const query = `UPDATE sessions SET ended_at = ?, updated_at = ? WHERE id = ?`;
         const result = db.prepare(query).run(now, now, id);
         return { changes: result.changes };
     }
 
     function updateType({ id, type }: { id: SessionId; type: SessionType }): { changes: number } {
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         const query = 'UPDATE sessions SET session_type = ?, updated_at = ? WHERE id = ?';
         const result = db.prepare(query).run(type, now, id);
         return { changes: result.changes };
     }
 
     function touch(id: SessionId): { changes: number } {
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         const query = 'UPDATE sessions SET updated_at = ? WHERE id = ?';
         const result = db.prepare(query).run(now, id);
         return { changes: result.changes };
@@ -146,7 +147,7 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
             return { changes: 0 };
         }
         const uid = userId;
-        const now = Math.floor(Date.now() / 1000);
+        const now = nowSeconds();
         // Filter by uid to match the Firebase repository's behavior.
         const query = `UPDATE sessions SET ended_at = ?, updated_at = ? WHERE ended_at IS NULL AND uid = ?`;
 

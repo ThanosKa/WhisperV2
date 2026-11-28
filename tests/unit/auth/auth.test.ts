@@ -100,6 +100,17 @@ describe('auth', () => {
         expect(uidOf(auth.currentUser())).toBe('ann');
     });
 
+    test("a profile whose uid is the text 'undefined' or 'null' does not parse", async () => {
+        const auth = await launch();
+
+        for (const uid of ['undefined', 'null']) {
+            whisperApp.signInInBrowser({ sessionUuid: `${uid}-uid-0000`, profile: { ...bob, uid } });
+            await expect(auth.completeSignIn({ sessionUuid: `${uid}-uid-0000` })).rejects.toThrow('unexpected profile');
+        }
+
+        expect(auth.currentUser()).toEqual({ kind: 'signedOut' });
+    });
+
     test('a failed start of sign-in answers the error and opens no page', async () => {
         const auth = await launch();
         whisperApp.answerOnceWith({ path: '/api/auth/session/init', body: { success: false, error: 'Busy' } });

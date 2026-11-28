@@ -28,7 +28,7 @@ const {
         setSessionId: vi.fn(),
         hydrateConversation: vi.fn(),
         hydrateInsights: vi.fn(),
-        selectedPresetId: 'meeting',
+        getCurrentContext: () => ({ analysisProfile: null, selectedPresetId: 'meeting', roleText: '' }),
     };
     // listenService builds its STT service when the module loads, so the stand-in needs a working
     // implementation from the start; each test sets its own again.
@@ -69,9 +69,9 @@ vi.mock('../../../src/main/auth/liveAuth', () => mockAuth);
 // WhisperAPP's LLM route, for the summary a finalize asks for.
 vi.mock('../../../src/main/llm/llmClient', () => ({ chat: vi.fn(async () => ({ content: '{}' })), stream: vi.fn() }));
 
-vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceMock }));
+vi.mock('../../../src/main/listen/stt/sttService', () => ({ createSttService: SttServiceMock }));
 
-vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
+vi.mock('../../../src/main/listen/summary/summaryService', () => ({ createSummaryService: () => mockSummaryService }));
 
 // The windows: the header and Listen windows are open.
 const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));

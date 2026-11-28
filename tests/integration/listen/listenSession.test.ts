@@ -39,6 +39,9 @@ const sentTo = (window: WindowName, channel: string): unknown[] =>
         .filter(([sent]) => sent === channel)
         .map(([, payload]) => payload);
 
+// The app's socket reports its close a moment after the relay sees it.
+const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+
 const lastResult = () => sentTo('header', 'listen:changeSessionResult').at(-1);
 
 const currentSessionId = (): string => {
@@ -89,8 +92,6 @@ beforeEach(() => {
     windows.reset();
     relay.connections.length = 0;
     relay.onOpen = connection => connection.send({ type: 'CONNECTED', provider: 'soniox', sessionId: 'relay-session' });
-    // summaryService appends a debug trace to ./response.txt on every analysis round.
-    vi.spyOn(fs, 'appendFileSync').mockImplementation(() => undefined);
 });
 
 afterEach(async () => {
@@ -105,7 +106,7 @@ afterEach(async () => {
     m.listenService.strandedSession = null;
     m.listenService.isRecoveryDismissed = false;
     m.listenService.summaryService.resetConversationHistory();
-    await m.listenService.summaryService.setAnalysisPreset(null);
+    await m.listenService.summaryService.setAnalysisPreset({ presetId: null });
     m.sqliteClient.close();
 });
 
@@ -241,6 +242,54 @@ describe('Starting a session', () => {
         expect(lastResult()).toEqual({ success: false, nextStatus: 'beforeSession' });
         expect(sentTo('listen', 'change-listen-capture-state')).not.toContainEqual({ status: 'start' });
         expect(relay.connections).toHaveLength(0);
+    });
+});
+
+describe('Restarting fast', () => {
+    test('a quick Done then Listen keeps the new session when the old socket closes late', async () => {
+        await m.listenService.handleListenRequest('Listen');
+        const old = relay.latest();
+        old.holdIncoming();
+
+        await m.listenService.handleListenRequest('Done');
+        await m.listenService.handleListenRequest('Listen');
+        const fresh = relay.latest();
+        expect(fresh).not.toBe(old);
+        expect(lastResult()).toEqual({ success: true, nextStatus: 'inSession' });
+
+        old.releaseIncoming();
+        await old.closed;
+        await settle();
+
+        expect(m.listenService.isSessionActive()).toBe(true);
+        expect(await m.listenService.handleSendMicAudioContent({ data: 'CCCC', mimeType: undefined })).toEqual({ success: true });
+        await vi.waitFor(() => expect(fresh.received).toContainEqual(expect.objectContaining({ type: 'AUDIO', stream: 'me', data: 'CCCC' })));
+    });
+
+    test('a relay retry keeps the new connection when the failed socket closes late', async () => {
+        let attempts = 0;
+        relay.onOpen = connection => {
+            attempts += 1;
+            if (attempts > 1) {
+                connection.send({ type: 'CONNECTED' });
+                return;
+            }
+            connection.send({ type: 'ERROR', code: 'UPSTREAM_UNAVAILABLE', message: 'Soniox down' });
+            connection.holdIncoming();
+        };
+
+        await m.listenService.handleListenRequest('Listen');
+        const [failed, fresh] = relay.connections;
+        if (!failed || !fresh) throw new Error('Expected two relay connections');
+        expect(lastResult()).toEqual({ success: true, nextStatus: 'inSession' });
+
+        failed.releaseIncoming();
+        await failed.closed;
+        await settle();
+
+        expect(m.listenService.isSessionActive()).toBe(true);
+        expect(await m.listenService.handleSendMicAudioContent({ data: 'DDDD', mimeType: undefined })).toEqual({ success: true });
+        await vi.waitFor(() => expect(fresh.received).toContainEqual(expect.objectContaining({ type: 'AUDIO', stream: 'me', data: 'DDDD' })));
     });
 });
 
@@ -412,8 +461,21 @@ describe('Live insights', () => {
         });
         expect(m.listenService.getCurrentSessionData()).toMatchObject({
             totalTexts: 3,
-            analysisData: { conversationLength: 3, definedTerms: [], detectedQuestions: [] },
+            analysisData: { conversationLength: 3 },
         });
+    });
+
+    test('an analysis round writes no file', async () => {
+        const appends = vi.spyOn(fs, 'appendFileSync').mockImplementation(() => undefined);
+        const writes = vi.spyOn(fs, 'writeFileSync').mockImplementation(() => undefined);
+        chat.mockResolvedValue({ content: analysisAnswer });
+        await m.listenService.handleListenRequest('Listen');
+
+        await sayTurns(currentSessionId(), turns);
+
+        await vi.waitFor(() => expect(sentTo('listen', 'summary-update')).toHaveLength(2));
+        expect(appends).not.toHaveBeenCalled();
+        expect(writes).not.toHaveBeenCalled();
     });
 
     test('a non-JSON analysis answer shows the default actions', async () => {
@@ -441,7 +503,7 @@ describe('Live insights', () => {
             }),
         });
         await m.listenService.handleListenRequest('Listen');
-        const preset = await m.listenService.summaryService.setAnalysisPreset('sales');
+        const preset = await m.listenService.summaryService.setAnalysisPreset({ presetId: 'sales' });
         expect(preset).toEqual({ success: true });
 
         await sayTurns(currentSessionId(), turns);
@@ -455,19 +517,18 @@ describe('Live insights', () => {
             actions: ['❗❗ Objection: Price is too high', '📈 Sales Follow-Up: Send pricing'],
             presetId: 'sales',
         });
-        expect(m.listenService.summaryService.getCurrentContext()).toEqual({
-            definedTerms: [],
-            detectedQuestions: [],
+        expect(m.listenService.getAnalysisContext()).toEqual({
             analysisProfile: 'sales_analysis',
             selectedPresetId: 'sales',
+            roleText: expect.stringContaining('You are a real-time AI sales assistant'),
         });
     });
 
     test('an unknown preset is reported and clears the role', async () => {
-        const result = await m.listenService.summaryService.setAnalysisPreset('no-such-preset');
+        const result = await m.listenService.summaryService.setAnalysisPreset({ presetId: 'no-such-preset' });
 
         expect(result).toEqual({ success: false, error: 'preset_not_found' });
-        expect(m.listenService.summaryService.selectedRoleText).toBe('');
+        expect(m.listenService.getAnalysisContext().roleText).toBe('');
     });
 });
 

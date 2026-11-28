@@ -111,3 +111,4 @@
 - `pnpm build` passes: `build:all`, then electron-builder writes the signed universal `.app`, zip and dmg to `dist/`, which git ignores. Notarization is skipped by the config.
 - `pnpm lint` was not run: ESLint finds no config file until the oxlint effort, as in tickets 01-12. No disable comment and no rule were added.
 - The Electron/Playwright suite and the screenshots were not run, because they open windows. They run in ticket 14.
+- Merged the `step-4a2-4b2` tip: already up to date at 80778c2, so no conflicts. After `pnpm install`: `pnpm type-check` passes; `pnpm test`: 45 files, 463 tests pass.

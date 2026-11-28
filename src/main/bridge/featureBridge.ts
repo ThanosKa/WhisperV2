@@ -1,9 +1,7 @@
 import { app } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import type { SettingsService } from '../settings/settingsService';
 import type { Auth } from '../auth/auth';
 import { toUserState } from '../auth/userState';
-import listenService from '../listen/listenService';
 import permissionService from '../permissions/permissionService';
 import { env } from '../config/env';
 import { errorMessage } from '../logger/errors';
@@ -17,14 +15,9 @@ const updatesDisabledInDevelopment: { success: false; error: string } = { succes
 
 export default {
     // Receive requests from renderer and forward to services
-    // The settings, shortcuts and Ask channels are registered by their features (settingsIpc, shortcutsIpc, askIpc).
-    initialize({
-        auth,
-        settingsService,
-    }: {
-        auth: Pick<Auth, 'currentUser' | 'startSignIn' | 'signOut'>;
-        settingsService: Pick<SettingsService, 'getPresets' | 'getSettings' | 'saveSettings'>;
-    }) {
+    // The settings, shortcuts, Ask and Listen channels are registered by their features (settingsIpc,
+    // shortcutsIpc, askIpc, listenIpc).
+    initialize({ auth }: { auth: Pick<Auth, 'currentUser' | 'startSignIn' | 'signOut'> }) {
         // Permissions
         handle({ channel: 'check-system-permissions', handler: async () => await permissionService.checkSystemPermissions() });
         handle({ channel: 'request-microphone-permission', handler: async () => await permissionService.requestMicrophonePermission() });
@@ -82,86 +75,6 @@ export default {
                 } catch (error) {
                     log.error({ err: error }, 'Error installing update');
                     return { success: false, error: errorMessage(error) };
-                }
-            },
-        });
-
-        // Listen
-        handle({
-            channel: 'listen:sendMicAudio',
-            handler: async ({ data, mimeType }) => await listenService.handleSendMicAudioContent({ data, mimeType }),
-        });
-        handle({
-            channel: 'listen:sendSystemAudio',
-            handler: async ({ data, mimeType }) => {
-                const result = await listenService.sttService.sendSystemAudioContent({ data, mimeType });
-                if (result.success) {
-                    listenService.sendToRenderer({ channel: 'system-audio-data', args: [{ data }] });
-                }
-                return result;
-            },
-        });
-        handle({ channel: 'listen:startMacosSystemAudio', handler: async () => await listenService.handleStartMacosAudio() });
-        handle({ channel: 'listen:stopMacosSystemAudio', handler: async () => await listenService.handleStopMacosAudio() });
-        handle({ channel: 'listen:isSessionActive', handler: async () => listenService.isSessionActive() });
-        handle({
-            channel: 'listen:changeSession',
-            handler: async listenButtonText => {
-                log.info({ listenButtonText }, 'listen:changeSession from main header');
-                try {
-                    await listenService.handleListenRequest(listenButtonText);
-                    return { success: true };
-                } catch (error) {
-                    log.error({ err: error, listenButtonText }, 'listen:changeSession failed');
-                    return { success: false, error: errorMessage(error) };
-                }
-            },
-        });
-        // Analysis presets for Listen
-        handle({ channel: 'listen:listAnalysisPresets', handler: async () => await settingsService.getPresets() });
-        handle({
-            channel: 'listen:getAnalysisPreset',
-            handler: async () => {
-                const current = await settingsService.getSettings();
-                return { presetId: current.analysisPresetId || null };
-            },
-        });
-        handle({
-            channel: 'listen:setAnalysisPreset',
-            handler: async ({ presetId }) => {
-                try {
-                    // Persist selection
-                    await settingsService.saveSettings({ analysisPresetId: presetId || null });
-                    // Apply to summary service via listenService
-                    await listenService.summaryService.setAnalysisPreset({ presetId: presetId || null });
-                    return { success: true };
-                } catch (error) {
-                    log.error({ err: error, presetId }, 'listen:setAnalysisPreset failed');
-                    return { success: false, error: errorMessage(error) };
-                }
-            },
-        });
-
-        // Recovery actions
-        handle({
-            channel: 'listen:handleRecoveryAction',
-            handler: async (action, sessionId) => {
-                try {
-                    return await listenService.handleRecoveryAction({ action, sessionId });
-                } catch (error) {
-                    log.error({ err: error, action, sessionId }, 'Recovery action failed');
-                    return { success: false, error: errorMessage(error) };
-                }
-            },
-        });
-        handle({
-            channel: 'listen:getStrandedSession',
-            handler: async () => {
-                try {
-                    return listenService.getStrandedSessionInfo();
-                } catch (error) {
-                    log.error({ err: error }, 'listen:getStrandedSession failed');
-                    return null;
                 }
             },
         });

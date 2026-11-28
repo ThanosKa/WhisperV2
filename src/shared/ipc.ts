@@ -4,8 +4,7 @@ import type { AskService, AskState } from '../main/ask/askService';
 import type { Auth } from '../main/auth/auth';
 import type { UserState } from '../main/auth/userState';
 import type { PermissionResult, SystemPermissions } from '../main/permissions/permissionService';
-import type listenService from '../main/listen/listenService';
-import type { StrandedSessionInfo } from '../main/listen/listenService';
+import type { ListenService, StrandedSessionInfo } from '../main/listen/listenService';
 import type { SettingsService } from '../main/settings/settingsService';
 import type { ShortcutsService } from '../main/shortcuts/shortcutsService';
 import type * as windowManager from '../main/window/windowManager';
@@ -73,13 +72,13 @@ const invoke = {
     'ask:interruptStream': { args: none, result: result<void>() },
 
     // Listen
-    'listen:sendMicAudio': { args: z.tuple([audioContent]), result: result<Returns<typeof listenService.handleSendMicAudioContent>>() },
+    'listen:sendMicAudio': { args: z.tuple([audioContent]), result: result<Returns<ListenService['handleSendMicAudioContent']>>() },
     'listen:sendSystemAudio': {
         args: z.tuple([audioContent]),
-        result: result<Returns<typeof listenService.sttService.sendSystemAudioContent>>(),
+        result: result<Returns<ListenService['handleSendSystemAudioContent']>>(),
     },
-    'listen:startMacosSystemAudio': { args: none, result: result<Returns<typeof listenService.handleStartMacosAudio>>() },
-    'listen:stopMacosSystemAudio': { args: none, result: result<Returns<typeof listenService.handleStopMacosAudio>>() },
+    'listen:startMacosSystemAudio': { args: none, result: result<Returns<ListenService['handleStartMacosAudio']>>() },
+    'listen:stopMacosSystemAudio': { args: none, result: result<Returns<ListenService['handleStopMacosAudio']>>() },
     'listen:isSessionActive': { args: none, result: result<boolean>() },
     'listen:changeSession': { args: z.tuple([ListenButtonTextSchema]), result: result<Outcome>() },
     'listen:listAnalysisPresets': { args: none, result: result<Returns<SettingsService['getPresets']>>() },
@@ -88,7 +87,7 @@ const invoke = {
     // The action, then the session id
     'listen:handleRecoveryAction': {
         args: z.tuple([RecoveryActionSchema, SessionIdSchema]),
-        result: result<Returns<typeof listenService.handleRecoveryAction>>(),
+        result: result<Returns<ListenService['handleRecoveryAction']>>(),
     },
     'listen:getStrandedSession': { args: none, result: result<StrandedSessionInfo | null>() },
 

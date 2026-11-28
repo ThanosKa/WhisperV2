@@ -15,9 +15,12 @@ import { createShortcutsService } from '../../../src/main/shortcuts/shortcutsSer
 import { registerShortcutsIpc } from '../../../src/main/shortcuts/shortcutsIpc';
 import { registerAskIpc } from '../../../src/main/ask/askIpc';
 import { createAskSetup } from '../ask/askSetup';
+import { registerListenIpc } from '../../../src/main/listen/listenIpc';
+import { buildListen } from '../../support/listenSetup';
 
 // What is left in the two bridges until ticket 13 moves each channel to its feature's `ipc` module.
-// The settings, shortcuts and Ask channels are tested in their features (settingsIpc, shortcutsIpc, askIpc).
+// The settings, shortcuts, Ask and Listen channels are tested in their features (settingsIpc,
+// shortcutsIpc, askIpc, listenIpc).
 
 type Bridges = {
     featureBridge: typeof import('../../../src/main/bridge/featureBridge').default;
@@ -67,7 +70,7 @@ afterEach(() => {
 });
 
 const initialize = () => {
-    m.featureBridge.initialize({ auth, settingsService });
+    m.featureBridge.initialize({ auth });
     m.windowBridge.initialize({ dashboardUrl: () => null });
 };
 
@@ -83,6 +86,9 @@ const initializeAll = () => {
         }),
     });
     registerAskIpc({ askService: createAskSetup().askService });
+    // Registering opens no relay connection, so the relay's address is never used.
+    const listen = buildListen({ relayUrl: 'ws://127.0.0.1:9' });
+    registerListenIpc({ listenService: listen.listenService, settingsService: listen.settingsService });
 };
 
 const header = (): FakeElectronWindow => {
@@ -92,10 +98,10 @@ const header = (): FakeElectronWindow => {
 };
 
 describe('the bridges', () => {
-    test('leave the settings, shortcuts and Ask channels to their features', () => {
+    test('leave the settings, shortcuts, Ask and Listen channels to their features', () => {
         initialize();
 
-        expect(channelsRegisteredWith('handle').filter(channel => String(channel).match(/^(settings|shortcut|ask):/))).toEqual([]);
+        expect(channelsRegisteredWith('handle').filter(channel => String(channel).match(/^(settings|shortcut|ask|listen):/))).toEqual([]);
     });
 
     test('with the feature ipc modules, register a handler for every invoke channel in the list, and nothing else', () => {

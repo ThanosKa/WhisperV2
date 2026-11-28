@@ -8,28 +8,9 @@ vi.mock('../../../src/main/auth/authService', () => ({
 
 vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks/database.mock').then(m => m.liveRepositoriesModule));
 
-vi.mock('../../../src/main/window/windowManager', async () => {
-    const { electronMock } = await import('../../setup/electronMocks');
-    const createWindow = () => ({
-        isDestroyed: vi.fn(() => false),
-        isVisible: vi.fn(() => true),
-        webContents: {
-            send: vi.fn(),
-        },
-    });
-
-    const settingsWindow = createWindow();
-    const listenWindow = createWindow();
-
-    electronMock.BrowserWindow.getAllWindows.mockImplementation(() => [settingsWindow, listenWindow]);
-
-    return {
-        windowPool: new Map([
-            ['settings', settingsWindow],
-            ['listen', listenWindow],
-        ]),
-    };
-});
+// The Settings window is open but hidden; Listen and the header are open and visible.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ visible: ['listen', 'header'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('SettingsService', () => {
     let settingsService: typeof import('../../../src/main/settings/settingsService');
@@ -39,6 +20,7 @@ describe('SettingsService', () => {
         vi.clearAllMocks();
         vi.useFakeTimers();
         vi.resetModules();
+        windows.reset();
         settingsService = await import('../../../src/main/settings/settingsService');
         // resetModules gave the service a fresh electron-store stand-in; read its instance.
         const { mockStoreInstances } = await import('../../setup/electronMocks');
@@ -88,6 +70,30 @@ describe('SettingsService', () => {
 
             const result = await settingsService.saveSettings({ fontSize: 18 });
             expect(result).toEqual({ success: true });
+        });
+
+        test('tells the Settings window and a visible Listen window, once the debounce ends', async () => {
+            storeInstance.get.mockReturnValue({});
+
+            await settingsService.saveSettings({ fontSize: 18 });
+            expect(windows.eventsTo('settings')).toEqual([]);
+            vi.advanceTimersByTime(300);
+
+            const updated = ['settings-updated', expect.objectContaining({ fontSize: 18 })];
+            expect(windows.eventsTo('settings')).toEqual([updated]);
+            expect(windows.eventsTo('listen')).toEqual([updated]);
+            expect(windows.eventsTo('header')).toEqual([]);
+        });
+
+        test('skips a hidden Listen window', async () => {
+            storeInstance.get.mockReturnValue({});
+            windows.setVisibility({ window: 'listen', visible: false });
+
+            await settingsService.saveSettings({ fontSize: 18 });
+            vi.advanceTimersByTime(300);
+
+            expect(windows.eventsTo('settings')).toHaveLength(1);
+            expect(windows.eventsTo('listen')).toEqual([]);
         });
     });
 });

@@ -9,9 +9,8 @@ import path from 'path';
 import config from '../../config/config';
 import { env } from '../../config/env';
 import { logger } from '../../logger/logger';
-import { sendEvent } from '../../ipc/sendEvent';
 import type { EventArgs, EventChannel } from '../../../shared/ipc';
-import { windowPool } from '../../window/windowManager';
+import { windows } from '../../window/windowManager';
 
 const log = logger.child({ module: 'SttService' });
 
@@ -99,11 +98,7 @@ class SttService {
 
     sendToRenderer<C extends EventChannel>({ channel, args }: { channel: C; args: EventArgs[C] }): void {
         // Send Listen-related events only to Listen window (prevent Ask window conflicts)
-        const listenWindow = windowPool?.get('listen');
-
-        if (listenWindow && !listenWindow.isDestroyed()) {
-            sendEvent({ webContents: listenWindow.webContents, channel, args });
-        }
+        windows.send({ window: 'listen', channel, args });
     }
 
     flushMeCompletion(sendToUI = true): void {

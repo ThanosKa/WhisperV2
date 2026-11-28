@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import listenService from '../../../src/main/listen/listenService';
 
-const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, mockWindow, SttServiceMock } = vi.hoisted(() => {
+const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, SttServiceMock } = vi.hoisted(() => {
     const mockSessionRepo = {
         findLatestUnfinishedListen: vi.fn(),
     };
@@ -21,10 +21,6 @@ const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, 
         hydrateInsights: vi.fn(),
         selectedPresetId: 'meeting',
     };
-    const mockWindow = {
-        isDestroyed: vi.fn(() => false),
-        webContents: { send: vi.fn() },
-    };
     // listenService builds its STT service when the module loads, so the stand-in needs a working
     // implementation from the start; each test sets its own again.
     const SttServiceMock = vi.fn(function SttService(): Record<string, unknown> {
@@ -35,7 +31,7 @@ const { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, 
         };
     });
 
-    return { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, mockWindow, SttServiceMock };
+    return { mockSessionRepo, mockTranscriptRepo, mockInsightsRepo, mockAuthService, mockSummaryService, SttServiceMock };
 });
 
 vi.mock('../../../src/main/db/liveRepositories', () => ({
@@ -58,11 +54,9 @@ vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceM
 
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 
-const windowPoolGet = vi.hoisted(() => vi.fn<(name: string) => object | null | undefined>(() => mockWindow));
-
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: { get: windowPoolGet },
-}));
+// The windows: the header and Listen windows are open.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('Crash Recovery - Insights Recovery', () => {
     beforeEach(async () => {
@@ -72,8 +66,7 @@ describe('Crash Recovery - Insights Recovery', () => {
         listenService.currentSessionId = null;
         mockAuthService.getCurrentUserId.mockReturnValue('test-user-id');
 
-        windowPoolGet.mockImplementation(() => mockWindow);
-        mockWindow.isDestroyed.mockReturnValue(false);
+        windows.reset();
 
         SttServiceMock.mockImplementation(function () {
             return {
@@ -187,7 +180,7 @@ describe('Crash Recovery - Insights Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        const summaryCalls = mockWindow.webContents.send.mock.calls.filter(call => call[0] === 'summary-update');
+        const summaryCalls = windows.eventsTo('listen').filter(call => call[0] === 'summary-update');
         expect(summaryCalls).toHaveLength(2);
         expect(summaryCalls[0]?.[1]).toMatchObject({ summary: ['Second'] });
         expect(summaryCalls[1]?.[1]).toMatchObject({ summary: ['First'] });
@@ -317,7 +310,7 @@ describe('Crash Recovery - Insights Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        const summaryCalls = mockWindow.webContents.send.mock.calls.filter(call => call[0] === 'summary-update');
+        const summaryCalls = windows.eventsTo('listen').filter(call => call[0] === 'summary-update');
         expect(summaryCalls).toHaveLength(3);
         expect(summaryCalls[0]?.[1]).toMatchObject({ summary: ['C'] });
         expect(summaryCalls[1]?.[1]).toMatchObject({ summary: ['B'] });

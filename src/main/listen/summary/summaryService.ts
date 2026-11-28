@@ -5,9 +5,8 @@ import type { ResolvedPreset } from '../../db/repositories/preset';
 import type { InsightPayload } from './insightsRepository';
 import config from '../../config/config';
 import * as settingsService from '../../settings/settingsService';
-import { windowPool } from '../../window/windowManager';
+import { windows } from '../../window/windowManager';
 import { logger } from '../../logger/logger';
-import { sendEvent } from '../../ipc/sendEvent';
 import type { SessionId } from '../../../shared/sessionId';
 import type { EventArgs, EventChannel } from '../../../shared/ipc';
 import { errorMessage } from '../../logger/errors';
@@ -257,11 +256,7 @@ class SummaryService {
     }
 
     sendToRenderer<C extends EventChannel>({ channel, args }: { channel: C; args: EventArgs[C] }): void {
-        const listenWindow = windowPool?.get('listen');
-
-        if (listenWindow && !listenWindow.isDestroyed()) {
-            sendEvent({ webContents: listenWindow.webContents, channel, args });
-        }
+        windows.send({ window: 'listen', channel, args });
     }
 
     addConversationTurn({ speaker, text }: { speaker: string; text: string }): void {

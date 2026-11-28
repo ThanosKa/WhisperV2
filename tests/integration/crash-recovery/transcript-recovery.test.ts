@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import listenService from '../../../src/main/listen/listenService';
 
-const { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService, mockWindow, SttServiceMock } = vi.hoisted(() => {
+const { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService, SttServiceMock } = vi.hoisted(() => {
     const mockSessionRepo = {
         findLatestUnfinishedListen: vi.fn(),
     };
@@ -18,10 +18,6 @@ const { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService
         hydrateInsights: vi.fn(),
         selectedPresetId: null,
     };
-    const mockWindow = {
-        isDestroyed: vi.fn(() => false),
-        webContents: { send: vi.fn() },
-    };
     // listenService builds its STT service when the module loads, so the stand-in needs a working
     // implementation from the start; each test sets its own again.
     const SttServiceMock = vi.fn(function SttService(): Record<string, unknown> {
@@ -32,7 +28,7 @@ const { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService
         };
     });
 
-    return { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService, mockWindow, SttServiceMock };
+    return { mockSessionRepo, mockTranscriptRepo, mockAuthService, mockSummaryService, SttServiceMock };
 });
 
 vi.mock('../../../src/main/db/liveRepositories', () => ({
@@ -55,11 +51,9 @@ vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceM
 
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 
-const windowPoolGet = vi.hoisted(() => vi.fn<(name: string) => object | null | undefined>(() => mockWindow));
-
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: { get: windowPoolGet },
-}));
+// The windows: the header and Listen windows are open.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('Crash Recovery - Transcript Recovery', () => {
     beforeEach(async () => {
@@ -69,8 +63,7 @@ describe('Crash Recovery - Transcript Recovery', () => {
         listenService.currentSessionId = null;
         mockAuthService.getCurrentUserId.mockReturnValue('test-user-id');
 
-        windowPoolGet.mockImplementation(() => mockWindow);
-        mockWindow.isDestroyed.mockReturnValue(false);
+        windows.reset();
 
         SttServiceMock.mockImplementation(function () {
             return {
@@ -151,7 +144,7 @@ describe('Crash Recovery - Transcript Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        expect(mockWindow.webContents.send).toHaveBeenCalledWith(
+        expect(windows.eventsTo('listen')).toContainEqual([
             'stt-update',
             expect.objectContaining({
                 speaker: 'User',
@@ -159,9 +152,9 @@ describe('Crash Recovery - Transcript Recovery', () => {
                 isFinal: true,
                 isPartial: false,
             })
-        );
+        ]);
 
-        expect(mockWindow.webContents.send).toHaveBeenCalledWith(
+        expect(windows.eventsTo('listen')).toContainEqual([
             'stt-update',
             expect.objectContaining({
                 speaker: 'Assistant',
@@ -169,7 +162,7 @@ describe('Crash Recovery - Transcript Recovery', () => {
                 isFinal: true,
                 isPartial: false,
             })
-        );
+        ]);
     });
 
     test('should handle empty transcript session gracefully', async () => {
@@ -258,9 +251,9 @@ describe('Crash Recovery - Transcript Recovery', () => {
         listenService.strandedSession = await listenService.findStrandedSession();
         await listenService.resumeStrandedSession();
 
-        expect(mockWindow.webContents.send).toHaveBeenCalledWith(
+        expect(windows.eventsTo('listen')).toContainEqual([
             'listen:sync-conversation-history',
             expect.arrayContaining([expect.objectContaining({ speaker: 'User', text: 'Test' })])
-        );
+        ]);
     });
 });

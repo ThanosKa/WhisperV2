@@ -7,16 +7,7 @@ type AskContext = { definedTerms: string[]; detectedQuestions: string[]; analysi
 type SummaryServiceStandIn = { selectedRoleText: string; selectedPresetId: string | null; getCurrentContext: Mock<() => AskContext> };
 
 // Mutable objects, so test changes are visible to the code under test.
-const { mockSummaryService, listenServiceMock, askWindow, headerWindow } = vi.hoisted(() => {
-    const createMockWindow = () => ({
-        isDestroyed: vi.fn(() => false),
-        isVisible: vi.fn(() => true),
-        webContents: {
-            send: vi.fn(),
-            isDestroyed: vi.fn(() => false),
-        },
-    });
-
+const { mockSummaryService, listenServiceMock } = vi.hoisted(() => {
     const mockSummaryService: SummaryServiceStandIn = {
         selectedRoleText: '',
         selectedPresetId: null,
@@ -29,8 +20,6 @@ const { mockSummaryService, listenServiceMock, askWindow, headerWindow } = vi.ho
             getConversationHistory: vi.fn((): string[] => []),
             getCurrentSessionData: vi.fn(() => ({ sessionId: 'test-session-id' })),
         },
-        askWindow: createMockWindow(),
-        headerWindow: createMockWindow(),
     };
 });
 
@@ -39,12 +28,9 @@ vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks
 vi.mock('../../../src/main/auth/authService', () => ({ default: { getCurrentUserId: vi.fn(() => 'test-user-id') } }));
 vi.mock('../../../src/main/listen/listenService', () => ({ default: listenServiceMock }));
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: new Map([
-        ['ask', askWindow],
-        ['header', headerWindow],
-    ]),
-}));
+// The Ask and header windows are open and visible.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ visible: ['ask', 'header'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('AskService', () => {
     let askService: typeof import('../../../src/main/ask/askService').default;
@@ -52,6 +38,7 @@ describe('AskService', () => {
     beforeEach(async () => {
         vi.clearAllMocks();
         vi.resetModules();
+        windows.reset();
 
         // Reset mockSummaryService properties for test isolation
         mockSummaryService.selectedRoleText = '';

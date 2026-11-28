@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { vi } from 'vitest';
+import { BrowserWindowMock, electronMock } from '../setup/electronMocks';
 
 // An in-memory stand-in for Electron's BrowserWindow, for tests of `windowManager`, the one module
 // that makes windows. It keeps its bounds, opacity and visibility, and its page loads when the test
@@ -15,6 +16,30 @@ export type FakeElectronWindow = ReturnType<typeof createFakeElectronWindow>;
 
 // The view a window loaded (`listen`, `ask`, ...), from the query of its `loadFile` call.
 export const viewOf = (win: FakeElectronWindow): string | undefined => win.loadFile.mock.calls[0]?.[1]?.query?.view;
+
+export const windowWithView = ({ windows, view }: { windows: FakeElectronWindow[]; view: string }): FakeElectronWindow => {
+    const win = windows.find(w => viewOf(w) === view);
+    if (!win) throw new Error(`no ${view} window was opened`);
+    return win;
+};
+
+const testDisplay = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 }, workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
+
+// Makes every `new BrowserWindow()` in the code under test a fake window, on one 1920x1080 display.
+// Returns the windows made, in order (the header first). Call it in `beforeEach`: the test config
+// resets every mock's implementation before each test.
+export function installFakeElectronWindows(): FakeElectronWindow[] {
+    const created: FakeElectronWindow[] = [];
+    BrowserWindowMock.mockImplementation(function BrowserWindow(options?: WindowOptions) {
+        const win = createFakeElectronWindow(options);
+        created.push(win);
+        return win;
+    });
+    BrowserWindowMock.getAllWindows.mockImplementation(() => created);
+    electronMock.screen.getPrimaryDisplay.mockImplementation(() => testDisplay);
+    electronMock.screen.getDisplayNearestPoint.mockImplementation(() => testDisplay);
+    return created;
+}
 
 let nextId = 1;
 

@@ -1,38 +1,35 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createFakeElectronWindow, viewOf, type FakeElectronWindow } from '../../support/fakeElectronWindow';
+import { installFakeElectronWindows, windowWithView as findWindow, type FakeElectronWindow } from '../../support/fakeElectronWindow';
 
 // windowManager is the one module that makes windows, so its tests run it on the Electron stand-in:
-// each `new BrowserWindow()` is a fake window that throws like Electron once destroyed.
-
-const display = { id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 }, workArea: { x: 0, y: 0, width: 1920, height: 1080 } };
+// each `new BrowserWindow()` is a fake window that throws like Electron once destroyed. The tests
+// drive it through what it exports, as the IPC handlers and the services do.
 
 describe('windowManager', () => {
     let windowManager: typeof import('../../../src/main/window/windowManager');
     let created: FakeElectronWindow[];
+    let logLines: Record<string, unknown>[];
 
-    const windowWithView = (view: string): FakeElectronWindow => {
-        const win = created.find(w => viewOf(w) === view);
-        if (!win) throw new Error(`no ${view} window was opened`);
+    const windowWithView = (view: string): FakeElectronWindow => findWindow({ windows: created, view });
+    const header = (): FakeElectronWindow => {
+        const [win] = created;
+        if (!win) throw new Error('no header window was opened');
         return win;
     };
 
     beforeEach(async () => {
         vi.useFakeTimers();
         vi.resetModules();
-        created = [];
-        // resetModules gives the code under test a fresh Electron stand-in; take the same one.
-        const { BrowserWindowMock, electronMock } = await import('../../setup/electronMocks');
-        BrowserWindowMock.mockImplementation(function BrowserWindow(options?: { show?: boolean }) {
-            const win = createFakeElectronWindow(options);
-            created.push(win);
-            return win;
-        });
-        BrowserWindowMock.getAllWindows.mockImplementation(() => created);
-        electronMock.screen.getPrimaryDisplay.mockImplementation(() => display);
-        electronMock.screen.getDisplayNearestPoint.mockImplementation(() => display);
+        created = installFakeElectronWindows();
+
+        // The logger is silent in tests; give the window manager one that writes debug lines here.
+        logLines = [];
+        const { logger, createLogger } = await import('../../../src/main/logger/logger');
+        const captured = createLogger({ level: 'debug', pretty: false, destination: { write: (line: string) => void logLines.push(JSON.parse(line)) } });
+        vi.spyOn(logger, 'child').mockImplementation(bindings => captured.child(bindings));
+
         windowManager = await import('../../../src/main/window/windowManager');
         windowManager.createWindows();
-        windowManager.handleHeaderStateChanged('main');
     });
 
     afterEach(() => {
@@ -40,13 +37,15 @@ describe('windowManager', () => {
     });
 
     describe('quitting during an animation', () => {
+        beforeEach(() => windowManager.handleHeaderStateChanged('main'));
+
         test('a window destroyed during its fade-out does not throw when the fade ends', () => {
             const listen = windowWithView('listen');
-            windowManager.setWindowVisibility({ name: 'listen', visible: true });
+            windowManager.windows.setVisibility({ window: 'listen', visible: true });
             vi.advanceTimersByTime(400);
             expect(listen.isVisible()).toBe(true);
 
-            windowManager.setWindowVisibility({ name: 'listen', visible: false });
+            windowManager.windows.setVisibility({ window: 'listen', visible: false });
             vi.advanceTimersByTime(50);
             listen.destroy(); // the app quits mid-fade
 
@@ -60,6 +59,82 @@ describe('windowManager', () => {
             listen.destroy(); // the app quits mid-animation
 
             expect(() => vi.advanceTimersByTime(400)).not.toThrow();
+        });
+
+        test('a window that stays open still hides when its fade-out ends', () => {
+            const listen = windowWithView('listen');
+            windowManager.windows.setVisibility({ window: 'listen', visible: true });
+            vi.advanceTimersByTime(400);
+
+            windowManager.windows.setVisibility({ window: 'listen', visible: false });
+            vi.advanceTimersByTime(400);
+
+            expect(listen.isVisible()).toBe(false);
+            expect(header().webContents.send).toHaveBeenLastCalledWith('listen-window-visibility', false);
+        });
+    });
+
+    describe('windows.send', () => {
+        beforeEach(() => windowManager.handleHeaderStateChanged('main'));
+
+        test('sends the event to the named window', () => {
+            windowManager.windows.send({ window: 'listen', channel: 'stt:quotaExceeded', args: [{ resetAt: '2026-11-29T00:00:00Z' }] });
+
+            expect(windowWithView('listen').webContents.send.mock.calls).toEqual([['stt:quotaExceeded', { resetAt: '2026-11-29T00:00:00Z' }]]);
+        });
+
+        test('drops a send to a destroyed window and logs it at debug level', () => {
+            const listen = windowWithView('listen');
+            listen.destroy();
+
+            expect(() => windowManager.windows.send({ window: 'listen', channel: 'force-height-recalc', args: [] })).not.toThrow();
+
+            expect(listen.webContents.send).not.toHaveBeenCalled();
+            expect(logLines).toContainEqual(
+                expect.objectContaining({ level: 20, module: 'WindowManager', window: 'listen', channel: 'force-height-recalc', msg: 'Dropped an event for a closed window' })
+            );
+        });
+
+        test('drops a send to a window that was never opened', () => {
+            expect(() => windowManager.windows.send({ window: 'screenshot', channel: 'screenshot:data', args: ['IMAGE'] })).not.toThrow();
+
+            expect(logLines).toContainEqual(expect.objectContaining({ level: 20, window: 'screenshot', msg: 'Dropped an event for a closed window' }));
+        });
+
+        test('a broadcast reaches every open window and skips a destroyed one', () => {
+            const ask = windowWithView('ask');
+            ask.destroy();
+
+            windowManager.windows.broadcast({ channel: 'auth-started', args: [] });
+
+            expect(header().webContents.send).toHaveBeenCalledWith('auth-started');
+            expect(windowWithView('listen').webContents.send).toHaveBeenCalledWith('auth-started');
+            expect(ask.webContents.send).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('showScreenshotWindow', () => {
+        test('sends the image to a new Screenshot window once, after its page has loaded', () => {
+            windowManager.showScreenshotWindow({ base64Data: 'IMAGE', position: { x: 10, y: 20 } });
+            const screenshotWin = windowWithView('screenshot');
+            expect(screenshotWin.webContents.send).not.toHaveBeenCalled();
+
+            screenshotWin.webContents.emit('did-finish-load');
+            vi.advanceTimersByTime(100);
+
+            expect(screenshotWin.webContents.send.mock.calls).toEqual([['screenshot:data', 'IMAGE']]);
+            expect(screenshotWin.isVisible()).toBe(true);
+            expect(screenshotWin.getBounds()).toEqual({ x: 10, y: 20, width: 400, height: 300 });
+        });
+
+        test('opens no Screenshot window when the header window is gone', () => {
+            header().destroy();
+            const before = created.length;
+
+            expect(() => windowManager.showScreenshotWindow({ base64Data: 'IMAGE', position: { x: 10, y: 20 } })).not.toThrow();
+            vi.advanceTimersByTime(100);
+
+            expect(created).toHaveLength(before);
         });
     });
 });

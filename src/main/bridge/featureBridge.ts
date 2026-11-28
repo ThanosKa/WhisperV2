@@ -1,4 +1,4 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import * as settingsService from '../settings/settingsService';
 import authService from '../auth/authService';
@@ -10,6 +10,7 @@ import { env } from '../config/env';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
 import { handle } from '../ipc/typedIpc';
+import { windows } from '../window/windowManager';
 
 const log = logger.child({ module: 'FeatureBridge' });
 
@@ -86,12 +87,7 @@ export default {
                     // Force close all windows to prevent "zombie" processes from blocking quit
                     // Using destroy() bypasses close event listeners that might prevent quit
                     log.info('Force closing all windows before update install');
-                    BrowserWindow.getAllWindows().forEach(win => {
-                        if (win && !win.isDestroyed()) {
-                            log.info({ windowId: win.id }, 'Destroying window');
-                            win.destroy();
-                        }
-                    });
+                    windows.destroyAll();
 
                     // Small delay to ensure windows are fully destroyed
                     await new Promise(resolve => setTimeout(resolve, 100));

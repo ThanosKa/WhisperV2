@@ -12,16 +12,7 @@ type AskContext = { definedTerms: string[]; detectedQuestions: string[]; analysi
 type SummaryServiceStandIn = { selectedRoleText: string; selectedPresetId: string | null; getCurrentContext: Mock<() => AskContext> };
 
 // Mutable objects, so test changes are visible to the code under test.
-const { mockSummaryService, listenServiceMock, askWindow, headerWindow } = vi.hoisted(() => {
-    const createMockWindow = () => ({
-        isDestroyed: vi.fn(() => false),
-        isVisible: vi.fn(() => true),
-        webContents: {
-            send: vi.fn(),
-            isDestroyed: vi.fn(() => false),
-        },
-    });
-
+const { mockSummaryService, listenServiceMock } = vi.hoisted(() => {
     const mockSummaryService: SummaryServiceStandIn = {
         selectedRoleText: '',
         selectedPresetId: null,
@@ -34,8 +25,6 @@ const { mockSummaryService, listenServiceMock, askWindow, headerWindow } = vi.ho
             getConversationHistory: vi.fn((): string[] => []),
             getCurrentSessionData: vi.fn(() => ({ sessionId: 'test-session-id' })),
         },
-        askWindow: createMockWindow(),
-        headerWindow: createMockWindow(),
     };
 });
 
@@ -44,12 +33,9 @@ vi.mock('../../../src/main/db/liveRepositories', async () => import('../../mocks
 vi.mock('../../../src/main/auth/authService', () => ({ default: { getCurrentUserId: vi.fn(() => 'test-user-id') } }));
 vi.mock('../../../src/main/listen/listenService', () => ({ default: listenServiceMock }));
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: new Map([
-        ['ask', askWindow],
-        ['header', headerWindow],
-    ]),
-}));
+// The Ask and header windows are open and visible.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ visible: ['ask', 'header'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('AskService - Web Search Integration', () => {
     let askService: typeof import('../../../src/main/ask/askService').default;
@@ -57,6 +43,7 @@ describe('AskService - Web Search Integration', () => {
     beforeEach(async () => {
         vi.clearAllMocks();
         vi.resetModules();
+        windows.reset();
 
         // Reset mockSummaryService properties
         mockSummaryService.selectedRoleText = '';
@@ -196,7 +183,7 @@ describe('AskService - Web Search Integration', () => {
 
             // Verify isSearching was set to true at some point
             // Check IPC broadcasts for search state
-            const stateBroadcasts = askWindow.webContents.send.mock.calls.filter(call => call[0] === 'ask:stateUpdate').map(call => call[1]);
+            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
 
             const searchingState = stateBroadcasts.find(state => state.isSearching === true);
             expect(searchingState).toBeDefined();
@@ -225,11 +212,11 @@ describe('AskService - Web Search Integration', () => {
             });
 
             // Check IPC broadcasts for searchQuery
-            const stateBroadcasts = askWindow.webContents.send.mock.calls.filter(call => call[0] === 'ask:stateUpdate').map(call => call[1]);
+            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
 
             const queryState = stateBroadcasts.find(state => state.searchQuery === 'Apple stock');
             expect(queryState).toBeDefined();
-            expect(queryState.isSearching).toBe(true);
+            expect(queryState?.isSearching).toBe(true);
         });
 
         test('handles {citations: [...]} event: stores citations, sets isSearching=false', async () => {
@@ -262,13 +249,13 @@ describe('AskService - Web Search Integration', () => {
             });
 
             // Check final state has citations and isSearching=false
-            const stateBroadcasts = askWindow.webContents.send.mock.calls.filter(call => call[0] === 'ask:stateUpdate').map(call => call[1]);
+            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
 
-            const citationState = stateBroadcasts.find(state => state.citations && state.citations.length > 0);
+            const citationState = stateBroadcasts.find(state => Array.isArray(state.citations) && state.citations.length > 0);
             expect(citationState).toBeDefined();
-            expect(citationState.citations).toEqual(mockCitations);
-            expect(citationState.isSearching).toBe(false);
-            expect(citationState.searchCompleted).toBe(true);
+            expect(citationState?.citations).toEqual(mockCitations);
+            expect(citationState?.isSearching).toBe(false);
+            expect(citationState?.searchCompleted).toBe(true);
         });
 
         test('handles content tokens after searching: transitions to searchCompleted=true', async () => {
@@ -296,7 +283,7 @@ describe('AskService - Web Search Integration', () => {
             });
 
             // After content arrives, isSearching should transition to false
-            const stateBroadcasts = askWindow.webContents.send.mock.calls.filter(call => call[0] === 'ask:stateUpdate').map(call => call[1]);
+            const stateBroadcasts = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
 
             // Find state after content started streaming
             const contentState = stateBroadcasts.find(state => state.currentResponse && state.currentResponse.includes('Apple'));
@@ -331,12 +318,11 @@ describe('AskService - Web Search Integration', () => {
             });
 
             // Verify IPC was called multiple times with ask:stateUpdate
-            const stateUpdateCalls = askWindow.webContents.send.mock.calls.filter(call => call[0] === 'ask:stateUpdate');
+            const states = windows.argsSentTo({ window: 'ask', channel: 'ask:stateUpdate' }).map(([state]) => state);
 
-            expect(stateUpdateCalls.length).toBeGreaterThan(0);
+            expect(states.length).toBeGreaterThan(0);
 
             // Verify we see searching state
-            const states = stateUpdateCalls.map(call => call[1]);
             const hasSearchingState = states.some(state => state.isSearching === true);
             expect(hasSearchingState).toBe(true);
         });

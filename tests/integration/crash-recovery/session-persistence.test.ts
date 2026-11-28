@@ -56,14 +56,9 @@ vi.mock('../../../src/main/listen/stt/sttService', () => ({ default: SttServiceM
 
 vi.mock('../../../src/main/listen/summary/summaryService', () => ({ default: mockSummaryService }));
 
-const windowPoolGet = vi.hoisted(() => vi.fn<(name: string) => object | null | undefined>(() => ({
-            isDestroyed: vi.fn(() => false),
-            webContents: { send: vi.fn() },
-        })));
-
-vi.mock('../../../src/main/window/windowManager', () => ({
-    windowPool: { get: windowPoolGet },
-}));
+// The windows: the header and Listen windows are open.
+const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));
+vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 
 describe('Crash Recovery - Session Persistence', () => {
     beforeEach(async () => {

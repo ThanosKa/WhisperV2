@@ -1,12 +1,10 @@
-import { BrowserWindow } from 'electron';
 import Store from 'electron-store';
 import { z } from 'zod';
 import authService from '../auth/authService';
 import { liveRepositories } from '../db/liveRepositories';
-import { windowPool } from '../window/windowManager';
+import { windows, type WindowName } from '../window/windowManager';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
-import { sendEvent } from '../ipc/sendEvent';
 import type { EventArgs } from '../../shared/ipc';
 
 const log = logger.child({ module: 'SettingsService' });
@@ -24,13 +22,14 @@ const StoredSettingsSchema = z.record(z.string(), z.unknown());
 
 // Configuration constants
 const NOTIFICATION_CONFIG = {
-    RELEVANT_WINDOW_TYPES: ['settings', 'main', 'listen'],
+    // There is no 'main' window: the old list named one, and nothing matched it.
+    RELEVANT_WINDOW_TYPES: ['settings', 'listen'] satisfies WindowName[],
     DEBOUNCE_DELAY: 300, // prevent spam during bulk operations (ms)
 };
 
-type NotificationOptions = { windowTypes?: string[]; debounce?: number };
+type NotificationOptions = { windowTypes?: WindowName[]; debounce?: number };
 
-// The events this manager sends to the settings, main and listen windows
+// The events this manager sends to the settings and listen windows
 type SettingsEvent = 'settings-updated' | 'presets-updated';
 
 // window targeting system
@@ -54,7 +53,7 @@ class WindowNotificationManager {
         }
     }
 
-    private sendToTargetWindows<C extends SettingsEvent>({ event, args, windowTypes }: { event: C; args: EventArgs[C]; windowTypes: string[] }) {
+    private sendToTargetWindows<C extends SettingsEvent>({ event, args, windowTypes }: { event: C; args: EventArgs[C]; windowTypes: WindowName[] }) {
         const relevantWindows = this.getRelevantWindows(windowTypes);
 
         if (relevantWindows.length === 0) {
@@ -64,33 +63,18 @@ class WindowNotificationManager {
 
         log.info({ event, windows: relevantWindows.length }, 'Sending event to relevant windows');
 
-        relevantWindows.forEach(win => {
+        relevantWindows.forEach(window => {
             try {
-                sendEvent({ webContents: win.webContents, channel: event, args });
+                windows.send({ window, channel: event, args });
             } catch (error) {
-                log.warn({ err: error, event }, 'Failed to send event to window');
+                log.warn({ err: error, event, window }, 'Failed to send event to window');
             }
         });
     }
 
-    private getRelevantWindows(windowTypes: string[]): BrowserWindow[] {
-        const allWindows = BrowserWindow.getAllWindows();
-        const relevantWindows: BrowserWindow[] = [];
-
-        allWindows.forEach(win => {
-            if (win.isDestroyed()) return;
-
-            for (const [windowName, poolWindow] of windowPool) {
-                if (poolWindow === win && windowTypes.includes(windowName)) {
-                    if (windowName === 'settings' || win.isVisible()) {
-                        relevantWindows.push(win);
-                    }
-                    break;
-                }
-            }
-        });
-
-        return relevantWindows;
+    // The open windows of these types; all but Settings only while visible.
+    private getRelevantWindows(windowTypes: WindowName[]): WindowName[] {
+        return windowTypes.filter(window => windows.isOpen({ window }) && (window === 'settings' || windows.isVisible({ window })));
     }
 
     private debounceNotification({ key, fn, delay }: { key: string; fn: () => void; delay: number }) {

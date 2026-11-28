@@ -2,22 +2,20 @@ import fs from 'fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { startFakeRelay, type FakeRelay } from '../../support/fakeRelay';
 import type { WindowName } from '../../../src/main/window/windowManager';
+import type { CurrentUser } from '../../../src/main/auth/auth';
 
 // Listen end to end in main: the real ListenService, SttService and SummaryService, the real
 // repositories on an in-memory SQLite database, and a local fake of the STT relay. Only what cannot
 // run here is replaced: the signed-in user (WhisperAPP), the LLM route (WhisperAPP) and the windows,
 // by the `windows` recorder with the header and Listen windows open.
 
-const { fakeAuth, chat } = vi.hoisted(() => ({
-    fakeAuth: {
-        sessionUuid: 'desktop-session-uuid',
-        getCurrentUserId: () => 'user-1',
-        getCurrentUser: () => ({ uid: 'user-1', isLoggedIn: true }),
-    },
-    chat: vi.fn(async (): Promise<{ content: string }> => ({ content: '{}' })),
-}));
+const { signedIn, fakeAuth, chat } = vi.hoisted(() => {
+    const signedIn: CurrentUser = { kind: 'signedIn', sessionUuid: 'desktop-session-uuid', profile: { uid: 'user-1' } };
+    const fakeAuth: { user: CurrentUser } = { user: signedIn };
+    return { signedIn, fakeAuth, chat: vi.fn(async (): Promise<{ content: string }> => ({ content: '{}' })) };
+});
 
-vi.mock('../../../src/main/auth/authService', () => ({ default: fakeAuth }));
+vi.mock('../../../src/main/auth/liveAuth', () => ({ currentUser: () => fakeAuth.user }));
 const windows = await vi.hoisted(async () => (await import('../../support/windowsRecorder')).createWindowsRecorder({ open: ['header', 'listen'] }));
 vi.mock('../../../src/main/window/windowManager', () => ({ windows }));
 vi.mock('../../../src/main/llm/llmClient', () => ({ chat, stream: vi.fn() }));
@@ -210,8 +208,7 @@ describe('Starting a session', () => {
     });
 
     test('fails without a signed-in desktop session and leaves the header before the session', async () => {
-        const sessionUuid = fakeAuth.sessionUuid;
-        Reflect.set(fakeAuth, 'sessionUuid', null);
+        fakeAuth.user = { kind: 'signedOut' };
         vi.useFakeTimers({ toFake: ['setTimeout'] });
         try {
             const request = m.listenService.handleListenRequest('Listen');
@@ -219,7 +216,7 @@ describe('Starting a session', () => {
             await request;
         } finally {
             vi.useRealTimers();
-            Reflect.set(fakeAuth, 'sessionUuid', sessionUuid);
+            fakeAuth.user = signedIn;
         }
 
         expect(lastResult()).toEqual({ success: false, nextStatus: 'beforeSession' });
@@ -457,7 +454,7 @@ describe('Live insights', () => {
 
 describe('Recovering a session left open by a crash', () => {
     const leaveSessionOpen = () => {
-        const sessionId = m.liveRepositories().session.getOrCreateActive({ userId: fakeAuth.getCurrentUserId(), requestedType: 'listen' });
+        const sessionId = m.liveRepositories().session.getOrCreateActive({ userId: 'user-1', requestedType: 'listen' });
         if (typeof sessionId !== 'string') throw new Error('No session created');
         m.liveRepositories().stt.addTranscript({ sessionId, speaker: 'Me', text: 'Before the crash we discussed hiring' });
         m.liveRepositories().stt.addTranscript({ sessionId, speaker: 'Them', text: 'And the new office' });

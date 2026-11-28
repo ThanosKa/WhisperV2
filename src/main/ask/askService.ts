@@ -4,7 +4,8 @@ import * as llmClient from '../llm/llmClient';
 import type { LlmPayload } from '../llm/llmClient';
 import { windows } from '../window/windowManager';
 import summaryService from '../listen/summary/summaryService';
-import authService from '../auth/authService';
+import { userIdOf } from '../auth/auth';
+import { currentUser } from '../auth/liveAuth';
 import { liveRepositories } from '../db/liveRepositories';
 import { errorMessage } from '../logger/errors';
 import { logger } from '../logger/logger';
@@ -636,11 +637,11 @@ class AskService {
 
             if (isInMeeting) {
                 // We're in a meeting - use or promote to listen session for context
-                sessionId = await liveRepositories().session.getOrCreateActive({ userId: authService.getCurrentUserId(), requestedType: 'listen' });
+                sessionId = await liveRepositories().session.getOrCreateActive({ userId: userIdOf(currentUser()), requestedType: 'listen' });
                 log.info({ sessionId }, 'Using meeting session for ask question');
             } else {
                 // Standalone question - create new session for each question
-                sessionId = await liveRepositories().session.create({ userId: authService.getCurrentUserId(), type: 'ask' });
+                sessionId = await liveRepositories().session.create({ userId: userIdOf(currentUser()), type: 'ask' });
                 log.info({ sessionId }, 'Created new question session');
                 // Derive and save a concise title from user prompt
                 const derived = this._deriveTitleFromPrompt(originalPrompt);

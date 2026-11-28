@@ -15,7 +15,7 @@ vi.mock('../../../src/main/config/config', () => ({
     },
 }));
 
-vi.mock('../../../src/main/auth/authService', () => ({ default: {} }));
+vi.mock('../../../src/main/auth/liveAuth', () => ({ currentUser: () => ({ kind: 'signedOut' }) }));
 
 describe('SttService utterance segmentation', () => {
     let service: SttService;

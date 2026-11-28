@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import SttService, { type AudioContent, type Speaker } from './stt/sttService';
 import summaryService from './summary/summaryService';
-import authService from '../auth/authService';
+import { userIdOf } from '../auth/auth';
+import { currentUser } from '../auth/liveAuth';
 import { liveRepositories } from '../db/liveRepositories';
 import type { SessionRow } from '../db/repositories/session';
 import type { TranscriptRow } from './stt/sttRepository';
@@ -75,7 +76,7 @@ class ListenService {
 
     async findStrandedSession(): Promise<StrandedSession | null> {
         try {
-            const uid = authService.getCurrentUserId();
+            const uid = userIdOf(currentUser());
             if (!uid) {
                 log.info('Recovery: no user, skipping check');
                 return null;
@@ -305,15 +306,7 @@ class ListenService {
 
     async initializeNewSession(): Promise<boolean> {
         try {
-            // The UID is no longer passed to the repository method directly.
-            // The adapter layer handles UID injection. We just ensure a user is available.
-            const user = authService.getCurrentUser();
-            if (!user) {
-                // This case should ideally not happen as authService initializes a default user.
-                throw new Error('Cannot initialize session: auth service not ready.');
-            }
-
-            this.currentSessionId = await liveRepositories().session.getOrCreateActive({ userId: authService.getCurrentUserId(), requestedType: 'listen' });
+            this.currentSessionId = await liveRepositories().session.getOrCreateActive({ userId: userIdOf(currentUser()), requestedType: 'listen' });
             log.info({ sessionId: this.currentSessionId }, 'Listen session ensured');
 
             // Set session ID for summary service

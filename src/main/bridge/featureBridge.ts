@@ -1,7 +1,8 @@
 import { app, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import * as settingsService from '../settings/settingsService';
-import authService from '../auth/authService';
+import type { Auth } from '../auth/auth';
+import { toUserState } from '../auth/userState';
 import shortcutsService from '../shortcuts/shortcutsService';
 import askService from '../ask/askService';
 import listenService from '../listen/listenService';
@@ -18,7 +19,7 @@ const updatesDisabledInDevelopment: { success: false; error: string } = { succes
 
 export default {
     // Receive requests from renderer and forward to services
-    initialize() {
+    initialize({ auth }: { auth: Pick<Auth, 'currentUser' | 'startSignIn' | 'signOut'> }) {
         // Settings
         handle({ channel: 'settings:get-auto-update', handler: async () => await settingsService.getAutoUpdateSetting() });
         handle({ channel: 'settings:set-auto-update', handler: async isEnabled => await settingsService.setAutoUpdateSetting(isEnabled) });
@@ -48,14 +49,14 @@ export default {
         handle({ channel: 'open-system-preferences', handler: async section => await permissionService.openSystemPreferences(section) });
 
         // User/Auth
-        handle({ channel: 'get-current-user', handler: () => authService.getCurrentUser() });
-        handle({ channel: 'start-webapp-auth', handler: async () => await authService.startWebappAuthFlow() });
+        handle({ channel: 'get-current-user', handler: () => toUserState(auth.currentUser()) });
+        handle({ channel: 'start-webapp-auth', handler: async () => await auth.startSignIn() });
         // A no-op in main: the renderer resets its own auth state
         handle({ channel: 'reset-auth-state', handler: async () => ({ success: true }) });
         handle({
             channel: 'sign-out',
             handler: async () => {
-                await authService.signOut();
+                await auth.signOut();
                 return { success: true };
             },
         });

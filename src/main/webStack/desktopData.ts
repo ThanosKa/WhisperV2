@@ -6,7 +6,7 @@ import type { createInsightsRepository } from '../listen/summary/insightsReposit
 import type { createSttRepository } from '../listen/stt/sttRepository';
 import type { createSummaryRepository } from '../listen/summary/summaryRepository';
 import type { Logger } from '../logger/logger';
-import type { notifyPresetUpdate } from '../settings/settingsService';
+import type { SettingsService } from '../settings/settingsService';
 import type { SessionId } from '../../shared/sessionId';
 
 /** What the dashboard API reads and writes: main's repositories, who is signed in, and the preset notice. */
@@ -23,7 +23,7 @@ export type WebAppDependencies = {
     currentUserId: () => string | null;
     /** The signed-in profile from WhisperAPP, for its plan and quota. */
     currentCloudUser: () => CloudPlan | null;
-    notifyPresetUpdate: typeof notifyPresetUpdate;
+    notifyPresetUpdate: SettingsService['notifyPresetUpdate'];
     log: Logger;
 };
 

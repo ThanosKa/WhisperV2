@@ -1,19 +1,31 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { electronMock } from '../../setup/electronMocks';
 import { ipcChannels } from '../../../src/shared/ipc';
+import { channelsRegisteredWith, fromRenderer } from '../../support/fromRenderer';
+import { createWindowsRecorder } from '../../support/windowsRecorder';
 import { installFakeElectronWindows, windowWithView, type FakeElectronWindow } from '../../support/fakeElectronWindow';
 import { createFakeWhisperApp } from '../../support/fakeWhisperApp';
 import Store from 'electron-store';
 import { startAuth, type Auth } from '../../../src/main/auth/auth';
+import sqliteClient from '../../../src/main/db/sqliteClient';
+import { createSettingsRepository } from '../../../src/main/settings/settingsRepository';
+import { createSettingsService, type SettingsService } from '../../../src/main/settings/settingsService';
+import { registerSettingsIpc } from '../../../src/main/settings/settingsIpc';
+import { createShortcutsService } from '../../../src/main/shortcuts/shortcutsService';
+import { registerShortcutsIpc } from '../../../src/main/shortcuts/shortcutsIpc';
+
+// What is left in the two bridges until ticket 13 moves each channel to its feature's `ipc` module.
+// The settings and shortcuts channels are tested in their features (settingsIpc, shortcutsIpc).
 
 type Bridges = {
-    featureBridge: { initialize({ auth }: { auth: Auth }): void };
-    windowBridge: { initialize(): void };
+    featureBridge: typeof import('../../../src/main/bridge/featureBridge').default;
+    windowBridge: typeof import('../../../src/main/bridge/windowBridge').default;
 };
 
 let m: Bridges;
 let created: FakeElectronWindow[];
 let auth: Auth;
+let settingsService: SettingsService;
 
 // The bridges run on the real window manager, whose windows are the Electron stand-in's fakes.
 beforeEach(async () => {
@@ -25,7 +37,7 @@ beforeEach(async () => {
         windowBridge: (await import('../../../src/main/bridge/windowBridge')).default,
     };
     const windowManager = await import('../../../src/main/window/windowManager');
-    windowManager.createWindows();
+    windowManager.createWindows({ shortcuts: { registerShortcuts: () => undefined } });
     windowManager.handleHeaderStateChanged('main');
     // Signed out: the store (electron-store's stand-in) holds nothing.
     const whisperApp = createFakeWhisperApp();
@@ -37,24 +49,37 @@ beforeEach(async () => {
         users: { findOrCreate: () => null },
         sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
     });
+    sqliteClient.connect(':memory:');
+    sqliteClient.initTables();
+    settingsService = createSettingsService({
+        store: new Store(),
+        repository: createSettingsRepository({ db: sqliteClient.getDb() }),
+        currentUser: auth.currentUser,
+        windows: createWindowsRecorder(),
+    });
 });
 
 afterEach(() => {
     vi.useRealTimers();
+    sqliteClient.close();
 });
 
 const initialize = () => {
-    m.featureBridge.initialize({ auth });
+    m.featureBridge.initialize({ auth, settingsService });
     m.windowBridge.initialize();
 };
 
-const channelsRegisteredWith = (method: 'handle' | 'on') => electronMock.ipcMain[method].mock.calls.map(([channel]) => channel);
-
-// Calls what the bridge registered for a channel, as Electron would on a renderer's message.
-const fromRenderer = ({ method, channel, args }: { method: 'handle' | 'on'; channel: string; args: unknown[] }) => {
-    const listener: unknown = electronMock.ipcMain[method].mock.calls.find(([name]) => name === channel)?.[1];
-    if (typeof listener !== 'function') throw new Error(`nothing registered on ${channel}`);
-    return listener({}, ...args);
+// Every registration the composition root makes: the bridges and each feature's `ipc` module.
+const initializeAll = () => {
+    initialize();
+    registerSettingsIpc({ settingsService });
+    registerShortcutsIpc({
+        shortcutsService: createShortcutsService({
+            globalShortcut: electronMock.globalShortcut,
+            windows: createWindowsRecorder(),
+            ask: { toggleAskButton: async () => undefined },
+        }),
+    });
 };
 
 const header = (): FakeElectronWindow => {
@@ -64,14 +89,20 @@ const header = (): FakeElectronWindow => {
 };
 
 describe('the bridges', () => {
-    test('register a handler for every invoke channel in the list, and nothing else', () => {
+    test('leave the settings and shortcuts channels to their features', () => {
         initialize();
+
+        expect(channelsRegisteredWith('handle').filter(channel => String(channel).match(/^(settings|shortcut):/))).toEqual([]);
+    });
+
+    test('with the feature ipc modules, register a handler for every invoke channel in the list, and nothing else', () => {
+        initializeAll();
 
         expect(channelsRegisteredWith('handle').sort()).toEqual(Object.keys(ipcChannels.invoke).sort());
     });
 
-    test('register a listener for every send channel in the list, and nothing else', () => {
-        initialize();
+    test('with the feature ipc modules, register a listener for every send channel in the list, and nothing else', () => {
+        initializeAll();
 
         expect(channelsRegisteredWith('on').sort()).toEqual(Object.keys(ipcChannels.send).sort());
     });

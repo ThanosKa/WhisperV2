@@ -3,7 +3,8 @@ import 'dotenv/config';
 // Then the environment, parsed once: a wrong value stops startup here with the variable's name.
 import { env } from './config/env';
 
-import { app, dialog, desktopCapturer, session, type Streams } from 'electron';
+import { app, dialog, desktopCapturer, globalShortcut, session, type Streams } from 'electron';
+import Store from 'electron-store';
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -11,11 +12,17 @@ import { autoUpdater, type UpdateInfo } from 'electron-updater';
 import { createWindows, windows } from './window/windowManager';
 import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
+import sqliteClient from './db/sqliteClient';
+import { createRepositories, type Repositories } from './db/createRepositories';
+import askService from './ask/askService';
 import { userIdOf, type Auth, type CurrentUser, type DeepLinkUser } from './auth/auth';
 import { startLiveAuth } from './auth/liveAuth';
 import { toUserState } from './auth/userState';
-import * as settingsService from './settings/settingsService';
-import { liveRepositories } from './db/liveRepositories';
+import { createSettingsService, type SettingsService } from './settings/settingsService';
+import { registerSettingsIpc } from './settings/settingsIpc';
+import { provideLiveSettings } from './settings/liveSettings';
+import { createShortcutsService } from './shortcuts/shortcutsService';
+import { registerShortcutsIpc } from './shortcuts/shortcutsIpc';
 import { errorMessage } from './logger/errors';
 import { logger } from './logger/logger';
 import featureBridge from './bridge/featureBridge';
@@ -259,17 +266,36 @@ void app.whenReady().then(async () => {
         auth = await startLiveAuth();
         auth.subscribe(broadcastUserState);
 
-        featureBridge.initialize({ auth });
+        // The composition root: each service is built here, in dependency order, from what it
+        // needs, and each feature registers its own IPC channels.
+        const repositories = createRepositories({ db: sqliteClient.getDb() });
+        const settingsService = createSettingsService({
+            store: new Store<Record<string, unknown>>({ name: 'whisper-settings', defaults: { users: {} } }),
+            repository: repositories.settings,
+            currentUser: auth.currentUser,
+            windows,
+        });
+        provideLiveSettings(settingsService);
+        const shortcutsService = createShortcutsService({ globalShortcut, windows, ask: askService });
+
+        registerSettingsIpc({ settingsService });
+        registerShortcutsIpc({ shortcutsService });
+        featureBridge.initialize({ auth, settingsService });
         windowBridge.initialize();
 
         // Initialize listen service
         listenService.initialize();
 
         // Start web server and create windows ONLY after all initializations are successful
-        dashboardUrl = await startDashboard({ auth });
+        dashboardUrl = await startDashboard({ auth, repositories, settingsService });
         log.info({ dashboardUrl }, 'Dashboard listening');
 
-        createWindows();
+        createWindows({ shortcuts: shortcutsService });
+        app.on('activate', () => {
+            if (windows.openWindowNames().length === 0) {
+                createWindows({ shortcuts: shortcutsService });
+            }
+        });
 
         // Bootstrap recovery check AFTER windows are created (so header can receive notification)
         void (async () => {
@@ -339,12 +365,6 @@ app.on('before-quit', async event => {
         // Actually quit the app now
         shutdownLog.info('Exiting application');
         app.exit(0); // Use app.exit() instead of app.quit() to force quit
-    }
-});
-
-app.on('activate', () => {
-    if (windows.openWindowNames().length === 0) {
-        createWindows();
     }
 });
 
@@ -496,7 +516,15 @@ function broadcastUserState(user: CurrentUser) {
 }
 
 // Serves the dashboard (its pages and `/api/...`) on one port, and returns its address.
-async function startDashboard({ auth }: { auth: Auth }): Promise<string | null> {
+async function startDashboard({
+    auth,
+    repositories,
+    settingsService,
+}: {
+    auth: Auth;
+    repositories: Repositories;
+    settingsService: Pick<SettingsService, 'notifyPresetUpdate'>;
+}): Promise<string | null> {
     webLog.info({ nodeEnv: env.NODE_ENV }, 'Starting web stack');
 
     const staticDir = app.isPackaged ? path.join(process.resourcesPath, 'out') : path.join(__dirname, '..', '..', 'whisper_web', 'out');
@@ -508,7 +536,7 @@ async function startDashboard({ auth }: { auth: Auth }): Promise<string | null> 
     }
 
     const webApp = createWebApp({
-        repositories: liveRepositories(),
+        repositories,
         currentUserId: () => userIdOf(auth.currentUser()),
         currentCloudUser: () => {
             const user = auth.currentUser();

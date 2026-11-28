@@ -4,7 +4,7 @@ import { liveRepositories } from '../../db/liveRepositories';
 import type { ResolvedPreset } from '../../db/repositories/preset';
 import type { InsightPayload } from './insightsRepository';
 import config from '../../config/config';
-import * as settingsService from '../../settings/settingsService';
+import { liveSettings } from '../../settings/liveSettings';
 import { windows } from '../../window/windowManager';
 import { logger } from '../../logger/logger';
 import type { SessionId } from '../../../shared/sessionId';
@@ -159,7 +159,7 @@ class SummaryService {
                 return { success: false, error: 'preset_not_found' };
             }
 
-            const presets: ResolvedPreset[] = await settingsService.getPresets();
+            const presets: ResolvedPreset[] = await liveSettings().getPresets();
             const preset = Array.isArray(presets) ? presets.find(p => p && p.id === presetId) : null;
 
             if (!preset) {

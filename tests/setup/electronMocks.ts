@@ -63,6 +63,7 @@ const createMocks = () => {
     const electronMock = {
         app: {
             getPath: vi.fn((name: string) => `/mock/app/path/${name}`),
+            getVersion: vi.fn(() => '1.7.0'),
             isPackaged: false,
             getName: vi.fn(() => 'Whisper'),
             on: vi.fn(),
@@ -101,6 +102,7 @@ const createMocks = () => {
         },
         shell: {
             openExternal: vi.fn(),
+            openPath: vi.fn((): Promise<string> => Promise.resolve('')),
             showItemInFolder: vi.fn(),
         },
         dialog: {

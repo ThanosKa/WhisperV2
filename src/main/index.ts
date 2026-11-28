@@ -3,7 +3,7 @@ import 'dotenv/config';
 // Then the environment, parsed once: a wrong value stops startup here with the variable's name.
 import { env } from './config/env';
 
-import { app, dialog, desktopCapturer, globalShortcut, session, type Streams } from 'electron';
+import { app, dialog, desktopCapturer, globalShortcut, session, shell, type Streams } from 'electron';
 import Store from 'electron-store';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -11,22 +11,24 @@ import { autoUpdater } from 'electron-updater';
 import { startAutoUpdate } from './autoUpdate';
 import { setupDeepLinks } from './deepLinks';
 import { createWindows, windows } from './window/windowManager';
-import listenService from './listen/listenService';
 import databaseInitializer from './db/databaseInitializer';
 import sqliteClient from './db/sqliteClient';
 import { createRepositories, type Repositories } from './db/createRepositories';
 import { createAskService } from './ask/askService';
 import { registerAskIpc } from './ask/askIpc';
 import { captureScreenshot } from './ask/screenCapture';
-import * as llmClient from './llm/llmClient';
-import { userIdOf, type Auth, type CurrentUser } from './auth/auth';
-import { startLiveAuth } from './auth/liveAuth';
+import { createLlmClient } from './llm/llmClient';
+import { startAuth, userIdOf, type Auth, type CurrentUser } from './auth/auth';
 import { toUserState } from './auth/userState';
 import { createSettingsService, type SettingsService } from './settings/settingsService';
 import { registerSettingsIpc } from './settings/settingsIpc';
-import { provideLiveSettings } from './settings/liveSettings';
 import { createShortcutsService } from './shortcuts/shortcutsService';
 import { registerShortcutsIpc } from './shortcuts/shortcutsIpc';
+import config from './config/config';
+import { createListenService, type ListenService } from './listen/listenService';
+import { registerListenIpc } from './listen/listenIpc';
+import { createSttService } from './listen/stt/sttService';
+import { createSummaryService } from './listen/summary/summaryService';
 import { errorMessage } from './logger/errors';
 import { logger } from './logger/logger';
 import featureBridge from './bridge/featureBridge';
@@ -53,6 +55,8 @@ const deepLinks = setupDeepLinks({
 });
 
 let isShuttingDown = false; // Flag to prevent infinite shutdown loop
+// Built by the composition root once the database is open; the quit handler stops its audio.
+let listenService: ListenService | null = null;
 
 void app.whenReady().then(async () => {
     startAutoUpdate({
@@ -104,26 +108,56 @@ void app.whenReady().then(async () => {
         await databaseInitializer.initialize();
         log.info('Database initialized');
 
-        const auth = await startLiveAuth();
-        auth.subscribe(broadcastUserState);
-
         // The composition root: each service is built here, in dependency order, from what it
         // needs, and each feature registers its own IPC channels.
         const repositories = createRepositories({ db: sqliteClient.getDb() });
+        const auth = await startAuth({
+            store: new Store<Record<string, unknown>>({ name: 'auth-session' }),
+            apiBaseUrl: env.API_BASE_URL,
+            fetch: (input, init) => fetch(input, init),
+            openBrowser: url => shell.openExternal(url),
+            users: repositories.user,
+            sessions: repositories.session,
+        });
+        auth.subscribe(broadcastUserState);
+        const llm = createLlmClient({ apiBaseUrl: env.API_BASE_URL, currentUser: auth.currentUser });
+
         const settingsService = createSettingsService({
             store: new Store<Record<string, unknown>>({ name: 'whisper-settings', defaults: { users: {} } }),
             repository: repositories.settings,
             currentUser: auth.currentUser,
             windows,
         });
-        provideLiveSettings(settingsService);
-        // Until ticket 08, Listen is still its singleton: Ask reads its history and analysis preset from it.
-        const askService = createAskService({
+        const listen = createListenService({
+            sttService: createSttService({
+                relayUrl: env.STT_RELAY_URL ?? config.get('sttRelayUrl'),
+                maxUtteranceChars: Math.max(0, config.get('maxUtteranceChars')),
+                languageOverride: env.OPENAI_TRANSCRIBE_LANG,
+                systemAudioPath,
+                currentUser: auth.currentUser,
+                windows,
+            }),
+            summaryService: createSummaryService({
+                llm,
+                sessions: repositories.session,
+                summaries: repositories.summary,
+                presets: settingsService,
+                windows,
+                triggers: { analysisStep: config.get('analysisStep'), recapStep: config.get('recapStep'), smartTrigger: config.get('smartTrigger') },
+            }),
             repositories,
-            llm: llmClient,
+            settings: settingsService,
+            llm,
             windows,
             currentUser: auth.currentUser,
-            listenHistory: listenService,
+        });
+        listenService = listen;
+        const askService = createAskService({
+            repositories,
+            llm,
+            windows,
+            currentUser: auth.currentUser,
+            listenHistory: listen,
             captureScreen: () => captureScreenshot({ windows }),
         });
         const shortcutsService = createShortcutsService({ globalShortcut, windows, ask: askService });
@@ -131,11 +165,9 @@ void app.whenReady().then(async () => {
         registerSettingsIpc({ settingsService });
         registerShortcutsIpc({ shortcutsService });
         registerAskIpc({ askService });
-        featureBridge.initialize({ auth, settingsService });
+        registerListenIpc({ listenService: listen, settingsService });
+        featureBridge.initialize({ auth });
         windowBridge.initialize({ dashboardUrl: () => dashboardUrl });
-
-        // Initialize listen service
-        listenService.initialize();
 
         // Start web server and create windows ONLY after all initializations are successful
         // The dashboard's address; `null` when its build is missing and startup quits.
@@ -156,7 +188,7 @@ void app.whenReady().then(async () => {
         void (async () => {
             try {
                 log.info('Starting recovery bootstrap');
-                await listenService.bootstrapRecovery();
+                await listen.bootstrapRecovery();
                 log.info('Recovery bootstrap complete');
             } catch (err) {
                 log.error({ err }, 'Recovery bootstrap failed');
@@ -188,7 +220,7 @@ app.on('before-quit', async event => {
 
     try {
         // 1. Stop audio capture first (immediate) - don't end session, preserve for recovery
-        await listenService.stopAudioCapture();
+        await listenService?.stopAudioCapture();
         shutdownLog.info('Audio capture stopped');
 
         // NOTE: Don't end sessions on app close - preserve them for crash recovery
@@ -213,6 +245,13 @@ app.on('before-quit', async event => {
     }
 });
 
+
+// Where the SystemAudioDump binary is, in the packaged app and in development.
+function systemAudioPath(): string {
+    return app.isPackaged
+        ? path.join(process.resourcesPath, 'app.asar.unpacked', 'src', 'renderer', 'assets', 'SystemAudioDump')
+        : path.join(app.getAppPath(), 'src', 'renderer', 'assets', 'SystemAudioDump');
+}
 
 // Tells every open window who is signed in, each time the user changes. On sign-out it also clears
 // the dashboard's copy of the user in localStorage and reloads the window. Nothing is written to

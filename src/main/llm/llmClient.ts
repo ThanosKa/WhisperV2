@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { currentUser } from '../auth/liveAuth';
-import { env } from '../config/env';
+import type { Auth } from '../auth/auth';
 
 // What the features send to WhisperAPP's /api/llm routes. `profile` picks the server prompt; the
 // other fields (userContent, context, role, forceSearch, images) depend on the profile.
@@ -14,14 +13,6 @@ const ChatResponseSchema = z.object({
 });
 
 const ChatContentSchema = z.string();
-
-function requireSession(): string {
-    const user = currentUser();
-    if (user.kind !== 'signedIn') {
-        throw new Error('Not authenticated: missing session. Please sign in.');
-    }
-    return user.sessionUuid;
-}
 
 // The features are still JavaScript, so the payload's shape is checked here as before.
 function validatePayload(payload: LlmPayload): void {
@@ -38,52 +29,72 @@ function validatePayload(payload: LlmPayload): void {
     }
 }
 
-async function chat(payload: LlmPayload): Promise<{ content: string }> {
-    const sessionUuid = requireSession();
-    validatePayload(payload);
+export type LlmClientDependencies = {
+    /** WhisperAPP's address (`env.API_BASE_URL`). */
+    apiBaseUrl: string;
+    /** The desktop session WhisperAPP knows the user by. */
+    currentUser: Auth['currentUser'];
+};
 
-    const res = await fetch(`${env.API_BASE_URL}/api/llm/chat`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-Session-UUID': sessionUuid,
-        },
-        body: JSON.stringify(payload),
-    });
+export type LlmClient = ReturnType<typeof createLlmClient>;
 
-    const body: unknown = await res.json().catch(() => ({}));
-    const data = ChatResponseSchema.safeParse(body);
-    if (!res.ok || !data.success || !data.data.success) {
-        const err = (data.success && data.data.error) || `${res.status} ${res.statusText}`;
-        throw new Error(`LLM chat API error: ${err}`);
+/** WhisperAPP's `/api/llm` routes, for the signed-in user. */
+export function createLlmClient({ apiBaseUrl, currentUser }: LlmClientDependencies) {
+    function requireSession(): string {
+        const user = currentUser();
+        if (user.kind !== 'signedIn') {
+            throw new Error('Not authenticated: missing session. Please sign in.');
+        }
+        return user.sessionUuid;
     }
 
-    const content = ChatContentSchema.safeParse(data.data.content);
-    if (!content.success) {
-        throw new Error('LLM chat API error: the answer has no text content');
+    async function chat(payload: LlmPayload): Promise<{ content: string }> {
+        const sessionUuid = requireSession();
+        validatePayload(payload);
+
+        const res = await fetch(`${apiBaseUrl}/api/llm/chat`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Session-UUID': sessionUuid,
+            },
+            body: JSON.stringify(payload),
+        });
+
+        const body: unknown = await res.json().catch(() => ({}));
+        const data = ChatResponseSchema.safeParse(body);
+        if (!res.ok || !data.success || !data.data.success) {
+            const err = (data.success && data.data.error) || `${res.status} ${res.statusText}`;
+            throw new Error(`LLM chat API error: ${err}`);
+        }
+
+        const content = ChatContentSchema.safeParse(data.data.content);
+        if (!content.success) {
+            throw new Error('LLM chat API error: the answer has no text content');
+        }
+        return { content: content.data };
     }
-    return { content: content.data };
+
+    async function stream({ payload, signal }: { payload: LlmPayload; signal?: AbortSignal | undefined }): Promise<Response> {
+        const sessionUuid = requireSession();
+        validatePayload(payload);
+
+        const response = await fetch(`${apiBaseUrl}/api/llm/stream`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Session-UUID': sessionUuid,
+            },
+            body: JSON.stringify(payload),
+            signal: signal ?? null,
+        });
+
+        if (!response.ok) {
+            throw new Error(`LLM stream API error: ${response.status} ${response.statusText}`);
+        }
+
+        return response;
+    }
+
+    return { chat, stream };
 }
-
-async function stream({ payload, signal }: { payload: LlmPayload; signal?: AbortSignal | undefined }): Promise<Response> {
-    const sessionUuid = requireSession();
-    validatePayload(payload);
-
-    const response = await fetch(`${env.API_BASE_URL}/api/llm/stream`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-Session-UUID': sessionUuid,
-        },
-        body: JSON.stringify(payload),
-        signal: signal ?? null,
-    });
-
-    if (!response.ok) {
-        throw new Error(`LLM stream API error: ${response.status} ${response.statusText}`);
-    }
-
-    return response;
-}
-
-export { chat, stream };

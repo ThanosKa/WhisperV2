@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type * as llmClient from '../../llm/llmClient';
+import type { LlmClient } from '../../llm/llmClient';
 import type { Repositories } from '../../db/createRepositories';
 import type { Settings } from '../../config/config';
 import type { SettingsService } from '../../settings/settingsService';
@@ -39,7 +39,7 @@ export type AnalysisContext = {
 };
 
 export type SummaryServiceDependencies = {
-    llm: Pick<typeof llmClient, 'chat'>;
+    llm: Pick<LlmClient, 'chat'>;
     sessions: Pick<Repositories['session'], 'touch'>;
     summaries: Pick<Repositories['summary'], 'saveSummary' | 'saveInsight'>;
     presets: Pick<SettingsService, 'getPresets'>;

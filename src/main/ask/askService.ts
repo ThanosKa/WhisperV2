@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import type * as llmClient from '../llm/llmClient';
-import type { LlmPayload } from '../llm/llmClient';
-import type listenService from '../listen/listenService';
+import type { LlmClient, LlmPayload } from '../llm/llmClient';
+import type { ListenService } from '../listen/listenService';
 import type { Windows } from '../window/windowManager';
 import type { Repositories } from '../db/createRepositories';
 import { userIdOf, type Auth } from '../auth/auth';
@@ -16,11 +15,9 @@ import type { ScreenshotResult } from './screenCapture';
 
 const log = logger.child({ module: 'AskService' });
 
-type ListenService = typeof listenService;
-
 export type AskServiceDependencies = {
     repositories: Pick<Repositories, 'session' | 'ask'>;
-    llm: Pick<typeof llmClient, 'stream'>;
+    llm: Pick<LlmClient, 'stream'>;
     windows: Pick<Windows, 'send' | 'broadcast' | 'isOpen' | 'isVisible' | 'setVisibility'>;
     currentUser: Auth['currentUser'];
     /** Listen's transcript so far, its open session (which an Ask question joins), and its preset and role. */

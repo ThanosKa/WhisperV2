@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, test } from "vitest";
 import type { UpdateInfo } from "electron-updater";
-import { startAutoUpdate, type Updater } from "../../../src/main/autoUpdate";
-import { createWindowsRecorder } from "../../support/windowsRecorder";
+import { startAutoUpdate, type Updater } from "../../../src/main/auto-update";
+import { createWindowsRecorder } from "../../support/windows-recorder";
 
 // A fake updater: a real EventEmitter plus the calls the `Updater` type names.
 function createFakeUpdater() {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createDesktop, type Desktop, type Target } from "./desktop";
-import { createWebApp } from "../../../src/main/webStack/webApp";
+import { createWebApp } from "../../../src/main/webStack/web-app";
 import { logger } from "../../../src/main/logger/logger";
 
 // The dashboard API at its seam: each route through a real request, on the real schema in

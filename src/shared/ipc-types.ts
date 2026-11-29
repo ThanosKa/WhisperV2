@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SessionIdSchema } from "./sessionId";
+import { SessionIdSchema } from "./session-id";
 
 // What main answers on the IPC list's channels and sends with its events (./ipc.ts). The list
 // owns these types: main implements them, and preload and the windows read them. A result is

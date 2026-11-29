@@ -1,8 +1,8 @@
-import { handle } from "../ipc/typedIpc";
+import { handle } from "../ipc/typed-ipc";
 import { errorMessage } from "../logger/errors";
 import { logger } from "../logger/logger";
-import type { SettingsService } from "../settings/settingsService";
-import type { ListenService } from "./listenService";
+import type { SettingsService } from "../settings/settings-service";
+import type { ListenService } from "./listen-service";
 
 const log = logger.child({ module: "ListenIpc" });
 

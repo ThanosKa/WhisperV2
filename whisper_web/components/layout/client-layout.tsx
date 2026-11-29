@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Sidebar from "@/components/layout/Sidebar";
-import SearchPopup from "@/components/layout/SearchPopup";
-import AuthGuard from "@/components/layout/AuthGuard";
+import Sidebar from "@/components/layout/sidebar";
+import SearchPopup from "@/components/layout/search-popup";
+import AuthGuard from "@/components/layout/auth-guard";
 import { Toaster } from "@/components/ui/toaster";
 import { usePathname } from "next/navigation";
 

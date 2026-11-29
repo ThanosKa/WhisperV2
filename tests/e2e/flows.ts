@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { FAKE_ANSWER, FAKE_TRANSCRIPT } from "./fakeServer";
+import { FAKE_ANSWER, FAKE_TRANSCRIPT } from "./fake-server";
 import { expect, findWindow, type RunningApp } from "./fixtures";
 
 export const QUESTION = "What does the fake server say?";

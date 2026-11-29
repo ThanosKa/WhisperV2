@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { createShortcutsService } from "../../../src/main/shortcuts/shortcutsService";
-import { registerShortcutsIpc } from "../../../src/main/shortcuts/shortcutsIpc";
-import { electronMock } from "../../setup/electronMocks";
+import { createShortcutsService } from "../../../src/main/shortcuts/shortcuts-service";
+import { registerShortcutsIpc } from "../../../src/main/shortcuts/shortcuts-ipc";
+import { electronMock } from "../../setup/electron-mocks";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/fromRenderer";
+} from "../../support/from-renderer";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
-} from "../../support/windowsRecorder";
+} from "../../support/windows-recorder";
 
 // The shortcuts channels, on the real shortcutsService with the `windows` recorder and Electron's
 // `globalShortcut` stand-in.

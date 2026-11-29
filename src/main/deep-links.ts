@@ -1,7 +1,7 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import type { Auth, DeepLinkUser } from "./auth/auth";
-import type { Windows } from "./window/windowManager";
+import type { Windows } from "./window/window-manager";
 import { errorMessage } from "./logger/errors";
 import { logger } from "./logger/logger";
 

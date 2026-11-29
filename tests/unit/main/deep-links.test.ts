@@ -4,8 +4,8 @@ import {
   setupDeepLinks,
   type ProtocolApp,
   type SignInAuth,
-} from "../../../src/main/deepLinks";
-import { createWindowsRecorder } from "../../support/windowsRecorder";
+} from "../../../src/main/deep-links";
+import { createWindowsRecorder } from "../../support/windows-recorder";
 
 // A fake `app`: a real EventEmitter that also answers the protocol-registration calls.
 function createFakeApp({ registered = false } = {}) {

@@ -1,8 +1,8 @@
-import "./MainHeader.js";
-import "./AuthHeader.js";
-import "./AuthRefreshButton.js";
-import "./DragHandle.js";
-import "./PermissionHeader.js";
+import "./main-header.js";
+import "./auth-header.js";
+import "./auth-refresh-button.js";
+import "./drag-handle.js";
+import "./permission-header.js";
 // import './WelcomeHeader.js';
 
 // DEV: Set to 'auth' | 'permission' | 'main' to force a header.

@@ -3,16 +3,16 @@ import Store from "electron-store";
 import { ipcChannels } from "../../../src/shared/ipc";
 import { startAuth } from "../../../src/main/auth/auth";
 import { desktopCapturer, shell, systemPreferences } from "electron";
-import { createPermissionService } from "../../../src/main/permissions/permissionService";
-import { createShortcutsService } from "../../../src/main/shortcuts/shortcutsService";
-import { registerIpc } from "../../../src/main/registerIpc";
-import sqliteClient from "../../../src/main/db/sqliteClient";
-import { electronMock } from "../../setup/electronMocks";
-import { channelsRegisteredWith } from "../../support/fromRenderer";
-import { createFakeWhisperApp } from "../../support/fakeWhisperApp";
-import { buildListen } from "../../support/listenSetup";
-import { createWindowsRecorder } from "../../support/windowsRecorder";
-import { createAskSetup } from "../ask/askSetup";
+import { createPermissionService } from "../../../src/main/permissions/permission-service";
+import { createShortcutsService } from "../../../src/main/shortcuts/shortcuts-service";
+import { registerIpc } from "../../../src/main/register-ipc";
+import sqliteClient from "../../../src/main/db/sqlite-client";
+import { electronMock } from "../../setup/electron-mocks";
+import { channelsRegisteredWith } from "../../support/from-renderer";
+import { createFakeWhisperApp } from "../../support/fake-whisper-app";
+import { buildListen } from "../../support/listen-setup";
+import { createWindowsRecorder } from "../../support/windows-recorder";
+import { createAskSetup } from "../ask/ask-setup";
 
 // What the composition root registers: every feature's `ipc` module, through `registerIpc`. Each
 // feature's channels are tested in its own `ipc` test; this checks that together they cover the list.

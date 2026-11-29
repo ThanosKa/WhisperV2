@@ -8,13 +8,13 @@ import {
   type ElectronApplication,
   type Page,
 } from "@playwright/test";
-import { APP_ROOT } from "./appRoot";
+import { APP_ROOT } from "./app-root";
 import {
   FAKE_SESSION_UUID,
   FAKE_USER,
   startFakeServer,
   type FakeServer,
-} from "./fakeServer";
+} from "./fake-server";
 
 const MAIN_PRELOAD = path.join(__dirname, "support", "main-preload.js");
 export const FAKE_SCREEN_JPEG = path.join(

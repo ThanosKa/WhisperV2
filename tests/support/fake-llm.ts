@@ -1,5 +1,5 @@
-import type { AskServiceDependencies } from "../../src/main/ask/askService";
-import type { LlmPayload } from "../../src/main/llm/llmClient";
+import type { AskServiceDependencies } from "../../src/main/ask/ask-service";
+import type { LlmPayload } from "../../src/main/llm/llm-client";
 
 // The `llm` dependency in place of WhisperAPP's /api/llm/stream: it keeps each payload it is sent
 // and answers with a real `Response` whose body is the server's SSE stream (`data: ...` lines).

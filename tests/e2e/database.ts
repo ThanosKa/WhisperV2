@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
-import { APP_ROOT } from "./appRoot";
+import { APP_ROOT } from "./app-root";
 
 // `better-sqlite3` is built for Electron, not for the Node that runs Playwright, so the query runs
 // in Electron's binary in Node mode, with the app's own driver, after the app has closed.

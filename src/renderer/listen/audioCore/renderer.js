@@ -1,5 +1,5 @@
 // renderer.js
-const listenCapture = require("./listenCapture.js");
+const listenCapture = require("./listen-capture.js");
 const params = new URLSearchParams(window.location.search);
 const isListenView = params.get("view") === "listen";
 

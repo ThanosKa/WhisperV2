@@ -2,8 +2,8 @@ import type Database from "better-sqlite3";
 import { z } from "zod";
 import { logger } from "../../logger/logger";
 import { errorMessage } from "../../logger/errors";
-import { SessionIdSchema } from "../../../shared/sessionId";
-import { nowSeconds } from "../nowSeconds";
+import { SessionIdSchema } from "../../../shared/session-id";
+import { nowSeconds } from "../now-seconds";
 
 const log = logger.child({ module: "UserRepository" });
 

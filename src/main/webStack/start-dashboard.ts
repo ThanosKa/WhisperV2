@@ -2,12 +2,12 @@ import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import type { Auth } from "../auth/auth";
-import { userIdOf } from "../db/currentUser";
-import type { Repositories } from "../db/createRepositories";
-import type { SettingsService } from "../settings/settingsService";
+import { userIdOf } from "../db/current-user";
+import type { Repositories } from "../db/create-repositories";
+import type { SettingsService } from "../settings/settings-service";
 import { logger } from "../logger/logger";
-import { createWebApp } from "./webApp";
-import { startWebStack } from "./webStack";
+import { createWebApp } from "./web-app";
+import { startWebStack } from "./web-stack";
 
 const log = logger.child({ module: "WebStack" });
 

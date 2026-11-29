@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
-import type { AppType } from "./webApp";
+import type { AppType } from "./web-app";
 
 /** Where the dashboard answers: `url` is what the windows and the browser open. */
 export type WebStack = {

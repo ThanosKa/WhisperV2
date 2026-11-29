@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { electronMock } from "../../setup/electronMocks";
+import { electronMock } from "../../setup/electron-mocks";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/fromRenderer";
+} from "../../support/from-renderer";
 import {
   installFakeElectronWindows,
   windowWithView,
   type FakeElectronWindow,
-} from "../../support/fakeElectronWindow";
+} from "../../support/fake-electron-window";
 
 // The windows' own channels, on the real window manager, whose windows are the Electron stand-in's fakes.
 
@@ -18,14 +18,14 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
   created = installFakeElectronWindows();
-  const windowManager = await import("../../../src/main/window/windowManager");
+  const windowManager = await import("../../../src/main/window/window-manager");
   windowManager.createWindows({
     shortcuts: { registerShortcuts: () => undefined },
     ask: { closeIfEmpty: () => undefined },
   });
   windowManager.handleHeaderStateChanged("main");
   const { registerWindowIpc } =
-    await import("../../../src/main/window/windowIpc");
+    await import("../../../src/main/window/window-ipc");
   registerWindowIpc({ dashboardUrl: "http://localhost:4321" });
 });
 

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { electronMock } from "../../setup/electronMocks";
+import { electronMock } from "../../setup/electron-mocks";
 
 // The preload's `window.api`, as the Lit windows get it through contextBridge.
 let api: Record<string, Record<string, unknown>>;

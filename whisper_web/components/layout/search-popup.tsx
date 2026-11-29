@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { SearchResults } from "./SearchResults";
-import { SearchShortcutHint, useActiveShortcut } from "./SearchShortcutHint";
+import { SearchResults } from "./search-results";
+import { SearchShortcutHint, useActiveShortcut } from "./search-shortcut-hint";
 
 interface SearchPopupProps {
   isOpen: boolean;

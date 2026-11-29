@@ -3,7 +3,7 @@
 import { type RefObject } from "react";
 import { Loader2 } from "lucide-react";
 import { type Session } from "@/lib/api/types";
-import { SessionCard } from "./SessionCard";
+import { SessionCard } from "./session-card";
 
 export type ActivityTab = "meetings" | "questions";
 

@@ -2,8 +2,8 @@ import Database from "better-sqlite3";
 import { z } from "zod";
 import LATEST_SCHEMA, { type TableSchema } from "./schema";
 import { logger } from "../logger/logger";
-import { DEFAULT_USER_ID } from "./defaultUser";
-import { nowSeconds } from "./nowSeconds";
+import { DEFAULT_USER_ID } from "./default-user";
+import { nowSeconds } from "./now-seconds";
 
 const log = logger.child({ module: "SQLiteClient" });
 

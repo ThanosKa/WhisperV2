@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { startSingleInstance } from "../../../src/main/singleInstance";
+import { startSingleInstance } from "../../../src/main/single-instance";
 
 // What startSingleInstance needs from Electron's `app`, recording the order of the calls.
 const fakeApp = ({

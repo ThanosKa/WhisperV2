@@ -3,9 +3,9 @@ import { randomUUID } from "crypto";
 import type { Readable } from "stream";
 import WebSocket from "ws";
 import { z } from "zod";
-import type { ReadCurrentUser } from "../../db/currentUser";
+import type { ReadCurrentUser } from "../../db/current-user";
 import { logger } from "../../logger/logger";
-import type { Windows } from "../../window/windowManager";
+import type { Windows } from "../../window/window-manager";
 
 const log = logger.child({ module: "SttService" });
 

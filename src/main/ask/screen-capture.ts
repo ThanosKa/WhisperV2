@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import util from "node:util";
 import { execFile as execFileCallback } from "node:child_process";
-import type { Windows } from "../window/windowManager";
+import type { Windows } from "../window/window-manager";
 import { errorMessage } from "../logger/errors";
 import { logger } from "../logger/logger";
 

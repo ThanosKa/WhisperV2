@@ -5,12 +5,12 @@ import {
   userIdOf,
   type CurrentUser,
   type UserProfile,
-} from "../db/currentUser";
+} from "../db/current-user";
 import type { createSessionRepository } from "../db/repositories/session";
 import type { createUserRepository } from "../db/repositories/user";
 import { errorMessage } from "../logger/errors";
 import { logger } from "../logger/logger";
-import type { SignInStart } from "../../shared/ipcTypes";
+import type { SignInStart } from "../../shared/ipc-types";
 
 const log = logger.child({ module: "Auth" });
 

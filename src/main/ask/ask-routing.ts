@@ -1,5 +1,5 @@
-import { PILL_PREFIX } from "../llm/actionPills";
-import { profilePresetOf, type ProfilePreset } from "../llm/presetProfiles";
+import { PILL_PREFIX } from "../llm/action-pills";
+import { profilePresetOf, type ProfilePreset } from "../llm/preset-profiles";
 
 // How Ask picks the server prompt for a question: the intent from a pill's label or the words of
 // the question, then the profile for that intent and the Listen preset. Pure functions.

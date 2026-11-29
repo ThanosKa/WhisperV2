@@ -9,7 +9,7 @@ import {
 } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
-import { type ActivityTab } from "./SessionList";
+import { type ActivityTab } from "./session-list";
 
 const PAGE_SIZE = 10;
 

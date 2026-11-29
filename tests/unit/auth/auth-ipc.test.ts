@@ -1,22 +1,22 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import Store from "electron-store";
-import sqliteClient from "../../../src/main/db/sqliteClient";
+import sqliteClient from "../../../src/main/db/sqlite-client";
 import { createSessionRepository } from "../../../src/main/db/repositories/session";
 import { createUserRepository } from "../../../src/main/db/repositories/user";
 import { startAuth, type Auth } from "../../../src/main/auth/auth";
-import { registerAuthIpc } from "../../../src/main/auth/authIpc";
+import { registerAuthIpc } from "../../../src/main/auth/auth-ipc";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/fromRenderer";
+} from "../../support/from-renderer";
 import {
   createFakeWhisperApp,
   type FakeWhisperApp,
-} from "../../support/fakeWhisperApp";
+} from "../../support/fake-whisper-app";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
-} from "../../support/windowsRecorder";
+} from "../../support/windows-recorder";
 
 // The sign-in channels and the user notices, on the real `auth` over `:memory:`, with WhisperAPP faked
 // and the windows recorded.

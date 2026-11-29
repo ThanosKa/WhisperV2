@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { desktopCapturer, shell, systemPreferences } from "electron";
-import { createPermissionService } from "../../../src/main/permissions/permissionService";
-import { registerPermissionsIpc } from "../../../src/main/permissions/permissionsIpc";
-import { electronMock } from "../../setup/electronMocks";
+import { createPermissionService } from "../../../src/main/permissions/permission-service";
+import { registerPermissionsIpc } from "../../../src/main/permissions/permissions-ipc";
+import { electronMock } from "../../setup/electron-mocks";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/fromRenderer";
+} from "../../support/from-renderer";
 
 // The permission channels, on the real permission service; only macOS's privacy settings
 // (`systemPreferences`) are Electron's stand-in.

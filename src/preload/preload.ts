@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { readApiBaseUrlArgument } from "../shared/preloadArguments";
+import { readApiBaseUrlArgument } from "../shared/preload-arguments";
 // Types only: the sandboxed preload cannot load zod, and main parses every payload anyway.
 import type {
   EventArgs,

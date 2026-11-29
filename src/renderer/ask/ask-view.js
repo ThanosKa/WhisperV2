@@ -6,7 +6,7 @@ import {
   default_renderer,
 } from "../../renderer/assets/smd.js";
 import { styles } from "./ask-view.css.js";
-import { renderTemplate } from "./AskView.template.js";
+import { renderTemplate } from "./ask-view.template.js";
 
 const BASE_DELAY = 1; // ms - Much faster
 const MIN_DELAY = 0; // ms

@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
-import SettingsTabs from "@/components/settings/SettingsTabs";
+import SettingsTabs from "@/components/settings/settings-tabs";
 import { useRouter } from "next/navigation";
 
 export default function SettingsPage() {

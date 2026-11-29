@@ -14,33 +14,33 @@ import {
 } from "electron";
 import Store from "electron-store";
 import { autoUpdater } from "electron-updater";
-import { startAutoUpdate } from "./autoUpdate";
-import { setupDeepLinks } from "./deepLinks";
-import { createWindows, windows } from "./window/windowManager";
-import databaseInitializer from "./db/databaseInitializer";
-import sqliteClient from "./db/sqliteClient";
-import { createRepositories } from "./db/createRepositories";
-import { createAskService } from "./ask/askService";
-import { captureScreenshot } from "./ask/screenCapture";
-import { createLlmClient } from "./llm/llmClient";
+import { startAutoUpdate } from "./auto-update";
+import { setupDeepLinks } from "./deep-links";
+import { createWindows, windows } from "./window/window-manager";
+import databaseInitializer from "./db/database-initializer";
+import sqliteClient from "./db/sqlite-client";
+import { createRepositories } from "./db/create-repositories";
+import { createAskService } from "./ask/ask-service";
+import { captureScreenshot } from "./ask/screen-capture";
+import { createLlmClient } from "./llm/llm-client";
 import { startAuth } from "./auth/auth";
-import { createPermissionService } from "./permissions/permissionService";
-import { createSettingsService } from "./settings/settingsService";
-import { createShortcutsService } from "./shortcuts/shortcutsService";
+import { createPermissionService } from "./permissions/permission-service";
+import { createSettingsService } from "./settings/settings-service";
+import { createShortcutsService } from "./shortcuts/shortcuts-service";
 import config from "./config/config";
 import {
   createListenService,
   type ListenService,
-} from "./listen/listenService";
+} from "./listen/listen-service";
 import {
   handleDisplayMediaRequests,
   systemAudioPath,
-} from "./listen/audioSources";
-import { createSttService } from "./listen/stt/sttService";
-import { createSummaryService } from "./listen/summary/summaryService";
+} from "./listen/audio-sources";
+import { createSttService } from "./listen/stt/stt-service";
+import { createSummaryService } from "./listen/summary/summary-service";
 import { logger } from "./logger/logger";
-import { registerIpc } from "./registerIpc";
-import { startDashboard } from "./webStack/startDashboard";
+import { registerIpc } from "./register-ipc";
+import { startDashboard } from "./webStack/start-dashboard";
 
 // The composition root and the app's lifecycle (ready, activate, quit). Every service is built here,
 // once, in dependency order; no other file builds one. The app name and the single-instance lock

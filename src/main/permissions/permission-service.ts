@@ -5,7 +5,7 @@ import type {
   MediaAccessStatus,
   PermissionResult,
   SystemPermissions,
-} from "../../shared/ipcTypes";
+} from "../../shared/ipc-types";
 
 const log = logger.child({ module: "Permissions" });
 

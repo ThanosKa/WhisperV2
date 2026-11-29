@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { token } from "../../support/fakeLlm";
-import { SCREENSHOT, closeAskSetup, createAskSetup } from "./askSetup";
+import { token } from "../../support/fake-llm";
+import { SCREENSHOT, closeAskSetup, createAskSetup } from "./ask-setup";
 
 // askService through its public methods (see askSetup for what is real and what stands in).
 

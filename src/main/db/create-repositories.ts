@@ -1,9 +1,9 @@
 import type Database from "better-sqlite3";
-import { createAskRepository } from "../ask/askRepository";
-import { createInsightsRepository } from "../listen/summary/insightsRepository";
-import { createSttRepository } from "../listen/stt/sttRepository";
-import { createSummaryRepository } from "../listen/summary/summaryRepository";
-import { createSettingsRepository } from "../settings/settingsRepository";
+import { createAskRepository } from "../ask/ask-repository";
+import { createInsightsRepository } from "../listen/summary/insights-repository";
+import { createSttRepository } from "../listen/stt/stt-repository";
+import { createSummaryRepository } from "../listen/summary/summary-repository";
+import { createSettingsRepository } from "../settings/settings-repository";
 import { createPresetRepository } from "./repositories/preset";
 import { createSessionRepository } from "./repositories/session";
 import { createUserRepository } from "./repositories/user";

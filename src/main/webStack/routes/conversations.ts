@@ -1,11 +1,11 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
-import { SessionIdSchema, type SessionId } from "../../../shared/sessionId";
-import { nowSeconds } from "../../db/nowSeconds";
+import { SessionIdSchema, type SessionId } from "../../../shared/session-id";
+import { nowSeconds } from "../../db/now-seconds";
 import type { SessionRow } from "../../db/repositories/session";
-import { answerOrFail } from "../answerOrFail";
-import type { DesktopData, WebAppDependencies } from "../desktopData";
+import { answerOrFail } from "../answer-or-fail";
+import type { DesktopData, WebAppDependencies } from "../desktop-data";
 import { PageQuerySchema, paged, userHeader } from "../inputs";
 
 const SessionParamSchema = z.object({ session_id: SessionIdSchema });

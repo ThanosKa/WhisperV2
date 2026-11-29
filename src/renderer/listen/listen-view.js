@@ -1,7 +1,7 @@
 import { html, LitElement } from "../assets/lit-core-2.7.4.min.js";
 import { listenViewStyles } from "./listen-view.css.js";
-import "./stt/SttView.js";
-import "./summary/SummaryView.js";
+import "./stt/stt-view.js";
+import "./summary/summary-view.js";
 
 export class ListenView extends LitElement {
   static styles = listenViewStyles;

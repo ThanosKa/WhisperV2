@@ -1,13 +1,13 @@
 import type Store from "electron-store";
 import { z } from "zod";
-import { userIdOf, type ReadCurrentUser } from "../db/currentUser";
-import type { Windows, WindowName } from "../window/windowManager";
+import { userIdOf, type ReadCurrentUser } from "../db/current-user";
+import type { Windows, WindowName } from "../window/window-manager";
 import { errorMessage } from "../logger/errors";
 import { logger } from "../logger/logger";
 import type { EventArgs } from "../../shared/ipc";
-import type { Keybinds, Outcome } from "../../shared/ipcTypes";
+import type { Keybinds, Outcome } from "../../shared/ipc-types";
 import type { ResolvedPreset } from "../../shared/preset";
-import type { createSettingsRepository } from "./settingsRepository";
+import type { createSettingsRepository } from "./settings-repository";
 
 // The pattern every feature follows (tickets 06-08 and 13 copy it):
 // - `createXService(dependencies)` takes one object and returns the service's public methods. It

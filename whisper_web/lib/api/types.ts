@@ -29,4 +29,4 @@ export type SessionPage = InferResponseType<
   200
 >;
 
-export type { UserProfile } from "./userInfo";
+export type { UserProfile } from "./user-info";

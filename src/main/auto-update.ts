@@ -1,5 +1,5 @@
 import type { UpdateInfo } from "electron-updater";
-import type { Windows } from "./window/windowManager";
+import type { Windows } from "./window/window-manager";
 import { errorMessage } from "./logger/errors";
 import { logger } from "./logger/logger";
 

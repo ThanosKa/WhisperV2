@@ -5,7 +5,7 @@ import {
   FAKE_TRANSCRIPT,
   startFakeServer,
   type FakeServer,
-} from "./fakeServer";
+} from "./fake-server";
 
 // The fake server on its own, without the app: what it records as unknown is what fails a test.
 

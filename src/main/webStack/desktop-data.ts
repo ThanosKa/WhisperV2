@@ -1,9 +1,9 @@
-import type { Repositories } from "../db/createRepositories";
+import type { Repositories } from "../db/create-repositories";
 import { mergeCloudPlan, type CloudPlan } from "../db/repositories/user";
 import type { Logger } from "../logger/logger";
-import type { SettingsService } from "../settings/settingsService";
+import type { SettingsService } from "../settings/settings-service";
 import type { SessionRow } from "../db/repositories/session";
-import type { SessionId } from "../../shared/sessionId";
+import type { SessionId } from "../../shared/session-id";
 
 /** What the dashboard API reads and writes: main's repositories, who is signed in, and the preset notice. */
 export type WebAppDependencies = {

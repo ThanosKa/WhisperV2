@@ -1,5 +1,5 @@
 import type { BrowserWindow, Rectangle } from "electron";
-import type { WindowLayout } from "./windowLayoutManager";
+import type { WindowLayout } from "./window-layout-manager";
 
 type Position = { x: number; y: number };
 

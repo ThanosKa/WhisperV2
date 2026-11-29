@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { answerOrFail } from "../answerOrFail";
-import type { DesktopData, WebAppDependencies } from "../desktopData";
+import { answerOrFail } from "../answer-or-fail";
+import type { DesktopData, WebAppDependencies } from "../desktop-data";
 import { userHeader } from "../inputs";
 
 export function authRoutes({

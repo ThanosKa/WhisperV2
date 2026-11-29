@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import SettingsTabs from "@/components/settings/SettingsTabs";
+import SettingsTabs from "@/components/settings/settings-tabs";
 
 export default function PrivacySettingsPage() {
   const userInfo = useRedirectIfNotAuth();

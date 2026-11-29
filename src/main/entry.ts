@@ -1,5 +1,5 @@
 import { app } from "electron";
-import { startSingleInstance } from "./singleInstance";
+import { startSingleInstance } from "./single-instance";
 
 // Main's entry (built as out/main/index.js). It loads only Electron until the single-instance lock
 // is taken; the app itself (./index) loads after, so a second instance quits before any of it runs.

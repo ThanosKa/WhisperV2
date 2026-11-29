@@ -1,23 +1,23 @@
 import { z } from "zod";
-import type { AudioContent, Speaker, SttService } from "./stt/sttService";
-import type { AnalysisContext, SummaryService } from "./summary/summaryService";
-import { userIdOf, type ReadCurrentUser } from "../db/currentUser";
-import type { Repositories } from "../db/createRepositories";
+import type { AudioContent, Speaker, SttService } from "./stt/stt-service";
+import type { AnalysisContext, SummaryService } from "./summary/summary-service";
+import { userIdOf, type ReadCurrentUser } from "../db/current-user";
+import type { Repositories } from "../db/create-repositories";
 import type { SessionRow } from "../db/repositories/session";
-import type { TranscriptRow } from "./stt/sttRepository";
-import type { Insight } from "./summary/insightsRepository";
-import type { LlmClient } from "../llm/llmClient";
-import type { SettingsService } from "../settings/settingsService";
-import type { Windows } from "../window/windowManager";
+import type { TranscriptRow } from "./stt/stt-repository";
+import type { Insight } from "./summary/insights-repository";
+import type { LlmClient } from "../llm/llm-client";
+import type { SettingsService } from "../settings/settings-service";
+import type { Windows } from "../window/window-manager";
 import { logger } from "../logger/logger";
-import type { SessionId } from "../../shared/sessionId";
+import type { SessionId } from "../../shared/session-id";
 import {
   ListenButtonTextSchema,
   type EventArgs,
   type EventChannel,
   type RecoveryAction,
 } from "../../shared/ipc";
-import type { ListenResult, StrandedSessionInfo } from "../../shared/ipcTypes";
+import type { ListenResult, StrandedSessionInfo } from "../../shared/ipc-types";
 import { errorMessage } from "../logger/errors";
 
 // Built like settingsService (see the pattern note in ticket 05): one object of dependencies in, the

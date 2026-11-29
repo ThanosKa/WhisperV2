@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { MessageBubble } from "./MessageBubble";
+import { MessageBubble } from "./message-bubble";
 import { type Transcript, type AiMessage } from "@/lib/api/types";
 
 interface UsageEntry {

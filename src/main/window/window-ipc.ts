@@ -1,6 +1,6 @@
 import { shell } from "electron";
-import * as windowManager from "./windowManager";
-import { handle, on } from "../ipc/typedIpc";
+import * as windowManager from "./window-manager";
+import { handle, on } from "../ipc/typed-ipc";
 
 /**
  * The windows' own channels: moving, resizing, showing and hiding them, the recovery toast, and the

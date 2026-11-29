@@ -14,7 +14,7 @@ import type {
   SessionDetails,
   SessionPage,
 } from "../../lib/api/types";
-import { SessionIdSchema } from "../../../src/shared/sessionId";
+import { SessionIdSchema } from "../../../src/shared/session-id";
 
 // Each answer's body, read off its route by status.
 type AuthStatus = InferResponseType<

@@ -1,12 +1,12 @@
-import { registerAppIpc } from "./appIpc";
-import { registerAskIpc } from "./ask/askIpc";
-import { registerAuthIpc } from "./auth/authIpc";
-import { registerAutoUpdateIpc } from "./autoUpdateIpc";
-import { registerListenIpc } from "./listen/listenIpc";
-import { registerPermissionsIpc } from "./permissions/permissionsIpc";
-import { registerSettingsIpc } from "./settings/settingsIpc";
-import { registerShortcutsIpc } from "./shortcuts/shortcutsIpc";
-import { registerWindowIpc } from "./window/windowIpc";
+import { registerAppIpc } from "./app-ipc";
+import { registerAskIpc } from "./ask/ask-ipc";
+import { registerAuthIpc } from "./auth/auth-ipc";
+import { registerAutoUpdateIpc } from "./auto-update-ipc";
+import { registerListenIpc } from "./listen/listen-ipc";
+import { registerPermissionsIpc } from "./permissions/permissions-ipc";
+import { registerSettingsIpc } from "./settings/settings-ipc";
+import { registerShortcutsIpc } from "./shortcuts/shortcuts-ipc";
+import { registerWindowIpc } from "./window/window-ipc";
 
 // What every feature's `ipc` module needs, together: each one receives its own part.
 type IpcDependencies = Parameters<typeof registerAppIpc>[0] &

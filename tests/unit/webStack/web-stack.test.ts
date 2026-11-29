@@ -4,8 +4,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createLogger } from "../../../src/main/logger/logger";
-import { createWebApp } from "../../../src/main/webStack/webApp";
-import { startWebStack } from "../../../src/main/webStack/webStack";
+import { createWebApp } from "../../../src/main/webStack/web-app";
+import { startWebStack } from "../../../src/main/webStack/web-stack";
 import { createDesktop, type Desktop } from "./desktop";
 
 // The dashboard's one origin: the static Next export beside the API, the runtime config that

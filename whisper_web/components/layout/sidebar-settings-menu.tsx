@@ -7,9 +7,9 @@ import { normalizePathname } from "@/lib/path";
 import {
   type MatchStrategy,
   SETTINGS_TABS,
-} from "@/components/settings/SettingsTabs";
-import { SidebarIcon } from "./SidebarIcon";
-import { ANIMATION_DURATION } from "./useSidebarAnimation";
+} from "@/components/settings/settings-tabs";
+import { SidebarIcon } from "./sidebar-icon";
+import { ANIMATION_DURATION } from "./use-sidebar-animation";
 
 interface SubmenuItem {
   name: string;

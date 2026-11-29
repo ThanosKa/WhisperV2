@@ -1,13 +1,13 @@
 import { beforeEach, vi } from "vitest";
-import { mockStoreInstances, mockWindows } from "./electronMocks";
+import { mockStoreInstances, mockWindows } from "./electron-mocks";
 
 vi.mock("electron", async () => {
-  const { electronMock } = await import("./electronMocks");
+  const { electronMock } = await import("./electron-mocks");
   return { ...electronMock, default: electronMock };
 });
 
 vi.mock("electron-store", async () => {
-  const { ElectronStoreMock } = await import("./electronMocks");
+  const { ElectronStoreMock } = await import("./electron-mocks");
   return { default: ElectronStoreMock };
 });
 

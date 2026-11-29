@@ -1,8 +1,8 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
-import { answerOrFail } from "../answerOrFail";
-import type { DesktopData, WebAppDependencies } from "../desktopData";
+import { answerOrFail } from "../answer-or-fail";
+import type { DesktopData, WebAppDependencies } from "../desktop-data";
 import { userHeader } from "../inputs";
 
 const PresetParamSchema = z.object({ id: z.string() });

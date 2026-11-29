@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isServedByDesktop } from "./api/auth";
 import { getUserProfile } from "./api/user";
-import { getUserInfo, setUserInfo } from "./api/userInfo";
+import { getUserInfo, setUserInfo } from "./api/user-info";
 import type { UserProfile } from "./api/types";
 // Removed Firebase imports - using webapp authentication
 

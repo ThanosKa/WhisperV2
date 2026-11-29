@@ -5,7 +5,7 @@ import {
   type Streams,
 } from "electron";
 import path from "node:path";
-import type { Windows } from "../window/windowManager";
+import type { Windows } from "../window/window-manager";
 import { logger } from "../logger/logger";
 
 // Where Listen's system audio comes from: on macOS the SystemAudioDump binary, elsewhere the

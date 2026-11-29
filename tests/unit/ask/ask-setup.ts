@@ -1,15 +1,15 @@
-import sqliteClient from "../../../src/main/db/sqliteClient";
-import { createRepositories } from "../../../src/main/db/createRepositories";
+import sqliteClient from "../../../src/main/db/sqlite-client";
+import { createRepositories } from "../../../src/main/db/create-repositories";
 import {
   createAskService,
   type AskServiceDependencies,
-} from "../../../src/main/ask/askService";
-import type { AskState } from "../../../src/shared/ipcTypes";
-import type { ScreenshotResult } from "../../../src/main/ask/screenCapture";
-import type { CurrentUser } from "../../../src/main/db/currentUser";
-import type { SessionId } from "../../../src/shared/sessionId";
-import { createFakeLlm } from "../../support/fakeLlm";
-import { createWindowsRecorder } from "../../support/windowsRecorder";
+} from "../../../src/main/ask/ask-service";
+import type { AskState } from "../../../src/shared/ipc-types";
+import type { ScreenshotResult } from "../../../src/main/ask/screen-capture";
+import type { CurrentUser } from "../../../src/main/db/current-user";
+import type { SessionId } from "../../../src/shared/session-id";
+import { createFakeLlm } from "../../support/fake-llm";
+import { createWindowsRecorder } from "../../support/windows-recorder";
 
 // Ask as the composition root builds it, at seam 2: the real repositories on SQLite `:memory:`, the
 // `windows` recorder (Ask and the header open and visible), the fake `llm`, and stand-ins for what

@@ -1,6 +1,6 @@
-import { handle } from "../ipc/typedIpc";
+import { handle } from "../ipc/typed-ipc";
 import { logger } from "../logger/logger";
-import type { AskService } from "./askService";
+import type { AskService } from "./ask-service";
 
 const log = logger.child({ module: "AskIpc" });
 

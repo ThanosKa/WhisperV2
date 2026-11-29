@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { FAKE_USER } from "./fakeServer";
+import { FAKE_USER } from "./fake-server";
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import { askAQuestion, listenUntilTranscript } from "./flows";
 

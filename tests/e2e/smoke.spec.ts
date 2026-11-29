@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { queryDatabase } from "./database";
-import { FAKE_TRANSCRIPT, type FakeServer } from "./fakeServer";
+import { FAKE_TRANSCRIPT, type FakeServer } from "./fake-server";
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import {
   askAQuestion,

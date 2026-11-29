@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createDesktop, type Desktop } from "./desktop";
-import { createWebApp } from "../../../src/main/webStack/webApp";
+import { createWebApp } from "../../../src/main/webStack/web-app";
 import { logger } from "../../../src/main/logger/logger";
 
 // The paging and search inputs that are not numbers or known scopes: the answers backend_node gave

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { token } from "../../support/fakeLlm";
-import { closeAskSetup, createAskSetup } from "./askSetup";
+import { token } from "../../support/fake-llm";
+import { closeAskSetup, createAskSetup } from "./ask-setup";
 
 // Ask's web search: what it asks the server for, and how the server's search events reach the Ask
 // window (see askSetup for what is real and what stands in).

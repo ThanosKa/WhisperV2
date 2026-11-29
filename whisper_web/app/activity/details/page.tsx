@@ -12,11 +12,11 @@ import {
 } from "@/lib/api/conversations";
 import { type SessionDetails } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
-import { TranscriptViewer } from "@/components/activity/TranscriptViewer";
-import { TranscriptSidebar } from "@/components/activity/TranscriptSidebar";
-import { SessionHeader } from "@/components/activity/SessionHeader";
-import { SessionSummary } from "@/components/activity/SessionSummary";
-import { QaList } from "@/components/activity/QaList";
+import { TranscriptViewer } from "@/components/activity/transcript-viewer";
+import { TranscriptSidebar } from "@/components/activity/transcript-sidebar";
+import { SessionHeader } from "@/components/activity/session-header";
+import { SessionSummary } from "@/components/activity/session-summary";
+import { QaList } from "@/components/activity/qa-list";
 
 function LoadingScreen({ background }: { background: string }) {
   return (

@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SidebarIcon } from "./SidebarIcon";
-import { SidebarSettingsMenu } from "./SidebarSettingsMenu";
+import { SidebarIcon } from "./sidebar-icon";
+import { SidebarSettingsMenu } from "./sidebar-settings-menu";
 import {
   ANIMATION_DURATION,
   type SidebarAnimation,
-} from "./useSidebarAnimation";
+} from "./use-sidebar-animation";
 
 export type NavigationItem =
   | {

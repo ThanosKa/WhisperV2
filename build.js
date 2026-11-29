@@ -21,10 +21,10 @@ const baseConfig = {
 };
 
 const entryPoints = [
-  { in: "src/renderer/app/HeaderController.js", out: "public/build/header" },
-  { in: "src/renderer/app/WhisperApp.js", out: "public/build/content" },
+  { in: "src/renderer/app/header-controller.js", out: "public/build/header" },
+  { in: "src/renderer/app/whisper-app.js", out: "public/build/content" },
   {
-    in: "src/renderer/app/RecoveryToast.js",
+    in: "src/renderer/app/recovery-toast.js",
     out: "public/build/recovery-toast",
   },
 ];

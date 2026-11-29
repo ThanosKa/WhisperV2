@@ -1,6 +1,6 @@
-import type { Updater } from "./autoUpdate";
-import type { Windows } from "./window/windowManager";
-import { handle } from "./ipc/typedIpc";
+import type { Updater } from "./auto-update";
+import type { Windows } from "./window/window-manager";
+import { handle } from "./ipc/typed-ipc";
 import { errorMessage } from "./logger/errors";
 import { logger } from "./logger/logger";
 

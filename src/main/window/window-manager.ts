@@ -1,15 +1,15 @@
 import { BrowserWindow, screen, app, shell } from "electron";
 import type { Rectangle } from "electron";
-import WindowLayoutManager, { getCurrentDisplay } from "./windowLayoutManager";
-import type { Direction, WindowLayout } from "./windowLayoutManager";
-import SmoothMovementManager from "./smoothMovementManager";
+import WindowLayoutManager, { getCurrentDisplay } from "./window-layout-manager";
+import type { Direction, WindowLayout } from "./window-layout-manager";
+import SmoothMovementManager from "./smooth-movement-manager";
 import path from "node:path";
 import { env } from "../config/env";
 import { logger } from "../logger/logger";
-import { sendEvent } from "../ipc/sendEvent";
+import { sendEvent } from "../ipc/send-event";
 import type { EventArgs, EventChannel } from "../../shared/ipc";
-import { apiBaseUrlArgument } from "../../shared/preloadArguments";
-import type { DisplayList, Outcome } from "../../shared/ipcTypes";
+import { apiBaseUrlArgument } from "../../shared/preload-arguments";
+import type { DisplayList, Outcome } from "../../shared/ipc-types";
 
 const log = logger.child({ module: "WindowManager" });
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SessionIdSchema } from "./sessionId";
+import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
 import {
   RectangleSchema,
@@ -15,7 +15,7 @@ import {
   type StrandedSessionInfo,
   type SystemPermissions,
   type UserState,
-} from "./ipcTypes";
+} from "./ipc-types";
 
 // Every IPC channel between main and the Lit windows, by kind:
 // - `invoke`: the renderer calls `ipcRenderer.invoke` and awaits the handler's result;

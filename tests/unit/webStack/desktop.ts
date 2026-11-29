@@ -1,15 +1,15 @@
 import type Database from "better-sqlite3";
-import sqliteClient from "../../../src/main/db/sqliteClient";
+import sqliteClient from "../../../src/main/db/sqlite-client";
 import { createSessionRepository } from "../../../src/main/db/repositories/session";
 import {
   createUserRepository,
   type CloudPlan,
 } from "../../../src/main/db/repositories/user";
 import { createPresetRepository } from "../../../src/main/db/repositories/preset";
-import { createAskRepository } from "../../../src/main/ask/askRepository";
-import { createSttRepository } from "../../../src/main/listen/stt/sttRepository";
-import { createSummaryRepository } from "../../../src/main/listen/summary/summaryRepository";
-import { createInsightsRepository } from "../../../src/main/listen/summary/insightsRepository";
+import { createAskRepository } from "../../../src/main/ask/ask-repository";
+import { createSttRepository } from "../../../src/main/listen/stt/stt-repository";
+import { createSummaryRepository } from "../../../src/main/listen/summary/summary-repository";
+import { createInsightsRepository } from "../../../src/main/listen/summary/insights-repository";
 
 // The desktop app's side of the dashboard API in a test: the real schema on SQLite `:memory:`, the
 // real repositories over it, who is signed in, and the preset notices sent to the windows.

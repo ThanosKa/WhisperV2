@@ -1,7 +1,7 @@
 import { app } from "electron";
 import path from "path";
 import fs from "fs";
-import sqliteClient from "./sqliteClient";
+import sqliteClient from "./sqlite-client";
 import { logger } from "../logger/logger";
 
 const log = logger.child({ module: "DatabaseInitializer" });

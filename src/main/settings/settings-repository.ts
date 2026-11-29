@@ -1,9 +1,9 @@
 import type Database from "better-sqlite3";
 import { z } from "zod";
 import { ResolvedPresetSchema, type ResolvedPreset } from "../../shared/preset";
-import { DEFAULT_USER_ID } from "../db/defaultUser";
+import { DEFAULT_USER_ID } from "../db/default-user";
 import { logger } from "../logger/logger";
-import { nowSeconds } from "../db/nowSeconds";
+import { nowSeconds } from "../db/now-seconds";
 
 const log = logger.child({ module: "SettingsRepository" });
 

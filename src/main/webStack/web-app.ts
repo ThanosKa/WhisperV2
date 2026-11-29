@@ -3,13 +3,13 @@ import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { createDesktopData, type WebAppDependencies } from "./desktopData";
+import { createDesktopData, type WebAppDependencies } from "./desktop-data";
 import { authRoutes } from "./routes/auth";
 import { conversationRoutes } from "./routes/conversations";
 import { presetRoutes } from "./routes/presets";
 import { userRoutes } from "./routes/user";
 
-export type { WebAppDependencies } from "./desktopData";
+export type { WebAppDependencies } from "./desktop-data";
 
 // The dashboard on one origin: the API under `/api/...` and the static Next export, from one Hono
 // app. The routes are chained, so `AppType` carries each route's input and output for the

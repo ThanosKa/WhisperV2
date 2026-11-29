@@ -1,20 +1,20 @@
 import { z } from "zod";
-import type { LlmClient, LlmPayload } from "../llm/llmClient";
-import type { ListenService } from "../listen/listenService";
-import type { Windows } from "../window/windowManager";
-import type { Repositories } from "../db/createRepositories";
-import { userIdOf, type ReadCurrentUser } from "../db/currentUser";
+import type { LlmClient, LlmPayload } from "../llm/llm-client";
+import type { ListenService } from "../listen/listen-service";
+import type { Windows } from "../window/window-manager";
+import type { Repositories } from "../db/create-repositories";
+import { userIdOf, type ReadCurrentUser } from "../db/current-user";
 import { errorMessage } from "../logger/errors";
 import { logger } from "../logger/logger";
-import type { SessionId } from "../../shared/sessionId";
-import type { AskState, Outcome } from "../../shared/ipcTypes";
+import type { SessionId } from "../../shared/session-id";
+import type { AskState, Outcome } from "../../shared/ipc-types";
 import {
   deriveTitleFromPrompt,
   detectIntentFromPill,
   expandInsightRequest,
   resolveProfileForIntent,
-} from "./askRouting";
-import type { ScreenshotResult } from "./screenCapture";
+} from "./ask-routing";
+import type { ScreenshotResult } from "./screen-capture";
 
 // Built like settingsService (see the pattern note there): one object of dependencies in, the
 // service's methods out. The composition root builds it once.

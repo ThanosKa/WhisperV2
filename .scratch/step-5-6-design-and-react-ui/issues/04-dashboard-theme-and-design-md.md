@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** resolved
 
 **Label:** ready-for-agent
 
@@ -19,3 +19,9 @@
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 
 ## Comments
+
+- Theme file: `whisper_web/app/theme.css` (Kosmos names, `@theme inline` maps `--color-x: var(--x)`; values are full `hsl()` colors, unchanged). `globals.css` imports it and holds no values. No page or component read a variable directly (all use Tailwind classes), so nothing else needed renaming. Additions with no Kosmos name: `--destructive-foreground`, `--color-subtle-bg`, `--color-subtle-active-bg`, `--default-ring-color`; the dashboard's own radius steps are kept (Kosmos's ladder differs). Noted in the file and in DESIGN.md.
+- `whisper_web/DESIGN.md` written (skeleton sections plus Motion; the Electron one does not exist yet, so "same sections" is to be matched by its ticket).
+- New test `whisper_web/__tests__/theme.test.ts` (4 tests: light and dark values by literal, Tailwind mapping, globals holds no values). TDD: red first, then green.
+- `pnpm type-check` pass. `pnpm test`: 47 files, 483 tests pass (first run hit a one-off Electron install race, rerun clean). `pnpm run build:all` builds. Lint skipped.
+- Dashboard screenshots + pixel diff ran headless. Against `after`: 0 visible pixels on 01-09 except 06 and 07, 10-download 5 invisible px in one run and 41 visible in another. A control run on the unchanged code shows the same noise (07-billing 12 visible px, max 75; 10-download 5px), and two runs of my change differ from each other in 06/10, so those are run-to-run flakiness, not the theme. Systematic effect of the change: max 1 level of 255 on a few pages (01, 03, 05, 06, 08), 0 visible. Generated PNGs removed.

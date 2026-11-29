@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./tooling/oxlint/base.json"],
+  "extends": ["./tooling/oxlint/base.json", "./tooling/oxlint/style.json"],
   "plugins": ["typescript", "import", "react", "nextjs", "jsx-a11y"],
   "env": {
     "builtin": true,

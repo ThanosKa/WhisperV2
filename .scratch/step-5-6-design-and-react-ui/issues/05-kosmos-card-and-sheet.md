@@ -18,3 +18,10 @@
 - [ ] Kosmos's own checks pass; the WhisperV2 suites are not run here
 
 ## Comments
+
+- 2026-11-29: built on Kosmos branch `feature/card-and-sheet` (8094bd4 card, 49d0019 sheet, ceeb1ea changelog), from `dev` at 22227a5; 3 local commits, **not pushed**, PR not opened (waits for the owner's OK). PR body drafted.
+- Kosmos oxlint, lint:mdx, prose, format:check, typecheck, `registry:build` and `registry:check card` / `sheet` pass. `pnpm test`: 402 pass, 5 fail, the same 5 that fail on plain `dev` (Recharts selectors, site-check browser tests, toast naming).
+- Card is plain `div` parts (Base UI has no card part); Sheet is Base UI Dialog with `side` top/right/bottom/left. Kosmos names `SheetBackdrop` where shadcn has `SheetOverlay`.
+- `"tier": "free"` is not set: Kosmos's registry accepts `meta.tier` only on block items, and a `ui` item is free by default.
+- Not checked in a browser.
+

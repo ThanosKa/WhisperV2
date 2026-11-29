@@ -1,18 +1,5 @@
 import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
-import { ListenView } from '../listen/ListenView.js';
 import { AskView } from '../ask/AskView.js';
-
-import { createAudioCapture } from '../audio/capture';
-
-// The Lit listen window's audio capture, started and stopped by main, until the React listen window
-// (ticket 12) does this itself.
-if (new URLSearchParams(window.location.search).get('view') === 'listen') {
-    const audioCapture = createAudioCapture();
-    window.api.events.on({
-        channel: 'change-listen-capture-state',
-        listener: ({ status }) => (status === 'stop' ? audioCapture.stop() : audioCapture.start()),
-    });
-}
 
 export class WhisperApp extends LitElement {
     static styles = css`
@@ -23,12 +10,6 @@ export class WhisperApp extends LitElement {
             color: var(--foreground-soft);
             background: transparent;
             border-radius: var(--radius-window);
-        }
-
-        listen-view {
-            display: block;
-            width: 100%;
-            height: 100%;
         }
 
         ask-view,
@@ -61,7 +42,7 @@ export class WhisperApp extends LitElement {
     constructor() {
         super();
         const urlParams = new URLSearchParams(window.location.search);
-        this.currentView = urlParams.get('view') || 'listen';
+        this.currentView = urlParams.get('view') || 'ask';
         this.currentResponseIndex = -1;
         this.selectedProfile = localStorage.getItem('selectedProfile') || 'interview';
 
@@ -134,13 +115,6 @@ export class WhisperApp extends LitElement {
 
     render() {
         switch (this.currentView) {
-            case 'listen':
-                return html`<listen-view
-                    .currentResponseIndex=${this.currentResponseIndex}
-                    .selectedProfile=${this.selectedProfile}
-                    .structuredData=${this.structuredData}
-                    @response-index-changed=${e => (this.currentResponseIndex = e.detail.index)}
-                ></listen-view>`;
             case 'ask':
                 return html`<ask-view></ask-view>`;
             case 'history':

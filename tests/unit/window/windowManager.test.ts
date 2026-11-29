@@ -230,6 +230,7 @@ describe('windowManager with the renderer dev server', () => {
 
         expect(toast?.loadURL.mock.calls).toEqual([['http://localhost:5173/recovery-toast/index.html']]);
         expect(toast?.loadFile).not.toHaveBeenCalled();
-        expect(findWindow({ windows: created, view: 'listen' }).loadFile).toHaveBeenCalledWith(expect.stringMatching(/\/content\.html$/), { query: { view: 'listen' } });
+        expect(findWindow({ windows: created, view: 'ask' }).loadFile).toHaveBeenCalledWith(expect.stringMatching(/\/content\.html$/), { query: { view: 'ask' } });
+        expect(findWindow({ windows: created, view: 'listen' }).loadURL.mock.calls).toEqual([['http://localhost:5173/listen/index.html']]);
     });
 });

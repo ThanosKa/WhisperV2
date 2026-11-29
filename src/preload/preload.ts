@@ -48,7 +48,7 @@ function on<C extends EventChannel>({ channel, listener }: { channel: C; listene
     };
 }
 
-// Two windows call this under the same name.
+// The Ask window and the listen window ask main for their height with this.
 const adjustWindowHeight = (winName: string, height: number) => invoke({ channel: 'adjust-window-height', args: [{ winName, height }] });
 
 const api = {
@@ -120,51 +120,6 @@ const api = {
 
         onShowTextInput: (callback: Listener<'ask:showTextInput'>) => listen({ channel: 'ask:showTextInput', listener: callback }),
         removeOnShowTextInput: (callback: Listener<'ask:showTextInput'>) => unlisten({ channel: 'ask:showTextInput', listener: callback }),
-    },
-
-    // src/renderer/listen/ListenView.js
-    listenView: {
-        // Window Management
-        adjustWindowHeight,
-        onForceHeightRecalc: (callback: Listener<'force-height-recalc'>) => listen({ channel: 'force-height-recalc', listener: callback }),
-
-        // Analysis Preset Management
-        listAnalysisPresets: () => invoke({ channel: 'listen:listAnalysisPresets', args: [] }),
-        getAnalysisPreset: () => invoke({ channel: 'listen:getAnalysisPreset', args: [] }),
-        setAnalysisPreset: (payload: InvokeArgs['listen:setAnalysisPreset'][0]) => invoke({ channel: 'listen:setAnalysisPreset', args: [payload] }),
-
-        // Listeners
-        onSessionStateChanged: (callback: Listener<'session-state-changed'>) => listen({ channel: 'session-state-changed', listener: callback }),
-        removeOnSessionStateChanged: (callback: Listener<'session-state-changed'>) =>
-            unlisten({ channel: 'session-state-changed', listener: callback }),
-        onSyncConversationHistory: (callback: Listener<'listen:sync-conversation-history'>) =>
-            listen({ channel: 'listen:sync-conversation-history', listener: callback }),
-        removeOnSyncConversationHistory: (callback: Listener<'listen:sync-conversation-history'>) =>
-            unlisten({ channel: 'listen:sync-conversation-history', listener: callback }),
-        onPresetsUpdated: (callback: Listener<'presets-updated'>) => listen({ channel: 'presets-updated', listener: callback }),
-        removeOnPresetsUpdated: (callback: Listener<'presets-updated'>) => unlisten({ channel: 'presets-updated', listener: callback }),
-    },
-
-    // src/renderer/listen/stt/SttView.js
-    sttView: {
-        // Listeners
-        onSttUpdate: (callback: Listener<'stt-update'>) => listen({ channel: 'stt-update', listener: callback }),
-        removeOnSttUpdate: (callback: Listener<'stt-update'>) => unlisten({ channel: 'stt-update', listener: callback }),
-
-        // STT quota exceeded
-        onSttQuotaExceeded: (callback: Listener<'stt:quotaExceeded'>) => listen({ channel: 'stt:quotaExceeded', listener: callback }),
-        removeOnSttQuotaExceeded: (callback: Listener<'stt:quotaExceeded'>) => unlisten({ channel: 'stt:quotaExceeded', listener: callback }),
-    },
-
-    // src/renderer/listen/summary/SummaryView.js
-    summaryView: {
-        // Message Handling
-        sendQuestionFromSummary: (text: string) => invoke({ channel: 'ask:sendQuestionFromSummary', args: [text] }),
-
-        // Listeners
-        onSummaryUpdate: (callback: Listener<'summary-update'>) => listen({ channel: 'summary-update', listener: callback }),
-        removeOnSummaryUpdate: (callback: Listener<'summary-update'>) => unlisten({ channel: 'summary-update', listener: callback }),
-        removeAllSummaryUpdateListeners: () => unlistenAll('summary-update'),
     },
 
     // The React windows' groups, one per feature, each call taking one object. The view-named groups
@@ -261,12 +216,19 @@ const api = {
         reInitializeState: () => invoke({ channel: 'model:re-initialize-state', args: [] }),
     },
 
-    // The listen session from the header: the Listen button, the listen window, and a session the app quit during
+    // The listen session: the header's Listen button, the listen window's own calls, and a session the app quit during
     listen: {
         changeSession: ({ buttonText }: { buttonText: ListenButtonText }) => invoke({ channel: 'listen:changeSession', args: [buttonText] }),
         isWindowVisible: () => invoke({ channel: 'window:is-visible', args: ['listen'] }),
         setWindowVisibility: ({ visible }: { visible: boolean }) => invoke({ channel: 'window:set-visibility', args: [{ name: 'listen', visible }] }),
         getStrandedSession: () => invoke({ channel: 'listen:getStrandedSession', args: [] }),
+        // The listen window: its height, its analysis presets, and a question asked from an insight
+        adjustWindowHeight: ({ height }: { height: number }) => adjustWindowHeight('listen', height),
+        listAnalysisPresets: () => invoke({ channel: 'listen:listAnalysisPresets', args: [] }),
+        getAnalysisPreset: () => invoke({ channel: 'listen:getAnalysisPreset', args: [] }),
+        setAnalysisPreset: ({ presetId }: { presetId: InvokeArgs['listen:setAnalysisPreset'][0]['presetId'] }) =>
+            invoke({ channel: 'listen:setAnalysisPreset', args: [{ presetId }] }),
+        sendQuestionFromSummary: ({ text }: { text: string }) => invoke({ channel: 'ask:sendQuestionFromSummary', args: [text] }),
     },
 
     // Ask from the header: the Ask button opens or closes the Ask window

@@ -3,8 +3,15 @@
   them through Tailwind classes (bg-background, text-muted-foreground, ...) and never write a value themselves.
   Variable names are those of Kosmos's `tokens` item (kosmos-ui/registry/kosmos/styles/tokens.css); the values are the
   shadcn neutral ones the dashboard has always used. Dark mode is the `.dark` class on <html>, as in Kosmos.
-  Whisper additions, in Kosmos's style: --destructive-foreground (Kosmos has none), --color-subtle-bg,
-  --color-subtle-active-bg and --default-ring-color. The radius ladder keeps the dashboard's own steps (Kosmos's differ).
+  Whisper additions, in Kosmos's style: --destructive-foreground (Kosmos has none), --color-avatar-fallback,
+  --color-subtle-bg, --color-subtle-active-bg and --default-ring-color. The radius ladder keeps the dashboard's own steps
+  (Kosmos's differ).
+
+  The Kosmos components in components/ui also read Kosmos's shadow, type, motion, scrim and status tokens. Where the
+  dashboard had a look for the part (shadcn's border plus shadow, text-sm, the bg-black/80 overlay), the token carries
+  that look; a border becomes a 1px ring in the shadow, since Kosmos draws edges as shadows. Tokens the dashboard never
+  had (success, warning, the six tints, the scrollbar thumb, durations, easings) take Kosmos's values. The type roles
+  set no letter spacing, so text keeps the dashboard's -0.03em from <body>.
 */
 @theme inline {
   --color-background: var(--background);
@@ -32,12 +39,72 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
+  --color-primary-hover: var(--primary-hover);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-scrim: var(--scrim);
+  --color-scrollbar-thumb: var(--scrollbar-thumb);
+
+  --color-tint-gray: var(--tint-gray);
+  --color-tint-gray-hover: var(--tint-gray-hover);
+  --color-tint-gray-foreground: var(--tint-gray-foreground);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-blue-border: var(--tint-blue-border);
+  --color-tint-blue-hover: var(--tint-blue-hover);
+  --color-tint-blue-foreground: var(--tint-blue-foreground);
+  --color-tint-green: var(--tint-green);
+  --color-tint-green-border: var(--tint-green-border);
+  --color-tint-green-hover: var(--tint-green-hover);
+  --color-tint-green-foreground: var(--tint-green-foreground);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-amber-border: var(--tint-amber-border);
+  --color-tint-amber-hover: var(--tint-amber-hover);
+  --color-tint-amber-foreground: var(--tint-amber-foreground);
+  --color-tint-red: var(--tint-red);
+  --color-tint-red-border: var(--tint-red-border);
+  --color-tint-red-hover: var(--tint-red-hover);
+  --color-tint-red-foreground: var(--tint-red-foreground);
+  --color-tint-violet: var(--tint-violet);
+  --color-tint-violet-hover: var(--tint-violet-hover);
+  --color-tint-violet-foreground: var(--tint-violet-foreground);
+
+  --shadow-control: var(--shadow-control);
+  --shadow-primary: var(--shadow-primary);
+  --shadow-primary-hover: var(--shadow-primary-hover);
+  --shadow-field: var(--shadow-field);
+  --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-modal: var(--shadow-modal);
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 }
 
 @theme {
+  /* Kosmos type roles at the shadcn sizes they replace: caption = text-xs, small and body = text-sm, title = the
+     shadcn dialog and sheet title (text-lg, semibold, leading-none), which Kosmos's drawer title now carries. */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1;
+  --text-title--font-weight: 600;
+
+  /* Kosmos motion. Tailwind's default transition duration and easing stay as they were. */
+  --ease-power3-out: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-smooth-in-out: cubic-bezier(0.7, 0, 0, 1);
+  --transition-duration-instant: 100ms;
+  --transition-duration-fast: 150ms;
+  --transition-duration-base: 200ms;
+  --transition-duration-overlay: 250ms;
+  --transition-duration-slow: 300ms;
+
+  /* The avatar fill behind a user's initials; the shadcn avatar wrote it inline. */
+  --color-avatar-fallback: #aa47bd;
   --color-subtle-bg: #f8f7f4;
   --color-subtle-active-bg: #e7e5e4;
 
@@ -72,6 +139,45 @@
     --chart-4: hsl(43 74% 66%);
     --chart-5: hsl(27 87% 67%);
     --radius: 0.5rem;
+
+    /* shadcn's hover:bg-primary/90 and its dialog overlay, bg-black/80. */
+    --primary-hover: color-mix(in oklab, var(--primary) 90%, transparent);
+    --scrim: rgb(0 0 0 / 0.8);
+    --success: oklch(0.627 0.17 149.2);
+    --warning: oklch(0.65 0.157 58.3);
+    --scrollbar-thumb: oklch(0.61 0 0);
+
+    /* shadcn's border plus shadow of each part, the border drawn as a 1px ring (Tailwind 4 shadow-xs, sm, md, lg). */
+    --shadow-control: 0 0 0 1px var(--input), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-primary: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-primary-hover: var(--shadow-primary);
+    --shadow-field: 0 0 0 1px var(--input), 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-card: 0 0 0 1px var(--border), 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-popover: 0 0 0 1px var(--border), 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-modal: 0 0 0 1px var(--border), 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+    --tint-gray: oklch(0.965 0 260);
+    --tint-gray-hover: oklch(0.94 0 260);
+    --tint-gray-foreground: oklch(0.45 0 260);
+    --tint-blue: oklch(0.96 0.03 250);
+    --tint-blue-border: oklch(0.84 0.07 250);
+    --tint-blue-hover: oklch(0.924 0.042 250);
+    --tint-blue-foreground: oklch(0.5 0.17 255);
+    --tint-green: oklch(0.96 0.04 150);
+    --tint-green-border: oklch(0.84 0.09 150);
+    --tint-green-hover: oklch(0.93 0.052 150);
+    --tint-green-foreground: oklch(0.5 0.14 150);
+    --tint-amber: oklch(0.97 0.04 75);
+    --tint-amber-border: oklch(0.85 0.09 65);
+    --tint-amber-hover: oklch(0.934 0.055 72);
+    --tint-amber-foreground: oklch(0.5 0.14 55);
+    --tint-red: oklch(0.96 0.03 20);
+    --tint-red-border: oklch(0.85 0.08 22);
+    --tint-red-hover: oklch(0.927 0.045 21);
+    --tint-red-foreground: oklch(0.52 0.2 25);
+    --tint-violet: oklch(0.96 0.03 300);
+    --tint-violet-hover: oklch(0.927 0.045 300);
+    --tint-violet-foreground: oklch(0.5 0.19 300);
   }
   .dark {
     --background: hsl(0 0% 3.9%);
@@ -98,5 +204,32 @@
     --chart-3: hsl(30 80% 55%);
     --chart-4: hsl(280 65% 60%);
     --chart-5: hsl(340 75% 55%);
+
+    --success: oklch(0.723 0.192 149.6);
+    --warning: oklch(0.837 0.164 84.4);
+    --scrollbar-thumb: oklch(0.58 0 0);
+
+    --tint-gray: oklch(0.25 0 260);
+    --tint-gray-hover: oklch(0.289 0 260);
+    --tint-gray-foreground: oklch(0.8 0 260);
+    --tint-blue: oklch(0.239 0.076 257);
+    --tint-blue-border: oklch(0.4 0.11 255);
+    --tint-blue-hover: oklch(0.287 0.086 256);
+    --tint-blue-foreground: oklch(0.668 0.148 250);
+    --tint-green: oklch(0.24 0.06 150);
+    --tint-green-border: oklch(0.4 0.1 150);
+    --tint-green-hover: oklch(0.288 0.072 150);
+    --tint-green-foreground: oklch(0.72 0.18 146);
+    --tint-amber: oklch(0.233 0.055 59);
+    --tint-amber-border: oklch(0.42 0.1 60);
+    --tint-amber-hover: oklch(0.289 0.069 59);
+    --tint-amber-foreground: oklch(0.721 0.17 60);
+    --tint-red: oklch(0.239 0.077 19);
+    --tint-red-border: oklch(0.4 0.12 20);
+    --tint-red-hover: oklch(0.256 0.082 19);
+    --tint-red-foreground: oklch(0.651 0.198 22);
+    --tint-violet: oklch(0.24 0.07 300);
+    --tint-violet-hover: oklch(0.288 0.082 300);
+    --tint-violet-foreground: oklch(0.7 0.15 300);
   }
 }

@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const appDir = path.resolve(__dirname, '../app');
+const uiDir = path.resolve(__dirname, '../components/ui');
 const readCss = (name: string) => readFileSync(path.join(appDir, name), 'utf8');
 
 /** The declarations (`--name: value;`) inside the first block that starts with `selector {`. */
@@ -96,5 +97,47 @@ describe('dashboard theme file', () => {
         expect(globals).toContain("@import './theme.css'");
         expect(globals).not.toMatch(/hsl\(var\(/);
         expect(globals).not.toMatch(/--(background|foreground|primary|border|chart-1|radius):/);
+    });
+});
+
+// The Kosmos tokens (kosmos-ui/registry/kosmos/styles/tokens.css) that are not Tailwind defaults, by the theme variable
+// each utility reads. A Kosmos component that uses one the theme does not define gets no style for it.
+const KOSMOS_UTILITIES: { pattern: RegExp; variable: (name: string) => string }[] = [
+    {
+        pattern: /\b(?:bg|text|border|ring|outline|fill|stroke)-(tint-[a-z]+(?:-(?:border|hover|foreground|dot|solid))?|scrim|success|warning|primary-hover|thumb|scrollbar-thumb|accent-text)\b/g,
+        variable: (name) => `--color-${name}`,
+    },
+    {
+        pattern: /\bshadow-(control|primary-hover|primary|card|popover|modal|inset|lift|thumb|field)\b/g,
+        variable: (name) => `--shadow-${name}`,
+    },
+    { pattern: /\btext-(caption|small|body|title|heading|display|hero|lead)\b/g, variable: (name) => `--text-${name}` },
+    {
+        pattern: /\bduration-(instant|fast|base|overlay|slow|reveal)\b/g,
+        variable: (name) => `--transition-duration-${name}`,
+    },
+    { pattern: /\bease-(power3-out|smooth-in-out)\b/g, variable: (name) => `--ease-${name}` },
+];
+
+describe('dashboard theme file and the Kosmos components', () => {
+    const theme = readCss('theme.css');
+    const components = readdirSync(uiDir)
+        .filter((file) => file.endsWith('.tsx') && !file.endsWith('.test.tsx'))
+        .map((file) => readFileSync(path.join(uiDir, file), 'utf8'))
+        .join('\n');
+
+    it('defines every Kosmos token the components in components/ui read', () => {
+        const needed = new Set(
+            KOSMOS_UTILITIES.flatMap(({ pattern, variable }) =>
+                [...components.matchAll(pattern)].map(([, name = '']) => variable(name))
+            )
+        );
+        expect(needed.size).toBeGreaterThan(0);
+        const missing = [...needed].filter((name) => !new RegExp(`${name}\\s*:`).test(theme));
+        expect(missing).toEqual([]);
+    });
+
+    it('lets the Kosmos type roles inherit the dashboard letter spacing', () => {
+        expect(theme).not.toMatch(/--text-[a-z]+--letter-spacing/);
     });
 });

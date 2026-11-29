@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SessionDetailsPage from '@/app/activity/details/page';
+import { Toaster } from '@/components/ui/toaster';
 import type { AiMessage, SessionDetails, Transcript } from '@/lib/api/types';
 import { SessionIdSchema } from '../../src/shared/sessionId';
 import { desktop, makeMeeting, makeQuestion, makeUser, sentRequests } from './support/desktop';
@@ -153,6 +154,28 @@ describe('SessionDetailsPage', () => {
         expect(await screen.findByText('Shall we start?')).toBeInTheDocument();
     });
 
+    it('filters the transcript in the sidebar by speaker', async () => {
+        const user = userEvent.setup();
+        const meeting = finishedMeeting();
+        meeting.transcripts = [
+            makeTranscript({ id: 't1', speaker: 'Alice', text: 'Shall we start?' }),
+            makeTranscript({ id: 't2', speaker: 'Bob', text: 'Yes, go ahead.' }),
+        ];
+        open(meeting);
+
+        await user.click(await screen.findByText('Timeline & Usage'));
+        const filter = await screen.findByRole('combobox');
+        expect(filter).toHaveTextContent('All speakers');
+        expect(screen.getByText('Yes, go ahead.')).toBeInTheDocument();
+
+        await user.click(filter);
+        await user.click(await screen.findByRole('option', { name: 'Alice' }));
+
+        await waitFor(() => expect(screen.queryByText('Yes, go ahead.')).not.toBeInTheDocument());
+        expect(screen.getByText('Shall we start?')).toBeInTheDocument();
+        expect(screen.getByRole('combobox')).toHaveTextContent('Alice');
+    });
+
     it('says the session was not found when the desktop does not know it', async () => {
         query.current = new URLSearchParams({ sessionId: 'missing' });
 
@@ -182,6 +205,24 @@ describe('SessionDetailsPage', () => {
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Launch Sync' })).toBeInTheDocument();
         expect(sentRequests.some(request => request.startsWith('PUT ') && request.endsWith('/api/conversations/session-1'))).toBe(true);
+    });
+
+    it('tells the user the title was updated, in a notification', async () => {
+        const user = userEvent.setup();
+        desktop.details['session-1'] = finishedMeeting();
+        query.current = new URLSearchParams({ sessionId: 'session-1' });
+        render(
+            <>
+                <SessionDetailsPage />
+                <Toaster />
+            </>
+        );
+
+        await user.click(await screen.findByRole('button', { name: 'Edit' }));
+        await user.type(screen.getByPlaceholderText('Untitled session'), ' 2');
+        await user.click(screen.getByRole('button', { name: 'Save' }));
+
+        expect(await screen.findByText('Title updated')).toBeInTheDocument();
     });
 
     it('cancels a rename without saving', async () => {

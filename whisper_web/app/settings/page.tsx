@@ -89,14 +89,14 @@ export default function SettingsPage() {
                         <CardHeader className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex items-center gap-4">
                                 <Avatar className="h-16 w-16 border border-border">
-                                    <AvatarFallback className="text-lg font-semibold uppercase text-white">{profileInitials}</AvatarFallback>
+                                    <AvatarFallback className="bg-avatar-fallback text-lg font-semibold uppercase text-white">{profileInitials}</AvatarFallback>
                                 </Avatar>
                                 <div>
                                     <CardTitle className="text-2xl">{profileName}</CardTitle>
                                     <CardDescription>{modeSummary}</CardDescription>
                                 </div>
                             </div>
-                            <Badge variant={isWebappMode ? 'default' : 'secondary'} className="self-start sm:self-auto">
+                            <Badge variant={isWebappMode ? 'primary' : 'secondary'} className="self-start sm:self-auto">
                                 {modeBadgeLabel}
                             </Badge>
                         </CardHeader>

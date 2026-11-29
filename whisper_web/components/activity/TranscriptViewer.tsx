@@ -29,8 +29,8 @@ export function TranscriptViewer({ onClick, transcriptCount = 0, messageCount = 
 
                         {(transcriptCount > 0 || messageCount > 0) && (
                             <div className="flex gap-2 flex-wrap">
-                                {transcriptCount > 0 && <Badge variant="secondary">{transcriptCount} transcripts</Badge>}
-                                {messageCount > 0 && <Badge variant="secondary">{messageCount} usage</Badge>}
+                                {transcriptCount > 0 && <Badge variant="secondary">{`${transcriptCount} transcripts`}</Badge>}
+                                {messageCount > 0 && <Badge variant="secondary">{`${messageCount} usage`}</Badge>}
                             </div>
                         )}
                     </div>

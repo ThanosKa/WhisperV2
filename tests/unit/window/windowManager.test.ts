@@ -41,6 +41,12 @@ describe('windowManager', () => {
         expect(header().loadFile.mock.calls).toEqual([[expect.stringMatching(/\/renderer\/header\/index\.html$/)]]);
     });
 
+    test('the Ask window loads its React page from the built files', () => {
+        windowManager.handleHeaderStateChanged('main');
+
+        expect(windowWithView('ask').loadFile.mock.calls).toEqual([[expect.stringMatching(/\/renderer\/ask\/index\.html$/)]]);
+    });
+
     test('registers the shortcuts again on each header state change', () => {
         windowManager.handleHeaderStateChanged('main');
         windowManager.handleHeaderStateChanged('permission');
@@ -220,7 +226,7 @@ describe('windowManager with the renderer dev server', () => {
         vi.unstubAllEnvs();
     });
 
-    test('a React window loads its page from the dev server; a Lit window still loads its file', async () => {
+    test('every window loads its React page from the dev server', async () => {
         const windowManager = await import('../../../src/main/window/windowManager');
         windowManager.createWindows({ shortcuts: { registerShortcuts: () => undefined }, ask: { closeIfEmpty: () => undefined } });
         windowManager.handleHeaderStateChanged('main');
@@ -230,7 +236,8 @@ describe('windowManager with the renderer dev server', () => {
 
         expect(toast?.loadURL.mock.calls).toEqual([['http://localhost:5173/recovery-toast/index.html']]);
         expect(toast?.loadFile).not.toHaveBeenCalled();
-        expect(findWindow({ windows: created, view: 'ask' }).loadFile).toHaveBeenCalledWith(expect.stringMatching(/\/content\.html$/), { query: { view: 'ask' } });
+        expect(findWindow({ windows: created, view: 'ask' }).loadURL.mock.calls).toEqual([['http://localhost:5173/ask/index.html']]);
+        expect(created.every(win => win.loadFile.mock.calls.length === 0)).toBe(true);
         expect(findWindow({ windows: created, view: 'listen' }).loadURL.mock.calls).toEqual([['http://localhost:5173/listen/index.html']]);
     });
 });

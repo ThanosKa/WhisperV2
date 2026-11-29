@@ -10,20 +10,20 @@ export const summaryViewStyles = css`
 
     /* highlight.js 스타일 추가 */
     .insights-container pre {
-        background: rgba(0, 0, 0, 0.4) !important;
-        border-radius: 8px !important;
+        background: var(--black-a40) !important;
+        border-radius: var(--radius-lg) !important;
         padding: 12px !important;
         margin: 8px 0 !important;
         overflow-x: auto !important;
-        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid var(--border) !important;
         white-space: pre !important;
         word-wrap: normal !important;
         word-break: normal !important;
     }
 
     .insights-container code {
-        font-family: 'Monaco', 'Menlo', 'Consolas', monospace !important;
-        font-size: 11px !important;
+        font-family: var(--font-mono) !important;
+        font-size: var(--text-label) !important;
         background: transparent !important;
         white-space: pre !important;
         word-wrap: normal !important;
@@ -38,41 +38,41 @@ export const summaryViewStyles = css`
     }
 
     .insights-container p code {
-        background: rgba(255, 255, 255, 0.1) !important;
+        background: var(--border) !important;
         padding: 2px 4px !important;
-        border-radius: 3px !important;
-        color: #ffd700 !important;
+        border-radius: var(--radius-xs) !important;
+        color: var(--syntax-gold) !important;
     }
 
     .hljs-keyword {
-        color: #ff79c6 !important;
+        color: var(--syntax-pink) !important;
     }
     .hljs-string {
-        color: #f1fa8c !important;
+        color: var(--syntax-yellow) !important;
     }
     .hljs-comment {
-        color: #6272a4 !important;
+        color: var(--syntax-comment) !important;
     }
     .hljs-number {
-        color: #bd93f9 !important;
+        color: var(--syntax-purple) !important;
     }
     .hljs-function {
-        color: #50fa7b !important;
+        color: var(--syntax-green) !important;
     }
     .hljs-variable {
-        color: #8be9fd !important;
+        color: var(--syntax-cyan) !important;
     }
     .hljs-built_in {
-        color: #ffb86c !important;
+        color: var(--syntax-orange) !important;
     }
     .hljs-title {
-        color: #50fa7b !important;
+        color: var(--syntax-green) !important;
     }
     .hljs-attr {
-        color: #50fa7b !important;
+        color: var(--syntax-green) !important;
     }
     .hljs-tag {
-        color: #ff79c6 !important;
+        color: var(--syntax-pink) !important;
     }
 
     .insights-container {
@@ -94,33 +94,33 @@ export const summaryViewStyles = css`
         width: 8px;
     }
     .insights-container::-webkit-scrollbar-track {
-        background: rgba(0, 0, 0, 0.1);
-        border-radius: 4px;
+        background: var(--black-a10);
+        border-radius: var(--radius-sm);
     }
     .insights-container::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.3);
-        border-radius: 4px;
+        background: var(--white-a30);
+        border-radius: var(--radius-sm);
     }
     .insights-container::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.5);
+        background: var(--white-a50);
     }
 
     insights-title {
-        color: #ffffff;
-        font-size: 17px;
+        color: var(--foreground);
+        font-size: var(--text-subheading);
         font-weight: 500;
-        font-family: 'Helvetica Neue', sans-serif;
+        font-family: var(--font-helvetica);
         margin: 12px 0 8px 0;
         display: block;
     }
 
     .insights-container h4 {
-        color: #ffffff;
-        font-size: 12px;
+        color: var(--foreground);
+        font-size: var(--text-caption);
         font-weight: 600;
         margin: 12px 0 8px 0;
         padding: 4px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
         cursor: default;
     }
@@ -134,60 +134,60 @@ export const summaryViewStyles = css`
     }
 
     .outline-item {
-        color: #ffffff;
-        font-size: 11px;
+        color: var(--foreground);
+        font-size: var(--text-label);
         line-height: 1.4;
         margin: 4px 0;
         padding: 6px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
-        transition: background-color 0.15s ease;
+        transition: background-color var(--transition-duration-fast) var(--ease-css);
         cursor: pointer;
         word-wrap: break-word;
     }
 
     .outline-item:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
     }
 
     .request-item {
-        color: #ffffff;
-        font-size: 12px;
+        color: var(--foreground);
+        font-size: var(--text-caption);
         line-height: 1.2;
         margin: 4px 0;
         padding: 6px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
         cursor: default;
         word-wrap: break-word;
-        transition: background-color 0.15s ease;
+        transition: background-color var(--transition-duration-fast) var(--ease-css);
     }
 
     .request-item.clickable {
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
     }
     .request-item.clickable:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
         transform: translateX(2px);
     }
 
     /* 마크다운 렌더링된 콘텐츠 스타일 */
     .markdown-content {
-        color: #ffffff;
-        font-size: 15px;
+        color: var(--foreground);
+        font-size: var(--text-reading);
         line-height: 1.4;
         margin: 4px 0;
         padding: 6px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
         cursor: pointer;
         word-wrap: break-word;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
     }
 
     .markdown-content:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
         transform: translateX(2px);
     }
 
@@ -206,7 +206,7 @@ export const summaryViewStyles = css`
     }
 
     .markdown-content a {
-        color: #8be9fd;
+        color: var(--syntax-cyan);
         text-decoration: none;
     }
 
@@ -216,12 +216,12 @@ export const summaryViewStyles = css`
 
     .markdown-content strong {
         font-weight: 600;
-        color: #f8f8f2;
+        color: var(--syntax-foreground);
     }
 
     .markdown-content em {
         font-style: italic;
-        color: #f1fa8c;
+        color: var(--syntax-yellow);
     }
 
     .empty-state {
@@ -229,8 +229,8 @@ export const summaryViewStyles = css`
         align-items: center;
         justify-content: center;
         height: 100px;
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 12px;
+        color: var(--muted-foreground);
+        font-size: var(--text-caption);
     }
 
     /* Meeting Recap - scrollable summary */
@@ -245,24 +245,24 @@ export const summaryViewStyles = css`
         width: 6px;
     }
     .meeting-intro-container::-webkit-scrollbar-track {
-        background: rgba(0, 0, 0, 0.1);
-        border-radius: 3px;
+        background: var(--black-a10);
+        border-radius: var(--radius-xs);
     }
     .meeting-intro-container::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
+        background: var(--white-a20);
+        border-radius: var(--radius-xs);
     }
     .meeting-intro-container::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.4);
+        background: var(--white-a40);
     }
 
     .meeting-intro-item {
-        color: #ffffff;
-        font-size: 15px;
+        color: var(--foreground);
+        font-size: var(--text-reading);
         line-height: 1.4;
         margin: 4px 0;
         padding: 6px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
         word-wrap: break-word;
     }
@@ -279,84 +279,84 @@ export const summaryViewStyles = css`
         width: 6px;
     }
     .scrollable-actions-container::-webkit-scrollbar-track {
-        background: rgba(0, 0, 0, 0.1);
-        border-radius: 3px;
+        background: var(--black-a10);
+        border-radius: var(--radius-xs);
     }
     .scrollable-actions-container::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
+        background: var(--white-a20);
+        border-radius: var(--radius-xs);
     }
     .scrollable-actions-container::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.4);
+        background: var(--white-a40);
     }
 
     .scrollable-action-item {
-        color: #ffffff;
-        font-size: 15px;
+        color: var(--foreground);
+        font-size: var(--text-reading);
         line-height: 1.4;
         margin: 2px 4px;
         padding: 6px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
         cursor: pointer;
         word-wrap: break-word;
-        transition: all 0.15s ease;
-        border-left: 2px solid rgba(255, 255, 255, 0.2);
+        transition: all var(--transition-duration-fast) var(--ease-css);
+        border-left: 2px solid var(--white-a20);
         opacity: 0;
-        animation: fadeIn 0.5s ease-in-out forwards;
+        animation: fadeIn var(--transition-duration-reveal) var(--ease-css-in-out) forwards;
     }
 
     .scrollable-action-item:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
         transform: translateX(2px);
-        border-left-color: rgba(255, 255, 255, 0.5);
+        border-left-color: var(--white-a50);
     }
 
     .search-action-item {
-        border-left: 2px solid rgba(255, 255, 255, 0.2) !important;
+        border-left: 2px solid var(--white-a20) !important;
         background: transparent;
     }
 
     .search-action-item:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-left-color: rgba(255, 255, 255, 0.5) !important;
+        background: var(--border);
+        border-left-color: var(--white-a50) !important;
     }
 
     /* Fixed Action Buttons (same style as others + 2px more) */
     .fixed-action-item {
-        color: #ffffff;
-        font-size: 15px;
+        color: var(--foreground);
+        font-size: var(--text-reading);
         line-height: 1.4;
         margin: 4px 0;
         padding: 6px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
         cursor: pointer;
         word-wrap: break-word;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
     }
 
     .fixed-action-item:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
         transform: translateX(2px);
     }
 
     /* Follow-ups (no border, as before) */
     .followup-item {
-        color: #ffffff;
-        font-size: 15px;
+        color: var(--foreground);
+        font-size: var(--text-reading);
         line-height: 1.4;
         margin: 4px 0;
         padding: 6px 8px;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: transparent;
         cursor: pointer;
         word-wrap: break-word;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
     }
 
     .followup-item:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
         transform: translateX(2px);
     }
 
@@ -371,14 +371,14 @@ export const summaryViewStyles = css`
         position: absolute;
         top: -32px;
         right: 0;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 4px;
-        color: #a1a1aa;
-        font-size: 11px;
+        background: var(--white-a5);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--zinc-400);
+        font-size: var(--text-label);
         padding: 4px 8px;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all var(--transition-duration-base) var(--ease-css);
         opacity: 0;
         z-index: 10;
     }
@@ -388,32 +388,32 @@ export const summaryViewStyles = css`
     }
 
     .table-copy:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: white;
+        background: var(--border);
+        color: var(--foreground);
     }
 
     .insights-container table {
         width: 100%;
         border-collapse: collapse;
         margin: 0;
-        font-size: 13px;
-        color: rgba(255, 255, 255, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 6px;
+        font-size: var(--text-small);
+        color: var(--white-a90);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
         overflow: hidden;
     }
 
     .insights-container th {
-        background: rgba(255, 255, 255, 0.08);
+        background: var(--border);
         padding: 10px;
         text-align: left;
         font-weight: 600;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        border-bottom: 1px solid var(--white-a15);
     }
 
     .insights-container td {
         padding: 8px 10px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid var(--white-a5);
         vertical-align: top;
     }
 
@@ -423,8 +423,8 @@ export const summaryViewStyles = css`
 
     /* Click to ask Whisper prompt */
     .whisper-prompt {
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 13px;
+        color: var(--muted-foreground);
+        font-size: var(--text-small);
         font-weight: 400;
         text-align: center;
         margin: 16px 0 8px 0;

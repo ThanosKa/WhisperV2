@@ -4,8 +4,8 @@ export const permissionHeaderStyles = css`
     :host {
         display: block;
         transition:
-            opacity 0.15s ease-out,
-            transform 0.15s ease-out;
+            opacity var(--transition-duration-fast) var(--ease-css-out),
+            transform var(--transition-duration-fast) var(--ease-css-out);
         will-change: opacity, transform;
     }
 
@@ -20,13 +20,7 @@ export const permissionHeaderStyles = css`
     }
 
     * {
-        font-family:
-            'Helvetica Neue',
-            -apple-system,
-            BlinkMacSystemFont,
-            'Segoe UI',
-            Roboto,
-            sans-serif;
+        font-family: var(--font-helvetica-system);
         cursor: default;
         user-select: none;
         box-sizing: border-box;
@@ -37,7 +31,7 @@ export const permissionHeaderStyles = css`
         width: 950px;
         height: 750px;
         padding: 40px;
-        background: linear-gradient(180deg, rgba(0, 1, 11, 0.9) 0%, rgba(10, 15, 44, 0.85) 50%, rgba(17, 22, 58, 0.8) 100%);
+        background: linear-gradient(180deg, var(--navy-00010b-a90) 0%, var(--navy-0a0f2c-a85) 50%, var(--navy-11163a-a80) 100%);
         border: none;
         border-radius: 0;
         overflow: hidden;
@@ -58,11 +52,11 @@ export const permissionHeaderStyles = css`
         width: 600px;
         height: 600px;
         transform: translate(-50%, -50%) scale(var(--glow-scale, 0));
-        background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, rgba(59, 130, 246, 0) 60%);
+        background: radial-gradient(circle, var(--blue-500-a15) 0%, var(--white-a0) 60%);
         pointer-events: none;
-        border-radius: 50%;
+        border-radius: var(--radius-circle);
         opacity: 0.15;
-        animation: glowIn 0.4s ease-out 0.05s forwards;
+        animation: glowIn var(--transition-duration-enter) var(--ease-css-out) 0.05s forwards;
     }
 
     @keyframes glowIn {
@@ -81,19 +75,19 @@ export const permissionHeaderStyles = css`
         height: 32px;
         background: transparent;
         border: none;
-        color: rgba(255, 255, 255, 0.7);
+        color: var(--white-a70);
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
         transition:
-            transform 0.1s ease,
-            color 0.1s ease;
+            transform var(--transition-duration-instant) var(--ease-css),
+            color var(--transition-duration-instant) var(--ease-css);
         z-index: 10;
-        font-size: 18px;
+        font-size: var(--text-lead);
         line-height: 1;
         padding: 0;
-        animation: closeFadeIn 0.4s ease-out 0.2s both;
+        animation: closeFadeIn var(--transition-duration-enter) var(--ease-css-out) 0.2s both;
     }
 
     @keyframes closeFadeIn {
@@ -109,7 +103,7 @@ export const permissionHeaderStyles = css`
 
     .close-button:hover {
         transform: scale(1.1);
-        color: rgba(255, 255, 255, 1);
+        color: var(--foreground);
     }
 
     .close-button:active {
@@ -127,11 +121,11 @@ export const permissionHeaderStyles = css`
     }
 
     .step-content.entering {
-        animation: stepSlideIn 0.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        animation: stepSlideIn var(--transition-duration-fast) var(--ease-power1-out) forwards;
     }
 
     .step-content.exiting {
-        animation: stepSlideOut 0.15s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+        animation: stepSlideOut var(--transition-duration-fast) var(--ease-power1-in) forwards;
     }
 
     @keyframes stepSlideIn {
@@ -160,15 +154,15 @@ export const permissionHeaderStyles = css`
     .logo-medallion {
         width: 100px;
         height: 100px;
-        background: #000;
-        border: 2px solid rgba(255, 255, 255, 0.2);
-        border-radius: 50%;
+        background: var(--black);
+        border: 2px solid var(--white-a20);
+        border-radius: var(--radius-circle);
         display: flex;
         align-items: center;
         justify-content: center;
         margin-bottom: 24px;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        animation: logoSpringIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55) 0.15s forwards;
+        box-shadow: var(--shadow-card);
+        animation: logoSpringIn var(--transition-duration-enter) var(--ease-back-in-out) 0.15s forwards;
         transform: rotate(-180deg) scale(0);
     }
 
@@ -179,8 +173,8 @@ export const permissionHeaderStyles = css`
     }
 
     .logo-letter {
-        color: white;
-        font-size: 40px;
+        color: var(--foreground);
+        font-size: var(--text-display);
         font-weight: 700;
         letter-spacing: -1px;
     }
@@ -188,15 +182,15 @@ export const permissionHeaderStyles = css`
     .title {
         margin: 0 0 8px 0;
         text-align: center;
-        font-size: 48px;
+        font-size: var(--text-hero);
         font-weight: 700;
         letter-spacing: -0.5px;
-        background: linear-gradient(135deg, #ffffff, #e0e7ff, #c7d2fe);
+        background: linear-gradient(135deg, var(--foreground), var(--indigo-100), var(--indigo-200));
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
-        text-shadow: 0 0 20px rgba(59, 130, 246, 0.15);
-        animation: titleFadeIn 0.5s ease-out 0.3s both;
+        text-shadow: var(--shadow-text-glow);
+        animation: titleFadeIn var(--transition-duration-reveal) var(--ease-css-out) 0.3s both;
     }
 
     @keyframes titleFadeIn {
@@ -211,13 +205,13 @@ export const permissionHeaderStyles = css`
     }
 
     .subtitle {
-        color: rgba(255, 255, 255, 0.8);
-        font-size: 18px;
+        color: var(--white-a80);
+        font-size: var(--text-lead);
         font-weight: 400;
         text-align: center;
         margin: 0 0 40px 0;
         line-height: 1.4;
-        animation: subtitleFadeIn 0.5s ease-out 0.4s both;
+        animation: subtitleFadeIn var(--transition-duration-reveal) var(--ease-css-out) 0.4s both;
     }
 
     @keyframes subtitleFadeIn {
@@ -237,7 +231,7 @@ export const permissionHeaderStyles = css`
         flex-direction: column;
         gap: 16px;
         width: 100%;
-        animation: rowsFadeIn 0.5s ease-out 0.5s both;
+        animation: rowsFadeIn var(--transition-duration-reveal) var(--ease-css-out) 0.5s both;
     }
 
     @keyframes rowsFadeIn {
@@ -257,9 +251,9 @@ export const permissionHeaderStyles = css`
         justify-content: space-between;
         gap: 24px;
         padding: 20px 24px;
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: var(--radius-xl);
+        background: var(--white-a5);
+        border: 1px solid var(--border);
     }
 
     .perm-right {
@@ -285,7 +279,7 @@ export const permissionHeaderStyles = css`
     .check-icon {
         width: 28px;
         height: 28px;
-        color: rgba(34, 197, 94, 0.95);
+        color: var(--success);
         flex-shrink: 0;
     }
 
@@ -296,41 +290,41 @@ export const permissionHeaderStyles = css`
     }
 
     .perm-title {
-        color: #fff;
-        font-size: 22px;
+        color: var(--foreground);
+        font-size: var(--text-heading);
         font-weight: 600;
         line-height: 1.2;
     }
 
     .perm-desc {
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 16px;
+        color: var(--muted-foreground);
+        font-size: var(--text-title);
         line-height: 1.3;
     }
 
     .cta-btn {
         -webkit-app-region: no-drag;
         white-space: nowrap;
-        background: rgba(11, 11, 11, 0.55);
-        color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 8px;
-        font-size: 14px;
+        background: var(--background);
+        color: var(--foreground);
+        border: 1px solid var(--white-a25);
+        border-radius: var(--radius-lg);
+        font-size: var(--text-body);
         font-weight: 500;
         padding: 10px 20px;
         min-width: 120px;
         text-align: center;
         backdrop-filter: blur(25px);
         transition:
-            transform 0.08s ease,
-            background 0.08s ease,
-            opacity 0.15s ease;
+            transform var(--transition-duration-press) var(--ease-css),
+            background var(--transition-duration-press) var(--ease-css),
+            opacity var(--transition-duration-fast) var(--ease-css);
         cursor: pointer;
     }
 
     .cta-btn:hover:not(:disabled) {
         transform: translateY(-1px) scale(1.02);
-        background: rgba(11, 11, 11, 0.65);
+        background: var(--gray-11-a66);
     }
 
     .cta-btn:active:not(:disabled) {
@@ -348,7 +342,7 @@ export const permissionHeaderStyles = css`
         flex-direction: column;
         gap: 20px;
         width: 100%;
-        animation: commandsFadeIn 0.5s ease-out 0.5s both;
+        animation: commandsFadeIn var(--transition-duration-reveal) var(--ease-css-out) 0.5s both;
     }
 
     @keyframes commandsFadeIn {
@@ -368,7 +362,7 @@ export const permissionHeaderStyles = css`
         justify-content: space-between;
         gap: 24px;
         padding: 16px 0;
-        animation: commandRowSlideIn 0.4s ease-out both;
+        animation: commandRowSlideIn var(--transition-duration-enter) var(--ease-css-out) both;
     }
 
     .command-row:nth-child(1) {
@@ -402,15 +396,15 @@ export const permissionHeaderStyles = css`
     }
 
     .command-title {
-        color: #fff;
-        font-size: 22px;
+        color: var(--foreground);
+        font-size: var(--text-heading);
         font-weight: 600;
         line-height: 1.2;
     }
 
     .command-desc {
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 16px;
+        color: var(--muted-foreground);
+        font-size: var(--text-title);
         line-height: 1.3;
     }
 
@@ -421,15 +415,15 @@ export const permissionHeaderStyles = css`
     }
 
     .key-pill {
-        background: rgba(11, 11, 11, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 6px;
+        background: var(--background);
+        border: 1px solid var(--white-a25);
+        border-radius: var(--radius-md);
         padding: 8px 12px;
         min-width: 32px;
         text-align: center;
-        font-size: 14px;
+        font-size: var(--text-body);
         font-weight: 500;
-        color: rgba(255, 255, 255, 0.9);
+        color: var(--white-a90);
         backdrop-filter: blur(25px);
     }
 
@@ -448,23 +442,23 @@ export const permissionHeaderStyles = css`
     .nav-button {
         -webkit-app-region: no-drag;
         white-space: nowrap;
-        background: rgba(11, 11, 11, 0.55);
-        color: #fff;
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 8px;
-        font-size: 14px;
+        background: var(--background);
+        color: var(--foreground);
+        border: 1px solid var(--white-a25);
+        border-radius: var(--radius-lg);
+        font-size: var(--text-body);
         font-weight: 500;
         padding: 10px 20px;
         min-width: 120px;
         text-align: center;
         backdrop-filter: blur(25px);
         transition:
-            transform 0.08s ease,
-            background 0.08s ease,
-            opacity 0.15s ease;
+            transform var(--transition-duration-press) var(--ease-css),
+            background var(--transition-duration-press) var(--ease-css),
+            opacity var(--transition-duration-fast) var(--ease-css);
         cursor: pointer;
         pointer-events: auto;
-        animation: navButtonFadeIn 0.4s ease-out 0.7s both;
+        animation: navButtonFadeIn var(--transition-duration-enter) var(--ease-css-out) 0.7s both;
     }
 
     @keyframes navButtonFadeIn {
@@ -480,9 +474,9 @@ export const permissionHeaderStyles = css`
 
     .nav-button:hover:not(:disabled) {
         transform: translateY(-2px) scale(1.04);
-        background: rgba(11, 11, 11, 0.75);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
-        border-color: rgba(255, 255, 255, 0.4);
+        background: var(--gray-11-a75);
+        box-shadow: var(--shadow-lift);
+        border-color: var(--white-a40);
     }
 
     .nav-button:active:not(:disabled) {
@@ -500,20 +494,20 @@ export const permissionHeaderStyles = css`
         width: 100%;
         max-width: 300px;
         height: 48px;
-        background: rgba(34, 197, 94, 0.85);
+        background: var(--green-500-a85);
         border: none;
-        border-radius: 12px;
-        color: white;
-        font-size: 16px;
+        border-radius: var(--radius-xl);
+        color: var(--foreground);
+        font-size: var(--text-title);
         font-weight: 600;
         cursor: pointer;
         transition:
-            transform 0.08s ease,
-            background 0.1s ease;
+            transform var(--transition-duration-press) var(--ease-css),
+            background var(--transition-duration-instant) var(--ease-css);
         position: relative;
         overflow: hidden;
         margin-top: 24px;
-        animation: continueFadeIn 0.5s ease-out 0.7s both;
+        animation: continueFadeIn var(--transition-duration-reveal) var(--ease-css-out) 0.7s both;
     }
 
     @keyframes continueFadeIn {
@@ -534,34 +528,34 @@ export const permissionHeaderStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        border-radius: 12px;
+        border-radius: var(--radius-xl);
         padding: 1px;
-        background: linear-gradient(169deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.3) 100%);
+        background: linear-gradient(169deg, var(--white-a30) 0%, var(--white-a0) 50%, var(--white-a30) 100%);
         -webkit-mask:
-            linear-gradient(#fff 0 0) content-box,
-            linear-gradient(#fff 0 0);
+            linear-gradient(var(--foreground) 0 0) content-box,
+            linear-gradient(var(--foreground) 0 0);
         -webkit-mask-composite: destination-out;
         mask-composite: exclude;
         pointer-events: none;
     }
 
     .continue-button:hover:not(:disabled) {
-        background: rgba(34, 197, 94, 0.95);
+        background: var(--success);
         transform: translateY(-1px) scale(1.02);
     }
 
     .continue-button:disabled {
-        background: rgba(255, 255, 255, 0.2);
+        background: var(--white-a20);
         cursor: not-allowed;
     }
 
     .footnote {
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 14px;
+        color: var(--muted-foreground);
+        font-size: var(--text-body);
         line-height: 1.4;
         text-align: center;
         margin-top: 16px;
-        animation: footnoteFadeIn 0.5s ease-out 0.8s both;
+        animation: footnoteFadeIn var(--transition-duration-reveal) var(--ease-css-out) 0.8s both;
     }
 
     @keyframes footnoteFadeIn {
@@ -603,6 +597,6 @@ export const permissionHeaderStyles = css`
 
     :host-context(body.has-glass) .logo-medallion {
         background: transparent !important;
-        border: 2px solid rgba(255, 255, 255, 0.2) !important;
+        border: 2px solid var(--white-a20) !important;
     }
 `;

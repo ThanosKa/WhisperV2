@@ -5,20 +5,20 @@ export const mainHeaderStyles = css`
         display: flex;
         padding: 2px;
         transition:
-            transform 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-            opacity 0.2s ease-out;
+            transform var(--transition-duration-base) var(--ease-power4-out),
+            opacity var(--transition-duration-base) var(--ease-css-out);
     }
 
     :host(.hiding) {
-        animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+        animation: slideUp var(--transition-duration-slow) var(--ease-sharp) forwards;
     }
 
     :host(.showing) {
-        animation: slideDown 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        animation: slideDown var(--transition-duration-drop) var(--ease-back-out) forwards;
     }
 
     :host(.sliding-in) {
-        animation: fadeIn 0.2s ease-out forwards;
+        animation: fadeIn var(--transition-duration-base) var(--ease-css-out) forwards;
     }
 
     :host(.hidden) {
@@ -28,10 +28,7 @@ export const mainHeaderStyles = css`
     }
 
     * {
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        font-family: var(--font-sans);
         cursor: default;
         user-select: none;
     }
@@ -43,7 +40,7 @@ export const mainHeaderStyles = css`
         padding: 2px 10px 2px 13px;
         background: transparent;
         // overflow: hidden;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         /* backdrop-filter: blur(1px); */
         justify-content: space-between;
         align-items: center;
@@ -61,12 +58,10 @@ export const mainHeaderStyles = css`
         bottom: 0;
         width: 100%;
         height: 100%;
-        background: rgba(11, 11, 11, 0.66);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        border-radius: 9000px;
-        box-shadow:
-            0 4px 12px rgba(0, 0, 0, 0.3),
-            0 2px 6px rgba(0, 0, 0, 0.2);
+        background: var(--gray-11-a66);
+        border: 1px solid var(--white-a40);
+        border-radius: var(--radius-capsule);
+        box-shadow: var(--shadow-header);
         z-index: -1;
     }
 
@@ -77,7 +72,7 @@ export const mainHeaderStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         padding: 1px;
         background: transparent;
         pointer-events: none;
@@ -88,7 +83,7 @@ export const mainHeaderStyles = css`
         height: 26px;
         padding: 0 13px;
         background: transparent;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         justify-content: center;
         width: 95px;
         align-items: center;
@@ -139,12 +134,12 @@ export const mainHeaderStyles = css`
     }
 
     .listen-button.done .action-text-content {
-        color: white;
+        color: var(--foreground);
     }
 
     .listen-button.done .listen-icon svg rect,
     .listen-button.done .listen-icon svg path {
-        fill: white;
+        fill: var(--foreground);
     }
 
     .listen-button.done:hover {
@@ -152,7 +147,7 @@ export const mainHeaderStyles = css`
     }
 
     .listen-button:hover::before {
-        background: rgba(255, 255, 255, 0.18);
+        background: var(--white-a20);
     }
 
     .listen-button::before {
@@ -162,10 +157,10 @@ export const mainHeaderStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(255, 255, 255, 0.14);
-        border-radius: 9000px;
+        background: var(--white-a15);
+        border-radius: var(--radius-capsule);
         z-index: -1;
-        transition: background 0.15s ease;
+        transition: background var(--transition-duration-fast) var(--ease-css);
     }
 
     .listen-button::after {
@@ -175,12 +170,12 @@ export const mainHeaderStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         padding: 1px;
-        background: linear-gradient(169deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.17) 100%);
+        background: linear-gradient(169deg, var(--white-a15) 0%, var(--border) 50%, var(--white-a15) 100%);
         -webkit-mask:
-            linear-gradient(#fff 0 0) content-box,
-            linear-gradient(#fff 0 0);
+            linear-gradient(var(--foreground) 0 0) content-box,
+            linear-gradient(var(--foreground) 0 0);
         -webkit-mask-composite: destination-out;
         mask-composite: exclude;
         pointer-events: none;
@@ -195,8 +190,8 @@ export const mainHeaderStyles = css`
         width: auto;
         padding: 0 6px;
         background: transparent;
-        border-radius: 25px;
-        transition: background 0.15s ease;
+        border-radius: var(--radius-pill);
+        transition: background var(--transition-duration-fast) var(--ease-css);
     }
 
     .listen-button.text-link::before,
@@ -205,14 +200,14 @@ export const mainHeaderStyles = css`
     }
 
     .listen-button.text-link .action-text-content {
-        color: #fff;
+        color: var(--foreground);
         text-decoration: none;
     }
 
     /* Match Show/Hide hover background */
     .listen-button.text-link:hover {
-        background: rgba(128, 128, 128, 0.4);
-        border-radius: 25px;
+        background: var(--gray-128-a40);
+        border-radius: var(--radius-pill);
     }
 
     .header-actions {
@@ -223,15 +218,15 @@ export const mainHeaderStyles = css`
         align-items: center;
         display: flex;
         gap: 6px;
-        border-radius: 25px;
-        transition: background 0.15s ease;
+        border-radius: var(--radius-pill);
+        transition: background var(--transition-duration-fast) var(--ease-css);
         margin-left: 8px;
         padding: 2px 4px;
     }
 
     .header-actions:hover {
-        background: rgba(128, 128, 128, 0.4);
-        border-radius: 25px;
+        background: var(--gray-128-a40);
+        border-radius: var(--radius-pill);
     }
 
     .ask-action {
@@ -248,12 +243,9 @@ export const mainHeaderStyles = css`
     }
 
     .action-text-content {
-        color: rgb(255, 255, 255);
-        font-size: 12px;
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        color: var(--foreground);
+        font-size: var(--text-caption);
+        font-family: var(--font-sans);
         font-weight: 500;
         word-wrap: break-word;
         white-space: nowrap;
@@ -281,15 +273,12 @@ export const mainHeaderStyles = css`
     }
 
     .icon-box {
-        color: rgb(255, 255, 255);
-        font-size: 12px;
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        color: var(--foreground);
+        font-size: var(--text-caption);
+        font-family: var(--font-sans);
         font-weight: 500;
-        background-color: rgba(128, 128, 128, 0.3);
-        border-radius: 25%;
+        background-color: var(--gray-128-a30);
+        border-radius: var(--radius-quarter);
         width: 22px;
         height: 22px;
         display: flex;
@@ -301,10 +290,10 @@ export const mainHeaderStyles = css`
     .settings-button {
         -webkit-app-region: no-drag;
         padding: 5px;
-        border-radius: 50%;
+        border-radius: var(--radius-circle);
         background: transparent;
-        transition: background 0.15s ease;
-        color: rgb(255, 255, 255);
+        transition: background var(--transition-duration-fast) var(--ease-css);
+        color: var(--foreground);
         border: none;
         cursor: pointer;
         display: flex;
@@ -313,16 +302,16 @@ export const mainHeaderStyles = css`
     }
 
     .settings-button:hover {
-        background: rgba(128, 128, 128, 0.2);
+        background: var(--gray-128-a20);
     }
     .left-label {
         -webkit-app-region: no-drag;
-        background-color: rgba(59, 130, 246, 0.5);
-        color: rgb(255, 255, 255);
-        font-size: 13px;
+        background-color: var(--blue-500-a50);
+        color: var(--foreground);
+        font-size: var(--text-small);
         font-weight: 600;
         height: 28px;
-        border-radius: 18px;
+        border-radius: var(--radius-label);
         padding: 0 16px;
         border: none;
         cursor: pointer;
@@ -364,7 +353,7 @@ export const mainHeaderStyles = css`
     }
 
     .wavy-animation path {
-        animation: audio-wave 1.2s ease-in-out infinite;
+        animation: audio-wave var(--animation-duration-wave) var(--ease-css-in-out) infinite;
         transform-origin: center;
     }
 
@@ -401,9 +390,9 @@ export const mainHeaderStyles = css`
 
     .ripple-ring {
         position: absolute;
-        border: 2px solid rgba(255, 255, 255, 0.9);
-        border-radius: 50%;
-        animation: water-ripple-pulse 2.5s infinite ease-out;
+        border: 2px solid var(--white-a90);
+        border-radius: var(--radius-circle);
+        animation: water-ripple-pulse var(--animation-duration-ripple) infinite var(--ease-css-out);
     }
 
     .ripple-ring:nth-child(1) {

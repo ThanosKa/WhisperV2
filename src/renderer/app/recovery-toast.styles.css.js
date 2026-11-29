@@ -10,22 +10,22 @@ export const recoveryToastStyles = css`
     .recovery-toast {
         width: 100%;
         height: 100%;
-        background: rgba(18, 18, 18, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 10px;
+        background: var(--gray-18-a85);
+        border: 1px solid var(--white-a25);
+        border-radius: var(--radius-panel);
         padding: 16px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.3);
+        box-shadow: var(--shadow-toast);
         backdrop-filter: blur(10px);
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        font-family: system-ui, -apple-system, sans-serif;
+        font-family: var(--font-sans);
         box-sizing: border-box;
-        animation: slideInUp 0.3s ease-out;
+        animation: slideInUp var(--transition-duration-slow) var(--ease-css-out);
     }
 
     .recovery-toast.fade-out {
-        animation: fadeOut 0.3s ease-out forwards;
+        animation: fadeOut var(--transition-duration-slow) var(--ease-css-out) forwards;
     }
 
     .header {
@@ -44,11 +44,11 @@ export const recoveryToastStyles = css`
     .status-dot {
         width: 8px;
         height: 8px;
-        background: #ffaa00;
-        border-radius: 50%;
+        background: var(--warning);
+        border-radius: var(--radius-circle);
         margin-right: 10px;
         flex-shrink: 0;
-        animation: pulse 2s ease-in-out infinite;
+        animation: pulse var(--animation-duration-breathe) var(--ease-css-in-out) infinite;
     }
 
     @keyframes pulse {
@@ -66,15 +66,15 @@ export const recoveryToastStyles = css`
     }
 
     .title {
-        color: rgba(255, 255, 255, 0.95);
-        font-size: 13px;
+        color: var(--white-a95);
+        font-size: var(--text-small);
         font-weight: 500;
         line-height: 1.2;
     }
 
     .session-name {
-        color: rgba(255, 255, 255, 0.5);
-        font-size: 12px;
+        color: var(--white-a50);
+        font-size: var(--text-caption);
         margin-top: 2px;
         white-space: nowrap;
         overflow: hidden;
@@ -82,9 +82,9 @@ export const recoveryToastStyles = css`
     }
 
     .close-btn {
-        background: rgba(255, 255, 255, 0.05);
+        background: var(--white-a5);
         border: none;
-        color: rgba(255, 255, 255, 0.4);
+        color: var(--white-a40);
         cursor: pointer;
         padding: 0;
         width: 22px;
@@ -92,17 +92,17 @@ export const recoveryToastStyles = css`
         display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 6px;
-        transition: all 0.2s;
-        font-family: system-ui, -apple-system, sans-serif;
-        font-size: 18px;
+        border-radius: var(--radius-md);
+        transition: all var(--transition-duration-base);
+        font-family: var(--font-sans);
+        font-size: var(--text-lead);
         line-height: 1;
         flex-shrink: 0;
     }
 
     .close-btn:hover {
-        color: white;
-        background: rgba(255, 255, 255, 0.12);
+        color: var(--foreground);
+        background: var(--border);
     }
 
     .actions {
@@ -116,15 +116,15 @@ export const recoveryToastStyles = css`
         min-width: 80px;
         height: 28px;
         padding: 0 16px;
-        border-radius: 7px;
+        border-radius: var(--radius-window);
         border: none;
-        font-size: 12px;
+        font-size: var(--text-caption);
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.15s;
+        transition: all var(--transition-duration-fast);
         text-transform: uppercase;
         letter-spacing: 0.3px;
-        font-family: system-ui, -apple-system, sans-serif;
+        font-family: var(--font-sans);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -138,37 +138,37 @@ export const recoveryToastStyles = css`
     }
 
     .resume-btn {
-        background: rgba(255, 255, 255, 0.12);
-        color: white;
-        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: var(--border);
+        color: var(--foreground);
+        border: 1px solid var(--white-a20);
     }
 
     .resume-btn.loading {
-        color: rgba(255, 255, 255, 0.7);
+        color: var(--white-a70);
     }
 
     .resume-btn:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.2);
-        border-color: rgba(255, 255, 255, 0.3);
+        background: var(--white-a20);
+        border-color: var(--white-a30);
     }
 
     .finalize-btn {
         background: transparent;
-        color: rgba(255, 255, 255, 0.7);
-        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: var(--white-a70);
+        border: 1px solid var(--white-a15);
     }
 
     .finalize-btn:hover:not(:disabled) {
-        color: rgba(255, 255, 255, 0.9);
-        border-color: rgba(255, 255, 255, 0.25);
+        color: var(--white-a90);
+        border-color: var(--white-a25);
     }
 
     .ripple {
         position: absolute;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.5);
+        border-radius: var(--radius-circle);
+        background: var(--white-a50);
         transform: scale(0);
-        animation: ripple-animation 0.6s ease-out;
+        animation: ripple-animation var(--transition-duration-ripple) var(--ease-css-out);
         pointer-events: none;
     }
 
@@ -190,9 +190,9 @@ export const recoveryToastStyles = css`
 
     .resume-spinner .spinner-ring {
         position: absolute;
-        border: 2px solid rgba(255, 255, 255, 0.9);
-        border-radius: 50%;
-        animation: resume-spinner-pulse 2.5s infinite ease-out;
+        border: 2px solid var(--white-a90);
+        border-radius: var(--radius-circle);
+        animation: resume-spinner-pulse var(--animation-duration-ripple) infinite var(--ease-css-out);
     }
 
     .resume-spinner .spinner-ring:nth-child(1) {

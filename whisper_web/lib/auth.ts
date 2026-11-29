@@ -4,7 +4,6 @@ import { isServedByDesktop } from "./api/auth";
 import { getUserProfile } from "./api/user";
 import { getUserInfo, setUserInfo } from "./api/user-info";
 import type { UserProfile } from "./api/types";
-// Removed Firebase imports - using webapp authentication
 
 type AuthState = {
   user: UserProfile | null;
@@ -16,17 +15,14 @@ export const useAuth = (): AuthState => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [mode, setMode] = useState<AuthState["mode"]>(null);
-  const lastSyncTimeRef = useRef(0); // Debounce mechanism shared across events
+  const lastSyncTimeRef = useRef(0);
 
   useEffect(() => {
-    // Check both localStorage and API for user info
     const checkStoredAuth = async () => {
       try {
-        // Detect electron mode: the desktop app serves the API on this origin
         const isElectronMode = await isServedByDesktop();
 
         if (isElectronMode) {
-          // In Electron mode, SERVER IS AUTHORITATIVE
           try {
             const apiUser = await getUserProfile();
             if (apiUser && apiUser.uid) {
@@ -36,7 +32,6 @@ export const useAuth = (): AuthState => {
                 email: apiUser.email,
                 plan: "plan" in apiUser ? apiUser.plan : undefined,
               };
-              // Overwrite localStorage to ensure headers match server user
               setUserInfo({ userInfo: profile, skipEvents: true });
               setMode("webapp");
               setUser(profile);
@@ -44,7 +39,6 @@ export const useAuth = (): AuthState => {
               return;
             }
           } catch {
-            // Treat as logged out in Electron mode
             setMode(null);
             setUser(null);
             setUserInfo({ userInfo: null });
@@ -52,7 +46,6 @@ export const useAuth = (): AuthState => {
             return;
           }
         } else {
-          // Web mode: Check localStorage for webapp authentication
           const profile = getUserInfo();
           if (profile) {
             if (profile.uid && profile.uid !== "default_user") {
@@ -64,7 +57,6 @@ export const useAuth = (): AuthState => {
           }
         }
 
-        // Remain unauthenticated; protected routes will redirect
         setMode(null);
         setUser(null);
         setUserInfo({ userInfo: null });
@@ -78,7 +70,6 @@ export const useAuth = (): AuthState => {
 
     checkStoredAuth();
 
-    // Listen for storage changes (e.g., from authentication in another tab)
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "whisper_user") {
         checkStoredAuth();
@@ -87,7 +78,6 @@ export const useAuth = (): AuthState => {
 
     const handleUserInfoChanged = () => {
       const now = Date.now();
-      // Debounce: Only trigger if at least 100ms have passed since last sync
       if (now - lastSyncTimeRef.current < 100) {
         return;
       }

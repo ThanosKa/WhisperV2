@@ -36,27 +36,20 @@ export class ListenView extends LitElement {
 
     this.adjustWindowHeight = this.adjustWindowHeight.bind(this);
 
-    // Analysis presets state
     this.presets = [];
     this.selectedPresetId = null;
 
-    // Scroll position preservation
     this.transcriptScrollTop = 0;
 
-    // ResizeObserver for automatic height adjustment (eliminates race conditions)
     this.resizeObserver = null;
   }
 
   async connectedCallback() {
     super.connectedCallback();
-    // Only start timer if session is active
     if (this.isSessionActive) {
       this.startTimer();
     }
 
-    // Simplified - no profile selection needed for meeting copilot
-
-    // ResizeObserver pattern from AskView - eliminates race conditions
     this.updateComplete.then(() => {
       this.resizeObserver = new ResizeObserver((entries) => {
         for (const entry of entries) {
@@ -67,7 +60,6 @@ export class ListenView extends LitElement {
             Math.max(250, contentHeight + borderPadding),
           );
 
-          // Only resize if needed
           if (Math.abs(window.innerHeight - targetHeight) > 5) {
             this.adjustWindowHeightThrottled();
           }
@@ -88,7 +80,6 @@ export class ListenView extends LitElement {
         if (!wasActive && isActive) {
           this.hasCompletedRecording = false;
           this.startTimer();
-          // Only reset on true start, not on resume
           if (mode === "start") {
             this.updateComplete.then(() => {
               const sttView = this.shadowRoot.querySelector("stt-view");
@@ -110,12 +101,10 @@ export class ListenView extends LitElement {
         }
       });
 
-      // Force height recalculation trigger (for recovery resume)
       window.api?.listenView?.onForceHeightRecalc?.(() => {
         this.adjustWindowHeightThrottled();
       });
 
-      // Initialize presets selection on attach
       try {
         const [{ presetId }, presets] = await Promise.all([
           window.api.listenView.getAnalysisPreset(),
@@ -130,7 +119,6 @@ export class ListenView extends LitElement {
         );
       }
 
-      // Subscribe to preset updates to refresh the dropdown live
       this._onPresetsUpdated = async () => {
         try {
           const presets = await window.api.listenView.listAnalysisPresets();
@@ -145,8 +133,6 @@ export class ListenView extends LitElement {
       window.api.listenView.onPresetsUpdated(this._onPresetsUpdated);
     }
   }
-
-  // Profile selection removed - simplified to single meeting mode
 
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -208,7 +194,6 @@ export class ListenView extends LitElement {
         const contentHeight = activeContent.scrollHeight;
         const idealHeight = topBarHeight + contentHeight;
 
-        // Dynamic sizing: min 250px, max 500px
         const targetHeight = Math.max(250, Math.min(500, idealHeight));
 
         console.log(
@@ -226,7 +211,6 @@ export class ListenView extends LitElement {
   }
 
   toggleViewMode() {
-    // Save scroll position when leaving transcript view
     if (this.viewMode === "transcript") {
       const sttView = this.shadowRoot.querySelector("stt-view");
       if (sttView && sttView.shadowRoot) {
@@ -248,7 +232,6 @@ export class ListenView extends LitElement {
     try {
       await window.api.listenView.setAnalysisPreset({ presetId });
       this.selectedPresetId = presetId;
-      // optional: refresh list in case of external updates
     } catch (e) {
       console.error("[ListenView] Failed to set analysis preset:", e.message);
     }
@@ -314,11 +297,9 @@ export class ListenView extends LitElement {
   updated(changedProperties) {
     super.updated(changedProperties);
 
-    // Re-enabled: Window now grows dynamically from 250px to 500px based on content
     if (changedProperties.has("viewMode")) {
       this.adjustWindowHeight();
 
-      // Restore scroll position when switching to transcript view
       if (this.viewMode === "transcript") {
         this.updateComplete.then(() => {
           setTimeout(() => {
@@ -329,20 +310,18 @@ export class ListenView extends LitElement {
             if (scrollContainer) {
               scrollContainer.scrollTop = this.transcriptScrollTop || 0;
             }
-          }, 10); // Small delay to ensure DOM is fully rendered
+          }, 10);
         });
       }
     }
   }
 
   handleSttMessagesUpdated() {
-    // Handle messages update from SttView - adjust height as content grows
     this.adjustWindowHeightThrottled();
   }
 
   firstUpdated() {
     super.firstUpdated();
-    // Re-enabled: Window starts at 250px and grows with content
     setTimeout(() => this.adjustWindowHeight(), 200);
   }
 
@@ -355,7 +334,6 @@ export class ListenView extends LitElement {
         ? `Live insights`
         : `Listening ${this.elapsedTime}`;
 
-    // Show bouncing dots when actively listening and in transcript mode
     const showListeningDots =
       !this.isHovering &&
       this.viewMode === "transcript" &&

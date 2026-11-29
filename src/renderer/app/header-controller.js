@@ -3,22 +3,17 @@ import "./auth-header.js";
 import "./auth-refresh-button.js";
 import "./drag-handle.js";
 import "./permission-header.js";
-// import './WelcomeHeader.js';
 
-// DEV: Set to 'auth' | 'permission' | 'main' to force a header.
-// Leave as null to use normal app logic based on login and permissions.
 const DEV_HEADER_OVERRIDE = null;
 
-// App content dimensions for Permission header
 const APP_CONTENT_WIDTH = 950;
 const APP_CONTENT_HEIGHT = 750;
 
 class HeaderTransitionManager {
   constructor() {
     this.headerContainer = document.getElementById("header-container");
-    this.currentHeaderType = null; // 'auth' | 'main' | 'permission'
+    this.currentHeaderType = null;
     this.devOverride = DEV_HEADER_OVERRIDE;
-    // this.welcomeHeader = null;
     this.mainHeader = null;
     this.permissionHeader = null;
     this.handlePermissionLoginRequest = () => {
@@ -27,10 +22,6 @@ class HeaderTransitionManager {
       this.transitionToAuthHeader({ startLogin: true });
     };
 
-    /**
-     * only one header window is allowed
-     * @param {'auth'|'main'|'permission'} type
-     */
     this.ensureHeader = (type) => {
       console.log(
         "[HeaderController] ensureHeader: Ensuring header of type:",
@@ -47,14 +38,12 @@ class HeaderTransitionManager {
 
       this.headerContainer.innerHTML = "";
 
-      // this.welcomeHeader = null;
       this.mainHeader = null;
       this.permissionHeader = null;
       this.authHeader = null;
       this.authRefreshButton = null;
       this.dragHandle = null;
 
-      // Create new header element
       if (type === "auth") {
         this.authHeader = document.createElement("auth-header");
         this.headerContainer.appendChild(this.authHeader);
@@ -84,7 +73,6 @@ class HeaderTransitionManager {
             );
             await window.api.headerController.reInitializeModelState();
           }
-          // Only transition to main if logged in
           try {
             const userState = await window.api?.common.getCurrentUser();
             const isLoggedIn = !!(userState && userState.isLoggedIn);
@@ -118,7 +106,6 @@ class HeaderTransitionManager {
 
     console.log("[HeaderController] Manager initialized");
 
-    // If a dev override is set, apply it and skip bootstrap logic
     if (this.devOverride) {
       this.applyDevOverride();
     } else {
@@ -131,7 +118,6 @@ class HeaderTransitionManager {
           "[HeaderController] Received user state change:",
           userState,
         );
-        // Ignore state changes if a dev override is active while logged in
         if (this.devOverride && userState?.isLoggedIn) return;
         this.handleStateUpdate(userState);
       });
@@ -150,7 +136,6 @@ class HeaderTransitionManager {
         }
       });
 
-      // Allow main process to force-show the permission onboarding
       window.api.headerController.onForceShowPermission(() => {
         console.log(
           "[HeaderController] Received force-show-permission command",
@@ -192,20 +177,16 @@ class HeaderTransitionManager {
   }
 
   async _bootstrap() {
-    // The initial state will be sent by the main process via 'user-state-changed'
-    // We just need to request it.
     if (window.api) {
       const userState = await window.api.common.getCurrentUser();
       console.log(
         "[HeaderController] Bootstrapping with initial user state:",
         userState,
       );
-      // Ignore bootstrap state if a dev override is active
       if (!this.devOverride) {
         this.handleStateUpdate(userState);
       }
     } else {
-      // Fallback for non-electron environment (testing/web)
       if (this.devOverride) {
         this.applyDevOverride();
       } else {
@@ -214,7 +195,6 @@ class HeaderTransitionManager {
     }
   }
 
-  //////// after_modelStateService ////////
   async handleStateUpdate(userState) {
     const isLoggedIn = !!(userState && userState.isLoggedIn);
     if (!isLoggedIn) {
@@ -231,7 +211,6 @@ class HeaderTransitionManager {
   }
 
   async transitionToPermissionHeader() {
-    // Prevent duplicate transitions
     if (this.currentHeaderType === "permission") {
       console.log(
         "[HeaderController] Already showing permission setup, skipping transition",
@@ -239,7 +218,6 @@ class HeaderTransitionManager {
       return;
     }
 
-    // Check if permissions were previously completed
     const initialHeight = APP_CONTENT_HEIGHT;
     await this._resizeForPermissionHeader(initialHeight);
     this.ensureHeader("permission");
@@ -288,7 +266,6 @@ class HeaderTransitionManager {
   }
 
   async transitionToMainHeader() {
-    // Guard: never go to main unless logged in
     if (window.api) {
       try {
         const userState = await window.api.common.getCurrentUser();
@@ -340,8 +317,6 @@ class HeaderTransitionManager {
       .resizeHeaderWindow({ width: APP_CONTENT_WIDTH, height: finalHeight })
       .catch(() => {});
   }
-
-  // _resizeForWelcome removed with ApiKey flow
 
   async checkPermissions() {
     if (!window.api) {

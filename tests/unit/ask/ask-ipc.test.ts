@@ -7,8 +7,6 @@ import {
 import { token } from "@/tests/support/fake-llm";
 import { closeAskSetup, createAskSetup } from "./ask-setup";
 
-// The Ask window's channels, on the real askService (see askSetup).
-
 let ask: ReturnType<typeof createAskSetup>;
 
 beforeEach(() => {

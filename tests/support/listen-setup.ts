@@ -24,11 +24,6 @@ import {
   type WindowsRecorder,
 } from "./windows-recorder";
 
-// Listen as the composition root builds it: the real Listen, STT and summary services and the real
-// settingsService, on the real repositories over an in-memory SQLite database. Only what cannot run
-// here is faked: the STT relay (a local fake, `fakeRelay`), WhisperAPP's LLM route (`chat`), the
-// signed-in user, and the windows (the `windows` recorder, header and Listen open).
-
 export const signedIn: CurrentUser = {
   kind: "signedIn",
   sessionUuid: "desktop-session-uuid",
@@ -42,7 +37,6 @@ export type ListenWorld = {
   windows: WindowsRecorder;
   chat: ReturnType<typeof vi.fn<LlmClient["chat"]>>;
   user: { current: CurrentUser };
-  /** Builds a new Listen over the same database, as an app restart after a crash does. */
   restart: () => ListenService;
 };
 

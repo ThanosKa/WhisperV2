@@ -55,10 +55,8 @@ class SQLiteClient {
 
     for (const [tableName, tableSchema] of Object.entries(LATEST_SCHEMA)) {
       if (!tablesInDb.includes(tableName)) {
-        // Table doesn't exist, create it
         this.createTable({ tableName, tableSchema });
       } else {
-        // Table exists, check for missing columns
         this.updateTable({ tableName, tableSchema });
       }
     }
@@ -107,13 +105,11 @@ class SQLiteClient {
     const db = this.getDb();
     const safeTableName = this._validateAndQuoteIdentifier(tableName);
 
-    // Get current columns
     const currentColumns = z
       .array(NameRowSchema.loose())
       .parse(db.prepare(`PRAGMA table_info(${safeTableName})`).all());
     const currentColumnNames = currentColumns.map((col) => col.name);
 
-    // Check for new columns to add
     const newColumns = tableSchema.columns.filter(
       (col) => !currentColumnNames.includes(col.name),
     );
@@ -225,7 +221,6 @@ class SQLiteClient {
       stmt.run(preset.id, "", preset.title, preset.prompt, 1, now, null);
     }
 
-    // Create session_insights table if it doesn't exist (fallback for schema sync)
     db.exec(`
             CREATE TABLE IF NOT EXISTS session_insights (
                 id TEXT PRIMARY KEY,

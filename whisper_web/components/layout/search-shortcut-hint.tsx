@@ -22,16 +22,13 @@ export function useActiveShortcut({
     null,
   );
 
-  // Clear active shortcut when popup closes
   if (!isOpen && activeShortcut !== null) {
     setActiveShortcut(null);
   }
 
-  // Handle shortcut key highlighting (only when first character is '#' or '?')
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
-      // Only activate when input is focused and caret is at position 0 and key is '#' or '?'
       if (!inputRef.current) return;
       const isAtStart =
         inputRef.current.selectionStart === 0 &&
@@ -40,20 +37,17 @@ export function useActiveShortcut({
       if (pressedShortcut && isAtStart) {
         setActiveShortcut(pressedShortcut);
       } else if (e.key.length === 1) {
-        // Any character input that changes the first char should reset highlight unless it remains '#' or '?'
         const nextFirstChar = e.key;
         if (nextFirstChar !== "#" && nextFirstChar !== "?") {
           setActiveShortcut(null);
         }
       } else if (e.key === "Backspace" || e.key === "Delete") {
-        // Recompute from current value after deletion on next tick
         setTimeout(() => {
           const val = inputRef.current?.value || "";
           const first = val.charAt(0);
           setActiveShortcut(toShortcut(first));
         }, 0);
       }
-      // Escape keeps its close behavior in the popup; navigation keys do nothing.
     };
 
     document.addEventListener("keydown", handleKeyDown);

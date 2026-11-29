@@ -16,7 +16,6 @@ import { scrollIntoView } from "./support/intersection-observer";
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
-/** The card of the session with this title. */
 const card = async (title: string) => {
   const link = (await screen.findByText(title)).closest("a");
   if (!link) throw new Error(`No session card around ${title}`);

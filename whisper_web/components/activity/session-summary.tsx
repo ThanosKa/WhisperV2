@@ -27,7 +27,6 @@ function BulletList({ heading, items, spaced }: BulletListProps) {
   );
 }
 
-/** Insights of a running session, merged across analysis rounds without repeats, newest first (like the desktop SummaryView). */
 const flattenInsights = (insights: SessionDetails["insights"]) => {
   if (!insights || insights.length === 0) return null;
 

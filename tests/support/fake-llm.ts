@@ -1,10 +1,6 @@
 import type { AskServiceDependencies } from "@/main/ask/ask-service";
 import type { LlmPayload } from "@/main/llm/llm-client";
 
-// The `llm` dependency in place of WhisperAPP's /api/llm/stream: it keeps each payload it is sent
-// and answers with a real `Response` whose body is the server's SSE stream (`data: ...` lines).
-// Queue the answers with `answer`, `fail` and `holdOpen`; with nothing queued it answers `[DONE]`.
-
 type Llm = AskServiceDependencies["llm"];
 type Reply = (signal: AbortSignal | undefined) => Promise<Response>;
 
@@ -23,13 +19,9 @@ const line = (event: string) => encoder.encode(`data: ${event}\n`);
 
 export type FakeLlm = {
   llm: Llm;
-  /** The payloads sent, in order. */
   readonly payloads: LlmPayload[];
-  /** The next request is answered with these events, one chunk each, then the stream ends. */
   answer(options: { events: string[]; headers?: Record<string, string> }): void;
-  /** The next request fails as a refused request does. */
   fail(options: { error: Error }): void;
-  /** The next request streams these events, then stays open until the request is aborted. */
   holdOpen(options: { events: string[] }): void;
 };
 
@@ -37,7 +29,6 @@ export function createFakeLlm(): FakeLlm {
   const payloads: LlmPayload[] = [];
   const replies: Reply[] = [];
 
-  // Like `fetch`, an aborted request fails, and aborting ends a body still being read.
   const streamed = ({
     events,
     signal,

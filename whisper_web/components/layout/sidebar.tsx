@@ -116,7 +116,6 @@ const SidebarComponent = ({
       >
         {isCollapsed ? (
           <div className="flex w-full items-center justify-center">
-            {/* The button below will be shown on hover and cover this */}
             <span className="font-semibold text-black">W</span>
             <button
               onClick={toggleSidebar}

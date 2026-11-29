@@ -91,7 +91,6 @@ function SessionDetailsContent() {
   useEffect(() => {
     if (editingTitle && titleInputRef.current) {
       titleInputRef.current.focus();
-      // Put cursor at the end of the text
       const input = titleInputRef.current;
       const len = input.value.length;
       input.setSelectionRange(len, len);
@@ -186,7 +185,6 @@ function SessionDetailsContent() {
   }
 
   const isMeeting = sessionDetails.session.session_type === "listen";
-  // A session that has not ended is still running.
   const isActiveSession = !sessionDetails.session.ended_at;
 
   return (

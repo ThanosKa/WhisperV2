@@ -7,7 +7,6 @@ import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "SttRepository" });
 
-// A row of `transcripts` (db/schema.ts). Only `id` and `session_id` are NOT NULL.
 export const TranscriptRowSchema = z.object({
   id: z.string(),
   session_id: SessionIdSchema,

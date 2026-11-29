@@ -1,10 +1,6 @@
 import http from "node:http";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
 
-// One local server that stands in for WhisperAPP (HTTP) and the STT relay (WebSocket).
-// It answers known requests with fixed data and records every other request,
-// so the fixture can fail the test on it instead of letting it hang or reach the real network.
-
 export const FAKE_SESSION_UUID = "e2e-session-0001";
 
 export const FAKE_USER = {
@@ -85,8 +81,6 @@ const isFakeSession = ({ headers }: { headers: http.IncomingHttpHeaders }) =>
 
 const unauthorized = json({ status: 401, body: { success: false } });
 
-// What WhisperAPP's /api/llm/chat returns: the model's text in `content`. Listen's Done asks for a
-// `comprehensive_summary`, whose text the app parses as this JSON.
 const FAKE_SUMMARY = {
   title: "E2E meeting",
   summary: "A fixed summary.",
@@ -94,7 +88,6 @@ const FAKE_SUMMARY = {
   action_items: [],
 };
 
-// The OpenAI-style server-sent events that WhisperAPP's /api/llm/stream sends.
 const answerEvents = FAKE_ANSWER_CHUNKS.map((content) =>
   JSON.stringify({ choices: [{ delta: { content } }] }),
 ).concat("[DONE]");
@@ -186,7 +179,6 @@ const sendReply = async ({
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
       });
-      // One event per write, so the app reads the answer as a stream, not as one block.
       for (const event of reply.events) {
         res.write(`data: ${event}\n\n`);
         await new Promise((resolve) => setTimeout(resolve, 20));
@@ -201,7 +193,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 type RelayStream = keyof RelayAudio;
 
-// The messages the app sends the relay (src/main/listen/stt/sttService.ts), with the fields the fake reads.
 type RelayMessage =
   | { type: "OPEN"; sessionId: string }
   | { type: "AUDIO"; stream: RelayStream }
@@ -238,9 +229,6 @@ const parseRelayMessage = ({
   }
 };
 
-// Speaks the STT relay's protocol (the `websocket` repo, src/index.ts): OPEN is answered with
-// CONNECTED; the first AUDIO chunk on the "me" stream gets the fixed transcript as a PARTIAL and a
-// TURN_COMPLETE; CLOSE gets CLOSED. Any other message is recorded as unknown.
 const serveRelay = ({
   socket,
   relayAudio,
@@ -338,7 +326,6 @@ export async function startFakeServer(): Promise<FakeServer> {
     });
   });
 
-  // The app connects to STT_RELAY_URL itself, with the session in a header, as the real relay expects.
   const relay = new WebSocketServer({ noServer: true });
   server.on("upgrade", (req, socket, head) => {
     if (req.url !== "/" || !isFakeSession({ headers: req.headers })) {

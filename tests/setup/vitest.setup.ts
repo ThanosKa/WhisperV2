@@ -16,7 +16,6 @@ beforeEach(() => {
   mockStoreInstances.splice(0, mockStoreInstances.length);
 });
 
-// The code under test logs freely; keep the test output readable.
 vi.spyOn(console, "log").mockImplementation(() => undefined);
 vi.spyOn(console, "debug").mockImplementation(() => undefined);
 vi.spyOn(console, "info").mockImplementation(() => undefined);

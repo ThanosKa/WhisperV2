@@ -9,8 +9,6 @@ export type WebStack = {
   close: () => Promise<void>;
 };
 
-// Serves the dashboard's web app on 127.0.0.1 only, at a free port the system picks, so the
-// dashboard stays local to the Mac.
 export function startWebStack({ app }: { app: AppType }): Promise<WebStack> {
   return new Promise((resolve, reject) => {
     const server = serve(

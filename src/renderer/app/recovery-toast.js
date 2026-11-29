@@ -52,7 +52,6 @@ export class RecoveryToast extends LitElement {
     if (!this.sessionInfo || !window.api || this.isResumeLoading) return;
     this.isResumeLoading = true;
 
-    // Create ripple effect
     const button = e.currentTarget;
     const ripple = document.createElement("div");
     ripple.classList.add("ripple");
@@ -81,12 +80,10 @@ export class RecoveryToast extends LitElement {
 
   async _handleFinalize() {
     if (!this.sessionInfo || !window.api) return;
-    // Immediately close and clear session
     const sessionId = this.sessionInfo.id;
     this.isFadingOut = true;
     this.sessionInfo = null;
     this.isResumeLoading = false;
-    // Call finalize in background (no waiting)
     window.api.recoveryToast
       .handleRecoveryAction({ action: "finalize", sessionId })
       .catch((err) => {
@@ -95,7 +92,6 @@ export class RecoveryToast extends LitElement {
   }
 
   async _handleDismiss() {
-    // Just hide the window, don't call recovery action
     this.hide();
   }
 

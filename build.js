@@ -1,7 +1,3 @@
-// The Lit renderer's build, run by electron-vite (electron.vite.config.mjs) until the renderer is
-// rewritten in step 6. It stays on esbuild because Vite's dev server cannot serve the renderer
-// unchanged: src/renderer/listen/audioCore/ is CommonJS (`require`, `module.exports`), and Vite
-// serves source files as native ES modules.
 const esbuild = require("esbuild");
 const fs = require("fs");
 const path = require("path");
@@ -42,7 +38,6 @@ async function buildRenderer() {
   );
 }
 
-// Every file under src/renderer/, so a watch build reruns the renderer build when one changes.
 function rendererSourceFiles() {
   return fs
     .readdirSync(RENDERER_DIR, { recursive: true, withFileTypes: true })

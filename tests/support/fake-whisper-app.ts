@@ -1,10 +1,3 @@
-// A stand-in for WhisperAPP's sign-in routes (the WhisperAPP repo, src/app/api/auth/), behind a
-// `fetch` the app's `auth` takes instead of the global one. It answers the way WhisperAPP does:
-// `{ success, data }`, or `{ success: false, error }` with an error status.
-//
-// A test drives the browser side with `signInInBrowser` (the user finishes sign-in on the session
-// page) and `expire` (the session ends on WhisperAPP's side).
-
 export type FakeProfile = {
   uid: string;
   email?: string;
@@ -22,7 +15,6 @@ type FakeSession = {
 export type FakeWhisperApp = {
   baseUrl: string;
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
-  /** Every request the app made, as `METHOD path`. */
   requests: string[];
   signInInBrowser: ({
     sessionUuid,
@@ -32,7 +24,6 @@ export type FakeWhisperApp = {
     profile: FakeProfile;
   }) => void;
   expire: ({ sessionUuid }: { sessionUuid: string }) => void;
-  /** The next answer to `path` is this body instead, for a response WhisperAPP should never send. */
   answerOnceWith: ({ path, body }: { path: string; body: unknown }) => void;
 };
 

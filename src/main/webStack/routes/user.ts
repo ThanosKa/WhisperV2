@@ -17,7 +17,6 @@ const FindOrCreateBodySchema = z.object({
   email: z.string().nullish(),
 });
 
-/** A body with a truthy `uid`: backend_node answered 400 without one, and 500 when the rest did not parse. */
 const HasUidSchema = z.looseObject({ uid: z.custom((uid) => !!uid) });
 
 const BatchQuerySchema = z.object({ include: z.string().optional() });
@@ -154,7 +153,6 @@ export function userRoutes({
             const parts = include
               ? include.split(",").map((part) => part.trim())
               : ALL_PARTS;
-            // Only the parts asked for, in this order: profile, presets, sessions
             return c.json(
               {
                 ...(parts.includes("profile")

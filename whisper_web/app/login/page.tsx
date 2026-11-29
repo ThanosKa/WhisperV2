@@ -22,11 +22,9 @@ export default function SyncPage() {
     setErrorMessage("");
 
     try {
-      // Fetch user from desktop app backend via unified API util
       try {
         const user = await getUserProfile();
 
-        // Store user in localStorage to sync with useAuth
         const userProfile = {
           uid: user.uid,
           display_name: user.display_name,
@@ -38,7 +36,6 @@ export default function SyncPage() {
 
         setSyncStatus("success");
 
-        // Wait a moment to show success, then redirect
         setTimeout(() => {
           router.push("/settings");
         }, 1000);
@@ -63,19 +60,13 @@ export default function SyncPage() {
       try {
         if (await isServedByDesktop()) {
           setIsElectronMode(true);
-          // Auto-attempt sync in Electron mode
           handleSyncWithDesktop();
-        } else {
         }
-      } catch {
-        // The desktop API did not answer: a plain browser page.
-      }
+      } catch {}
     };
 
     checkElectronMode();
   }, [handleSyncWithDesktop]);
-
-  // Removed local mode continue: site is protected, must sync
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">
@@ -105,7 +96,6 @@ export default function SyncPage() {
       <div className="w-full max-w-sm">
         <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
           {isElectronMode ? (
-            // Desktop App Sync UI
             <>
               <button
                 onClick={handleSyncWithDesktop}
@@ -143,7 +133,6 @@ export default function SyncPage() {
               )}
             </>
           ) : (
-            // Web Mode - Redirect to External Webapp
             <button
               onClick={() => {
                 const signInUrl = new URL(

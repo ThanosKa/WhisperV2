@@ -14,9 +14,6 @@ import { buildListen } from "@/tests/support/listen-setup";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 import { createAskSetup } from "@/tests/unit/ask/ask-setup";
 
-// What the composition root registers: every feature's `ipc` module, through `registerIpc`. Each
-// feature's channels are tested in its own `ipc` test; this checks that together they cover the list.
-
 beforeEach(async () => {
   const windows = createWindowsRecorder();
   const whisperApp = createFakeWhisperApp();
@@ -29,7 +26,6 @@ beforeEach(async () => {
     sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
   });
   const { askService } = createAskSetup();
-  // Registering opens no relay connection, so the relay's address is never used.
   const { listenService, settingsService } = buildListen({
     relayUrl: "ws://127.0.0.1:9",
   });

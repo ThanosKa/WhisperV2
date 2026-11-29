@@ -21,8 +21,6 @@ import {
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
-// The Listen window's and the header's Listen channels, on the real Listen service (listenSetup).
-
 let relay: FakeRelay;
 let w: ListenWorld;
 

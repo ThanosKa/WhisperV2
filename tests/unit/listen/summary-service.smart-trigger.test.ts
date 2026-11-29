@@ -16,11 +16,6 @@ import {
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
 
-// When Listen asks for an analysis: summaryService with the real repositories on SQLite
-// `:memory:`, the `windows` recorder (Listen open), and a fake of WhisperAPP's LLM route that keeps
-// each request. Turns go in through `addConversationTurn`, which resolves once any analysis it
-// started is done.
-
 const answer = JSON.stringify({
   sections: [{ type: "insights", items: ["The team agreed on a plan"] }],
 });
@@ -60,10 +55,9 @@ const build = (triggers = defaultTriggers) => {
   return summary;
 };
 
-// "me: okay." is 9 characters: three of them stay under both content thresholds.
 const short = "okay.";
 const medium = "word word word word word";
-const long = "detailed insight ".repeat(8).trim(); // over 80 characters
+const long = "detailed insight ".repeat(8).trim();
 
 const say = async (texts: string[]) => {
   for (const [index, text] of texts.entries()) {

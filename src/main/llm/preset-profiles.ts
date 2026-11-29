@@ -1,7 +1,3 @@
-// WhisperAPP names its prompt profiles `<preset>_<job>`: `sales_analysis` for the Listen analysis,
-// `sales_next` for an Ask intent. This is the one map from a Listen preset id to that `<preset>`
-// part; the analysis (summaryService) and Ask's routing (askRouting) both use it.
-
 export type ProfilePreset =
   | "meeting"
   | "sales"

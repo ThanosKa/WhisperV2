@@ -41,7 +41,6 @@ export function QaList({ messages, copiedMessages, onCopy }: QaListProps) {
       <h2 className="text-lg font-medium text-slate-900 mb-4">Q&A</h2>
       <div className="space-y-4">
         {messages.map((item, index) => {
-          // An answer is shown with its question, so only questions start a card.
           if (item.role !== "user") return null;
           const answer = messages[index + 1];
 

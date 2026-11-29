@@ -89,10 +89,6 @@ export default function SettingsPage() {
       },
     ];
 
-  // Display name and account deletion are disabled in the localhost webapp
-
-  // Logout is desktop-only; UI removed in localhost webapp
-
   return (
     <div className="bg-stone-50 min-h-screen">
       <div className="px-8 py-8">

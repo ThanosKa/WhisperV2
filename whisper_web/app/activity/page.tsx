@@ -25,7 +25,6 @@ const getGreeting = () => {
 
 export default function ActivityPage() {
   const userInfo = useRedirectIfNotAuth();
-  // A new user remounts the page, so nothing from the previous user is kept and everything is fetched again.
   return <ActivityContent key={userInfo?.uid ?? ""} userInfo={userInfo} />;
 }
 

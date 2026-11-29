@@ -32,18 +32,17 @@ export class SummaryView extends LitElement {
     };
     this.isVisible = true;
     this.hasCompletedRecording = false;
-    this.insightHistory = []; // Array of all analysis results
-    this.allActions = []; // Flattened, persistent actions
-    this.allFollowUps = []; // Flattened, persistent follow-ups
-    this.allSummary = []; // Flattened, persistent summary bullets
+    this.insightHistory = [];
+    this.allActions = [];
+    this.allFollowUps = [];
+    this.allSummary = [];
     this.fixedActions = [];
     this.scrollableActions = [];
-    this.hasReceivedFirstText = false; // Track if any text has been received
+    this.hasReceivedFirstText = false;
     this.placeholderTimer = null;
-    this.isRecoveryMode = false; // Track if we're receiving recovery insights (newest-first)
-    this.recoveryUpdateTimer = null; // Timer to detect rapid sequential updates
+    this.isRecoveryMode = false;
+    this.recoveryUpdateTimer = null;
 
-    // 마크다운 라이브러리 초기화
     this.marked = null;
     this.hljs = null;
     this.isLibrariesLoaded = false;
@@ -59,46 +58,36 @@ export class SummaryView extends LitElement {
       window.api.summaryView.onSummaryUpdate((event, data) => {
         this.clearPlaceholderTimer();
 
-        // Detect recovery mode: if we receive multiple insights rapidly (within 500ms), it's recovery
-        // Recovery sends newest-first, so we need to skip reverse in buildFlattenedLists
         if (this.recoveryUpdateTimer) {
-          // We're receiving rapid sequential updates - this is recovery
           this.isRecoveryMode = true;
           clearTimeout(this.recoveryUpdateTimer);
         }
-        // Set timer to detect if another update comes soon
         this.recoveryUpdateTimer = setTimeout(() => {
           this.recoveryUpdateTimer = null;
-          // After 500ms of no updates, reset recovery mode for next batch
           this.isRecoveryMode = false;
         }, 500);
 
-        // Append to history instead of overwriting
         this.insightHistory.push(data);
-        this.structuredData = data; // Keep current for display
-        this.hasReceivedFirstText = true; // Mark that we've received first text
+        this.structuredData = data;
+        this.hasReceivedFirstText = true;
         this.presetId = data.presetId || null;
         this.buildFlattenedLists();
 
-        // Ensure default actions are always present after first text
         if (this.hasReceivedFirstText) {
           this.ensureDefaultActions();
         }
         this.requestUpdate();
       });
 
-      // Receive existing conversation transcript when Listen window (re)opens
       if (window.api.listenView?.onSyncConversationHistory) {
         window.api.listenView.onSyncConversationHistory((event, history) => {
           console.log(
             "[SummaryView] received existing transcript, length:",
             history?.length || 0,
           );
-          // Mark as having received first text if there's history
           if (history && history.length > 0) {
             this.clearPlaceholderTimer();
             this.hasReceivedFirstText = true;
-            // Ensure default actions are present
             this.ensureDefaultActions();
             this.requestUpdate();
           }
@@ -112,7 +101,6 @@ export class SummaryView extends LitElement {
     const followUps = new Set();
     const summaryBullets = new Set();
 
-    // Collect all actions, followUps, and summary bullets from insight history
     this.insightHistory.forEach((insight) => {
       if (Array.isArray(insight.actions)) {
         insight.actions.forEach((action) => actions.add(action));
@@ -125,7 +113,6 @@ export class SummaryView extends LitElement {
       }
     });
 
-    // Convert to arrays and reverse order (newest first)
     if (this.hasReceivedFirstText) {
       ["✨ What should I say next?", "💬 Suggest follow-up questions"].forEach(
         (action) => actions.add(action),
@@ -153,7 +140,6 @@ export class SummaryView extends LitElement {
     this.clearPlaceholderTimer();
   }
 
-  // Handle session reset from parent
   resetAnalysis() {
     this.clearPlaceholderTimer();
     this.structuredData = {
@@ -167,7 +153,7 @@ export class SummaryView extends LitElement {
     this.allSummary = [];
     this.fixedActions = [];
     this.scrollableActions = [];
-    this.hasReceivedFirstText = false; // Reset first text flag
+    this.hasReceivedFirstText = false;
     this.requestUpdate();
   }
 
@@ -383,7 +369,6 @@ export class SummaryView extends LitElement {
     super.updated(changedProperties);
     this.renderMarkdownContent();
 
-    // Auto-scroll to follow-ups when recording completes
     if (
       changedProperties.has("hasCompletedRecording") &&
       this.hasCompletedRecording
@@ -393,7 +378,6 @@ export class SummaryView extends LitElement {
       }, 200);
     }
 
-    // Always log container dimensions when content changes
     setTimeout(() => {
       const container = this.shadowRoot.querySelector(".insights-container");
       if (container) {
@@ -543,7 +527,6 @@ export class SummaryView extends LitElement {
                             let displayAction = action;
 
                             if (isSearch && action.includes("|")) {
-                              // Just show the part before the pipe (Label + Emoji)
                               displayAction = action.split("|")[0].trim();
                             }
 

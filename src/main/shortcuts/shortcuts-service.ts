@@ -8,13 +8,9 @@ import {
   type Keybinds,
 } from "@/shared/ipc-types";
 
-// Built like settingsService (see the pattern note there): one object of dependencies in, the
-// service's methods out.
-
 const log = logger.child({ module: "ShortcutsService" });
 
 export type ShortcutsServiceDependencies = {
-  /** Electron's `globalShortcut`: the app's keys, taken from every other app while registered. */
   globalShortcut: Pick<GlobalShortcut, "register" | "unregisterAll">;
   windows: Pick<
     Windows,
@@ -31,10 +27,6 @@ export type ShortcutsServiceDependencies = {
 
 export type ShortcutsService = ReturnType<typeof createShortcutsService>;
 
-// The user-facing shortcuts are KEYBIND_ACTIONS (shared/ipcTypes.ts). `previousResponse` and
-// `nextResponse` are gone: they did nothing, but took Cmd+[ and Cmd+] from other apps.
-
-// CommandOrControl, for every platform.
 const MODIFIER = "CommandOrControl";
 const DEFAULT_KEYBINDS: Keybinds = {
   moveUp: `${MODIFIER}+Up`,
@@ -47,7 +39,6 @@ const DEFAULT_KEYBINDS: Keybinds = {
   manualScreenshot: `${MODIFIER}+Shift+S`,
 };
 
-// Fixed keys that snap the header to a screen edge.
 const EDGE_SNAPS: { key: string; direction: Direction }[] = [
   { key: `${MODIFIER}+Shift+Left`, direction: "left" },
   { key: `${MODIFIER}+Shift+Right`, direction: "right" },
@@ -109,12 +100,10 @@ export function createShortcutsService({
     }
   }
 
-  /** The keybinds the windows show. Always the defaults: they are not stored. */
   function loadKeybinds(): Keybinds {
     return { ...DEFAULT_KEYBINDS };
   }
 
-  /** Registers every shortcut, replacing whatever was registered. */
   function registerShortcuts(): void {
     const keybinds = loadKeybinds();
     globalShortcut.unregisterAll();
@@ -137,7 +126,6 @@ export function createShortcutsService({
     log.info("All shortcuts have been registered");
   }
 
-  // While the windows are hidden, only Show / Hide stays registered.
   function registerToggleVisibilityOnly(): void {
     globalShortcut.unregisterAll();
     register({

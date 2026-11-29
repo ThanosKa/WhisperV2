@@ -14,7 +14,6 @@ const updatesDisabledInDevelopment = {
 type AutoUpdateIpcDependencies = {
   updater: Pick<Updater, "checkForUpdatesAndNotify" | "quitAndInstall">;
   windows: Pick<Windows, "destroyAll">;
-  /** In development the updater neither checks nor installs. */
   isDevelopment: boolean;
 };
 
@@ -43,15 +42,11 @@ export function registerAutoUpdateIpc({
     handler: async () => {
       if (isDevelopment) return updatesDisabledInDevelopment;
       try {
-        // Force close all windows to prevent "zombie" processes from blocking quit.
-        // destroy() bypasses close event listeners that might prevent quit.
         log.info("Force closing all windows before update install");
         windows.destroyAll();
 
-        // Small delay to ensure windows are fully destroyed
         await new Promise((resolve) => setTimeout(resolve, 100));
 
-        // isSilent=false: show normal quit behavior; isForceRunAfter=true: launch the updated app immediately
         log.info("Calling quitAndInstall");
         updater.quitAndInstall(false, true);
         return { success: true };

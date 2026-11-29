@@ -2,8 +2,6 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { DEFAULT_USER_ID } from "@/main/db/default-user";
 
-// The inputs that several routes share, parsed with zod through Hono's validator.
-
 /**
  * The dashboard's `X-User-ID` header, `default_user` when it is missing (backend_node's
  * `identifyUser`). Routes log it; whose data comes back is still the signed-in user's.
@@ -15,11 +13,6 @@ export const userHeader = zValidator(
   })),
 );
 
-/**
- * One paging number as backend_node read it: `parseInt` of the text (so `5abc` is 5), `whenMissing`
- * for no text, then `bounded`. Text that is no number at all reads as `whenNotANumber`, the value
- * that gives backend_node's answer to the `NaN` it computed.
- */
 const pageNumber = ({
   whenMissing,
   whenNotANumber,

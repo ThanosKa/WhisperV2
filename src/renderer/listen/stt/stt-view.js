@@ -18,9 +18,8 @@ export class SttView extends LitElement {
     this.isVisible = true;
     this.messageIdCounter = 0;
     this._shouldScrollAfterUpdate = false;
-    this.copyStates = new Map(); // Track copy states for each message
+    this.copyStates = new Map();
 
-    // STT quota exceeded state
     this.quotaExceeded = false;
     this.resetAt = null;
 
@@ -33,7 +32,6 @@ export class SttView extends LitElement {
     if (window.api) {
       window.api.sttView.onSttUpdate(this.handleSttUpdate);
 
-      // STT quota exceeded listener
       this._quotaListener = (_event, { resetAt }) => {
         this.quotaExceeded = true;
         this.resetAt = resetAt;
@@ -53,7 +51,6 @@ export class SttView extends LitElement {
     }
   }
 
-  // Handle session reset from parent
   resetTranscript() {
     this.sttMessages = [];
     this.quotaExceeded = false;
@@ -64,14 +61,12 @@ export class SttView extends LitElement {
   handleSttUpdate(event, { speaker, text, isFinal, isPartial }) {
     if (text === undefined) return;
 
-    // Filter Soniox artifacts and unwanted transcription markers
     text = text
       .replace(/<end>/gi, "")
       .replace(/<noise>/gi, "")
-      .replace(/^\s*<[^>]*>\s*$/gm, "") // Remove lines that are only <tags>
+      .replace(/^\s*<[^>]*>\s*$/gm, "")
       .trim();
 
-    // Skip empty messages after filtering
     if (!text) return;
 
     const container = this.shadowRoot.querySelector(".transcription-container");
@@ -129,7 +124,6 @@ export class SttView extends LitElement {
 
     this.sttMessages = newMessages;
 
-    // Notify parent component about message updates
     this.dispatchEvent(
       new CustomEvent("stt-messages-updated", {
         detail: { messages: this.sttMessages },
@@ -155,7 +149,7 @@ export class SttView extends LitElement {
 
   getTranscriptText() {
     return this.sttMessages
-      .filter((msg) => msg.text && msg.text.trim()) // Filter out empty messages
+      .filter((msg) => msg.text && msg.text.trim())
       .map((msg) => `${msg.speaker}: ${msg.text}`)
       .join("\n");
   }
@@ -167,11 +161,9 @@ export class SttView extends LitElement {
     try {
       await navigator.clipboard.writeText(messageText);
 
-      // Set copy state
       this.copyStates.set(messageId, "copied");
       this.requestUpdate();
 
-      // Reset after 2 seconds
       setTimeout(() => {
         this.copyStates.delete(messageId);
         this.requestUpdate();
@@ -206,7 +198,6 @@ export class SttView extends LitElement {
       return html`<div style="display: none;"></div>`;
     }
 
-    // Show quota exceeded message
     if (this.quotaExceeded) {
       return html`
         <div class="transcription-container">

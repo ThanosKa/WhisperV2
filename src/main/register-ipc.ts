@@ -8,7 +8,6 @@ import { registerSettingsIpc } from "./settings/settings-ipc";
 import { registerShortcutsIpc } from "./shortcuts/shortcuts-ipc";
 import { registerWindowIpc } from "./window/window-ipc";
 
-// What every feature's `ipc` module needs, together: each one receives its own part.
 type IpcDependencies = Parameters<typeof registerAppIpc>[0] &
   Parameters<typeof registerAuthIpc>[0] &
   Parameters<typeof registerPermissionsIpc>[0] &

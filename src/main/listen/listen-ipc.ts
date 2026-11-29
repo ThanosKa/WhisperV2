@@ -67,7 +67,6 @@ export function registerListenIpc({
     },
   });
 
-  // Analysis presets
   handle({
     channel: "listen:listAnalysisPresets",
     handler: () => settingsService.getPresets(),
@@ -83,7 +82,6 @@ export function registerListenIpc({
     channel: "listen:setAnalysisPreset",
     handler: async ({ presetId }) => {
       try {
-        // Saved for the next session, and applied to the running analysis.
         await settingsService.saveSettings({
           analysisPresetId: presetId || null,
         });
@@ -96,7 +94,6 @@ export function registerListenIpc({
     },
   });
 
-  // Crash recovery
   handle({
     channel: "listen:handleRecoveryAction",
     handler: async (action, sessionId) => {

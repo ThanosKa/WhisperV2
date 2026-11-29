@@ -11,10 +11,6 @@ import { userRoutes } from "./routes/user";
 
 export type { WebAppDependencies } from "./desktop-data";
 
-// The dashboard on one origin: the API under `/api/...` and the static Next export, from one Hono
-// app. The routes are chained, so `AppType` carries each route's input and output for the
-// dashboard's typed client, which imports it with `import type` only.
-
 const isDirectory = (file: string) => {
   try {
     return fs.statSync(file).isDirectory();
@@ -58,8 +54,6 @@ export function createWebApp(
 
   if (staticDir) {
     app.use(async (c, next) => {
-      // A page folder without its trailing slash: redirect as express.static did, so the export's
-      // `trailingSlash` URLs stay the ones the browser shows.
       if (
         !c.req.path.endsWith("/") &&
         !c.req.path.includes("..") &&
@@ -70,7 +64,6 @@ export function createWebApp(
       }
       return next();
     });
-    // `/settings` is the export's `settings.html` when there is one, as main's front server served it.
     app.use(
       serveStatic({
         root: staticDir,

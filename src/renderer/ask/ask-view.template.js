@@ -9,7 +9,6 @@ export const renderTemplate = (self) => {
   let headerText = "AI Response";
   let headerClass = "";
 
-  // Prioritize search/analyze states
   if (self.isSearching && !self.searchCompleted) {
     headerText = "Searching";
     headerClass = "pulsing";
@@ -24,14 +23,12 @@ export const renderTemplate = (self) => {
   const isCompact = self.windowHeight < 50;
   const inputPulsing = !hasResponse ? "pulsing" : "";
 
-  // Show dots for analyze, thinking, and searching states
   const showThinkingDots =
     self.isAnalyzing ||
     self.isLoading ||
     (self.isStreaming && !self.currentResponse) ||
     self.isSearching;
 
-  // Determine which icon to show based on state
   const isThinking =
     (self.isLoading || (self.isStreaming && !self.currentResponse)) &&
     !self.isSearching;

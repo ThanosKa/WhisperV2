@@ -19,10 +19,6 @@ import {
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
-// Crash recovery through the Listen service's public methods: a listen session left open in the
-// database (as a crash or a quit leaves it) is found at startup, offered to the header, and then
-// resumed, finalized or dismissed. Real services on `:memory:`, the fake relay (listenSetup).
-
 let relay: FakeRelay;
 let w: ListenWorld;
 
@@ -49,7 +45,6 @@ const insight = ({
   actions?: string[];
 }): InsightPayload => ({ summary, actions, followUps: [], sections: [] });
 
-/** A listen session that was never ended, with its transcript and analysis rounds, as a crash leaves it. */
 const leaveSessionOpen = ({
   userId = "user-1",
   transcripts = [
@@ -79,7 +74,6 @@ const leaveSessionOpen = ({
   return sessionId;
 };
 
-/** Quits the running Listen and starts a new one over the same database, as reopening the app does. */
 const restartApp = async () => {
   await closeRelay({ relay, listenService: w.listenService });
   w.windows.reset();
@@ -466,7 +460,6 @@ describe("resume", () => {
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
 
-    // Ten attempts, 300 ms apart, on real time: each attempt waits for the relay's answer.
     const result = await w.listenService.handleRecoveryAction({
       action: "resume",
       sessionId,

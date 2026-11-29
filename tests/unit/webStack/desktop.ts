@@ -11,9 +11,6 @@ import { createSttRepository } from "@/main/listen/stt/stt-repository";
 import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
 import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
 
-// The desktop app's side of the dashboard API in a test: the real schema on SQLite `:memory:`, the
-// real repositories over it, who is signed in, and the preset notices sent to the windows.
-
 /** What a route test sends its requests to. */
 export type Target = {
   request: (path: string, init?: RequestInit) => Promise<Response>;
@@ -47,7 +44,6 @@ export function createDesktop() {
   };
   const presetNotices: PresetNotice[] = [];
 
-  /** A session with fixed times, in seconds. */
   const seedSession = ({
     id,
     uid,

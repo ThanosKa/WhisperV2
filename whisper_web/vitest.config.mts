@@ -2,7 +2,6 @@ import { defineProject } from "vitest/config";
 
 export default defineProject({
   resolve: {
-    // The `@/*` path from tsconfig.json.
     tsconfigPaths: true,
   },
   test: {

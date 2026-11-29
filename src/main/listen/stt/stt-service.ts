@@ -9,17 +9,13 @@ import type { Windows } from "@/main/window/window-manager";
 
 const log = logger.child({ module: "SttService" });
 
-// A partial with no turn end for this long is saved anyway (not shown as final).
 const DB_FALLBACK_MS = 3000;
 const DEFAULT_MIME_TYPE = "audio/pcm;rate=16000";
-// The relay closes with this code when the user's daily audio quota is used up.
 const QUOTA_CLOSE_CODE = 4429;
 
 export type Speaker = "Me" | "Them";
 type RelayStream = "me" | "them";
 
-// A message from the STT relay (`../websocket`), with the fields this service reads. The relay
-// also sends fields nobody reads here (session ids, quota status); those are dropped.
 const RelayMessageSchema = z.object({
   type: z.string().optional(),
   stream: z.string().optional(),
@@ -47,13 +43,9 @@ export type SttCallbacks = {
 };
 
 export type SttServiceDependencies = {
-  /** The relay's address: `STT_RELAY_URL`, or config's `sttRelayUrl`. */
   relayUrl: string;
-  /** config's `maxUtteranceChars`: a longer partial is split into final utterances; 0 never splits. */
   maxUtteranceChars: number;
-  /** `OPENAI_TRANSCRIBE_LANG`, which wins over the language the caller asks for. */
   languageOverride: string | undefined;
-  /** Where the SystemAudioDump binary is; read when system audio capture starts. */
   systemAudioPath: () => string;
   currentUser: ReadCurrentUser;
   windows: Pick<Windows, "send">;
@@ -61,17 +53,12 @@ export type SttServiceDependencies = {
 
 export type SttService = ReturnType<typeof createSttService>;
 
-// One socket to the relay and what belongs to it. Each socket's handlers act only while it is the
-// service's current connection, so a late `close` from an old socket (after a quick Done then
-// Listen, or a retry) leaves the new session alone.
 type RelayConnection = {
   socket: WebSocket;
   relaySessionId: string | null;
   ready: boolean;
 };
 
-// The text a speaker is saying: the latest partial, how much of it was already sent as final
-// utterances, and the timer that saves it when no turn end comes.
 type Utterance = {
   buffer: string;
   committed: number;
@@ -86,7 +73,6 @@ const freshUtterance = (): Utterance => ({
   timer: null,
 });
 
-// SystemAudioDump writes 16-bit stereo; the relay takes mono, the left channel.
 function convertStereoToMono(stereoBuffer: Buffer): Buffer {
   const samples = stereoBuffer.length / 4;
   const monoBuffer = Buffer.alloc(samples * 2);
@@ -188,8 +174,6 @@ export function createSttService({
     utterances[speaker] = freshUtterance();
   };
 
-  // Where to cut a too-long partial: the last sentence or word break inside the limit, not too
-  // close to its start; otherwise at the limit.
   const findSplitIndex = ({
     text,
     startIdx,
@@ -212,8 +196,6 @@ export function createSttService({
     return hardLimit;
   };
 
-  // Sends the parts of a partial beyond `maxUtteranceChars` as final utterances, and returns the
-  // rest, still partial.
   const splitLongPartial = ({
     speaker,
     textChunk,
@@ -237,7 +219,6 @@ export function createSttService({
         startIdx: committedLength,
       });
       if (splitIndex <= committedLength) {
-        // Safety: avoid infinite loops by hard-advancing at least the limit
         committedLength = Math.min(
           textChunk.length,
           committedLength + maxUtteranceChars,
@@ -293,7 +274,6 @@ export function createSttService({
       });
     }
 
-    // No turn end after a long pause: save the text, without showing it as final.
     if (utterance.timer) clearTimeout(utterance.timer);
     utterance.timer = setTimeout(
       () => flushCompletion({ speaker, sendToUI: false }),
@@ -404,8 +384,6 @@ export function createSttService({
     }
   };
 
-  // Opens a new relay socket (closing the current one first) and resolves once the relay says
-  // both streams are connected.
   const openRelayConnection = ({
     language,
   }: {
@@ -517,7 +495,6 @@ export function createSttService({
         );
         if (!own.ready)
           settle(new Error("Relay connection closed before ready"));
-        // An old socket closing late: the state now belongs to a newer socket.
         if (!isCurrent()) return;
 
         if (code === QUOTA_CLOSE_CODE) {

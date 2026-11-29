@@ -1,7 +1,6 @@
 import { LitElement, html } from "@/renderer/assets/lit-core-2.7.4.min.js";
 import { permissionHeaderStyles } from "./permission-header.styles.css.js";
 
-// App content dimensions
 const APP_CONTENT_HEIGHT = 750;
 
 export class PermissionHeader extends LitElement {
@@ -9,14 +8,12 @@ export class PermissionHeader extends LitElement {
     return permissionHeaderStyles;
   }
 
-  // Styles moved to separate file: './permission-header.styles.css.js'
-
   static properties = {
     microphoneGranted: { type: String },
     screenGranted: { type: String },
     isChecking: { type: String },
     continueCallback: { type: Function },
-    userMode: { type: String }, // 'local' or 'firebase'
+    userMode: { type: String },
     currentStep: { type: Number },
     isTransitioning: { type: Boolean },
     isLoggedIn: { type: Boolean },
@@ -28,12 +25,11 @@ export class PermissionHeader extends LitElement {
     this.screenGranted = "unknown";
     this.isChecking = false;
     this.continueCallback = null;
-    this.userMode = "local"; // Default to local
-    this.currentStep = 0; // 0: Permissions, 1: Commands
+    this.userMode = "local";
+    this.currentStep = 0;
     this.isTransitioning = false;
     this.isLoggedIn = false;
 
-    // Command data matching Whisper's onboarding
     this.commands = [
       {
         title: "Show / Hide",
@@ -61,7 +57,7 @@ export class PermissionHeader extends LitElement {
   updated(changedProperties) {
     super.updated(changedProperties);
     if (changedProperties.has("userMode")) {
-      const newHeight = APP_CONTENT_HEIGHT; // Fixed app content height
+      const newHeight = APP_CONTENT_HEIGHT;
       console.log(
         `[PermissionHeader] User mode changed to ${this.userMode}, requesting resize to ${newHeight}px`,
       );
@@ -85,14 +81,13 @@ export class PermissionHeader extends LitElement {
         this.isLoggedIn = !!(userState && userState.isLoggedIn);
       } catch (e) {
         console.error("[PermissionHeader] Failed to get user state", e);
-        this.userMode = "local"; // Fallback to local
+        this.userMode = "local";
         this.isLoggedIn = false;
       }
     }
 
     await this.checkPermissions();
 
-    // Set up periodic permission check
     this.permissionCheckInterval = setInterval(async () => {
       if (window.api) {
         try {
@@ -130,7 +125,6 @@ export class PermissionHeader extends LitElement {
       this.microphoneGranted = permissions.microphone;
       this.screenGranted = permissions.screen;
 
-      // if permissions changed == UI update
       if (
         prevMic !== this.microphoneGranted ||
         prevScreen !== this.screenGranted
@@ -141,7 +135,6 @@ export class PermissionHeader extends LitElement {
         this.requestUpdate();
       }
 
-      // if all permissions granted and on step 0 == show continue button
       if (
         this.microphoneGranted === "granted" &&
         this.screenGranted === "granted" &&
@@ -188,9 +181,6 @@ export class PermissionHeader extends LitElement {
           return;
         }
       }
-
-      // Check permissions again after a delay
-      // setTimeout(() => this.checkPermissions(), 1000);
     } catch (error) {
       console.error(
         "[PermissionHeader] Error requesting microphone permission:",
@@ -230,10 +220,6 @@ export class PermissionHeader extends LitElement {
           "screen-recording",
         );
       }
-
-      // Check permissions again after a delay
-      // (This may not execute if app restarts after permission grant)
-      // setTimeout(() => this.checkPermissions(), 2000);
     } catch (error) {
       console.error(
         "[PermissionHeader] Error opening screen recording preferences:",
@@ -247,12 +233,10 @@ export class PermissionHeader extends LitElement {
 
     this.isTransitioning = true;
 
-    // Add exiting class for smooth transition
     const stepContent = this.shadowRoot.querySelector(".step-content");
     if (stepContent) {
       stepContent.classList.add("exiting");
 
-      // Wait for exit animation to complete
       setTimeout(() => {
         this.currentStep++;
         this.isTransitioning = false;
@@ -270,12 +254,10 @@ export class PermissionHeader extends LitElement {
 
     this.isTransitioning = true;
 
-    // Add exiting class for smooth transition
     const stepContent = this.shadowRoot.querySelector(".step-content");
     if (stepContent) {
       stepContent.classList.add("exiting");
 
-      // Wait for exit animation to complete
       setTimeout(() => {
         this.currentStep--;
         this.isTransitioning = false;
@@ -312,11 +294,9 @@ export class PermissionHeader extends LitElement {
       return;
     }
 
-    // Logged in -> continue if possible
     if (allGranted) {
       this.handleContinue();
     } else {
-      // If permissions not ready, guide back to step 0
       this.currentStep = 0;
       this.requestUpdate();
     }

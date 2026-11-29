@@ -1,6 +1,3 @@
-// Main passes values to the sandboxed preload through `webPreferences.additionalArguments`, which
-// Electron appends to the renderer's `process.argv`.
-
 const API_BASE_URL_PREFIX = "--whisper-api-base-url=";
 
 export const apiBaseUrlArgument = (apiBaseUrl: string): string =>

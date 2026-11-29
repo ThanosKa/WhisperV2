@@ -6,7 +6,6 @@ const log = logger.child({ module: "WindowLayoutManager" });
 
 type Position = { x: number; y: number };
 export type Direction = "left" | "right" | "up" | "down";
-// The feature windows that get a place next to the header.
 export type WindowLayout = Partial<Record<"listen" | "ask", Rectangle>>;
 type Visibility = { listen?: boolean | undefined; ask?: boolean | undefined };
 
@@ -139,7 +138,6 @@ export class WindowLayoutManager {
     return newPosition;
   }
 
-  /** Position the small plan/quota tooltip window near the left side of the header. */
   calculatePlanWindowPosition(): Position | null {
     const header = this.windowPool.get("header");
     const plan = this.windowPool.get("plan");
@@ -160,7 +158,6 @@ export class WindowLayoutManager {
     } = display.workArea;
 
     const PAD = 5;
-    // Place under left edge near the left label button
     const leftPadding = 12;
     const x = headerBounds.x + leftPadding;
     const y = headerBounds.y + headerBounds.height + PAD;
@@ -359,7 +356,6 @@ export class WindowLayoutManager {
           height: listenB.height,
         };
       } else {
-        // 'below'
         const yAbs = headerBounds.y + headerBounds.height + PAD;
         layout.ask = {
           x: Math.round(askXRel + workAreaX),
@@ -375,7 +371,6 @@ export class WindowLayoutManager {
         };
       }
     } else {
-      // Single window
       const winName = askB ? "ask" : "listen";
       const winB = askB ?? listenB;
       if (!winB) return {};
@@ -387,7 +382,6 @@ export class WindowLayoutManager {
       if (strategy.primary === "above") {
         yPos = headerTopRel - PAD - winB.height;
       } else {
-        // 'below'
         yPos = headerTopRel + headerBounds.height + PAD;
       }
 
@@ -409,7 +403,7 @@ export class WindowLayoutManager {
     direction: Direction;
   }): Position {
     const currentBounds = header.getBounds();
-    const stepSize = 80; // movement interval
+    const stepSize = 80;
     let targetX = currentBounds.x;
     let targetY = currentBounds.y;
 

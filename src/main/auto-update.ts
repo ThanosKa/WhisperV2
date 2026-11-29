@@ -25,11 +25,8 @@ export type Updater = {
 export type AutoUpdateDependencies = {
   updater: Updater;
   windows: Pick<Windows, "broadcast">;
-  /** The running app's version, sent when no update is found. */
   currentVersion: string;
-  /** Where the update notice sends people to read about the release. */
   releaseUrl: string;
-  /** In development the update is not downloaded by hand. */
   isDevelopment: boolean;
 };
 
@@ -89,7 +86,6 @@ export function startAutoUpdate({
 
   updater.on("update-downloaded", (info) => {
     log.info({ info }, "Update downloaded");
-    // The window shows the notice; it does not install by itself.
     windows.broadcast({
       channel: "app:update-downloaded",
       args: [

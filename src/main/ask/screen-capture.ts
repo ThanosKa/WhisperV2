@@ -8,9 +8,6 @@ import type { Windows } from "@/main/window/window-manager";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 
-// The screenshot Ask sends with a question: macOS `screencapture`, else Electron's desktopCapturer
-// on the display the app is on. The composition root hands it to Ask as `captureScreen`.
-
 const log = logger.child({ module: "ScreenCapture" });
 
 const execFile = util.promisify(execFileCallback);
@@ -24,7 +21,6 @@ export type ScreenshotResult =
     }
   | { success: false; error: string };
 
-// sharp is optional: without it the screenshot is sent at full size.
 const sharpLoading = import("sharp").then(
   (module) => {
     log.info("Sharp module loaded successfully");
@@ -90,13 +86,10 @@ async function captureWithDesktopCapturer({
   windows: Pick<Windows, "appDisplayId">;
 }): Promise<ScreenshotResult> {
   try {
-    // The display the app is on (the Ask window's, else the header's)
     let targetDisplayId: number | null = null;
     try {
       targetDisplayId = windows.appDisplayId();
-    } catch {
-      // No reference window: use the first screen.
-    }
+    } catch {}
 
     const sources = await desktopCapturer.getSources({
       types: ["screen"],

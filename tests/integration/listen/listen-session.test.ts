@@ -21,9 +21,6 @@ import {
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
-// Listen end to end in main, through the Listen service's public methods: the real Listen, STT and
-// summary services on an in-memory SQLite database and a local fake of the STT relay (listenSetup).
-
 let relay: FakeRelay;
 let w: ListenWorld;
 
@@ -33,7 +30,6 @@ const sentTo = (window: WindowName, channel: string): unknown[] =>
     .filter(([sent]) => sent === channel)
     .map(([, payload]) => payload);
 
-// The app's socket reports its close a moment after the relay sees it.
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 const lastResult = () => sentTo("header", "listen:changeSessionResult").at(-1);
@@ -664,7 +660,6 @@ describe("Live insights", () => {
   });
 
   test("an analysis round leaves no file in the folder the app runs from", async () => {
-    // The old summaryService appended each round to `<cwd>/response.txt`.
     const appFolder = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-cwd-"));
     const startFolder = process.cwd();
     process.chdir(appFolder);

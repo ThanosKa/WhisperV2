@@ -9,15 +9,12 @@ import type {
 
 const log = logger.child({ module: "Permissions" });
 
-// Only macOS asks the user; elsewhere both count as granted.
 const NOT_MAC_PERMISSIONS: SystemPermissions = {
   microphone: "granted",
   screen: "granted",
   needsSetup: false,
 };
 
-// Built like settingsService (see the pattern note there): Electron's privacy and shell APIs come in
-// as dependencies, so the composition root and the tests hand them over.
 export type PermissionServiceDependencies = {
   systemPreferences: Pick<
     SystemPreferences,
@@ -114,7 +111,6 @@ export function createPermissionService({
           );
         }
 
-        // Open macOS System Settings directly to Screen Recording privacy pane
         await shell.openExternal(
           "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
         );

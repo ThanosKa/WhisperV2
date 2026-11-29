@@ -1,18 +1,16 @@
 const createAecModule = require("./aec.js");
 
-let aecModPromise = null; // load only once
+let aecModPromise = null;
 let aecMod = null;
-let aecPtr = 0; // reuse only one Rust Aec*
+let aecPtr = 0;
 
-/** Import WASM module and initialize once */
 async function getAec() {
-  if (aecModPromise) return aecModPromise; // cache
+  if (aecModPromise) return aecModPromise;
 
   aecModPromise = createAecModule().then((M) => {
     aecMod = M;
 
     console.log("WASM Module Loaded:", M);
-    // Bind C symbols to JS wrappers (only once)
     M.newPtr = M.cwrap("AecNew", "number", [
       "number",
       "number",
@@ -33,11 +31,6 @@ async function getAec() {
   return aecModPromise;
 }
 
-// to see load-failure logs immediately
-// getAec().catch(console.error);
-// ---------------------------
-// Constants & Globals
-// ---------------------------
 const SAMPLE_RATE = 16000;
 const AUDIO_CHUNK_DURATION = 0.1;
 const BUFFER_SIZE = 4096;
@@ -55,9 +48,6 @@ let systemAudioProcessor = null;
 let systemAudioBuffer = [];
 const MAX_SYSTEM_BUFFER_SIZE = 10;
 
-// ---------------------------
-// Utility helpers (exact from renderer.js)
-// ---------------------------
 function base64ToFloat32Array(base64) {
   const binaryString = atob(base64);
   const bytes = new Uint8Array(binaryString.length);
@@ -79,7 +69,6 @@ function base64ToFloat32Array(base64) {
 function convertFloat32ToInt16(float32Array) {
   const int16Array = new Int16Array(float32Array.length);
   for (let i = 0; i < float32Array.length; i++) {
-    // Improved scaling to prevent clipping
     const s = Math.max(-1, Math.min(1, float32Array[i]));
     int16Array[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
   }
@@ -96,12 +85,10 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
-/* ───────────────────────── JS ↔︎ WASM helper ───────────────────────── */
 function int16PtrFromFloat32(mod, f32) {
   const len = f32.length;
   const bytes = len * 2;
   const ptr = mod._malloc(bytes);
-  // if HEAP16 doesn't exist, directly wrap with HEAPU8.buffer
   const heapBuf = mod.HEAP16 ? mod.HEAP16.buffer : mod.HEAPU8.buffer;
   const i16 = new Int16Array(heapBuf, ptr, len);
   for (let i = 0; i < len; ++i) {
@@ -117,87 +104,65 @@ function float32FromInt16View(i16) {
   return out;
 }
 
-/* if necessary, on termination */
 function disposeAec() {
   getAec().then((mod) => {
     if (aecPtr) mod.destroy(aecPtr);
   });
 }
 
-// listenCapture.js
-
 function runAecSync(micF32, sysF32) {
   if (!aecMod || !aecPtr || !aecMod.HEAPU8) {
-    // console.log('🔊 No AEC module or heap buffer');
     return micF32;
   }
 
-  const frameSize = 160; // frame size set during AEC module initialization
+  const frameSize = 160;
   const numFrames = Math.floor(micF32.length / frameSize);
 
-  // buffer to hold final processed audio data
   const processedF32 = new Float32Array(micF32.length);
 
-  // align the length of system audio and microphone audio (for stability)
   let alignedSysF32 = new Float32Array(micF32.length);
   if (sysF32.length > 0) {
-    // truncate or pad sysF32 to match micF32 length
     const lengthToCopy = Math.min(micF32.length, sysF32.length);
     alignedSysF32.set(sysF32.slice(0, lengthToCopy));
   }
 
-  // loop execution by dividing 2400 samples into 160 frames
   for (let i = 0; i < numFrames; i++) {
     const offset = i * frameSize;
 
-    // cut out 160 samples corresponding to the current frame
     const micFrame = micF32.subarray(offset, offset + frameSize);
     const echoFrame = alignedSysF32.subarray(offset, offset + frameSize);
 
-    // write frame data to WASM memory
     const micPtr = int16PtrFromFloat32(aecMod, micFrame);
     const echoPtr = int16PtrFromFloat32(aecMod, echoFrame);
-    const outPtr = aecMod._malloc(frameSize * 2); // 160 * 2 bytes
+    const outPtr = aecMod._malloc(frameSize * 2);
 
-    // execute AEC (160 sample units)
     aecMod.cancel(aecPtr, micPtr.ptr, echoPtr.ptr, outPtr, frameSize);
 
-    // read processed frame data from WASM memory
     const heapBuf = aecMod.HEAP16 ? aecMod.HEAP16.buffer : aecMod.HEAPU8.buffer;
     const outFrameI16 = new Int16Array(heapBuf, outPtr, frameSize);
     const outFrameF32 = float32FromInt16View(outFrameI16);
 
-    // copy processed frame to the correct position in the final buffer
     processedF32.set(outFrameF32, offset);
 
-    // free allocated memory
     aecMod._free(micPtr.ptr);
     aecMod._free(echoPtr.ptr);
     aecMod._free(outPtr);
   }
 
   return processedF32;
-  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
-  //                      this is the end of the new logic
-  // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
 }
 
-// System audio data handler
 window.api.listenCapture.onSystemAudioData((event, { data }) => {
   systemAudioBuffer.push({
     data: data,
     timestamp: Date.now(),
   });
 
-  // remove old data
   if (systemAudioBuffer.length > MAX_SYSTEM_BUFFER_SIZE) {
     systemAudioBuffer = systemAudioBuffer.slice(-MAX_SYSTEM_BUFFER_SIZE);
   }
 });
 
-// ---------------------------
-// Complete token tracker (exact from renderer.js)
-// ---------------------------
 let tokenTracker = {
   tokens: [],
   audioStartTime: null,
@@ -277,23 +242,17 @@ let tokenTracker = {
     return currentTokens >= throttleThreshold;
   },
 
-  // Reset the tracker
   reset() {
     this.tokens = [];
     this.audioStartTime = null;
   },
 };
 
-// Track audio tokens every few seconds
 setInterval(() => {
   tokenTracker.trackAudioTokens();
 }, 2000);
 
-// ---------------------------
-// Audio processing functions (exact from renderer.js)
-// ---------------------------
 async function setupMicProcessing(micStream) {
-  /* ── Load WASM first ───────────────────────── */
   const mod = await getAec();
   if (!aecPtr) aecPtr = mod.newPtr(160, 1600, 16000, 1);
 
@@ -308,21 +267,16 @@ async function setupMicProcessing(micStream) {
   micProcessor.onaudioprocess = (e) => {
     const inputData = e.inputBuffer.getChannelData(0);
     audioBuffer.push(...inputData);
-    // console.log('🎤 micProcessor.onaudioprocess');
 
-    // send when samplesPerChunk(=1600) amount is gathered
     while (audioBuffer.length >= samplesPerChunk) {
       let chunk = audioBuffer.splice(0, samplesPerChunk);
-      let processedChunk = new Float32Array(chunk); // default value
+      let processedChunk = new Float32Array(chunk);
 
-      // ───────────────── WASM AEC ─────────────────
       if (systemAudioBuffer.length > 0) {
         const latest = systemAudioBuffer[systemAudioBuffer.length - 1];
         const sysF32 = base64ToFloat32Array(latest.data);
 
-        // **run only during voice segments**
         processedChunk = runAecSync(new Float32Array(chunk), sysF32);
-        // console.log('🔊 Applied WASM-AEC (speex)');
       } else {
         console.log("🔊 No system audio for AEC reference");
       }
@@ -345,7 +299,6 @@ async function setupMicProcessing(micStream) {
 }
 
 function setupLinuxMicProcessing(micStream) {
-  // Setup microphone audio processing for Linux
   const micAudioContext = new AudioContext({ sampleRate: SAMPLE_RATE });
   const micSource = micAudioContext.createMediaStreamSource(micStream);
   const micProcessor = micAudioContext.createScriptProcessor(BUFFER_SIZE, 1, 1);
@@ -357,7 +310,6 @@ function setupLinuxMicProcessing(micStream) {
     const inputData = e.inputBuffer.getChannelData(0);
     audioBuffer.push(...inputData);
 
-    // Process audio in chunks
     while (audioBuffer.length >= samplesPerChunk) {
       const chunk = audioBuffer.splice(0, samplesPerChunk);
       const pcmData16 = convertFloat32ToInt16(chunk);
@@ -373,7 +325,6 @@ function setupLinuxMicProcessing(micStream) {
   micSource.connect(micProcessor);
   micProcessor.connect(micAudioContext.destination);
 
-  // Store processor reference for cleanup
   audioProcessor = micProcessor;
 }
 
@@ -417,11 +368,7 @@ function setupSystemAudioProcessing(systemStream) {
   return { context: systemAudioContext, processor: systemProcessor };
 }
 
-// ---------------------------
-// Main capture functions (exact from renderer.js)
-// ---------------------------
 async function startCapture() {
-  // Reset token tracker when starting new capture session
   tokenTracker.reset();
   console.log("🎯 Token tracker reset for new capture session");
 
@@ -434,10 +381,8 @@ async function startCapture() {
         );
       }
 
-      // On macOS, use SystemAudioDump for audio and getDisplayMedia for screen
       console.log("Starting macOS capture with SystemAudioDump...");
 
-      // Start macOS audio capture
       const audioResult =
         await window.api.listenCapture.startMacosSystemAudio();
       if (!audioResult.success) {
@@ -446,7 +391,6 @@ async function startCapture() {
           audioResult.error,
         );
 
-        // already running → stop then retry
         if (audioResult.error === "already_running") {
           await window.api.listenCapture.stopMacosSystemAudio();
           await new Promise((r) => setTimeout(r, 500));
@@ -480,7 +424,6 @@ async function startCapture() {
       } catch (micErr) {
         console.warn("Failed to get microphone on macOS:", micErr);
       }
-      ////////// for index & subjects //////////
 
       console.log(
         "macOS screen capture started - audio handled by SystemAudioDump",
@@ -493,17 +436,15 @@ async function startCapture() {
         );
       }
 
-      // Linux - use display media for screen capture and getUserMedia for microphone
       mediaStream = await navigator.mediaDevices.getDisplayMedia({
         video: {
           frameRate: 1,
           width: { ideal: 1920 },
           height: { ideal: 1080 },
         },
-        audio: false, // Don't use system audio loopback on Linux
+        audio: false,
       });
 
-      // Get microphone input for Linux
       let micMediaStream = null;
       try {
         micMediaStream = await navigator.mediaDevices.getUserMedia({
@@ -519,19 +460,15 @@ async function startCapture() {
 
         console.log("Linux microphone capture started");
 
-        // Setup audio processing for microphone on Linux
         setupLinuxMicProcessing(micMediaStream);
       } catch (micError) {
         console.warn("Failed to get microphone access on Linux:", micError);
-        // Continue without microphone if permission denied
       }
 
       console.log("Linux screen capture started");
     } else {
-      // Windows - capture mic and system audio separately using native loopback
       console.log("Starting Windows capture with native loopback audio...");
 
-      // Ensure STT sessions are initialized before starting audio capture
       const sessionActive = await window.api.listenCapture.isSessionActive();
       if (!sessionActive) {
         throw new Error(
@@ -539,7 +476,6 @@ async function startCapture() {
         );
       }
 
-      // 1. Get user's microphone
       try {
         micMediaStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -559,14 +495,12 @@ async function startCapture() {
         console.warn("Could not get microphone access on Windows:", micErr);
       }
 
-      // 2. Get system audio using native Electron loopback
       try {
         mediaStream = await navigator.mediaDevices.getDisplayMedia({
           video: true,
-          audio: true, // This will now use native loopback from our handler
+          audio: true,
         });
 
-        // Verify we got audio tracks
         const audioTracks = mediaStream.getAudioTracks();
         if (audioTracks.length === 0) {
           throw new Error("No audio track in native loopback stream");
@@ -581,18 +515,14 @@ async function startCapture() {
           "Failed to start Windows native loopback audio:",
           sysAudioErr,
         );
-        // Continue without system audio
       }
     }
   } catch (err) {
     console.error("Error starting capture:", err);
-    // Note: whisper.e() is not available in this context, commenting out
-    // whisper.e().setStatus('error');
   }
 }
 
 function stopCapture() {
-  // Clean up microphone resources
   if (audioProcessor) {
     audioProcessor.disconnect();
     audioProcessor = null;
@@ -602,7 +532,6 @@ function stopCapture() {
     audioContext = null;
   }
 
-  // Clean up system audio resources
   if (systemAudioProcessor) {
     systemAudioProcessor.disconnect();
     systemAudioProcessor = null;
@@ -612,7 +541,6 @@ function stopCapture() {
     systemAudioContext = null;
   }
 
-  // Stop and release media stream tracks
   if (mediaStream) {
     mediaStream.getTracks().forEach((track) => track.stop());
     mediaStream = null;
@@ -622,7 +550,6 @@ function stopCapture() {
     micMediaStream = null;
   }
 
-  // Stop macOS audio capture if running
   if (isMacOS) {
     window.api.listenCapture.stopMacosSystemAudio().catch((err) => {
       console.error("Error stopping macOS audio:", err);
@@ -630,20 +557,16 @@ function stopCapture() {
   }
 }
 
-// ---------------------------
-// Exports & global registration
-// ---------------------------
 module.exports = {
-  getAec, // newly created initialization function
-  runAecSync, // sync version
-  disposeAec, // destroy Rust objects if necessary
+  getAec,
+  runAecSync,
+  disposeAec,
   startCapture,
   stopCapture,
   isLinux,
   isMacOS,
 };
 
-// Expose functions to global scope for external access (exact from renderer.js)
 if (typeof window !== "undefined") {
   window.listenCapture = module.exports;
   window.whisper = window.whisper || {};

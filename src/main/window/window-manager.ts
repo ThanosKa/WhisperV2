@@ -1,6 +1,9 @@
 import { BrowserWindow, screen, app, shell } from "electron";
 import type { Rectangle } from "electron";
-import { WindowLayoutManager, getCurrentDisplay } from "./window-layout-manager";
+import {
+  WindowLayoutManager,
+  getCurrentDisplay,
+} from "./window-layout-manager";
 import type { Direction, WindowLayout } from "./window-layout-manager";
 import { SmoothMovementManager } from "./smooth-movement-manager";
 import path from "node:path";
@@ -13,8 +16,6 @@ import type { DisplayList, Outcome } from "@/shared/ipc-types";
 
 const log = logger.child({ module: "WindowManager" });
 
-// Main is bundled into out/main/: the preload is built into out/preload/, and the Lit renderer is
-// served from src/renderer/ with its esbuild bundles in public/build/ (build.js).
 const PRELOAD_PATH = path.join(__dirname, "../preload/preload.js");
 const RENDERER_APP_DIR = path.join(__dirname, "../../src/renderer/app");
 
@@ -40,7 +41,6 @@ const lastVisibleWindows = new Set(["header"]);
 let currentHeaderState = "apikey";
 const windowPool = new Map<string, BrowserWindow>();
 
-// A caught value is `unknown`; the old code read `e?.message || 'unknown'`.
 const failureReason = (e: unknown): string =>
   (e instanceof Error && e.message) || "unknown";
 
@@ -97,8 +97,6 @@ function updateChildWindowLayouts(animated = true) {
   movementManager.animateLayout({ layout: newLayout, animated });
 }
 
-// The layout and movement managers exist once the header window does (createWindows). A request
-// that comes before is dropped, as the old event bus dropped it with no listener yet.
 function managers(): {
   layoutManager: WindowLayoutManager;
   movementManager: SmoothMovementManager;
@@ -108,7 +106,6 @@ function managers(): {
     : null;
 }
 
-/** The managers and the named window, when all exist: a move or resize asked for before then is dropped. */
 function movable({ name }: { name: string }): {
   layoutManager: WindowLayoutManager;
   movementManager: SmoothMovementManager;
@@ -154,14 +151,11 @@ const showScreenshotWindow = ({
 }) => {
   const screenshotWin = windowPool.get("screenshot");
   if (!screenshotWin || screenshotWin.isDestroyed()) {
-    // Create window if it doesn't exist
     const header = windowPool.get("header");
     if (header && !header.isDestroyed()) {
       createFeatureWindows({ header, names: ["screenshot"] });
       const createdWin = windowPool.get("screenshot");
       if (!createdWin || createdWin.isDestroyed()) return;
-      // The page can take longer than 100 ms to load (Electron 45), and data sent before it
-      // listens is lost: send the data once the page has loaded.
       createdWin.webContents.once("did-finish-load", () => {
         if (!createdWin.isDestroyed())
           sendEvent({
@@ -170,7 +164,6 @@ const showScreenshotWindow = ({
             args: [base64Data],
           });
       });
-      // Wait a bit for window to be created, then show
       setTimeout(() => {
         const newWin = windowPool.get("screenshot");
         if (newWin && !newWin.isDestroyed()) {
@@ -196,20 +189,17 @@ const showScreenshotWindow = ({
     return;
   }
 
-  // Cancel any pending hide operations
   if (screenshotHideTimer) {
     clearTimeout(screenshotHideTimer);
     screenshotHideTimer = null;
   }
 
-  // Send screenshot data to window
   sendEvent({
     webContents: screenshotWin.webContents,
     channel: "screenshot:data",
     args: [base64Data],
   });
 
-  // Position window near indicator
   if (position) {
     log.info({ position }, "Showing screenshot window");
     const currentBounds = screenshotWin.getBounds();
@@ -233,7 +223,6 @@ const hideScreenshotWindow = () => {
   const screenshotWin = windowPool.get("screenshot");
   if (!screenshotWin || screenshotWin.isDestroyed()) return;
 
-  // Hide after a delay
   if (screenshotHideTimer) {
     clearTimeout(screenshotHideTimer);
   }
@@ -259,7 +248,6 @@ const hidePlanWindow = () => {
 
   log.info({ at: Date.now() }, "hidePlanWindow called");
 
-  // Hide after a delay
   if (planHideTimer) {
     log.info("Clearing existing planHideTimer");
     clearTimeout(planHideTimer);
@@ -286,7 +274,6 @@ const cancelHidePlanWindow = () => {
   }
 };
 
-// Plan tooltip window show/hide via external IPC
 const showPlanWindow = (visible: boolean) => {
   const plan = windowPool.get("plan");
   if (!plan || plan.isDestroyed()) {
@@ -295,12 +282,10 @@ const showPlanWindow = (visible: boolean) => {
   }
 
   if (!visible) {
-    // Use hidePlanWindow which has delay
     hidePlanWindow();
     return;
   }
 
-  // Cancel any pending hide operations
   if (planHideTimer) {
     log.info("Cancelling pending planHideTimer on show");
     clearTimeout(planHideTimer);
@@ -321,7 +306,6 @@ const showPlanWindow = (visible: boolean) => {
   plan.setAlwaysOnTop(true);
   plan.moveTop();
 
-  // Log bounds after setting
   const newBounds = plan.getBounds();
   log.info({ newBounds }, "Plan bounds after positioning");
 };
@@ -384,10 +368,9 @@ const positionRecoveryToast = ({
     }
   }
 
-  // Position toast below Listen button (center of header, offset down)
   const toastWidth = 270;
   const toastHeight = 125;
-  const offsetY = 10; // Gap below header
+  const offsetY = 10;
 
   const x = bounds.x + bounds.width / 2 - toastWidth / 2;
   const y = bounds.y + bounds.height + offsetY;
@@ -540,7 +523,6 @@ const adjustWindowHeight = ({
   });
 };
 
-// Expose visibility controls for specific windows (e.g., 'listen')
 function setWindowVisibility({
   name,
   visible,
@@ -550,7 +532,6 @@ function setWindowVisibility({
 }): Outcome {
   try {
     if (!isWindowName(name)) {
-      // As before: a name that is no window is logged and dropped, and the request still succeeds.
       log.warn({ name }, "Window not found or destroyed");
       return { success: true };
     }
@@ -647,7 +628,6 @@ function handleWindowVisibilityRequest({
 
   if (name === "settings") {
     if (shouldBeVisible) {
-      // Cancel any pending hide operations
       if (settingsHideTimer) {
         clearTimeout(settingsHideTimer);
         settingsHideTimer = null;
@@ -670,7 +650,6 @@ function handleWindowVisibilityRequest({
         win.setAlwaysOnTop(true);
         win.moveTop();
 
-        // Log bounds after setting
         const newBounds = win.getBounds();
         log.info({ newBounds }, "Settings bounds after setBounds");
       } else {
@@ -678,7 +657,6 @@ function handleWindowVisibilityRequest({
       }
     } else {
       log.info("Hiding settings window");
-      // Hide after a delay
       if (settingsHideTimer) {
         clearTimeout(settingsHideTimer);
       }
@@ -755,7 +733,6 @@ function handleWindowVisibilityRequest({
       });
       movementManager.animateWindowPosition({ win, targetPosition: targetPos });
 
-      // Animate other windows to new layout
       const otherWindowsLayout: WindowLayout = { ...targetLayout };
       delete otherWindowsLayout[name];
       movementManager.animateLayout({ layout: otherWindowsLayout });
@@ -791,7 +768,6 @@ const openLoginPage = ({ dashboardUrl }: { dashboardUrl: string | null }) => {
   log.info({ personalizeUrl }, "Opening personalization page");
 };
 
-// List available displays and identify current/primary
 function listDisplays(): DisplayList {
   try {
     const allDisplays = screen.getAllDisplays();
@@ -815,7 +791,6 @@ function listDisplays(): DisplayList {
   }
 }
 
-// Move header (and thus the app) to a specific display
 function moveToDisplay(displayId: number): Outcome {
   try {
     moveHeaderToDisplay({ displayId });
@@ -858,12 +833,12 @@ function createFeatureWindows({
         const listen = new BrowserWindow({
           ...commonChildOptions,
           width: 400,
-          height: 250, // Start small when empty
+          height: 250,
           minWidth: 400,
           maxWidth: 400,
-          minHeight: 250, // Minimum when empty
-          maxHeight: 500, // Maximum when full content
-          resizable: true, // Allow resizing for dynamic growth
+          minHeight: 250,
+          maxHeight: 500,
+          resizable: true,
         });
         listen.setContentProtection(isContentProtectionOn);
         listen.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -871,7 +846,6 @@ function createFeatureWindows({
           listen.setWindowButtonVisibility(false);
         }
         const listenLoadOptions = { query: { view: "listen" } };
-        // Load content consistently across all platforms
         void listen.loadFile(
           path.join(RENDERER_APP_DIR, "content.html"),
           listenLoadOptions,
@@ -883,7 +857,6 @@ function createFeatureWindows({
         break;
       }
 
-      // ask
       case "ask": {
         const ask = new BrowserWindow({
           ...commonChildOptions,
@@ -895,33 +868,28 @@ function createFeatureWindows({
           ask.setWindowButtonVisibility(false);
         }
         const askLoadOptions = { query: { view: "ask" } };
-        // Load content consistently across all platforms
         void ask.loadFile(
           path.join(RENDERER_APP_DIR, "content.html"),
           askLoadOptions,
         );
 
-        // Open DevTools in development
         if (!app.isPackaged) {
           ask.webContents.openDevTools({ mode: "detach" });
         }
         windowPool.set("ask", ask);
 
-        // Handle blur event: close ask window when clicking outside if no content
         ask.on("blur", () => {
           const focusedWindow = BrowserWindow.getFocusedWindow();
           const isFocusInApp =
             focusedWindow &&
             Array.from(windowPool.values()).includes(focusedWindow);
 
-          // If focus moved outside app windows (clicked outside)
           if (!isFocusInApp) askService?.closeIfEmpty();
         });
 
         break;
       }
 
-      // settings
       case "settings": {
         const settings = new BrowserWindow({
           ...standaloneOptions,
@@ -934,7 +902,6 @@ function createFeatureWindows({
           settings.setWindowButtonVisibility(false);
         }
         const settingsLoadOptions = { query: { view: "settings" } };
-        // Load content consistently across all platforms
         settings
           .loadFile(
             path.join(RENDERER_APP_DIR, "content.html"),
@@ -955,7 +922,6 @@ function createFeatureWindows({
         );
         break;
       }
-      // plan tooltip (small ephemeral window)
       case "plan": {
         const plan = new BrowserWindow({
           ...commonChildOptions,
@@ -989,7 +955,6 @@ function createFeatureWindows({
         break;
       }
 
-      // screenshot viewer (popup window)
       case "screenshot": {
         const screenshot = new BrowserWindow({
           ...standaloneOptions,
@@ -997,7 +962,7 @@ function createFeatureWindows({
           height: 300,
           minWidth: 250,
           minHeight: 150,
-          alwaysOnTop: true, // Ensure it's always on top
+          alwaysOnTop: true,
         });
         screenshot.setContentProtection(isContentProtectionOn);
         screenshot.setVisibleOnAllWorkspaces(true, {
@@ -1025,7 +990,6 @@ function createFeatureWindows({
         break;
       }
 
-      // recovery toast (small ephemeral window)
       case "recoveryToast": {
         const recoveryToast = new BrowserWindow({
           ...standaloneOptions,
@@ -1089,11 +1053,6 @@ function destroyFeatureWindows() {
   });
 }
 
-// The composition root passes these to createWindows: the shortcuts, registered again once the
-// header has loaded and on each header state change, and Ask, which closes when focus leaves the app.
-// They are the two calls the windows make back, written here rather than picked from
-// ShortcutsService and AskService: both services take `Windows`, so importing their types here
-// would make an import cycle.
 type WindowsDependencies = {
   shortcuts: { registerShortcuts: () => void };
   ask: { closeIfEmpty: () => void };
@@ -1134,17 +1093,14 @@ function createWindows(dependencies: WindowsDependencies) {
       additionalArguments: [apiBaseUrlArgument(env.API_BASE_URL)],
       backgroundThrottling: false,
       webSecurity: false,
-      // Ensure proper rendering and prevent pixelation
       experimentalFeatures: false,
     },
-    // Prevent pixelation and ensure proper rendering
     useContentSize: true,
     disableAutoHideCursor: true,
   });
   if (process.platform === "darwin") {
     header.setWindowButtonVisibility(false);
   }
-  // Load content consistently across all platforms
   void header.loadFile(path.join(RENDERER_APP_DIR, "header.html"));
   windowPool.set("header", header);
   const newLayoutManager = new WindowLayoutManager(windowPool);
@@ -1175,7 +1131,6 @@ function createWindows(dependencies: WindowsDependencies) {
   header.setContentProtection(isContentProtectionOn);
   header.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
-  // Open DevTools in development
   if (!app.isPackaged) {
     header.webContents.openDevTools({ mode: "detach" });
   }
@@ -1213,7 +1168,6 @@ function setupIpcHandlers({
         targetDisplayId: primaryDisplay.id,
       });
       if (newPosition) {
-        // Recovery situation, move immediately without animation
         header.setPosition(newPosition.x, newPosition.y, false);
         updateChildWindowLayouts(false);
       }
@@ -1221,7 +1175,6 @@ function setupIpcHandlers({
   });
 
   screen.on("display-metrics-changed", () => {
-    // Call layout update function with new version
     updateChildWindowLayouts(false);
   });
 }
@@ -1234,7 +1187,6 @@ const handleHeaderStateChanged = (state: string) => {
     const header = windowPool.get("header");
     if (header) createFeatureWindows({ header });
   } else {
-    // 'apikey' | 'permission'
     destroyFeatureWindows();
   }
   log.info("Reregistering shortcuts due to header state change");
@@ -1259,11 +1211,6 @@ function forceShowPermissionOnboarding(): Outcome {
   }
 }
 
-// --- The `windows` dependency ---
-// What the services and shortcuts may ask of the windows. Only this module touches a BrowserWindow;
-// a service sends an event to a window by name and asks for it to be shown, hidden or moved.
-
-// A window that is open: in the pool and not destroyed.
 function openWindow(window: WindowName): BrowserWindow | null {
   const win = windowPool.get(window);
   return win && !win.isDestroyed() ? win : null;
@@ -1275,7 +1222,6 @@ function openWindowNames(): WindowName[] {
     .filter((name) => openWindow(name) !== null);
 }
 
-// A send to a closed or destroyed window is dropped: the window is gone, so nothing is shown.
 function send<C extends EventChannel>({
   window,
   channel,
@@ -1293,7 +1239,6 @@ function send<C extends EventChannel>({
   sendEvent({ webContents: win.webContents, channel, args });
 }
 
-// The display the app is on: the visible Ask window's, else the header's.
 function appDisplayId(): number | null {
   const ask = openWindow("ask");
   const refWin = ask && ask.isVisible() ? ask : openWindow("header");
@@ -1315,7 +1260,6 @@ function focus({ window }: { window: WindowName }): boolean {
 
 const windows = {
   send,
-  // Sends the event to every open window.
   broadcast<C extends EventChannel>({
     channel,
     args,
@@ -1345,7 +1289,6 @@ const windows = {
   moveToDisplay: moveHeaderToDisplay,
   appDisplayId,
   focus,
-  // Focuses the header, else any open window. False when no window is open.
   focusApp: (): boolean =>
     focus({ window: "header" }) ||
     openWindowNames().some((window) => focus({ window })),
@@ -1377,7 +1320,6 @@ const windows = {
   }): void => {
     openWindow(window)?.setIgnoreMouseEvents(ignore, { forward: true });
   },
-  // Destroys every window without its close handlers (before an update install quits the app).
   destroyAll: (): void => {
     for (const window of openWindowNames()) {
       log.info({ window }, "Destroying window");

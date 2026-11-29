@@ -7,7 +7,6 @@ import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "SessionRepository" });
 
-// A row of `sessions` (db/schema.ts). Only `id` and `uid` are NOT NULL.
 export const SessionRowSchema = z.object({
   id: SessionIdSchema,
   uid: z.string(),
@@ -21,7 +20,6 @@ export const SessionRowSchema = z.object({
 
 export type SessionRow = z.infer<typeof SessionRowSchema>;
 
-// The types the app writes; rows from older versions may hold others, so reads keep a string.
 export type SessionType = "ask" | "listen";
 
 const ActiveSessionSchema = SessionRowSchema.pick({
@@ -141,8 +139,6 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     }
     const uid = userId;
 
-    // 1. Look for ANY active session for the user (ended_at IS NULL).
-    //    Prefer 'listen' sessions over 'ask' sessions to ensure continuity.
     const findQuery = `
             SELECT id, session_type FROM sessions
             WHERE uid = ? AND ended_at IS NULL
@@ -155,13 +151,11 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
       row === undefined ? undefined : ActiveSessionSchema.parse(row);
 
     if (activeSession) {
-      // An active session exists.
       log.info(
         { sessionId: activeSession.id, type: activeSession.session_type },
         "Found active session",
       );
 
-      // 2. Promotion Logic: If it's an 'ask' session and we need 'listen', promote it.
       if (activeSession.session_type === "ask" && requestedType === "listen") {
         updateType({ id: activeSession.id, type: "listen" });
         log.info(
@@ -170,11 +164,9 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
         );
       }
 
-      // 3. Touch the session and return its ID.
       touch(activeSession.id);
       return activeSession.id;
     } else {
-      // 4. No active session found, create a new one.
       log.info({ uid, type: requestedType }, "No active session, creating one");
       return create({ userId: uid, type: requestedType });
     }
@@ -189,7 +181,6 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     }
     const uid = userId;
     const now = nowSeconds();
-    // Filter by uid to match the Firebase repository's behavior.
     const query = `UPDATE sessions SET ended_at = ?, updated_at = ? WHERE ended_at IS NULL AND uid = ?`;
 
     try {

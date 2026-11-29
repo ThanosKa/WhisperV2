@@ -7,8 +7,6 @@ import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "InsightsRepository" });
 
-// What summaryService saves after each analysis round, as JSON in `payload_json`. Every version
-// that wrote this table saved these four fields; `sections` has always been empty.
 export const InsightPayloadSchema = z.object({
   summary: z.array(z.string()),
   actions: z.array(z.string()),
@@ -18,7 +16,6 @@ export const InsightPayloadSchema = z.object({
 
 export type InsightPayload = z.infer<typeof InsightPayloadSchema>;
 
-// A row of `session_insights` (db/schema.ts); every column is NOT NULL.
 const InsightRowSchema = z.object({
   id: z.string(),
   session_id: SessionIdSchema,

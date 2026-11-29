@@ -1,6 +1,5 @@
 import { defineConfig } from "vitest/config";
 
-// One Vitest run for the repo, one project per package: `pnpm test` runs both.
 export default defineConfig({
   test: {
     projects: [
@@ -16,7 +15,6 @@ export default defineConfig({
             "tests/unit/**/*.test.ts",
             "tests/integration/**/*.test.ts",
           ],
-          // Agent worktrees under .claude/ hold full copies of the repo.
           exclude: ["**/node_modules/**", ".claude/**"],
           setupFiles: ["tests/setup/vitest.setup.ts"],
           clearMocks: true,

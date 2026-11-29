@@ -7,7 +7,6 @@ import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "AskRepository" });
 
-// A row of `ai_messages` (db/schema.ts), as `SELECT *` reads it.
 export const AiMessageRowSchema = z.object({
   id: z.string(),
   session_id: SessionIdSchema,

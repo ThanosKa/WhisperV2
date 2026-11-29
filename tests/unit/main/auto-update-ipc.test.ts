@@ -7,8 +7,6 @@ import {
 } from "@/tests/support/from-renderer";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
-// The Settings window's update buttons, on a fake updater that records each call, and the windows recorded.
-
 function setup({ isDevelopment = false, failCheck = false } = {}) {
   const calls: string[] = [];
   const updater = {

@@ -13,10 +13,6 @@ import {
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
 
-// settingsService on the real electron-store (in a temporary folder) and the real settings
-// repository on SQLite `:memory:`. The windows are the recorder: Settings open but hidden, Listen
-// and the header open and visible.
-
 const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
   "electron-store",
 );
@@ -60,7 +56,6 @@ const store = () =>
     defaults: { users: {} },
   });
 
-/** Builds the service as the composition root does; a second call over the same folder is a restart. */
 const launch = ({
   settingsStore = store(),
 }: { settingsStore?: Store<Record<string, unknown>> } = {}) =>

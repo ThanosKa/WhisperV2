@@ -14,8 +14,6 @@ import {
 } from "@/tests/support/from-renderer";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
-// The Settings window's channels, on the real settingsService over `:memory:` and electron-store.
-
 const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
   "electron-store",
 );

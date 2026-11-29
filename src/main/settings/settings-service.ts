@@ -9,22 +9,9 @@ import type { Keybinds, Outcome } from "@/shared/ipc-types";
 import type { ResolvedPreset } from "@/shared/preset";
 import type { createSettingsRepository } from "./settings-repository";
 
-// The pattern every feature follows (tickets 06-08 and 13 copy it):
-// - `createXService(dependencies)` takes one object and returns the service's public methods. It
-//   imports no other service, no `auth`, no `windowManager` and no module-level singleton: each
-//   comes in as a dependency, typed from what it stands for (`Pick`, `ReturnType`, `ReadCurrentUser`).
-// - `type XService = ReturnType<typeof createXService>` is the one type callers in main use. The
-//   IPC list's results and payloads are its own types (src/shared/ipcTypes.ts), which the service
-//   implements.
-// - `registerXIpc({ xService })`, in the feature's `xIpc.ts`, registers the feature's channels.
-// - The composition root (src/main/index.ts) builds each service in dependency order, then calls
-//   `registerIpc` (src/main/registerIpc.ts), which calls each `registerXIpc`. It is the only file
-//   that knows every service.
-
 const log = logger.child({ module: "SettingsService" });
 
 export type SettingsServiceDependencies = {
-  /** The `whisper-settings` electron-store: each user's settings under `users.<uid>`. */
   store: Pick<Store<Record<string, unknown>>, "get" | "set">;
   repository: ReturnType<typeof createSettingsRepository>;
   currentUser: ReadCurrentUser;
@@ -33,20 +20,13 @@ export type SettingsServiceDependencies = {
 
 export type SettingsService = ReturnType<typeof createSettingsService>;
 
-// What the store holds under `users.<uid>`: the user's own settings. Any key is allowed, and
-// `getSettings` fills in the defaults below.
 const StoredSettingsSchema = z.record(z.string(), z.unknown());
 
-// There is no 'main' window: the old list named one, and nothing matched it.
 const NOTIFIED_WINDOWS: WindowName[] = ["settings", "listen"];
-// One notice per burst of changes (ms).
 const NOTICE_DEBOUNCE_MS = 300;
 
-// The events this service sends to the settings and listen windows
 type SettingsEvent = "settings-updated" | "presets-updated";
 
-// The app's keybinds, kept in the defaults as before. Nothing reads them from the settings: the
-// shortcuts come from shortcutsService, whose accelerators differ (`CommandOrControl`).
 const DEFAULT_KEYBINDS = {
   moveUp: "Cmd+Up",
   moveDown: "Cmd+Down",
@@ -78,9 +58,6 @@ function getDefaultSettings() {
   };
 }
 
-// The user's settings over the defaults. Main reads one of them, the analysis preset (`null` when
-// cleared); the rest pass through untyped, as the store holds them. A stored preset that is not
-// text reads as the default.
 const SettingsSchema = z.looseObject({
   analysisPresetId: z.string().nullable().catch(DEFAULT_ANALYSIS_PRESET_ID),
 });
@@ -101,7 +78,6 @@ export function createSettingsService({
     ReturnType<typeof setTimeout>
   >();
 
-  // The open Settings window, and the Listen window while it is visible.
   const windowsToNotify = (): WindowName[] =>
     NOTIFIED_WINDOWS.filter(
       (window) =>
@@ -129,7 +105,6 @@ export function createSettingsService({
       windows.send({ window, channel: event, args });
   }
 
-  // Each event waits out a burst of changes and is sent once, with the last payload.
   function notify<C extends SettingsEvent>({
     event,
     args,
@@ -195,7 +170,7 @@ export function createSettingsService({
       return repository.getAutoUpdate({ userId: uid() });
     } catch (error) {
       log.error({ err: error }, "Error getting auto update setting");
-      return true; // Fallback to enabled
+      return true;
     }
   }
 

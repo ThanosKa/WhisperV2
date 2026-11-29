@@ -16,9 +16,6 @@ import {
 } from "./ask-routing";
 import type { ScreenshotResult } from "./screen-capture";
 
-// Built like settingsService (see the pattern note there): one object of dependencies in, the
-// service's methods out. The composition root builds it once.
-
 const log = logger.child({ module: "AskService" });
 
 export type AskServiceDependencies = {
@@ -29,19 +26,15 @@ export type AskServiceDependencies = {
     "send" | "broadcast" | "isOpen" | "isVisible" | "setVisibility"
   >;
   currentUser: ReadCurrentUser;
-  /** Listen's transcript so far, its open session (which an Ask question joins), and its preset and role. */
   listenHistory: Pick<
     ListenService,
     "getConversationHistory" | "getCurrentSessionData" | "getAnalysisContext"
   >;
-  /** A screenshot of the screen the app is on (screenCapture.ts). */
   captureScreen: () => Promise<ScreenshotResult>;
 };
 
 export type AskService = ReturnType<typeof createAskService>;
 
-// One chunk of the server's SSE stream (`data: {...}`). Every field is optional: the server sends
-// a "searching" signal, the citations, or a content delta. A chunk that does not fit is skipped.
 const StreamChunkSchema = z.object({
   status: z.string().optional(),
   query: z.unknown().optional(),
@@ -83,11 +76,9 @@ type Question = {
   userPrompt: string;
   useScreenCapture: boolean;
   webSearchEnabled: boolean;
-  /** Typed in the Ask window: the generic `whisper` profile, and a screenshot when capture is on. */
   manual: boolean;
 };
 
-// A line that is not JSON, or not one of the chunk shapes, is skipped (as before).
 function parseChunk(data: string): z.infer<typeof StreamChunkSchema> | null {
   let raw: unknown;
   try {
@@ -110,7 +101,7 @@ function formatConversationForPrompt(conversationTexts: string[]): string {
   if (conversationTexts.length === 0) {
     return "No conversation history available.";
   }
-  return conversationTexts.join("\n"); // Send full conversation
+  return conversationTexts.join("\n");
 }
 
 export function createAskService({
@@ -170,7 +161,6 @@ export function createAskService({
     abortController.abort("User interrupted");
     abortController = null;
 
-    // To avoid race conditions, ensure this is the definitive final state update.
     state = {
       ...state,
       isLoading: false,
@@ -188,10 +178,6 @@ export function createAskService({
     state.useScreenCapture = useScreenCapture;
   }
 
-  /**
-   * The Ask button and Cmd+Enter. From the shortcut, with the Ask window open on its input, it
-   * asks "Assist me" about the screen; otherwise it shows or hides the window, or its input.
-   */
   async function toggleAskButton({
     fromShortcut = false,
   }: { fromShortcut?: boolean } = {}): Promise<void> {
@@ -241,7 +227,6 @@ export function createAskService({
     return { success: true };
   }
 
-  /** Closes Ask when focus leaves the app while the window shows no answer. */
   function closeIfEmpty() {
     const hasNoContent =
       !state.currentResponse && !state.isLoading && !state.isStreaming;
@@ -257,13 +242,11 @@ export function createAskService({
     const userPrompt = rawPrompt.trim();
     const conversationHistoryRaw = listenHistory.getConversationHistory();
 
-    // Detect if this is a suggested search from summary
     const isSuggestedSearch = userPrompt.startsWith("🌐 Search:");
     let actualPrompt = userPrompt;
     const searchForce = webSearchEnabled || isSuggestedSearch;
 
     if (isSuggestedSearch) {
-      // Parse: 🌐 Search: [Label] | [Query]
       const [label = "", query] = userPrompt
         .replace("🌐 Search:", "")
         .trim()
@@ -271,7 +254,7 @@ export function createAskService({
       actualPrompt = (query ?? label).trim();
     }
 
-    const originalPrompt = actualPrompt; // Keep for title derivation
+    const originalPrompt = actualPrompt;
     if (!actualPrompt) {
       actualPrompt = "Help me";
     }
@@ -281,7 +264,7 @@ export function createAskService({
       ...state,
       isLoading: true,
       isStreaming: false,
-      isSearching: false, // Don't assume search until status signal is received
+      isSearching: false,
       searchCompleted: false,
       searchQuery: null,
       citations: [],
@@ -289,7 +272,7 @@ export function createAskService({
       currentResponse: "",
       showTextInput: false,
       interrupted: false,
-      screenshotData: null, // Reset screenshot data, will be set after capture
+      screenshotData: null,
     };
     broadcastState();
 
@@ -311,7 +294,6 @@ export function createAskService({
         "Processing message",
       );
 
-      // In a meeting (an open Listen session), the question joins the Listen session.
       const isInMeeting = Boolean(
         listenHistory.getCurrentSessionData().sessionId,
       );
@@ -325,7 +307,6 @@ export function createAskService({
         });
         log.info({ sessionId }, "Using meeting session for ask question");
       } else {
-        // Standalone question - create new session for each question
         sessionId = repositories.session.create({ userId, type: "ask" });
         log.info({ sessionId }, "Created new question session");
         const derived = deriveTitleFromPrompt({ prompt: originalPrompt });
@@ -348,8 +329,6 @@ export function createAskService({
       });
       log.info({ sessionId }, "Saved user prompt");
 
-      // A screenshot goes with a question typed in the Ask window, and with 'Assist me' (the
-      // Ask template's empty-input fallback), when screen capture is on.
       const isAssistMe = actualPrompt.trim().toLowerCase() === "assist me";
       const shouldCaptureScreenshot =
         useScreenCapture && (manual || isAssistMe);
@@ -381,7 +360,6 @@ export function createAskService({
       const expansion = expandInsightRequest({ prompt: actualPrompt });
       log.info({ mode: expansion.mode }, "Expanded intent (heuristic)");
 
-      // Prefer explicit click intent detection from pill labels/prefixes
       const explicitIntent =
         detectIntentFromPill({ prompt: userPrompt }) || expansion.mode;
       const activePreset = analysisContext.selectedPresetId || null;
@@ -398,10 +376,8 @@ export function createAskService({
       if (manual) {
         log.info("Manual Ask detected, forcing default profile: whisper");
         profileToUse = "whisper";
-        // Keep context decision based on intent (e.g., define=false), do not override
       }
 
-      // The role text of Listen's analysis preset (default + user custom context)
       const roleContext = analysisContext.roleText;
       log.info({ chars: roleContext.length }, "Role context length");
 
@@ -429,7 +405,6 @@ export function createAskService({
         );
       }
 
-      // The server expects { transcript, previousItems } for both analysis and action profiles
       let context: { transcript: string; previousItems: string[] } | null =
         null;
       if (useConversationContext && contextForPrompt) {
@@ -456,7 +431,6 @@ export function createAskService({
         log.info("Web search enabled for this request (forceSearch=true)");
       }
 
-      // Add role unless excluded for this intent type OR profile is whisper (generic chatbot)
       if (includeRole) {
         payload.role = roleContext;
         log.info({ intent: explicitIntent }, "Including role context");
@@ -488,12 +462,8 @@ export function createAskService({
         log.info({ screenshotTaken }, "LLM stream finished");
         return { success: true };
       } catch (multimodalError) {
-        // Another kind of error, or there was no screenshot: throw it as it is.
         if (!screenshotBase64) throw multimodalError;
 
-        // The server did not take the image: retry with text only. (`_isMultimodalError`
-        // was an async method whose Promise was always truthy, so any failure with a
-        // screenshot retried. The retry rule is kept as it ran.)
         log.info(
           { reason: errorMessage(multimodalError) },
           "Multimodal request failed, retrying with text-only",
@@ -528,7 +498,6 @@ export function createAskService({
       broadcastState();
 
       const message = errorMessage(error);
-      // Detect quota exceeded via status text to keep logic simple
       const msg = message.toLowerCase();
       if (msg.includes("429") || msg.includes("too many requests")) {
         windows.send({
@@ -548,9 +517,6 @@ export function createAskService({
     }
   }
 
-  // Sends the payload and streams the answer into the Ask window. Throws when the request fails
-  // or the answer has no body (the caller may retry). With no Ask window to stream into, the
-  // answer is dropped, and the question fails without an error event.
   async function streamAnswer({
     payload,
     sessionId,
@@ -562,7 +528,6 @@ export function createAskService({
   }): Promise<{ kind: "streamed" } | { kind: "noWindow"; error: string }> {
     const response = await llm.stream({ payload, signal });
 
-    // Broadcast quota headers immediately on stream start
     broadcastQuotaUpdateFromResponse(response);
     log.info("LLM responded, starting to process stream");
 
@@ -575,9 +540,7 @@ export function createAskService({
     const reader = readerOf(response);
     signal.addEventListener("abort", () => {
       log.info({ reason: signal.reason }, "Aborting stream reader");
-      reader.cancel(signal.reason).catch(() => {
-        /* Ignore errors when already cancelled */
-      });
+      reader.cancel(signal.reason).catch(() => {});
     });
 
     await processStream({ reader, sessionId, signal });
@@ -623,11 +586,9 @@ export function createAskService({
           const json = parseChunk(data);
           if (!json) continue;
 
-          // Handle immediate feedback signal (status: searching)
           if (json.status === "searching") {
             state.isSearching = true;
             state.searchCompleted = false;
-            // Update query ONLY if server provides it explicitly AND it's a string
             if (json.query && typeof json.query === "string") {
               state.searchQuery = json.query.trim();
             } else if (json.query) {
@@ -651,7 +612,6 @@ export function createAskService({
           const token = json.choices?.[0]?.delta?.content || "";
           if (token) {
             if (state.isSearching) {
-              // Searching was active, but now we have real result tokens
               state.isSearching = false;
               state.searchCompleted = true;
             }
@@ -687,7 +647,6 @@ export function createAskService({
       }
     } finally {
       state.isStreaming = false;
-      // If the stream was aborted, `interruptStream` is responsible for state.
       if (!signal.aborted) {
         state.currentResponse = fullResponse;
         broadcastState();
@@ -715,7 +674,6 @@ export function createAskService({
   }
 
   return {
-    /** The state the Ask window shows. */
     getState: (): Readonly<AskState> => state,
     setUseScreenCapture,
     toggleAskButton,
@@ -723,7 +681,6 @@ export function createAskService({
     closeIfEmpty,
     interruptStream,
 
-    /** A question typed in the Ask window: the generic profile, with the window's settings. */
     sendMessageManual: ({
       userPrompt,
       useScreenCapture,
@@ -734,7 +691,6 @@ export function createAskService({
       webSearchEnabled: boolean;
     }) => ask({ userPrompt, useScreenCapture, webSearchEnabled, manual: true }),
 
-    /** A question clicked in Listen's summary: routed by its pill and the Listen preset. */
     sendMessage: ({ userPrompt }: { userPrompt: string }) =>
       ask({
         userPrompt,

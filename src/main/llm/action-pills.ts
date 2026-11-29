@@ -1,7 +1,3 @@
-// The action pills, a text protocol between two features: the Listen analysis writes each action as
-// a pill (summaryService), the Listen window shows it, and a click sends the same text to Ask, which
-// reads its intent from the prefix (askRouting). Both sides take the prefixes from here.
-
 export const PILL_PREFIX = {
   question: "❓ ",
   clarify: "❓ Clarify",

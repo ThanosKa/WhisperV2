@@ -23,7 +23,6 @@ export class AuthRefreshButton extends LitElement {
     this.isLoggingIn = false;
     this.requestUpdate();
 
-    // Also reset AuthHeader state if it exists
     const authHeader =
       this.closest("#header-container")?.querySelector("auth-header");
     if (authHeader) {

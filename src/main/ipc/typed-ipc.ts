@@ -11,11 +11,6 @@ import {
 } from "@/shared/ipc";
 import { logger } from "@/main/logger/logger";
 
-// Every `ipcMain` registration goes through here, so each payload is parsed with its channel's
-// schema from src/shared/ipc.ts before a handler sees it. A payload that fails is logged with the
-// channel and the zod issues; an invoke then rejects, as a handler that throws did before, and a
-// send is dropped.
-
 const log = logger.child({ module: "Ipc" });
 
 type InvokeHandler<C extends InvokeChannel> = (

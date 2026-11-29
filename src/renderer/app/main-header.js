@@ -35,13 +35,11 @@ export class MainHeader extends LitElement {
     this.isListenWindowVisible = false;
     this._listenVisibilityListener = null;
 
-    // Plan / quota state
     this.userPlan = "free";
-    this.apiQuota = null; // { daily, used, remaining }
+    this.apiQuota = null;
     this.isLoadingPlan = false;
     this.strandedSession = null;
 
-    // STT quota exceeded state
     this.sttQuotaExceeded = false;
     this.sttResetAt = null;
     this._quotaResetTimer = null;
@@ -71,7 +69,6 @@ export class MainHeader extends LitElement {
   }
 
   async handleMouseDown() {
-    // Draggable behavior handled by drag-handle component
     return;
   }
 
@@ -174,7 +171,6 @@ export class MainHeader extends LitElement {
     this.loadShortcuts();
 
     if (window.api) {
-      // Bootstrap current user and fetch full profile for quota
       window.api.common
         .getCurrentUser()
         .then((user) => {
@@ -204,7 +200,6 @@ export class MainHeader extends LitElement {
         this._sessionStateTextListener,
       );
 
-      // React to auth user state changes
       this._userStateListener = (event, userState) => {
         if (userState?.currentUser) {
           this.userPlan = userState.currentUser.plan || "free";
@@ -226,7 +221,6 @@ export class MainHeader extends LitElement {
       };
       window.api.headerController.onUserStateChanged(this._userStateListener);
 
-      // Recovery listener
       this._strandedSessionListener = async (event, sessionInfo) => {
         console.log("[Recovery] Header received prompt");
         this.strandedSession = sessionInfo;
@@ -244,7 +238,6 @@ export class MainHeader extends LitElement {
         this._listenVisibilityListener,
       );
 
-      // Initialize listen window visibility state (non-blocking)
       try {
         window.api.mainHeader
           .isListenWindowVisible()
@@ -254,7 +247,6 @@ export class MainHeader extends LitElement {
           .catch(() => {});
       } catch {}
 
-      // STT quota exceeded listener
       this._sttQuotaListener = (_event, { resetAt }) => {
         this.sttQuotaExceeded = true;
         this.sttResetAt = resetAt;
@@ -304,7 +296,6 @@ export class MainHeader extends LitElement {
       }
     }
 
-    // Clean up countdown timers
     if (this._countdownInterval) {
       clearInterval(this._countdownInterval);
       this._countdownInterval = null;
@@ -519,7 +510,6 @@ export class MainHeader extends LitElement {
         this.requestUpdate();
       }
     } catch {
-      // ignore network errors
     } finally {
       this.isLoadingPlan = false;
     }
@@ -528,7 +518,6 @@ export class MainHeader extends LitElement {
   _updateSttQuotaState(sttQuota) {
     if (!sttQuota) return;
 
-    // Check if remaining seconds is 0 or less
     const isExceeded =
       typeof sttQuota.audioSecondsRemaining === "number" &&
       sttQuota.audioSecondsRemaining <= 0;
@@ -539,7 +528,6 @@ export class MainHeader extends LitElement {
     if (isExceeded && this.sttResetAt) {
       this._startCountdown(this.sttResetAt);
     } else if (!isExceeded) {
-      // Clear countdown if quota is no longer exceeded
       if (this._countdownInterval) {
         clearInterval(this._countdownInterval);
         this._countdownInterval = null;
@@ -583,7 +571,7 @@ export class MainHeader extends LitElement {
   }
 
   _handlePlanClick() {
-    if (this.isLoadingPlan) return; // Don't allow clicks while loading
+    if (this.isLoadingPlan) return;
     const plan = (this.userPlan || "free").toLowerCase();
     const isFree = plan === "free";
     if (!isFree) return;
@@ -601,14 +589,11 @@ export class MainHeader extends LitElement {
   _startCountdown(resetAt) {
     const resetDate = new Date(resetAt);
 
-    // Clear any existing intervals
     if (this._countdownInterval) clearInterval(this._countdownInterval);
     if (this._quotaResetTimer) clearTimeout(this._quotaResetTimer);
 
-    // Update countdown every second for real-time HH:mm:ss
     this._countdownInterval = setInterval(() => this.requestUpdate(), 1000);
 
-    // Auto-reset when time passes
     const msUntilReset = resetDate - Date.now();
     if (msUntilReset > 0) {
       this._quotaResetTimer = setTimeout(() => {

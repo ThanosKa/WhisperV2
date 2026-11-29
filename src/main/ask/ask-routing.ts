@@ -4,9 +4,6 @@ import {
   type ProfilePreset,
 } from "@/main/llm/preset-profiles";
 
-// How Ask picks the server prompt for a question: the intent from a pill's label or the words of
-// the question, then the profile for that intent and the Listen preset. Pure functions.
-
 /** What a question asks for. `default` is a question with no known intent; it gets the generic profile. */
 export type Intent =
   | "next"
@@ -40,7 +37,6 @@ export function detectIntentFromPill({
   const raw = (userPromptRaw || "").trim();
   const lower = raw.toLowerCase();
 
-  // Exact common defaults
   if (raw === "✨ What should I say next?") return "next";
   if (raw === "💬 Suggest follow-up questions") return "generic_followup";
   if (raw === "✉️ Draft a follow-up email") return "email";
@@ -48,11 +44,9 @@ export function detectIntentFromPill({
   if (raw === "📝 Show summary") return "summary";
   if (raw === "🗒️ Recap meeting so far") return "recap";
 
-  // Search intent - handle variations of globe emoji and spacing
   if (/^[\u{1F310}\u{1F30D}\u{1F30E}\u{1F30F}]?\s*Search:/iu.test(raw))
     return "search";
 
-  // The pills the Listen analysis writes (llm/actionPills.ts)
   if (raw.startsWith(PILL_PREFIX.define)) return "define";
   if (raw.startsWith(PILL_PREFIX.salesFollowUp)) return "followup";
   if (raw.startsWith(PILL_PREFIX.objection)) return "objection";
@@ -64,14 +58,11 @@ export function detectIntentFromPill({
   if (raw.startsWith(PILL_PREFIX.studyQuestion)) return "study_questions";
   if (raw.startsWith(PILL_PREFIX.clarify)) return "unclear";
 
-  // Generic question pill (placed last so Clarify takes precedence)
   if (raw.startsWith(PILL_PREFIX.question)) return "question";
 
-  // Search intent for suggested searches
   if (raw.startsWith(`${PILL_PREFIX.search}:`)) return "search";
   if (raw.toLowerCase().startsWith("search:")) return "search";
 
-  // Heuristic fallbacks (if labels localized or slightly edited)
   if (lower.includes("what should i say next")) return "next";
   if (lower.includes("follow-up")) return "generic_followup";
   if (lower.includes("action item")) return "actions";
@@ -92,7 +83,6 @@ export function resolveProfileForIntent({
   intent: Intent;
   presetId: string | null;
 }) {
-  // Centralized, low-risk routing table
   const MAP: Record<ProfilePreset, ProfileTable> = {
     meeting: {
       next: "meeting_next",
@@ -167,11 +157,9 @@ export function resolveProfileForIntent({
   const table = MAP[profilePresetOf({ presetId: (presetId || "").trim() })];
   const profileToUse = table[intent] || MAP.meeting[intent] || "whisper";
 
-  // Conversation context policy per intent
   const intentsWithoutContext = new Set<Intent>(["define"]);
   const useConversationContext = !intentsWithoutContext.has(intent);
 
-  // Actions that should NOT receive role context (keep objective/factual)
   const intentsWithoutRole = new Set<Intent>(["define", "recap", "summary"]);
   const shouldIncludeRole = !intentsWithoutRole.has(intent);
 
@@ -185,14 +173,12 @@ export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
       .replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, "")
       .trim();
     if (!raw) return "";
-    // Use first sentence or up to ~12 words
     const sentence = raw.split(/(?<=[\.\!\?])\s+/)[0] || raw;
     const words = sentence.split(/\s+/).slice(0, 12).join(" ");
     const cleaned = words
       .replace(/[\r\n]+/g, " ")
       .replace(/\s{2,}/g, " ")
       .trim();
-    // Capitalize first letter
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
   } catch {
     return "";
@@ -210,12 +196,10 @@ export function expandInsightRequest({
     value.replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, "").trim();
   const normalized = stripEmoji(text);
 
-  // Draft follow-up email
   if (normalized.includes("draft") && normalized.includes("email")) {
     return { mode: "email" };
   }
 
-  // Define term (📘 Define "...")
   const defineQuoted = normalized.match(/define\s+"([^"]+)"/);
   if (
     normalized.startsWith("📘") ||
@@ -237,12 +221,10 @@ export function expandInsightRequest({
     }
   }
 
-  // Generate action items
   if (normalized.includes("action") && normalized.includes("item")) {
     return { mode: "actions" };
   }
 
-  // Show summary
   if (
     normalized.includes("show summary") ||
     normalized === "summary" ||
@@ -251,12 +233,10 @@ export function expandInsightRequest({
     return { mode: "summary" };
   }
 
-  // Recap meeting so far
   if (normalized.includes("recap") && normalized.includes("meeting")) {
     return { mode: "recap" };
   }
 
-  // What should I say next (enhanced for support)
   if (
     normalized.includes("what should i say next") ||
     normalized.includes("what to say next") ||
@@ -264,10 +244,9 @@ export function expandInsightRequest({
     normalized.includes("what to respond") ||
     normalized.includes("support next action")
   ) {
-    return { mode: "next" }; // Now catches support variants
+    return { mode: "next" };
   }
 
-  // Suggest follow-up questions
   if (
     normalized.includes("suggest follow-up") ||
     normalized.includes("follow-up questions") ||

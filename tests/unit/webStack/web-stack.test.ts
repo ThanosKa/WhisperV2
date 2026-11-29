@@ -8,9 +8,6 @@ import { createWebApp } from "@/main/webStack/web-app";
 import { startWebStack } from "@/main/webStack/web-stack";
 import { createDesktop, type Desktop } from "./desktop";
 
-// The dashboard's one origin: the static Next export beside the API, the runtime config that
-// today's dashboard reads, the failed-request log, and the server on 127.0.0.1.
-
 let desktop: Desktop;
 let staticDir: string;
 let logLines: string[];

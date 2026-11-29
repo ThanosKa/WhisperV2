@@ -16,9 +16,6 @@ type FadeOptions = {
   onComplete?: (() => void) | undefined;
 };
 
-// Every `onComplete` acts on the animated window (hide it, restore its resizable flag), so it runs
-// only when the animation ends on a live window. A window destroyed mid-animation (the app quitting
-// during a fade-out) ends the animation without it: calling it threw `Object has been destroyed`.
 export class SmoothMovementManager {
   private readonly windowPool: Map<string, BrowserWindow>;
   private readonly animationDuration = 300;
@@ -34,7 +31,6 @@ export class SmoothMovementManager {
 
   private isWindowValid(win: BrowserWindow): boolean {
     if (win.isDestroyed()) {
-      // Clean up timer if it exists for this window
       const timer = this.animationTimers.get(win);
       if (timer !== undefined) {
         clearTimeout(timer);

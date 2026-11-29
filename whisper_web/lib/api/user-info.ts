@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-/**
- * The signed-in user the dashboard keeps in `localStorage` as `whisper_user`, parsed when it is read. A missing
- * name, email or plan reads as empty (as the pages showed it before); a value with no `uid` is no user.
- */
 const UserProfileSchema = z.object({
   uid: z.string(),
   display_name: z.string().catch(""),
@@ -24,7 +20,6 @@ export const getUserInfo = (): UserProfile | null => {
   try {
     stored = JSON.parse(storedUserInfo);
   } catch {
-    // Not JSON: dropped, as before.
     localStorage.removeItem("whisper_user");
     return null;
   }
@@ -68,11 +63,9 @@ export const onUserInfoChange = (
 };
 
 export const logout = async () => {
-  // Clear local storage
   setUserInfo({ userInfo: null });
   localStorage.removeItem("openai_api_key");
   localStorage.removeItem("user_info");
 
-  // Redirect to login
   window.location.href = new URL("/login", window.location.origin).toString();
 };

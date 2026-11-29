@@ -16,14 +16,11 @@ export type WebAppDependencies = {
     >;
   };
   currentUserId: () => string | null;
-  /** The signed-in profile from WhisperAPP, for its plan and quota. */
   currentCloudUser: () => CloudPlan | null;
   notifyPresetUpdate: SettingsService["notifyPresetUpdate"];
   log: Logger;
 };
 
-// The reads that several routes share. Each takes the signed-in user from `currentUserId`, as the
-// `web-data-request` handlers in index.ts did: the `X-User-ID` header never chose whose data comes back.
 export function createDesktopData({
   repositories,
   currentUserId,
@@ -39,7 +36,6 @@ export function createDesktopData({
     return !!currentUid && sessionOwner === currentUid;
   };
 
-  /** `session` if the signed-in user owns it; otherwise null, with the blocked access logged. */
   const ownedOrNull = ({
     session,
     sessionId,
@@ -64,7 +60,6 @@ export function createDesktopData({
     return session;
   };
 
-  /** The session, if the signed-in user owns it. */
   const ownSession = ({
     sessionId,
     action,
@@ -81,9 +76,7 @@ export function createDesktopData({
   const sessions = () =>
     repositories.session.getAllByUserId({ userId: currentUserId() });
 
-  /** A session with its transcripts, messages, summary and, while it runs, its insights; null when missing or not the user's. */
   const sessionDetails = (sessionId: SessionId) => {
-    // A missing session is just not found; only another user's session logs a blocked access.
     const found = repositories.session.getById(sessionId);
     if (!found) return null;
     const session = ownedOrNull({
@@ -103,14 +96,12 @@ export function createDesktopData({
     };
   };
 
-  /** The signed-in user's row, with the plan and quota from WhisperAPP added. */
   const userProfile = () => {
     const userId = currentUserId();
     if (!userId) {
       log.warn("Cannot get user: not authenticated");
       return null;
     }
-    // `undefined` when there is no row yet and no plan: the batch answer then has no `profile` key, as before.
     return mergeCloudPlan({
       row: repositories.user.getById({ userId }),
       cloud: currentCloudUser(),

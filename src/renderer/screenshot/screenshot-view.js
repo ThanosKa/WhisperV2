@@ -11,7 +11,6 @@ export class ScreenshotView extends LitElement {
   constructor() {
     super();
     this.screenshotData = null;
-    // Bind handlers
     this.handleMouseEnter = this.handleMouseEnter.bind(this);
     this.handleMouseLeave = this.handleMouseLeave.bind(this);
   }
@@ -19,7 +18,6 @@ export class ScreenshotView extends LitElement {
   connectedCallback() {
     super.connectedCallback();
 
-    // Listen for screenshot data from main process
     if (window.api) {
       this._onScreenshotDataFn = (event, data) => {
         this.screenshotData = data;
@@ -27,7 +25,6 @@ export class ScreenshotView extends LitElement {
       };
       window.api.screenshotView.onScreenshotData(this._onScreenshotDataFn);
 
-      // Handle mouse enter/leave to cancel hide timer (backup host-level handlers)
       this.addEventListener("mouseenter", this.handleMouseEnter);
       this.addEventListener("mouseleave", this.handleMouseLeave);
     }
@@ -52,7 +49,6 @@ export class ScreenshotView extends LitElement {
         this._onScreenshotDataFn,
       );
     }
-    // Clean up event listeners
     this.removeEventListener("mouseenter", this.handleMouseEnter);
     this.removeEventListener("mouseleave", this.handleMouseLeave);
   }

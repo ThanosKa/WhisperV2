@@ -1,9 +1,5 @@
 import { vi } from "vitest";
 
-// Electron and electron-store cannot run under Vitest. `vitest.setup.ts` swaps them for these
-// stand-ins in every main-process test; a test that needs a particular window or store imports
-// the same objects from here.
-
 export type MockWindow = {
   id: number;
   webContents: {
@@ -100,7 +96,6 @@ const createMocks = () => {
     desktopCapturer: {
       getSources: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
     },
-    // macOS privacy settings: everything granted, unless a test says otherwise.
     systemPreferences: {
       getMediaAccessStatus: vi.fn((_mediaType: string): string => "granted"),
       askForMediaAccess: vi.fn((_mediaType: string): Promise<boolean> =>
@@ -160,9 +155,6 @@ const createMocks = () => {
   };
 };
 
-// Tests call `vi.resetModules()`, which would give this file a second copy of every stand-in.
-// Keeping the one set on `globalThis` means the code under test, the setup file and the test
-// all share it.
 declare global {
   var __whisperElectronMocks: ReturnType<typeof createMocks> | undefined;
 }

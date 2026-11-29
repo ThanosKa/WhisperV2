@@ -1,6 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import { readApiBaseUrlArgument } from "@/shared/preload-arguments";
-// Types only: the sandboxed preload cannot load zod, and main parses every payload anyway.
 import type {
   EventArgs,
   EventChannel,
@@ -13,8 +12,6 @@ import type {
   SendChannel,
 } from "@/shared/ipc";
 
-// Each wrapper takes its channel's arguments and result from the IPC list, so a renamed or
-// reshaped channel fails type-check here.
 function invoke<C extends InvokeChannel>({
   channel,
   args,
@@ -40,7 +37,6 @@ type Listener<C extends EventChannel> = (
   ...args: EventArgs[C]
 ) => void;
 
-// The window's own function is registered, so the same function removes it again.
 function listen<C extends EventChannel>({
   channel,
   listener,
@@ -65,7 +61,6 @@ function unlistenAll(channel: EventChannel): void {
   ipcRenderer.removeAllListeners(channel);
 }
 
-// The update listeners get the payload without the IPC event.
 function listenToPayload<
   C extends
     | "app:update-available"
@@ -84,7 +79,6 @@ function listenToPayload<
   );
 }
 
-// Two windows call each of these under the same name.
 const adjustWindowHeight = ({
   winName,
   height,
@@ -102,7 +96,6 @@ const handleRecoveryAction = ({
   invoke({ channel: "listen:handleRecoveryAction", args: [action, sessionId] });
 
 const api = {
-  // Platform information for renderer processes
   platform: {
     isLinux: process.platform === "linux",
     isMacOS: process.platform === "darwin",
@@ -110,47 +103,37 @@ const api = {
     platform: process.platform,
   },
 
-  // Main's parsed API_BASE_URL, passed in the window arguments (src/shared/preloadArguments.ts)
   env: {
     API_BASE_URL: readApiBaseUrlArgument(process.argv) ?? "",
   },
 
-  // Common utilities used across multiple components
   common: {
-    // User & Auth
     getCurrentUser: () => invoke({ channel: "get-current-user", args: [] }),
     startWebappAuth: () => invoke({ channel: "start-webapp-auth", args: [] }),
     resetAuthState: () => invoke({ channel: "reset-auth-state", args: [] }),
 
-    // App Control
     quitApplication: () => invoke({ channel: "quit-application", args: [] }),
     openExternal: (url: string) =>
       invoke({ channel: "open-external", args: [url] }),
 
-    // User state listener (used by multiple components)
     onUserStateChanged: (callback: Listener<"user-state-changed">) =>
       listen({ channel: "user-state-changed", listener: callback }),
     removeOnUserStateChanged: (callback: Listener<"user-state-changed">) =>
       unlisten({ channel: "user-state-changed", listener: callback }),
   },
 
-  // src/renderer/app/HeaderController.js
   headerController: {
-    // State Management
     sendHeaderStateChanged: (state: string) =>
       send({ channel: "header-state-changed", args: [state] }),
     reInitializeModelState: () =>
       invoke({ channel: "model:re-initialize-state", args: [] }),
 
-    // Window Management
     resizeHeaderWindow: (dimensions: { width: number; height: number }) =>
       invoke({ channel: "resize-header-window", args: [dimensions] }),
 
-    // Permissions
     checkSystemPermissions: () =>
       invoke({ channel: "check-system-permissions", args: [] }),
 
-    // Listeners
     onUserStateChanged: (callback: Listener<"user-state-changed">) =>
       listen({ channel: "user-state-changed", listener: callback }),
     removeOnUserStateChanged: (callback: Listener<"user-state-changed">) =>
@@ -165,7 +148,6 @@ const api = {
       unlisten({ channel: "auth-started", listener: callback }),
     sendAuthStarted: () => send({ channel: "auth-started", args: [] }),
 
-    // Force show onboarding (permission header) commands from main
     onForceShowPermission: (
       callback: Listener<"header:force-show-permission">,
     ) =>
@@ -176,9 +158,7 @@ const api = {
       unlisten({ channel: "header:force-show-permission", listener: callback }),
   },
 
-  // src/renderer/app/MainHeader.js
   mainHeader: {
-    // Window Management
     getHeaderPosition: () =>
       invoke({ channel: "get-header-position", args: [] }),
     moveHeaderTo: (x: number, y: number) =>
@@ -186,7 +166,6 @@ const api = {
     sendHeaderAnimationFinished: (state: "hidden" | "visible") =>
       send({ channel: "header-animation-finished", args: [state] }),
 
-    // Settings Window Management
     cancelHideSettingsWindow: () =>
       send({ channel: "cancel-hide-settings-window", args: [] }),
     showSettingsWindow: () =>
@@ -203,7 +182,6 @@ const api = {
     getCurrentShortcuts: () =>
       invoke({ channel: "settings:getCurrentShortcuts", args: [] }),
 
-    // Listeners
     onListenChangeSessionResult: (
       callback: Listener<"listen:changeSessionResult">,
     ) => listen({ channel: "listen:changeSessionResult", listener: callback }),
@@ -212,11 +190,9 @@ const api = {
     ) =>
       unlisten({ channel: "listen:changeSessionResult", listener: callback }),
 
-    // Plan tooltip window
     showPlanWindow: (visible: boolean) =>
       send({ channel: "window:showPlanWindow", args: [{ visible }] }),
 
-    // Listen window visibility
     setListenWindowVisibility: (visible: boolean) =>
       invoke({
         channel: "window:set-visibility",
@@ -231,7 +207,6 @@ const api = {
       callback: Listener<"listen-window-visibility">,
     ) => unlisten({ channel: "listen-window-visibility", listener: callback }),
 
-    // Recovery actions
     handleRecoveryAction,
     onStrandedSessionDetected: (
       callback: Listener<"listen:stranded-session-detected">,
@@ -252,14 +227,12 @@ const api = {
     showRecoveryToast: (...args: InvokeArgs["recovery-toast:show"]) =>
       invoke({ channel: "recovery-toast:show", args }),
 
-    // STT quota exceeded
     onSttQuotaExceeded: (callback: Listener<"stt:quotaExceeded">) =>
       listen({ channel: "stt:quotaExceeded", listener: callback }),
     removeOnSttQuotaExceeded: (callback: Listener<"stt:quotaExceeded">) =>
       unlisten({ channel: "stt:quotaExceeded", listener: callback }),
   },
 
-  // src/renderer/app/RecoveryToast.js
   recoveryToast: {
     onShow: (callback: Listener<"recovery-toast:show">) =>
       listen({ channel: "recovery-toast:show", listener: callback }),
@@ -270,7 +243,6 @@ const api = {
     handleRecoveryAction,
   },
 
-  // Quota/usage updates broadcast from main process
   quota: {
     onUpdate: (callback: Listener<"quota:update">) =>
       listen({ channel: "quota:update", listener: callback }),
@@ -279,9 +251,7 @@ const api = {
     removeAll: () => unlistenAll("quota:update"),
   },
 
-  // src/renderer/app/PermissionHeader.js
   permissionHeader: {
-    // Permission Management
     checkSystemPermissions: () =>
       invoke({ channel: "check-system-permissions", args: [] }),
     requestMicrophonePermission: () =>
@@ -290,9 +260,7 @@ const api = {
       invoke({ channel: "open-system-preferences", args: [preference] }),
   },
 
-  // src/renderer/app/WhisperApp.js
   whisperApp: {
-    // Listeners
     onClickThroughToggled: (callback: Listener<"click-through-toggled">) =>
       listen({ channel: "click-through-toggled", listener: callback }),
     removeOnClickThroughToggled: (
@@ -301,13 +269,10 @@ const api = {
     removeAllClickThroughListeners: () => unlistenAll("click-through-toggled"),
   },
 
-  // src/renderer/ask/AskView.js
   askView: {
-    // Window Management
     closeAskWindow: () => invoke({ channel: "ask:closeAskWindow", args: [] }),
     adjustWindowHeight,
 
-    // Message Handling
     sendMessage: (
       text: string,
       useScreenCapture = true,
@@ -321,7 +286,6 @@ const api = {
       invoke({ channel: "ask:setUseScreenCapture", args: [value] }),
     interruptStream: () => invoke({ channel: "ask:interruptStream", args: [] }),
 
-    // Screenshot window management
     showScreenshotWindow: (
       base64Data: string,
       position?: { x: number; y: number },
@@ -333,7 +297,6 @@ const api = {
     hideScreenshotWindow: () =>
       send({ channel: "hide-screenshot-window", args: [] }),
 
-    // Listeners
     onAskStateUpdate: (callback: Listener<"ask:stateUpdate">) =>
       listen({ channel: "ask:stateUpdate", listener: callback }),
     removeOnAskStateUpdate: (callback: Listener<"ask:stateUpdate">) =>
@@ -350,14 +313,11 @@ const api = {
       unlisten({ channel: "ask:showTextInput", listener: callback }),
   },
 
-  // src/renderer/listen/ListenView.js
   listenView: {
-    // Window Management
     adjustWindowHeight,
     onForceHeightRecalc: (callback: Listener<"force-height-recalc">) =>
       listen({ channel: "force-height-recalc", listener: callback }),
 
-    // Analysis Preset Management
     listAnalysisPresets: () =>
       invoke({ channel: "listen:listAnalysisPresets", args: [] }),
     getAnalysisPreset: () =>
@@ -365,7 +325,6 @@ const api = {
     setAnalysisPreset: (payload: InvokeArgs["listen:setAnalysisPreset"][0]) =>
       invoke({ channel: "listen:setAnalysisPreset", args: [payload] }),
 
-    // Listeners
     onSessionStateChanged: (callback: Listener<"session-state-changed">) =>
       listen({ channel: "session-state-changed", listener: callback }),
     removeOnSessionStateChanged: (
@@ -391,28 +350,22 @@ const api = {
       unlisten({ channel: "presets-updated", listener: callback }),
   },
 
-  // src/renderer/listen/stt/SttView.js
   sttView: {
-    // Listeners
     onSttUpdate: (callback: Listener<"stt-update">) =>
       listen({ channel: "stt-update", listener: callback }),
     removeOnSttUpdate: (callback: Listener<"stt-update">) =>
       unlisten({ channel: "stt-update", listener: callback }),
 
-    // STT quota exceeded
     onSttQuotaExceeded: (callback: Listener<"stt:quotaExceeded">) =>
       listen({ channel: "stt:quotaExceeded", listener: callback }),
     removeOnSttQuotaExceeded: (callback: Listener<"stt:quotaExceeded">) =>
       unlisten({ channel: "stt:quotaExceeded", listener: callback }),
   },
 
-  // src/renderer/listen/summary/SummaryView.js
   summaryView: {
-    // Message Handling
     sendQuestionFromSummary: (text: string) =>
       invoke({ channel: "ask:sendQuestionFromSummary", args: [text] }),
 
-    // Listeners
     onSummaryUpdate: (callback: Listener<"summary-update">) =>
       listen({ channel: "summary-update", listener: callback }),
     removeOnSummaryUpdate: (callback: Listener<"summary-update">) =>
@@ -420,9 +373,7 @@ const api = {
     removeAllSummaryUpdateListeners: () => unlistenAll("summary-update"),
   },
 
-  // src/renderer/settings/SettingsView.js
   settingsView: {
-    // User & Auth
     getCurrentUser: () => invoke({ channel: "get-current-user", args: [] }),
     openPersonalizePage: () =>
       invoke({ channel: "open-personalize-page", args: [] }),
@@ -431,7 +382,6 @@ const api = {
 
     openDbPath: () => invoke({ channel: "settings:open-db-path", args: [] }),
 
-    // Auto Update
     getAutoUpdate: () =>
       invoke({ channel: "settings:get-auto-update", args: [] }),
     setAutoUpdate: (isEnabled: boolean) =>
@@ -460,17 +410,14 @@ const api = {
       unlistenAll("app:update-error");
     },
 
-    // Content Protection
     getContentProtectionStatus: () =>
       invoke({ channel: "get-content-protection-status", args: [] }),
     toggleContentProtection: () =>
       invoke({ channel: "toggle-content-protection", args: [] }),
 
-    // Shortcuts
     getCurrentShortcuts: () =>
       invoke({ channel: "settings:getCurrentShortcuts", args: [] }),
 
-    // Window Management
     moveWindowStep: (direction: InvokeArgs["move-window-step"][0]) =>
       invoke({ channel: "move-window-step", args: [direction] }),
     getDisplays: () => invoke({ channel: "get-displays", args: [] }),
@@ -481,14 +428,11 @@ const api = {
     hideSettingsWindow: () =>
       send({ channel: "hide-settings-window", args: [] }),
 
-    // App Control
     quitApplication: () => invoke({ channel: "quit-application", args: [] }),
 
-    // Onboarding
     showPermissionOnboarding: () =>
       invoke({ channel: "header:force-show-permission", args: [] }),
 
-    // Listeners
     onUserStateChanged: (callback: Listener<"user-state-changed">) =>
       listen({ channel: "user-state-changed", listener: callback }),
     removeOnUserStateChanged: (callback: Listener<"user-state-changed">) =>
@@ -503,32 +447,25 @@ const api = {
       unlisten({ channel: "presets-updated", listener: callback }),
   },
 
-  // src/renderer/screenshot/ScreenshotView.js
   screenshotView: {
-    // Screenshot window management
     cancelHideScreenshotWindow: () =>
       send({ channel: "cancel-hide-screenshot-window", args: [] }),
     hideScreenshotWindow: () =>
       send({ channel: "hide-screenshot-window", args: [] }),
 
-    // Listeners
     onScreenshotData: (callback: Listener<"screenshot:data">) =>
       listen({ channel: "screenshot:data", listener: callback }),
     removeOnScreenshotData: (callback: Listener<"screenshot:data">) =>
       unlisten({ channel: "screenshot:data", listener: callback }),
   },
 
-  // src/renderer/plan/PlanView.js
   planView: {
-    // Plan window management
     cancelHidePlanWindow: () =>
       send({ channel: "cancel-hide-plan-window", args: [] }),
     hidePlanWindow: () => send({ channel: "hide-plan-window", args: [] }),
   },
 
-  // src/renderer/listen/audioCore/listenCapture.js
   listenCapture: {
-    // Audio Management
     sendMicAudioContent: (data: InvokeArgs["listen:sendMicAudio"][0]) =>
       invoke({ channel: "listen:sendMicAudio", args: [data] }),
     sendSystemAudioContent: (data: InvokeArgs["listen:sendSystemAudio"][0]) =>
@@ -538,20 +475,16 @@ const api = {
     stopMacosSystemAudio: () =>
       invoke({ channel: "listen:stopMacosSystemAudio", args: [] }),
 
-    // Session Management
     isSessionActive: () =>
       invoke({ channel: "listen:isSessionActive", args: [] }),
 
-    // Listeners
     onSystemAudioData: (callback: Listener<"system-audio-data">) =>
       listen({ channel: "system-audio-data", listener: callback }),
     removeOnSystemAudioData: (callback: Listener<"system-audio-data">) =>
       unlisten({ channel: "system-audio-data", listener: callback }),
   },
 
-  // src/renderer/listen/audioCore/renderer.js
   renderer: {
-    // Listeners
     onChangeListenCaptureState: (
       callback: Listener<"change-listen-capture-state">,
     ) => listen({ channel: "change-listen-capture-state", listener: callback }),
@@ -562,7 +495,6 @@ const api = {
   },
 };
 
-// The shape the Lit windows get; the React UI in step 6 types `window.api` from it.
 export type WhisperApi = typeof api;
 
 contextBridge.exposeInMainWorld("api", api);

@@ -7,8 +7,6 @@ import {
   type FakeServer,
 } from "./fake-server";
 
-// The fake server on its own, without the app: what it records as unknown is what fails a test.
-
 let fakeServer: FakeServer;
 
 test.beforeEach(async () => {

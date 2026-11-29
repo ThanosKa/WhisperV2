@@ -5,24 +5,15 @@ import {
 } from "@/shared/ipc";
 import type { WindowName, Windows } from "@/main/window/window-manager";
 
-// A `windows` dependency for service tests: it opens no window, keeps every request a service makes
-// (`requests`), and keeps the events that reached an open window (`eventsTo`, or `argsSentTo` for one
-// channel's payloads, parsed with the IPC list's schema). Like the real one, a send to a closed
-// window is dropped, and an event is copied when sent, as Electron serializes it. Which windows are
-// open and visible is plain state the test sets up; `setVisibility` changes it as the real window
-// manager would.
-
 type Queries = "openWindowNames" | "isOpen" | "isVisible" | "appDisplayId";
 type Command = Exclude<keyof Windows, Queries>;
 
-// One recorded call: the method's name and the object it was called with.
 export type WindowsRequest = {
   [M in Command]: Parameters<Windows[M]> extends [infer Request]
     ? { method: M } & Request
     : { method: M };
 }[Command];
 
-// An event as `webContents.send` would have received it: the channel, then each argument.
 type ReceivedEvent = [EventChannel, ...unknown[]];
 
 export type WindowsRecorder = Windows & {

@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { ipcChannels } from "@/shared/ipc";
 
-// The arguments each Lit window sends today, copied from its call sites in src/renderer/.
-// Every channel's schema must accept them, or the feature breaks only on the path that sends it.
 const invokeCallsFromTheUi: [string, unknown[]][] = [
   ["settings:get-auto-update", []],
   ["settings:set-auto-update", [false]],

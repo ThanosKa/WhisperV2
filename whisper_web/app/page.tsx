@@ -14,20 +14,15 @@ export default function Home() {
     if (isLoading || hasChecked) return;
 
     const checkAuthAndRedirect = async () => {
-      // Check if we're in Electron mode
       const isElectronMode = await isServedByDesktop();
 
       if (isElectronMode) {
-        // In Electron mode
         if (user && user.uid !== "default_user" && mode === "webapp") {
-          // We have a real authenticated user, go to main app
           router.push("/personalize");
         } else {
-          // No user or default user, go to sync page
           router.push("/login");
         }
       } else {
-        // Web mode - always redirect to personalize for now
         router.push("/personalize");
       }
 

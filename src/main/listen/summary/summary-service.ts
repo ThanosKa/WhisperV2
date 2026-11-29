@@ -15,7 +15,6 @@ import type { SessionId } from "@/shared/session-id";
 
 const log = logger.child({ module: "SummaryService" });
 
-// Recent turns sent with each analysis request.
 const MAX_TURNS = 30;
 const RECAP_ACTION = "🗒️ Recap meeting so far";
 const DEFAULT_FOLLOW_UPS = [
@@ -24,8 +23,6 @@ const DEFAULT_FOLLOW_UPS = [
   "📝 Show summary",
 ];
 
-// The result of one analysis round, as the Listen window shows it. A round restored from the
-// database (`hydrateInsights`) also carries `sections`; a parsed LLM answer carries `rawLLMOutput`.
 export type AnalysisResult = {
   summary: string[];
   actions: string[];
@@ -40,7 +37,6 @@ type AnalysisRound = {
   conversationLength: number;
 };
 
-// `analysisHistory` holds the rounds of this run and the round restored after a crash.
 type AnalysisHistoryEntry = AnalysisRound | InsightPayload;
 
 /** What Listen's analysis tells Ask: the profile and preset in use, and the preset's role text. */
@@ -56,19 +52,16 @@ export type SummaryServiceDependencies = {
   summaries: Pick<Repositories["summary"], "saveSummary" | "saveInsight">;
   presets: Pick<SettingsService, "getPresets">;
   windows: Pick<Windows, "send">;
-  /** config's analysis triggers. */
   triggers: Pick<Settings, "analysisStep" | "recapStep" | "smartTrigger">;
 };
 
 export type SummaryService = ReturnType<typeof createSummaryService>;
 
-// A default preset's prompt may be JSON naming the analysis role.
 const RolePromptSchema = z.object({
   kind: z.literal("analysis_role"),
   role: z.string(),
 });
 
-// The analysis answer from WhisperAPP's LLM route: JSON with a list of sections.
 const AnalysisEnvelopeSchema = z.object({ sections: z.array(z.unknown()) });
 const AnalysisSectionSchema = z.object({
   type: z.string(),
@@ -76,8 +69,6 @@ const AnalysisSectionSchema = z.object({
 });
 const SectionItemsSchema = z.array(z.string());
 
-// How each known section type is shown: its items become summary points, or actions with a prefix.
-// `keepEmpty` keeps an item that is empty once cleaned, as the old code did for those two types.
 type SectionRule =
   | { kind: "summary" }
   | { kind: "action"; prefix: string; keepEmpty?: boolean; strip?: RegExp }
@@ -118,9 +109,6 @@ type SectionRead =
   | { kind: "skip" }
   | { kind: "invalid"; reason: string };
 
-// Reads one entry of `sections` the way the untyped code did: an entry of no known type, or whose
-// `items` is not a list, is skipped; a null entry, or a known one holding a non-text item, made
-// the old code throw, which fell back as if the answer were not JSON.
 function readSection(raw: unknown): SectionRead {
   if (raw === null || raw === undefined)
     return { kind: "invalid", reason: "Section is null" };
@@ -133,7 +121,6 @@ function readSection(raw: unknown): SectionRead {
   return { kind: "section", rule, items: items.data };
 }
 
-// An item as the LLM wrote it, without a leading dash, the outer quotes, and quotes around words.
 const cleanItem = ({
   item,
   strip,
@@ -147,7 +134,6 @@ const cleanItem = ({
     .replace(/"([^"]+)"/g, "$1");
 };
 
-// The term a `defines` item names: the text before any "(" or ":", without end punctuation.
 const definedTerm = (term: string): string => {
   const coreTerm = (
     (term.split("(")[0] ?? "").split(":")[0]?.trim() ?? ""
@@ -165,7 +151,6 @@ export function parseAnalysisAnswer({
   previousResult: AnalysisResult | null;
   sessionId: SessionId | null;
 }): AnalysisResult {
-  // Safe fallback when the answer is not the expected JSON: previous data + defaults
   const fallback = (reason: string): AnalysisResult => {
     log.error({ reason, sessionId }, "JSON parsing failed");
     log.warn(
@@ -185,7 +170,6 @@ export function parseAnalysisAnswer({
     };
   };
 
-  // Previous results are the default; the new analysis takes priority.
   const structuredData: AnalysisResult = {
     summary: previousResult ? [...previousResult.summary] : [],
     actions: [],
@@ -199,7 +183,6 @@ export function parseAnalysisAnswer({
     return structuredData;
   }
 
-  // Extract JSON from common markdown code block wrappers
   let jsonString = trimmedResponse;
   const codeBlock = trimmedResponse.match(
     /```(?:json)?\s*(\{[\s\S]*?\})\s*```/i,
@@ -275,9 +258,7 @@ function roleFromPrompt(prompt: string): string {
   try {
     const parsed = RolePromptSchema.safeParse(JSON.parse(prompt));
     if (parsed.success) return parsed.data.role || "";
-  } catch {
-    // not JSON, treat as raw text
-  }
+  } catch {}
   return prompt;
 }
 
@@ -294,7 +275,6 @@ function trimToWordLimit({
   return words.slice(0, maxWords).join(" ");
 }
 
-// Rough approximation: ~4 chars per token
 const roughTokenCount = (text: string): number => Math.ceil(text.length / 4);
 
 /**
@@ -313,16 +293,12 @@ export function createSummaryService({
   let analysisHistory: AnalysisHistoryEntry[] = [];
   let conversationHistory: string[] = [];
   let currentSessionId: SessionId | null = null;
-  // How many utterances were already analysed.
   let lastAnalyzedIndex = 0;
-  // The base template id.
   let analysisProfile: string | null = "meeting_analysis";
   let analysisRound = 0;
   let selectedPresetId: string | null = null;
   let selectedRoleText = "";
 
-  // Asks the LLM for an analysis of the new utterances, saves the summary and keeps the round.
-  // Returns the previous result when the request fails.
   const requestAnalysis = async (
     conversationTexts: string[],
   ): Promise<AnalysisResult | null> => {
@@ -337,7 +313,6 @@ export function createSummaryService({
     }
 
     analysisRound++;
-    // Every action of the earlier rounds, so the LLM does not repeat them.
     const previousItems = analysisHistory.flatMap((entry) =>
       "data" in entry ? entry.data.actions : [],
     );
@@ -353,7 +328,7 @@ export function createSummaryService({
       const payload = {
         profile,
         role: selectedRoleText,
-        userContent: "", // Empty userContent for server-side prompt construction
+        userContent: "",
         context: {
           previousItems,
           transcript: conversationTexts.slice(-MAX_TURNS).join("\n"),
@@ -386,7 +361,7 @@ export function createSummaryService({
             sessionId,
             text: responseText,
             tldr: structuredData.summary.join("\n"),
-            bullet_json: JSON.stringify([]), // Empty array for topic bullets
+            bullet_json: JSON.stringify([]),
             action_json: JSON.stringify(structuredData.actions),
             model: "server",
           });
@@ -410,9 +385,6 @@ export function createSummaryService({
     }
   };
 
-  // Whether the utterances since the last analysis are worth a new one: with the smart trigger,
-  // at least three of them and enough text (or many short ones); without it, every
-  // `analysisStep` utterances.
   const batchIsReady = (): boolean => {
     const sessionId = currentSessionId;
     const smartCfg = triggers.smartTrigger;
@@ -479,8 +451,6 @@ export function createSummaryService({
       return;
     }
 
-    // Analyze only new utterances since last analysis. The index moves before the request,
-    // so a trigger during it does not analyse the same utterances again.
     const textsToAnalyze = conversationHistory.slice(lastAnalyzedIndex);
     log.info(
       {
@@ -547,10 +517,6 @@ export function createSummaryService({
       currentSessionId = sessionId;
     },
 
-    /**
-     * Set the active analysis preset and cache its role text (trimmed to ~100 words).
-     * Accepts null/empty to clear and fall back to base template without role.
-     */
     async setAnalysisPreset({
       presetId,
     }: {
@@ -588,7 +554,6 @@ export function createSummaryService({
             "Set default analysis preset",
           );
         } else {
-          // A custom preset: WhisperAPP builds the prompt; no role and no base profile.
           selectedRoleText = "";
           analysisProfile = null;
           log.info(
@@ -611,7 +576,6 @@ export function createSummaryService({
       }
     },
 
-    /** Restores the conversation after a crash, without analysing it again. */
     hydrateConversation({
       transcripts,
     }: {
@@ -638,7 +602,6 @@ export function createSummaryService({
       );
     },
 
-    /** Restores the last analysis round after a crash, so the next round builds on it. */
     hydrateInsights({
       payload,
     }: {
@@ -657,10 +620,6 @@ export function createSummaryService({
       );
     },
 
-    /**
-     * Adds a finished utterance. The first one shows the Listen window's default actions; once
-     * the batch is ready, an analysis runs. Resolves when that analysis is done.
-     */
     addConversationTurn({
       speaker,
       text,
@@ -688,7 +647,6 @@ export function createSummaryService({
       );
 
       if (conversationHistory.length === 1) {
-        // The Listen window shows its default actions once it has text; no LLM call.
         log.info(
           { sessionId: currentSessionId },
           "First utterance: showing initial UI actions (no LLM call)",

@@ -5,8 +5,6 @@ import {
   fromRenderer,
 } from "@/tests/support/from-renderer";
 
-// The app's own channels: quitting, and the header's no-op model reset.
-
 describe("registerAppIpc", () => {
   test("registers quit and the model reset", () => {
     registerAppIpc({ quit: () => undefined });

@@ -9,14 +9,12 @@ module.exports = async function notarizeApp(context) {
   const { appOutDir } = context;
   const appName = context.packager.appInfo.productFilename;
 
-  // Debug: Log full context
   console.log("=== Notarization Debug ===");
   console.log("appOutDir:", appOutDir);
   console.log("appName:", appName);
   console.log("Platform:", context.electronPlatformName);
   console.log("========================");
 
-  // For universal builds, afterSign runs multiple times - only notarize the final universal app
   if (!appOutDir.includes("universal") || appOutDir.includes("temp")) {
     console.log("Skipping notarization - not the final universal build");
     return;
@@ -32,11 +30,9 @@ module.exports = async function notarizeApp(context) {
   );
   console.log("APPLE_TEAM_ID:", process.env.APPLE_TEAM_ID || "NOT SET");
 
-  // Check if app exists
   const fs = require("fs");
   if (!fs.existsSync(appPath)) {
     console.log("App does not exist yet, waiting...");
-    // Wait a bit for the universal build to complete
     await new Promise((resolve) => setTimeout(resolve, 5000));
   }
 

@@ -20,10 +20,6 @@ import {
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
 
-// sttService on a local fake of the STT relay, with the `windows` recorder (Listen open) and a
-// signed-in user. What it shows is what the Listen window gets (`stt-update`) and what it hands
-// Listen as finished utterances.
-
 const signedIn: CurrentUser = {
   kind: "signedIn",
   sessionUuid: "desktop-session-uuid",
@@ -99,7 +95,6 @@ describe("long partials", () => {
     );
     const [rest] = partials();
     expect(rest?.text?.length).toBeLessThanOrEqual(50);
-    // Nothing is lost: the finals and the partial rest add up to the text, without the spaces at the cuts.
     expect(
       [...utterances.map(({ text }) => text), rest?.text?.trim()].join(" "),
     ).toBe(longText.trim());

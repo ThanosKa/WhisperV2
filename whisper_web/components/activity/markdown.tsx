@@ -12,7 +12,6 @@ type MarkdownProps = {
 };
 
 export function Markdown({ content, className }: MarkdownProps) {
-  // Memoize the parsed content for streaming performance
   const memoizedContent = React.useMemo(() => content, [content]);
 
   return (
@@ -84,7 +83,6 @@ export function Markdown({ content, className }: MarkdownProps) {
               );
             }
 
-            // Syntax highlighting for code blocks
             if (match) {
               return (
                 <div className="my-4">
@@ -101,7 +99,6 @@ export function Markdown({ content, className }: MarkdownProps) {
               );
             }
 
-            // Plain code block without language specification
             return (
               <pre className="bg-gray-900 text-gray-100 rounded-md p-4 overflow-x-auto text-sm my-4">
                 <code className="font-mono" {...props}>

@@ -4,7 +4,6 @@ import { handle, on } from "@/main/ipc/typed-ipc";
 
 const fakeEvent = {};
 
-// The listener main gave ipcMain for a channel, called as Electron would.
 const registered = ({
   method,
   channel,

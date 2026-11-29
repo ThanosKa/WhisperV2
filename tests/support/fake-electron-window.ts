@@ -2,11 +2,6 @@ import { EventEmitter } from "node:events";
 import { vi } from "vitest";
 import { BrowserWindowMock, electronMock } from "@/tests/setup/electron-mocks";
 
-// An in-memory stand-in for Electron's BrowserWindow, for tests of `windowManager`, the one module
-// that makes windows. It keeps its bounds, opacity and visibility, and its page loads when the test
-// emits `did-finish-load` on `webContents`. Like Electron, once `destroy()` has run, every method
-// throws `TypeError: Object has been destroyed`, except `isDestroyed`.
-
 type Rectangle = { x: number; y: number; width: number; height: number };
 type WindowOptions = {
   width?: number;
@@ -22,7 +17,6 @@ const destroyedError = () => new TypeError("Object has been destroyed");
 
 export type FakeElectronWindow = ReturnType<typeof createFakeElectronWindow>;
 
-// The view a window loaded (`listen`, `ask`, ...), from the query of its `loadFile` call.
 export const viewOf = (win: FakeElectronWindow): string | undefined =>
   win.loadFile.mock.calls[0]?.[1]?.query?.view;
 
@@ -44,9 +38,6 @@ const testDisplay = {
   workArea: { x: 0, y: 0, width: 1920, height: 1080 },
 };
 
-// Makes every `new BrowserWindow()` in the code under test a fake window, on one 1920x1080 display.
-// Returns the windows made, in order (the header first). Call it in `beforeEach`: the test config
-// resets every mock's implementation before each test.
 export function installFakeElectronWindows(): FakeElectronWindow[] {
   const created: FakeElectronWindow[] = [];
   BrowserWindowMock.mockImplementation(function BrowserWindow(
@@ -141,7 +132,6 @@ export function createFakeElectronWindow(options: WindowOptions = {}) {
     },
   };
 
-  // Electron's check: after destroy(), calling any method throws.
   return new Proxy(target, {
     get(object, property, receiver) {
       const value: unknown = Reflect.get(object, property, receiver);

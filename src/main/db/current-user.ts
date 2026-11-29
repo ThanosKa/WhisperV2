@@ -1,15 +1,7 @@
 import { z } from "zod";
 
-// The signed-in user as the services and repositories see it. `auth` makes it (sign-in, restore,
-// sign-out); the services receive a `currentUser` read from the composition root and import these
-// types and `userIdOf` from here, never `auth` itself.
-
-// Main passes the quotas on to the windows without reading them.
 const QuotaSchema = z.record(z.string(), z.unknown());
 
-// The signed-in user, from WhisperAPP's /api/auth/user-by-session and from the stored copy in
-// electron-store. A uid that is the text 'undefined' or 'null' (a JavaScript value printed by
-// mistake) is refused here, so the repositories can trust every uid they are given.
 export const UserProfileSchema = z.object({
   uid: z
     .string()

@@ -8,9 +8,6 @@ import {
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
 
-// shortcutsService with the `windows` recorder (the header open and visible), a stand-in for
-// Electron's `globalShortcut` that keeps what is registered and can press a key, and a fake Ask.
-
 type GlobalShortcut = ShortcutsServiceDependencies["globalShortcut"];
 
 function createFakeGlobalShortcut() {

@@ -72,7 +72,6 @@ export function useActivitySessions() {
     };
     void loadInitialData();
 
-    // Listen for session updates from other pages
     const handleSessionUpdate = () => {
       setIsStatsLoading(true);
       fetchSessions();
@@ -122,7 +121,6 @@ export function useActivitySessions() {
     }
   }, [isLoadingMoreQuestions, hasMoreQuestions, questionsOffset]);
 
-  // Intersection Observers for infinite scroll
   useEffect(() => {
     const sentinel =
       activeTab === "meetings"
@@ -150,11 +148,9 @@ export function useActivitySessions() {
     setDeletingId(sessionId);
     try {
       await deleteSession(sessionId);
-      // Remove from both lists
       setMeetings((meetings) => meetings.filter((s) => s.id !== sessionId));
       setQuestions((questions) => questions.filter((s) => s.id !== sessionId));
 
-      // Refresh stats after deletion
       await fetchSessions();
 
       toast({ title: "Activity deleted" });

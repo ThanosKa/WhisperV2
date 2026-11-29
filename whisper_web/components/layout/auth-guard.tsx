@@ -23,16 +23,13 @@ export function AuthGuard({
     if (isLoading) return;
 
     const checkAuth = async () => {
-      // Check if we're in Electron mode
       const isElectronMode = await isServedByDesktop();
 
-      // In Electron mode, prevent showing default user
       if (isElectronMode && user?.uid === "default_user" && requireAuth) {
         router.push(redirectTo);
         return;
       }
 
-      // Standard auth check
       if (requireAuth && (!user || !user.uid)) {
         router.push(redirectTo);
         return;
@@ -42,7 +39,6 @@ export function AuthGuard({
     checkAuth();
   }, [user, isLoading, mode, requireAuth, redirectTo, router]);
 
-  // Show loading while checking auth
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">

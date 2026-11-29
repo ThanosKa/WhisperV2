@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { token } from "@/tests/support/fake-llm";
 import { SCREENSHOT, closeAskSetup, createAskSetup } from "./ask-setup";
 
-// askService through its public methods (see askSetup for what is real and what stands in).
-
 let ask: ReturnType<typeof createAskSetup>;
 
 beforeEach(() => {
@@ -15,7 +13,6 @@ afterEach(() => closeAskSetup());
 const answered = (...pieces: string[]) =>
   ask.llm.answer({ events: [...pieces.map(token), "[DONE]"] });
 
-/** A question typed in the Ask window, without a screenshot unless asked for. */
 const typeInAsk = ({
   userPrompt,
   useScreenCapture = false,
@@ -257,7 +254,6 @@ describe("closing Ask", () => {
     });
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
-    // Reopened, Cmd+Enter still sends no screenshot.
     ask.windows.open("ask", { visible: true });
     await ask.askService.toggleAskButton({ fromShortcut: true });
     expect(ask.screen.captures).toBe(0);
@@ -457,7 +453,6 @@ describe("a question clicked in the summary", () => {
       profile: "meeting_define",
     },
     { prompt: "Random text input", preset: "meeting", profile: "whisper" },
-    // Each pill the analysis writes (summaryService), clicked back into Ask.
     {
       prompt: "📈 Sales Follow-Up: pricing tiers",
       preset: "sales",

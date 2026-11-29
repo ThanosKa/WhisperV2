@@ -7,7 +7,6 @@ import {
 } from "@/main/deep-links";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
-// A fake `app`: a real EventEmitter that also answers the protocol-registration calls.
 function createFakeApp({ registered = false } = {}) {
   const emitter = new EventEmitter();
   const registrations: unknown[][] = [];
@@ -61,7 +60,6 @@ function setup({
     app.emit("open-url", { preventDefault: () => (prevented = true) }, url);
     return prevented;
   };
-  // Lets the handler's promise finish.
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   return {
     app,

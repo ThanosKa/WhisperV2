@@ -5,10 +5,6 @@ import {
   type FakeElectronWindow,
 } from "@/tests/support/fake-electron-window";
 
-// windowManager is the one module that makes windows, so its tests run it on the Electron stand-in:
-// each `new BrowserWindow()` is a fake window that throws like Electron once destroyed. The tests
-// drive it through what it exports, as the IPC handlers and the services do.
-
 describe("windowManager", () => {
   let windowManager: typeof import("@/main/window/window-manager");
   let created: FakeElectronWindow[];
@@ -28,7 +24,6 @@ describe("windowManager", () => {
     vi.resetModules();
     created = installFakeElectronWindows();
 
-    // The logger is silent in tests; give the window manager one that writes debug lines here.
     logLines = [];
     const { logger, createLogger } = await import("@/main/logger/logger");
     const captured = createLogger({
@@ -72,7 +67,7 @@ describe("windowManager", () => {
 
       windowManager.windows.setVisibility({ window: "listen", visible: false });
       vi.advanceTimersByTime(50);
-      listen.destroy(); // the app quits mid-fade
+      listen.destroy();
 
       expect(() => vi.advanceTimersByTime(400)).not.toThrow();
     });
@@ -84,7 +79,7 @@ describe("windowManager", () => {
         targetHeight: 450,
       });
       vi.advanceTimersByTime(50);
-      listen.destroy(); // the app quits mid-animation
+      listen.destroy();
 
       expect(() => vi.advanceTimersByTime(400)).not.toThrow();
     });

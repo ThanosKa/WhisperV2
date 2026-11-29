@@ -14,9 +14,6 @@ import type { SignInStart } from "@/shared/ipc-types";
 
 const log = logger.child({ module: "Auth" });
 
-// ── What WhisperAPP sends (the WhisperAPP repo, src/app/api/auth/) ──────────────────────────────
-
-// Every auth route answers `{ success, data }` or `{ success: false, error }` (no `data`).
 const ApiEnvelopeSchema = z.object({
   success: z.boolean().optional(),
   error: z.string().optional(),
@@ -30,15 +27,12 @@ const SessionStatusDataSchema = z.object({ status: z.string() });
 /** The user fields a sign-in deep link carries. */
 export type DeepLinkUser = { uid: string; email: string; displayName: string };
 
-/** `fetch`, narrowed to the calls `auth` makes, so a test can stand in for WhisperAPP. */
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type AuthDependencies = {
-  /** The `auth-session` electron-store: `sessionUuid` and `userProfile` survive a restart there. */
   store: Pick<Store<Record<string, unknown>>, "get" | "set" | "clear">;
   apiBaseUrl: string;
   fetch: Fetch;
-  /** Opens WhisperAPP's session page in the user's browser. */
   openBrowser: (url: string) => Promise<void>;
   users: Pick<ReturnType<typeof createUserRepository>, "findOrCreate">;
   sessions: Pick<
@@ -84,7 +78,6 @@ function whisperAppAuth({
     return envelope.data.data;
   }
 
-  /** A new sign-in session, which the user completes on WhisperAPP's session page. */
   async function initSession(): Promise<string> {
     const response = await fetch(`${apiBaseUrl}/api/auth/session/init`, {
       method: "POST",
@@ -102,7 +95,6 @@ function whisperAppAuth({
     return init.data.data.session_uuid;
   }
 
-  /** The profile of the user who signed in on this session, with their plan and quotas; throws when the session is not signed in. */
   async function profileOf(sessionUuid: string): Promise<UserProfile> {
     const statusResponse = await jsonGet(
       `${apiBaseUrl}/api/auth/session/${sessionUuid}`,
@@ -158,7 +150,6 @@ export async function startAuth({
   let current: CurrentUser = signedOut;
   const listeners = new Set<UserListener>();
 
-  /** Sets who is signed in, and tells the listeners when that is another user (or none). */
   function setCurrent(next: CurrentUser): void {
     const changed = userIdOf(next) !== userIdOf(current);
     current = next;
@@ -186,7 +177,6 @@ export async function startAuth({
     try {
       users.findOrCreate(profile);
     } catch (err) {
-      // Sign-in goes on without the local row.
       log.error(
         { err, uid: profile.uid },
         "Failed to sync user to local database",
@@ -195,10 +185,8 @@ export async function startAuth({
     store.set("sessionUuid", sessionUuid);
     store.set("userProfile", profile);
     setCurrent({ kind: "signedIn", profile, sessionUuid });
-    // Unfinished sessions stay open for crash recovery; only sign-out ends them.
   }
 
-  /** Step 1 of sign-in: a new WhisperAPP session, opened in the browser. The deep link back calls `completeSignIn`. */
   async function startSignIn(): Promise<SignInStart> {
     try {
       const sessionUuid = await whisperApp.initSession();
@@ -214,10 +202,6 @@ export async function startAuth({
     }
   }
 
-  /**
-   * Step 2 of sign-in, from the deep link: reads the full profile (plan and quotas) from WhisperAPP and
-   * stores it. A display name in the link wins over WhisperAPP's. Throws when WhisperAPP refuses the session.
-   */
   async function completeSignIn({
     sessionUuid,
     deepLinkUser = null,
@@ -285,7 +269,6 @@ export async function startAuth({
     }
   }
 
-  /** Ends the user's open sessions, then forgets the user here and in the store. */
   async function signOut(): Promise<void> {
     try {
       sessions.endAllActiveSessions({ userId: userIdOf(current) });
@@ -309,7 +292,6 @@ export async function startAuth({
     startSignIn,
     completeSignIn,
     signOut,
-    /** Calls `listener` with the new user each time another user signs in, or the user signs out. */
     subscribe: (listener: UserListener): void => {
       listeners.add(listener);
     },

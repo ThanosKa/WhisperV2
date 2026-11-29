@@ -11,10 +11,6 @@ import type { SessionId } from "@/shared/session-id";
 import { createFakeLlm } from "@/tests/support/fake-llm";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
-// Ask as the composition root builds it, at seam 2: the real repositories on SQLite `:memory:`, the
-// `windows` recorder (Ask and the header open and visible), the fake `llm`, and stand-ins for what
-// cannot run here: Listen (plain state the test sets) and the screen capture.
-
 export const ann: CurrentUser = {
   kind: "signedIn",
   sessionUuid: "ann-session",
@@ -30,8 +26,6 @@ export function createAskSetup() {
   const windows = createWindowsRecorder({ visible: ["ask", "header"] });
   const llm = createFakeLlm();
 
-  // What Listen holds: its transcript, its open session (none until Listen starts), and the
-  // analysis preset and its role text.
   const listen: {
     history: string[];
     sessionId: SessionId | null;
@@ -78,7 +72,6 @@ export function createAskSetup() {
     },
   });
 
-  /** Every state the Ask window was sent, in order. */
   const states = (): AskState[] =>
     windows
       .argsSentTo({ window: "ask", channel: "ask:stateUpdate" })
@@ -88,12 +81,10 @@ export function createAskSetup() {
     if (!state) throw new Error("the Ask window was sent no state");
     return state;
   };
-  /** The errors the Ask window was sent. */
   const streamErrors = () =>
     windows
       .argsSentTo({ window: "ask", channel: "ask-response-stream-error" })
       .map(([{ error }]) => error);
-  /** Ann's sessions, with the messages saved in each. */
   const savedSessions = () =>
     repositories.session.getAllByUserId({ userId: "ann" }).map((session) => ({
       ...session,

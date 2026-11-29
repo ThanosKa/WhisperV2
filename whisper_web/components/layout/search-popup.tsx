@@ -21,7 +21,6 @@ type SearchPopupProps = {
   onClose: () => void;
 };
 
-/** A query starting with '#' searches the summaries too; anything else searches the titles. */
 const parseQuery = (rawQuery: string) => {
   const trimmed = rawQuery.trim();
   const isSummaryScope = trimmed.startsWith("#");
@@ -78,7 +77,6 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
 
     setIsLoading(true);
     try {
-      // Use paged API for both title and summary scopes to support infinite scroll
       const page: SessionPage = await searchConversationsPage({
         query: q,
         scope,
@@ -119,7 +117,6 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     }
   }, [isLoadingMore, hasMore, nextOffset, searchQuery]);
 
-  // Every query change resets pagination; an empty query (or a lone '?') also clears the results.
   const updateQuery = (query: string) => {
     setSearchQuery(query);
     setHasMore(false);
@@ -135,7 +132,6 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     updateQuery(e.target.value);
   };
 
-  // Debounce search
   useEffect(() => {
     const trimmedQuery = searchQuery.trim();
 
@@ -150,7 +146,6 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     return () => clearTimeout(id);
   }, [searchQuery]);
 
-  // Intersection Observer for infinite scroll inside the dialog content
   useEffect(() => {
     if (!sentinel) return;
     const observer = new IntersectionObserver(

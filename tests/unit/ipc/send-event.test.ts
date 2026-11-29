@@ -1,7 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { sendEvent } from "@/main/ipc/send-event";
 
-// A window's webContents as sendEvent uses it: only `send`.
 const fakeWebContents = () => ({ send: vi.fn() });
 
 describe("sendEvent", () => {

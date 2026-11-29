@@ -35,10 +35,8 @@ export type DeepLinksDependencies = {
   app: ProtocolApp;
   windows: Pick<Windows, "focusApp" | "focus" | "loadUrl" | "send">;
   platform: NodeJS.Platform;
-  /** `process.argv`: on Windows a link that launched the app is in here. */
   argv: readonly string[];
   execPath: string;
-  /** `process.defaultApp`: the app was started by `electron .`, not from an install. */
   defaultApp: boolean;
 };
 
@@ -46,17 +44,11 @@ export type DeepLinksDependencies = {
 export type SignInAuth = Pick<Auth, "completeSignIn">;
 
 export type DeepLinks = {
-  /**
-   * Opens the gate: links that came before startup finished are handled now, and later ones at once.
-   * `dashboardUrl` is `null` when the dashboard did not start; links that navigate then do nothing.
-   */
   start(request: { auth: SignInAuth; dashboardUrl: string | null }): void;
 };
 
-// Removes the characters Windows and some terminals put into a link (back slashes, the Korean won sign).
 const cleanUrl = (raw: string) => raw.replace(/[\\₩]/g, "");
 
-// On Windows a path such as `C:\app\whisper://x` can be mistaken for a link; a link has just one colon-slash-slash.
 const isPlainLink = ({
   url,
   platform,
@@ -83,9 +75,8 @@ function linkIn({
   return null;
 }
 
-// Windows development only: points the `whisper://` registry entry at this checkout.
 function registerWindowsDevelopmentProtocol() {
-  const repoRoot = path.resolve(__dirname, "../.."); // this file runs from out/main/
+  const repoRoot = path.resolve(__dirname, "../..");
   const correctCommand = `"${process.execPath}" "${repoRoot}" "%1"`;
   const key = `HKCU\\Software\\Classes\\${SCHEME}\\shell\\open\\command`;
 
@@ -119,7 +110,6 @@ function registerProtocol({
     }
     let success: boolean;
     if (defaultApp || !app.isPackaged) {
-      // In dev, pass the app folder as an argument so Windows launches the correct project.
       const appArgument = argv[1];
       success = app.setAsDefaultProtocolClient(
         SCHEME,
@@ -221,7 +211,6 @@ export function setupDeepLinks({
             }
           : null;
 
-      // The user-change notice tells the windows (broadcast at startup).
       await auth.completeSignIn({ sessionUuid, deepLinkUser });
       authLog.info({ sessionUuid }, "Signed in with session UUID");
 
@@ -232,7 +221,6 @@ export function setupDeepLinks({
         { err: error },
         "Error during session validation or sign-in",
       );
-      // The UI will not change, and the user can try again.
       windows.send({
         window: "header",
         channel: "auth-failed",

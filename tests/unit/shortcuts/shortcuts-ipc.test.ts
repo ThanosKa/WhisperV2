@@ -11,9 +11,6 @@ import {
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
 
-// The shortcuts channels, on the real shortcutsService with the `windows` recorder and Electron's
-// `globalShortcut` stand-in.
-
 let windows: WindowsRecorder;
 
 beforeEach(() => {

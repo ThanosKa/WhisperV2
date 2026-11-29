@@ -18,9 +18,6 @@ import {
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
 
-// The sign-in channels and the user notices, on the real `auth` over `:memory:`, with WhisperAPP faked
-// and the windows recorded.
-
 let whisperApp: FakeWhisperApp;
 let auth: Auth;
 let windows: WindowsRecorder;
@@ -32,7 +29,6 @@ beforeEach(async () => {
   const db = sqliteClient.getDb();
   whisperApp = createFakeWhisperApp();
   opened = [];
-  // Signed out: the store (electron-store's stand-in) holds nothing.
   auth = await startAuth({
     store: new Store(),
     apiBaseUrl: whisperApp.baseUrl,

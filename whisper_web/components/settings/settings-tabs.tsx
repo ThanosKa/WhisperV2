@@ -26,7 +26,6 @@ export const SETTINGS_TABS: SettingsTab[] = [
     matchStrategy: "exact",
   },
   { id: "privacy", name: "Data & Privacy", href: "/settings/privacy" },
-  // { id: 'billing', name: 'Billing', href: '/settings/billing' },
 ];
 
 export function SettingsTabs({ className }: { className?: string }) {

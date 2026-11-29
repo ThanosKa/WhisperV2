@@ -9,7 +9,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/settings",
 }));
 
-/** The value shown under a profile detail's label. */
 const detail = async (label: RegExp) => {
   const row = (await screen.findByText(label)).parentElement;
   if (!row) throw new Error(`No row around the ${label} label`);

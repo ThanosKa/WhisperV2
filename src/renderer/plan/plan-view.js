@@ -6,17 +6,16 @@ export class PlanView extends LitElement {
 
   static properties = {
     usage: { type: Object, state: true },
-    sttUsage: { type: Object, state: true }, // STT quota: { used, limit, remaining } in seconds
+    sttUsage: { type: Object, state: true },
     isLoading: { type: Boolean, state: true },
   };
 
   constructor() {
     super();
     this.usage = null;
-    this.sttUsage = null; // { used: seconds, limit: seconds, remaining: seconds }
+    this.sttUsage = null;
     this.isLoading = true;
 
-    // Bind event handlers for mouse interactions
     this.handleMouseEnter = this.handleMouseEnter.bind(this);
     this.handleMouseLeave = this.handleMouseLeave.bind(this);
 
@@ -28,7 +27,6 @@ export class PlanView extends LitElement {
     console.log("[PlanView] Component connected");
     this._loadUserData();
 
-    // Listen for user state changes to keep plan and STT quota in sync
     try {
       if (window.api?.headerController?.onUserStateChanged) {
         this._onUserStateChanged = (_event, userState) => {
@@ -67,7 +65,6 @@ export class PlanView extends LitElement {
       console.warn("[PlanView] Failed to subscribe to user state changes:", e);
     }
 
-    // Subscribe to real-time quota updates from main (headers on stream start)
     try {
       if (window.api?.quota?.onUpdate) {
         this._onQuotaUpdate = (_event, payload) => {
@@ -85,7 +82,6 @@ export class PlanView extends LitElement {
             typeof used === "undefined" &&
             typeof remaining === "undefined"
           ) {
-            // Check if payload has STT quota instead
             if (payload?.sttQuota) {
               this.sttUsage = {
                 used: payload.sttQuota.audioSecondsUsed || 0,
@@ -96,7 +92,6 @@ export class PlanView extends LitElement {
             return;
           }
 
-          // Preserve existing plan (especially 'ultra'), only infer if needed
           const plan =
             this.usage?.plan || (limit && limit >= 1000 ? "pro" : "free");
 
@@ -115,7 +110,6 @@ export class PlanView extends LitElement {
 
           this.usage = next;
 
-          // Update STT if present in payload
           if (payload?.sttQuota) {
             this.sttUsage = {
               used: payload.sttQuota.audioSecondsUsed || 0,
@@ -199,7 +193,6 @@ export class PlanView extends LitElement {
         return;
       }
 
-      // Fallback: fetch full profile if no quota in userState
       if (currentUser.sessionUuid) {
         await this._fetchUserProfile(currentUser.sessionUuid);
       } else {
@@ -237,12 +230,11 @@ export class PlanView extends LitElement {
           limit: apiQuota?.daily || 10,
         };
 
-        // Extract STT quota if available (server returns audioSecondsUsed, audioSecondsLimit, audioSecondsRemaining)
         const sttQuota = data.data.sttQuota;
         if (sttQuota) {
           this.sttUsage = {
             used: sttQuota.audioSecondsUsed || 0,
-            limit: sttQuota.audioSecondsLimit || 900, // 15 min default for free
+            limit: sttQuota.audioSecondsLimit || 900,
             remaining: sttQuota.audioSecondsRemaining || 0,
           };
         }

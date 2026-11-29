@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { electronMock } from "@/tests/setup/electron-mocks";
 
-// The preload's `window.api`, as the Lit windows get it through contextBridge.
 let api: Record<string, Record<string, unknown>>;
 
 beforeAll(async () => {
@@ -20,7 +19,6 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
   return (...args: unknown[]): unknown => fn(...args);
 };
 
-// Today's `window.api`, without the methods whose channel had no handler or no sender.
 const expectedShape = {
   platform: ["isLinux", "isMacOS", "isWindows", "platform"],
   env: ["API_BASE_URL"],
@@ -221,14 +219,14 @@ describe("window.api", () => {
     [
       "askView",
       "adjustWindowHeight",
-      ["ask", 420],
+      [{ winName: "ask", height: 420 }],
       "adjust-window-height",
       [{ winName: "ask", height: 420 }],
     ],
     [
       "listenView",
       "adjustWindowHeight",
-      ["listen", 300],
+      [{ winName: "listen", height: 300 }],
       "adjust-window-height",
       [{ winName: "listen", height: 300 }],
     ],
@@ -250,14 +248,14 @@ describe("window.api", () => {
     [
       "recoveryToast",
       "handleRecoveryAction",
-      ["resume", "session-1"],
+      [{ action: "resume", sessionId: "session-1" }],
       "listen:handleRecoveryAction",
       ["resume", "session-1"],
     ],
     [
       "mainHeader",
       "handleRecoveryAction",
-      ["finalize", "session-1"],
+      [{ action: "finalize", sessionId: "session-1" }],
       "listen:handleRecoveryAction",
       ["finalize", "session-1"],
     ],

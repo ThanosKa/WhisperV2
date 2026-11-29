@@ -8,9 +8,6 @@ import {
   fromRenderer,
 } from "@/tests/support/from-renderer";
 
-// The permission channels, on the real permission service; only macOS's privacy settings
-// (`systemPreferences`) are Electron's stand-in.
-
 beforeEach(() => {
   registerPermissionsIpc({
     permissionService: createPermissionService({

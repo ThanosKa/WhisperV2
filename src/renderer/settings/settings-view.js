@@ -4,7 +4,6 @@ import { settingsViewStyles } from "./settings-view.css.js";
 export class SettingsView extends LitElement {
   static styles = settingsViewStyles;
 
-  //////// after_modelStateService ////////
   static properties = {
     shortcuts: { type: Object, state: true },
     user: { type: Object },
@@ -24,7 +23,6 @@ export class SettingsView extends LitElement {
     isDownloading: { type: Boolean, state: true },
     updateReady: { type: Boolean, state: true },
   };
-  //////// after_modelStateService ////////
 
   constructor() {
     super();
@@ -57,7 +55,7 @@ export class SettingsView extends LitElement {
       console.log("Auto-update setting loaded:", enabled);
     } catch (e) {
       console.error("Error loading auto-update setting:", e);
-      this.autoUpdateEnabled = true; // fallback
+      this.autoUpdateEnabled = true;
     }
     this.autoUpdateLoading = false;
     this.requestUpdate();
@@ -103,12 +101,10 @@ export class SettingsView extends LitElement {
     this.requestUpdate();
   }
 
-  //////// after_modelStateService ////////
   async loadInitialData() {
     if (!window.api) return;
     this.isLoading = true;
     try {
-      // Load essential data only for current UI
       const [userState, contentProtection, shortcuts] = await Promise.all([
         window.api.settingsView.getCurrentUser(),
         window.api.settingsView.getContentProtectionStatus(),
@@ -134,7 +130,6 @@ export class SettingsView extends LitElement {
     console.log("Requesting Firebase authentication from main process...");
     window.api.settingsView.startWebappAuth();
   }
-  //////// after_modelStateService ////////
 
   openShortcutEditor() {
     window.api.settingsView.openShortcutSettingsWindow();
@@ -145,15 +140,12 @@ export class SettingsView extends LitElement {
 
     this.setupEventListeners();
     this.setupIpcListeners();
-    // Setup update listeners FIRST so they're ready before any checks
     this.setupUpdateListeners();
     this.setupWindowResize();
     this.loadAutoUpdateSetting();
     this.loadAppVersion();
     this.loadDisplays();
-    // Delay check slightly to ensure listeners are fully registered
     setTimeout(() => this.checkForUpdates(), 100);
-    // Force one height calculation immediately (innerHeight may be 0 at first)
     setTimeout(() => this.updateScrollHeight(), 0);
   }
 
@@ -185,9 +177,8 @@ export class SettingsView extends LitElement {
       } else {
         this.user = null;
       }
-      this.isLoggingOut = false; // Reset logout state
+      this.isLoggingOut = false;
       this.loadAutoUpdateSetting();
-      // Reload basic settings when user state changes
       this.loadInitialData();
     };
 
@@ -254,9 +245,8 @@ export class SettingsView extends LitElement {
 
     this._updateErrorListener = (data) => {
       console.error("[SettingsView] Update error:", data);
-      // On Windows, errors are common due to unsigned builds, so we still show manual download option
       if (this.isWindows) {
-        this.updateAvailable = true; // Show manual download button
+        this.updateAvailable = true;
         this.releaseUrl =
           "https://github.com/ThanosKa/whisper-desktop/releases/latest";
       }
@@ -268,7 +258,6 @@ export class SettingsView extends LitElement {
       window.api.settingsView.onUpdateDownloaded(
         this._updateDownloadedListener,
       );
-      // Note: preload.js needs to expose these new listeners
       if (window.api.settingsView.onUpdateNotAvailable) {
         window.api.settingsView.onUpdateNotAvailable(
           this._updateNotAvailableListener,
@@ -292,7 +281,6 @@ export class SettingsView extends LitElement {
     if (!window.api || !window.api.settingsView) return;
     try {
       await window.api.settingsView.installUpdate();
-      // App will restart automatically
     } catch (error) {
       console.error("Error installing update:", error);
       alert("Failed to install update. Please try again.");
@@ -321,7 +309,6 @@ export class SettingsView extends LitElement {
     };
     window.addEventListener("resize", this.resizeHandler);
 
-    // Initial setup
     setTimeout(() => this.updateScrollHeight(), 100);
   }
 
@@ -332,10 +319,9 @@ export class SettingsView extends LitElement {
   }
 
   updateScrollHeight() {
-    // Bug protection where window.innerHeight is reported as 0 at some point in Electron
     const rawHeight =
       window.innerHeight || (window.screen ? window.screen.height : 0);
-    const MIN_HEIGHT = 300; // minimum guaranteed height
+    const MIN_HEIGHT = 300;
     const maxHeight = Math.max(MIN_HEIGHT, rawHeight);
 
     this.style.maxHeight = `${maxHeight}px`;
@@ -348,7 +334,6 @@ export class SettingsView extends LitElement {
 
   handleMouseEnter = () => {
     window.api.settingsView.cancelHideSettingsWindow();
-    // Recalculate height in case it was set to 0 before
     this.updateScrollHeight();
     this.loadDisplays();
   };
@@ -386,7 +371,6 @@ export class SettingsView extends LitElement {
       Right: "→",
     };
 
-    // special handling for scrollDown/scrollUp
     if (processedAccelerator.includes("↕")) {
       const keys = processedAccelerator.replace("↕", "").split("+");
       keys.push("↕");
@@ -708,7 +692,6 @@ export class SettingsView extends LitElement {
       </div>
     `;
   }
-  //////// after_modelStateService ////////
 }
 
 customElements.define("settings-view", SettingsView);

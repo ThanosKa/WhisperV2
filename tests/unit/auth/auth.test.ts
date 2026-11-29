@@ -14,9 +14,6 @@ import {
   type FakeWhisperApp,
 } from "@/tests/support/fake-whisper-app";
 
-// `auth` on the real electron-store (in a temporary folder), the real repositories on SQLite
-// `:memory:`, and a fake only for WhisperAPP and the browser.
-
 const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
   "electron-store",
 );
@@ -55,7 +52,6 @@ const bob = {
   plan: "free",
 };
 
-/** Starts `auth` as the app does at launch; a second call over the same folder is a restart. */
 const launch = () =>
   startAuth({
     store: new RealStore<Record<string, unknown>>({
@@ -71,7 +67,6 @@ const launch = () =>
     sessions: createSessionRepository({ db }),
   });
 
-/** The browser sign-in: the app opens the session page, the user signs in there, the deep link comes back. */
 const signInThroughBrowser = async ({
   auth,
   profile,

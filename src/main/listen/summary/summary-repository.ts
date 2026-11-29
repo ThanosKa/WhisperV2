@@ -6,7 +6,6 @@ import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "SummaryRepository" });
 
-// A row of `summaries` (db/schema.ts). Only `session_id` is NOT NULL.
 export const SummaryRowSchema = z.object({
   session_id: SessionIdSchema,
   generated_at: z.number().nullable(),

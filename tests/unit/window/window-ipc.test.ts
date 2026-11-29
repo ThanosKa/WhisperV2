@@ -10,8 +10,6 @@ import {
   type FakeElectronWindow,
 } from "@/tests/support/fake-electron-window";
 
-// The windows' own channels, on the real window manager, whose windows are the Electron stand-in's fakes.
-
 let created: FakeElectronWindow[];
 
 beforeEach(async () => {

@@ -8,9 +8,6 @@ import path from "node:path";
 import type { Windows } from "@/main/window/window-manager";
 import { logger } from "@/main/logger/logger";
 
-// Where Listen's system audio comes from: on macOS the SystemAudioDump binary, elsewhere the
-// loopback audio of the screen the renderer asks for with getDisplayMedia.
-
 const log = logger.child({ module: "AudioSources" });
 
 /** Where the SystemAudioDump binary is, in the packaged app and in development. */
@@ -45,7 +42,6 @@ export function handleDisplayMediaRequests({
 }): void {
   session.setDisplayMediaRequestHandler((_request, callback) => {
     try {
-      // Try to detect which display the app is on (prefer Ask window)
       const targetDisplayId = windows.appDisplayId();
 
       desktopCapturer

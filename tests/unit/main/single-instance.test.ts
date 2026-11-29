@@ -1,7 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { startSingleInstance } from "@/main/single-instance";
 
-// What startSingleInstance needs from Electron's `app`, recording the order of the calls.
 const fakeApp = ({
   gotLock,
   calls,

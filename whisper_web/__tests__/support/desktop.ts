@@ -4,11 +4,6 @@ import type { Session } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import { answerApi, type DesktopUser, type FixtureState } from "./fixture";
 
-// A fake of the desktop app's dashboard API (`src/main/webStack/`), at the page's own origin. It answers from an
-// in-memory desktop that a test sets up with `desktop.*` before it renders a page, through the fixture module's
-// `answerApi`, which the screenshot script uses too. A test starts from an empty desktop with one signed-in user
-// and sets the sessions it needs; `fixtureState()` is the full fixed dataset.
-
 export type { DesktopUser };
 
 type DesktopState = FixtureState;

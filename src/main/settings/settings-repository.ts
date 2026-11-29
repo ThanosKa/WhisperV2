@@ -68,20 +68,19 @@ export function createSettingsRepository({ db }: { db: Database.Database }) {
         );
         return row.auto_update_enabled !== 0;
       } else {
-        // User doesn't exist, create them with default settings
         const now = nowSeconds();
         const stmt = db.prepare(
           "INSERT OR REPLACE INTO users (uid, display_name, email, created_at, auto_update_enabled) VALUES (?, ?, ?, ?, ?)",
         );
         stmt.run(targetUid, "User", "user@example.com", now, 1);
-        return true; // default to enabled
+        return true;
       }
     } catch (error) {
       log.error(
         { err: error, uid },
         "Error getting auto_update_enabled setting",
       );
-      return true; // fallback to enabled
+      return true;
     }
   }
 
@@ -99,7 +98,6 @@ export function createSettingsRepository({ db }: { db: Database.Database }) {
         .prepare("UPDATE users SET auto_update_enabled = ? WHERE uid = ?")
         .run(isEnabled ? 1 : 0, targetUid);
 
-      // If no rows were updated, the user might not exist, so create them
       if (result.changes === 0) {
         const now = nowSeconds();
         const stmt = db.prepare(

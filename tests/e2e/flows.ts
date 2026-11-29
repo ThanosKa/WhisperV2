@@ -22,8 +22,6 @@ export async function askAQuestion({
   return askWindow;
 }
 
-// The fake relay sends the transcript once microphone audio arrives, so seeing it also shows that
-// the fake microphone reached the relay.
 export async function listenUntilTranscript({
   electronApp,
   headerWindow,

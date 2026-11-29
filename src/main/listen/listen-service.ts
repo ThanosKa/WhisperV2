@@ -23,15 +23,11 @@ import {
 import type { ListenResult, StrandedSessionInfo } from "@/shared/ipc-types";
 import { errorMessage } from "@/main/logger/errors";
 
-// Built like settingsService (see the pattern note in ticket 05): one object of dependencies in, the
-// service's methods out. The composition root builds it once, after the STT and summary services.
-
 const log = logger.child({ module: "ListenService" });
 
 const STT_MAX_RETRY = 10;
-const STT_RETRY_DELAY_MS = 300; // 0.3 seconds
+const STT_RETRY_DELAY_MS = 300;
 
-// The meeting summary WhisperAPP's `comprehensive_summary` profile answers with, as JSON.
 const ComprehensiveSummarySchema = z.object({
   title: z.string().nullish(),
   summary: z.string().nullish(),
@@ -41,7 +37,6 @@ const ComprehensiveSummarySchema = z.object({
 
 type ComprehensiveSummary = z.infer<typeof ComprehensiveSummarySchema>;
 
-// A listen session left open by a crash, found at startup.
 export type StrandedSession = {
   session: SessionRow;
   transcripts: TranscriptRow[];
@@ -69,9 +64,7 @@ export type ListenServiceDependencies = {
       "getAllInsightsBySessionId" | "saveSummary"
     >;
   };
-  /** The saved analysis preset, applied when a session starts. */
   settings: Pick<SettingsService, "getSettings">;
-  /** WhisperAPP's LLM route, for the meeting summary when a session ends. */
   llm: Pick<LlmClient, "chat">;
   windows: Pick<Windows, "send" | "setVisibility" | "isOpen">;
   currentUser: ReadCurrentUser;
@@ -180,7 +173,7 @@ export function createListenService({
         { sessionId, speaker, chars: trimmedText.length },
         "Skipping very short transcription",
       );
-      return; // Pre-filter short noise before DB or analysis
+      return;
     }
 
     log.info(
@@ -199,7 +192,6 @@ export function createListenService({
       args: [{ status: "stop" }],
     });
 
-    // Close the relay, but keep the database session open.
     try {
       await sttService.closeSessions();
       sttService.stopMacOSAudioCapture();
@@ -227,7 +219,6 @@ export function createListenService({
       ],
     });
 
-    // The Listen window's SttView shows the quota message.
     windows.send({
       window: "listen",
       channel: "stt:quotaExceeded",
@@ -280,7 +271,6 @@ export function createListenService({
       summaryService.setSessionId({ sessionId: currentSessionId });
       summaryService.resetConversationHistory();
 
-      // Apply the saved analysis preset.
       try {
         const currentSettings = await settings.getSettings();
         await summaryService.setAnalysisPreset({
@@ -305,7 +295,6 @@ export function createListenService({
     }
   }
 
-  // Connects the relay, trying again a few times; throws when every attempt failed.
   async function connectSttWithRetry({
     language,
     failure,
@@ -380,8 +369,6 @@ export function createListenService({
       repositories.session.end(endedSessionId);
       log.info({ sessionId: endedSessionId }, "Session ended");
 
-      // In the background: the meeting summary from the full transcript (title, summary,
-      // key topics, action items).
       void generateAndSaveComprehensiveSummary(endedSessionId);
     }
 
@@ -395,7 +382,6 @@ export function createListenService({
       args: [{ status: "stop" }],
     });
     try {
-      // The relay stays open on pause, for a fast resume.
       sttService.stopMacOSAudioCapture();
     } catch (error) {
       log.error(
@@ -404,12 +390,10 @@ export function createListenService({
       );
       return;
     }
-    // The database session stays open too, so Ask can join it.
     log.info({ sessionId: currentSessionId }, "Session paused (not ended)");
   }
 
   function resumeSession(): void {
-    // Local capture restarts; the relay stayed open during the pause.
     sendToListen({
       channel: "change-listen-capture-state",
       args: [{ status: "start" }],
@@ -448,7 +432,6 @@ export function createListenService({
       }
 
       log.info({ sessionId }, "Generating comprehensive summary");
-      // An empty `userContent`: WhisperAPP builds the prompt from the transcript.
       const completion = await llm.chat({
         profile: "comprehensive_summary",
         userContent: "",
@@ -458,7 +441,6 @@ export function createListenService({
 
       let summaryData: ComprehensiveSummary;
       try {
-        // The JSON may come inside a markdown code block.
         const jsonString =
           responseText.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/i)?.[1] ??
           responseText;
@@ -479,7 +461,7 @@ export function createListenService({
       repositories.summary.saveSummary({
         sessionId,
         tldr: summaryData.summary,
-        text: responseText, // the full LLM answer
+        text: responseText,
         bullet_json: JSON.stringify(summaryData.key_topics || []),
         action_json: JSON.stringify(summaryData.action_items || []),
         model: "comprehensive_summary",
@@ -523,11 +505,9 @@ export function createListenService({
   ): Promise<{ success: true }> {
     const { session, transcripts, insights } = stranded;
 
-    // The stranded session becomes the current one; no new session is made.
     currentSessionId = session.id;
     summaryService.setSessionId({ sessionId: session.id });
 
-    // The transcript comes back without a new analysis.
     summaryService.hydrateConversation({ transcripts });
 
     const latestInsight = insights.at(-1);
@@ -563,14 +543,12 @@ export function createListenService({
           ],
         });
       });
-      // The Listen window cuts off the restored lines until its height is measured again.
       setTimeout(
         () => sendToListen({ channel: "force-height-recalc", args: [] }),
         200,
       );
     }
 
-    // SummaryView leaves its "Insights will appear here" placeholder once it has the transcript.
     if (transcripts.length > 0) {
       const history = transcripts.map((t) => ({
         speaker: t.speaker,
@@ -605,7 +583,6 @@ export function createListenService({
         { sessionId: session.id, insightRounds: insights.length },
         "Recovery: sending insight rounds to UI",
       );
-      // Newest first, as in a live session.
       [...insights].reverse().forEach((insight) => {
         sendToListen({
           channel: "summary-update",
@@ -650,7 +627,6 @@ export function createListenService({
     const sessionId = stranded.session.id;
     log.info({ sessionId }, "Finalizing stranded session in the background");
 
-    // Cleared at once, so the UI can go on.
     strandedSession = null;
     isRecoveryDismissed = false;
 
@@ -670,7 +646,6 @@ export function createListenService({
     return { success: true };
   }
 
-  // Wraps a handler so the IPC caller always gets `{ success, error }`.
   function outcomeOf<Args extends unknown[]>({
     run,
     successMessage,
@@ -685,8 +660,6 @@ export function createListenService({
         const result = await run(...args);
         if (successMessage)
           log.info({ sessionId: currentSessionId }, successMessage);
-        // Sending mic audio and stopping capture return nothing on success; answer
-        // `{ success: true }` for them so every handler sends the same shape.
         return result ? result : { success: true };
       } catch (e) {
         log.error({ err: e, sessionId: currentSessionId }, failureMessage);
@@ -706,7 +679,6 @@ export function createListenService({
   log.info("Service created");
 
   return {
-    /** At startup: finds a listen session a crash left open, and tells the header. */
     async bootstrapRecovery(): Promise<void> {
       log.info("Recovery: bootstrap starting");
       strandedSession = await findStrandedSession();
@@ -725,7 +697,6 @@ export function createListenService({
       return { id, title: title || "Untitled Session", started_at };
     },
 
-    // `dismiss` is main's own: the toast sends only `resume` and `finalize`.
     async handleRecoveryAction({
       action,
       sessionId,
@@ -759,8 +730,6 @@ export function createListenService({
       }
     },
 
-    // The IPC schema already limits the text to the header's buttons; this parses it again so
-    // main's own callers get the same check.
     async handleListenRequest(listenButtonText: string): Promise<void> {
       const sendResultToHeader = (
         result: EventArgs["listen:changeSessionResult"][0],
@@ -794,7 +763,6 @@ export function createListenService({
               'changeSession to "Listen"',
             );
 
-            // A stranded session the user has not dismissed must be resolved first.
             if (strandedSession && !isRecoveryDismissed) {
               log.info(
                 { strandedSessionId: strandedSession.session.id },
@@ -828,7 +796,6 @@ export function createListenService({
               windows.setVisibility({ window: "listen", visible: true });
               sendSessionState({ isActive: true, mode: "start" });
             } else {
-              // The header stays before the session.
               sendResultToHeader({
                 success: false,
                 nextStatus: "beforeSession",
@@ -894,7 +861,6 @@ export function createListenService({
       failureMessage: "Error sending user audio",
     }),
 
-    /** Sends system audio to the relay, and back to the Listen window. Rejects when no session is open. */
     async handleSendSystemAudioContent({
       data,
       mimeType,
@@ -932,12 +898,10 @@ export function createListenService({
       return sttService.isSessionActive();
     },
 
-    /** Applies an analysis preset to the running analysis. */
     setAnalysisPreset({ presetId }: { presetId: string | null }) {
       return summaryService.setAnalysisPreset({ presetId });
     },
 
-    /** At quit and after a crash: stops the audio, and keeps the session open for recovery. */
     async stopAudioCapture(): Promise<void> {
       try {
         sendToListen({
@@ -967,7 +931,6 @@ export function createListenService({
       return summaryService.getConversationHistory();
     },
 
-    /** What Ask reads from the running analysis: the profile and preset in use, and its role text. */
     getAnalysisContext(): AnalysisContext {
       return summaryService.getCurrentContext();
     },

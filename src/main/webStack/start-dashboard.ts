@@ -11,8 +11,6 @@ import { startWebStack } from "./web-stack";
 
 const log = logger.child({ module: "WebStack" });
 
-// The dashboard's static export: inside the packaged app, or whisper_web's build in development
-// (main is bundled into out/main/, so `__dirname` is that folder).
 const staticDir = (): string =>
   app.isPackaged
     ? path.join(process.resourcesPath, "out")

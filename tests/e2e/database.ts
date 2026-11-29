@@ -4,8 +4,6 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { APP_ROOT } from "./app-root";
 
-// `better-sqlite3` is built for Electron, not for the Node that runs Playwright, so the query runs
-// in Electron's binary in Node mode, with the app's own driver, after the app has closed.
 const QUERY_SCRIPT = `
 const Database = require('better-sqlite3');
 const db = new Database(process.env.E2E_DB_PATH, { readonly: true, fileMustExist: true });

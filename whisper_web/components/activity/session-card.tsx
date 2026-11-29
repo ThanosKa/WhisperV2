@@ -16,7 +16,6 @@ type SessionCardProps = {
   onTitleUpdate?: () => void;
 };
 
-/** A button inside the card's link: it must not follow the link. */
 const withoutNavigation = (action: () => void) => (e: React.MouseEvent) => {
   e.preventDefault();
   e.stopPropagation();
@@ -34,8 +33,8 @@ export function SessionCard({
   const TypeIcon = session.session_type === "listen" ? Mic : MessageSquare;
   const typeColor =
     session.session_type === "listen"
-      ? "bg-blue-100 text-blue-800" // Meetings: light blue bg + dark blue text
-      : "bg-green-100 text-green-800"; // Questions: light green bg + dark green text
+      ? "bg-blue-100 text-blue-800"
+      : "bg-green-100 text-green-800";
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(session.title || "");
   const [saving, setSaving] = useState(false);
@@ -47,18 +46,16 @@ export function SessionCard({
     if (!t || saving) return;
 
     const previousTitle = optimisticTitle;
-    setOptimisticTitle(t); // Optimistic update
+    setOptimisticTitle(t);
     setSaving(true);
 
     try {
       await updateSessionTitle({ sessionId: session.id, title: t });
       setIsEditing(false);
-      // Trigger parent refresh
       if (onTitleUpdate) onTitleUpdate();
 
       toast({ title: "Title updated" });
     } catch {
-      // Revert optimistic update on error
       setOptimisticTitle(previousTitle);
       toast({ title: "Error", variant: "destructive" });
     } finally {
@@ -71,7 +68,6 @@ export function SessionCard({
     setTitle(optimisticTitle);
   };
 
-  // Update local state when session prop changes (adjusted while rendering, not in an effect)
   const [seenTitle, setSeenTitle] = useState(session.title);
   if (seenTitle !== session.title) {
     setSeenTitle(session.title);
@@ -79,7 +75,6 @@ export function SessionCard({
     setTitle(session.title || "");
   }
 
-  // Focus input when entering edit mode
   useEffect(() => {
     if (isEditing && inputRef.current) {
       inputRef.current.focus();

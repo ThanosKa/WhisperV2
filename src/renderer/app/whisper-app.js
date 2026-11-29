@@ -62,7 +62,6 @@ export class WhisperApp extends LitElement {
     this.selectedProfile =
       localStorage.getItem("selectedProfile") || "interview";
 
-    // Language format migration for legacy users
     let lang = localStorage.getItem("selectedLanguage") || "en";
     if (lang.includes("-")) {
       const newLang = lang.split("-")[0];
@@ -109,7 +108,6 @@ export class WhisperApp extends LitElement {
       }
     }
 
-    // Only update localStorage when these specific properties change
     if (changedProperties.has("selectedProfile")) {
       localStorage.setItem("selectedProfile", this.selectedProfile);
     }

@@ -9,9 +9,6 @@ import {
   QUESTION,
 } from "./flows";
 
-// Stop, then Done, then wait until the Listen window has finished hiding and the summary request
-// that Done sends in the background has arrived. Closing the app during the 250 ms fade-out makes
-// the app throw in main (see ticket 02's comments), so the test waits, as a user would.
 async function finishListening({
   electronApp,
   headerWindow,
@@ -81,8 +78,6 @@ test("Listen shows the transcript and saves the session", async ({
   expect(transcripts).toEqual([{ speaker: "Me", text: FAKE_TRANSCRIPT }]);
 });
 
-// The analysis preset is the one setting the user changes that the app stores (in the
-// `whisper-settings` store); the Settings window has none. See ticket 02's comments.
 test("the analysis preset chosen in Listen is still chosen after a restart", async ({
   launchApp,
   fakeServer,

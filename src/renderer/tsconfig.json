@@ -1,0 +1,12 @@
+{
+    "extends": "../../tsconfig.base.json",
+    "compilerOptions": {
+        "lib": ["ES2024", "DOM", "DOM.Iterable"],
+        "jsx": "react-jsx",
+        "types": ["vite/client"],
+        "paths": { "@renderer/*": ["./*"] }
+    },
+    // The React windows, src/shared, and `window.api`'s type from preload (../preload/windowApi.d.ts).
+    // The Lit .js files are not type-checked; they go when their window is rewritten.
+    "include": ["**/*.ts", "**/*.tsx", "../shared/**/*.ts", "../preload/windowApi.d.ts"]
+}

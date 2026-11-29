@@ -16,6 +16,8 @@ const EnvSchema = z.object({
     NODE_ENV: z.enum(['development', 'production', 'test']).optional(),
     // Overrides the transcription language the user picked.
     OPENAI_TRANSCRIBE_LANG: z.string().optional(),
+    // Set by `electron-vite dev` to its renderer dev server; the React windows load from it when set.
+    ELECTRON_RENDERER_URL: z.url().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

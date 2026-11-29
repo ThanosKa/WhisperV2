@@ -49,10 +49,18 @@ function listenToPayload<C extends 'app:update-available' | 'app:update-download
     ipcRenderer.on(channel, (_event: IpcRendererEvent, ...args: EventArgs[C]) => callback(...args));
 }
 
-// Two windows call each of these under the same name.
+// For the React windows: main's payload goes to the listener without the IPC event, and the
+// returned function removes this listener only. `useIpcEvent` (src/renderer/shared/hooks) calls it.
+function on<C extends EventChannel>({ channel, listener }: { channel: C; listener: (...args: EventArgs[C]) => void }): () => void {
+    const registered = (_event: IpcRendererEvent, ...args: EventArgs[C]) => listener(...args);
+    ipcRenderer.on(channel, registered);
+    return () => {
+        ipcRenderer.removeListener(channel, registered);
+    };
+}
+
+// Two windows call this under the same name.
 const adjustWindowHeight = (winName: string, height: number) => invoke({ channel: 'adjust-window-height', args: [{ winName, height }] });
-const handleRecoveryAction = (action: RecoveryAction, sessionId: string) =>
-    invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] });
 
 const api = {
     // Platform information for renderer processes
@@ -147,7 +155,8 @@ const api = {
             unlisten({ channel: 'listen-window-visibility', listener: callback }),
 
         // Recovery actions
-        handleRecoveryAction,
+        handleRecoveryAction: (action: RecoveryAction, sessionId: string) =>
+            invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
         onStrandedSessionDetected: (callback: Listener<'listen:stranded-session-detected'>) =>
             listen({ channel: 'listen:stranded-session-detected', listener: callback }),
         removeOnStrandedSessionDetected: (callback: Listener<'listen:stranded-session-detected'>) =>
@@ -158,15 +167,6 @@ const api = {
         // STT quota exceeded
         onSttQuotaExceeded: (callback: Listener<'stt:quotaExceeded'>) => listen({ channel: 'stt:quotaExceeded', listener: callback }),
         removeOnSttQuotaExceeded: (callback: Listener<'stt:quotaExceeded'>) => unlisten({ channel: 'stt:quotaExceeded', listener: callback }),
-    },
-
-    // src/renderer/app/RecoveryToast.js
-    recoveryToast: {
-        onShow: (callback: Listener<'recovery-toast:show'>) => listen({ channel: 'recovery-toast:show', listener: callback }),
-        removeOnShow: () => unlistenAll('recovery-toast:show'),
-        onHide: (callback: Listener<'recovery-toast:hide'>) => listen({ channel: 'recovery-toast:hide', listener: callback }),
-        removeOnHide: () => unlistenAll('recovery-toast:hide'),
-        handleRecoveryAction,
     },
 
     // Quota/usage updates broadcast from main process
@@ -368,9 +368,21 @@ const api = {
         removeOnChangeListenCaptureState: (callback: Listener<'change-listen-capture-state'>) =>
             unlisten({ channel: 'change-listen-capture-state', listener: callback }),
     },
+
+    // The React windows' groups, one per feature, each call taking one object. The view-named groups
+    // above go when their last Lit window is rewritten.
+
+    // Every event from main: a React window listens only through `useIpcEvent`, which calls this.
+    events: { on },
+
+    // A session the app quit during (the recovery toast)
+    recovery: {
+        handleAction: ({ action, sessionId }: { action: RecoveryAction; sessionId: InvokeArgs['listen:handleRecoveryAction'][1] }) =>
+            invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
+    },
 };
 
-// The shape the Lit windows get; the React UI in step 6 types `window.api` from it.
+// The shape of `window.api`: the React windows read it through ./windowApi.d.ts.
 export type WhisperApi = typeof api;
 
 contextBridge.exposeInMainWorld('api', api);

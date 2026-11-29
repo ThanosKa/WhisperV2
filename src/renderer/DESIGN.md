@@ -196,7 +196,7 @@ components:
 
 The look of the Electron windows in `src/renderer`: the header bar, Ask, Listen (transcript and summary), Settings, the Plan menu, the Screenshot view, the permission setup and the recovery toast. The values below are today's; this file records them and does not change them.
 
-**The theme file is the one place for values.** Every color, shadow, radius, font family, font size, duration and easing lives in `src/renderer/styles/theme.css`, under the variable names of Kosmos's `tokens` item where a Kosmos role fits (`--background`, `--foreground`, `--border`, `--shadow-card`, `--radius-lg`, `--text-body`, `--transition-duration-fast`, `--ease-power3-out`, ...), and under new names in Kosmos's style where none does. The three HTML pages load it, and the Lit components read it through `var(--name)`: custom properties pass into shadow roots. Components never write a value themselves. To change a look, change the theme file, then this file in the same change. The React windows will read the same file.
+**The theme file is the one place for values.** Every color, shadow, radius, font family, font size, duration and easing lives in `src/renderer/styles/theme.css`, under the variable names of Kosmos's `tokens` item where a Kosmos role fits (`--background`, `--foreground`, `--border`, `--shadow-card`, `--radius-lg`, `--text-body`, `--transition-duration-fast`, `--ease-power3-out`, ...), and under new names in Kosmos's style where none does. The Lit pages load it, and the Lit components read it through `var(--name)`: custom properties pass into shadow roots. The React windows read the same file through `src/renderer/styles/tailwind.css`, which names every token for Tailwind (`bg-gray-18-a85`, `rounded-panel`, `text-small`, `shadow-toast`, `duration-(--transition-duration-fast)`). Components never write a value themselves. To change a look, change the theme file, then this file in the same change.
 
 ## Overview
 
@@ -420,7 +420,7 @@ Quick and plain. Hover and color changes take 150ms with `ease` (`--transition-d
 
 ## Components
 
-Only the windows that exist today, all Lit components:
+The windows, Lit components except where marked React:
 
 - **Header bar:** `--gray-11-a66` glass with a `--white-a40` edge, `--radius-capsule`, `--shadow-header`; buttons inside are transparent pills that fill with `--white-a15` or `--white-a20` on hover. Text `--text-small` in `--font-sans`.
 - **Ask:** `--background` glass, `--radius-md`; the user's question sits in a `--white-a5` bubble with a `--white-a15` edge; answers in `--text-reading`; code blocks on `--black-a40` with the `syntax-*` colors.
@@ -429,13 +429,14 @@ Only the windows that exist today, all Lit components:
 - **Plan menu:** `--black-a90` glass, `--white-a25` edge, `--radius-panel`, `--shadow-popover`.
 - **Screenshot view:** `--background` glass, `--radius-lg`, the image lifted by `--shadow-screenshot`.
 - **Permission setup:** a navy gradient (`navy-*`), glass buttons (`--background`, hover `--gray-11-a66`/`--gray-11-a75`), `--success` for granted steps, staged entrances.
-- **Recovery toast:** `--gray-18-a85` glass, `--white-a25` edge, `--radius-panel`, `--shadow-toast`, a `--warning` dot.
+- **Recovery toast (React):** `--gray-18-a85` glass, `--white-a25` edge, `--radius-panel`, `--shadow-toast`, a `--warning` dot.
 
 ## Do's and Don'ts
 
 - Do read every color, shadow, radius, font, duration and easing from `src/renderer/styles/theme.css` with `var(--name)`.
 - Do add a new variable to the theme file (in Kosmos's naming style) when a value has no token, and record it here.
 - Do merge a new color into an existing token only when the CIEDE2000 difference is under 2 over black, white and the screenshot gray, and check the screenshots.
-- Don't write a hex, `rgb()`, `rgba()`, shadow, radius, font size or duration in a component's CSS. (SVG attributes such as `stroke="white"` and colors inside a `url(data:...)` image cannot read variables, so they stay.)
+- Do build a React window from Kosmos components where one fits, added with the shadcn CLI into `src/renderer/shared/ui` (`components.json`; the registry is the local Kosmos checkout, served at `http://localhost:3000/r/{name}.json` by `pnpm dev` in `kosmos/kosmos-ui`, or by any static server on `public/r` after `pnpm registry:build`). A Kosmos component is restyled only through the theme file; a look it cannot give through values is the window's own component, in the window's folder, styled from the same tokens. The recovery toast is its own component.
+- Don't write a hex, `rgb()`, `rgba()`, shadow, radius, font size or duration in a component's CSS, nor in a Tailwind class (`bg-[#111]`, `rounded-[10px]`, `text-[13px]`, `duration-300`). (SVG attributes such as `stroke="white"` and colors inside a `url(data:...)` image cannot read variables, so they stay.)
 - Don't add a light mode: the windows have one dark look.
 - Don't change a theme value without checking the screenshots.

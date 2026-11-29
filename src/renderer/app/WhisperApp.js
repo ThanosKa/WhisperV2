@@ -1,9 +1,9 @@
 import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
-import { SettingsView } from '../settings/SettingsView.js';
-import { ListenView } from '../listen/ListenView.js';
-import { AskView } from '../ask/AskView.js';
-import { PlanView } from '../plan/PlanView.js';
-import { ScreenshotView } from '../screenshot/ScreenshotView.js';
+import '../settings/SettingsView.js';
+import '../listen/ListenView.js';
+import '../ask/AskView.js';
+import '../plan/PlanView.js';
+import '../screenshot/ScreenshotView.js';
 
 import '../listen/audioCore/renderer.js';
 

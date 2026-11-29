@@ -128,7 +128,7 @@ export class PlanView extends LitElement {
             if (this._onQuotaUpdate && window.api?.quota?.removeOnUpdate) {
                 window.api.quota.removeOnUpdate(this._onQuotaUpdate);
             }
-        } catch (_) {}
+        } catch {}
         super.disconnectedCallback();
     }
 

@@ -1,20 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Cloud, HardDrive } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useRedirectIfNotAuth } from '@/lib/auth';
-import { useAuth } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import SettingsTabs from '@/components/settings/SettingsTabs';
 
 type BillingCycle = 'monthly' | 'annually';
 
 export default function BillingPage() {
     const userInfo = useRedirectIfNotAuth();
-    const { mode } = useAuth();
     const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
 
     if (!userInfo) {
@@ -27,8 +24,6 @@ export default function BillingPage() {
             </div>
         );
     }
-
-    const isWebappMode = mode === 'webapp';
 
     return (
         <div className="bg-stone-50 min-h-screen">

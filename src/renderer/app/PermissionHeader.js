@@ -1,8 +1,7 @@
-import { LitElement, html, css } from '../assets/lit-core-2.7.4.min.js';
+import { LitElement, html } from '../assets/lit-core-2.7.4.min.js';
 import { permissionHeaderStyles } from './permission-header.styles.css.js';
 
 // App content dimensions
-const APP_CONTENT_WIDTH = 950;
 const APP_CONTENT_HEIGHT = 750;
 
 export class PermissionHeader extends LitElement {
@@ -98,7 +97,7 @@ export class PermissionHeader extends LitElement {
                     const userState = await window.api.common.getCurrentUser();
                     this.userMode = userState.mode;
                     this.isLoggedIn = !!(userState && userState.isLoggedIn);
-                } catch (e) {
+                } catch {
                     this.userMode = 'local';
                     this.isLoggedIn = false;
                 }

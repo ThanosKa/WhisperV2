@@ -62,7 +62,7 @@ npm run setup
 
 - Vitest, desktop and dashboard: `pnpm test` (or `test:unit`, `test:integration`)
 - Desktop Playwright: `npm run test:e2e` (headed/ui/debug variants available)
-- Web lint/tests: `cd whisper_web && npm run lint && npm run test` (or `test:e2e`)
+- Lint and format (Oxlint, oxfmt): `pnpm lint`, `pnpm lint:fix`, `pnpm format`, `pnpm format:check`; types: `pnpm typecheck`
 
 ## Release automation (monorepo)
 

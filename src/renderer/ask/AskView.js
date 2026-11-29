@@ -1,4 +1,4 @@
-import { html, css, LitElement } from '../../renderer/assets/lit-core-2.7.4.min.js';
+import { LitElement } from '../../renderer/assets/lit-core-2.7.4.min.js';
 import { parser, parser_write, parser_end, default_renderer } from '../../renderer/assets/smd.js';
 import { styles } from './ask-view.css.js';
 import { renderTemplate } from './AskView.template.js';
@@ -724,7 +724,7 @@ export class AskView extends LitElement {
         requestAnimationFrame(() => {
             try {
                 responseContainer.scrollTop = responseContainer.scrollHeight;
-            } catch (_) {}
+            } catch {}
         });
 
         return inner;
@@ -780,7 +780,7 @@ export class AskView extends LitElement {
         requestAnimationFrame(() => {
             try {
                 responseContainer.scrollTop = responseContainer.scrollHeight;
-            } catch (_) {}
+            } catch {}
         });
 
         return container;
@@ -844,7 +844,7 @@ export class AskView extends LitElement {
                             requestAnimationFrame(() => {
                                 try {
                                     responseContainer.scrollTop = responseContainer.scrollHeight;
-                                } catch (_) {}
+                                } catch {}
                             });
                         }
                     }
@@ -944,7 +944,7 @@ export class AskView extends LitElement {
         requestAnimationFrame(() => {
             try {
                 responseContainer.scrollTop = responseContainer.scrollHeight;
-            } catch (_) {}
+            } catch {}
         });
 
         return inner;
@@ -992,7 +992,7 @@ export class AskView extends LitElement {
         requestAnimationFrame(() => {
             try {
                 responseContainer.scrollTop = responseContainer.scrollHeight;
-            } catch (_) {}
+            } catch {}
         });
 
         return inner;
@@ -1056,7 +1056,7 @@ export class AskView extends LitElement {
         requestAnimationFrame(() => {
             try {
                 responseContainer.scrollTop = responseContainer.scrollHeight;
-            } catch (_) {}
+            } catch {}
         });
         this.adjustWindowHeightThrottled();
     }
@@ -1395,7 +1395,7 @@ export class AskView extends LitElement {
         const messages = [];
         const msgBlocks = responseContainer.querySelectorAll('.msg');
 
-        msgBlocks.forEach((block, index) => {
+        msgBlocks.forEach(block => {
             const isUser = block.classList.contains('msg-user');
             const isSearchStatus = block.classList.contains('search-status-msg');
             const content = block.querySelector('.msg-content');
@@ -1444,7 +1444,7 @@ export class AskView extends LitElement {
 
         if (this.isDOMPurifyLoaded && this.DOMPurify) {
             const testHtml = this.renderMarkdown(responseToCopy);
-            const sanitized = this.DOMPurify.sanitize(testHtml);
+            this.DOMPurify.sanitize(testHtml);
 
             if (this.DOMPurify.removed && this.DOMPurify.removed.length > 0) {
                 console.warn('Unsafe content detected, copy blocked');

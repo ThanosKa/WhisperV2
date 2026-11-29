@@ -8,7 +8,7 @@ import { useState, useEffect, useCallback } from 'react';
 
 export default function SyncPage() {
     const router = useRouter();
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const [isElectronMode, setIsElectronMode] = useState(false);
     const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'success' | 'error'>('idle');

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Download, Smartphone, Monitor, Tablet } from 'lucide-react';
 import { useRedirectIfNotAuth } from '@/lib/auth';
 
@@ -92,9 +93,9 @@ export default function DownloadPage() {
                 <div className="mt-8 text-center">
                     <p className="text-gray-600">
                         Having issues? Check out our{' '}
-                        <a href="/help" className="text-blue-600 hover:text-blue-700">
+                        <Link href="/help" className="text-blue-600 hover:text-blue-700">
                             Help Center
-                        </a>
+                        </Link>
                         .
                     </p>
                 </div>

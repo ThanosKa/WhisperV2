@@ -27,13 +27,15 @@ jobs:
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 
-            - name: Type-check
-              run: pnpm type-check
+            - name: Lint
+              run: pnpm lint
+
+            - name: Check formatting
+              run: pnpm format:check
+
+            - name: Typecheck
+              run: pnpm typecheck
 
             # Vitest: the app (main) and dashboard (whisper_web) projects.
             - name: Test
               run: pnpm test
-
-            # Until the oxlint setup adds the repo-wide lint step.
-            - name: Lint web app
-              run: pnpm run web:lint

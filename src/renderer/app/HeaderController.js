@@ -76,7 +76,7 @@ class HeaderTransitionManager {
                             console.warn('[HeaderController] Continue blocked: user not logged in');
                             return;
                         }
-                    } catch (e) {
+                    } catch {
                         console.warn('[HeaderController] Continue blocked due to failed user check');
                         return;
                     }
@@ -246,7 +246,7 @@ class HeaderTransitionManager {
         }
     }
 
-    async transitionToMainHeader(animate = true) {
+    async transitionToMainHeader() {
         // Guard: never go to main unless logged in
         if (window.api) {
             try {
@@ -256,7 +256,7 @@ class HeaderTransitionManager {
                     console.warn('[HeaderController] Blocked transition to main: user not logged in');
                     return;
                 }
-            } catch (e) {
+            } catch {
                 console.warn('[HeaderController] Blocked transition to main: user check failed');
                 return;
             }

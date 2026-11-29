@@ -47,22 +47,6 @@ const MAX_SYSTEM_BUFFER_SIZE = 10;
 // ---------------------------
 // Utility helpers (exact from renderer.js)
 // ---------------------------
-function isVoiceActive(audioFloat32Array, threshold = 0.005) {
-    if (!audioFloat32Array || audioFloat32Array.length === 0) {
-        return false;
-    }
-
-    let sumOfSquares = 0;
-    for (let i = 0; i < audioFloat32Array.length; i++) {
-        sumOfSquares += audioFloat32Array[i] * audioFloat32Array[i];
-    }
-    const rms = Math.sqrt(sumOfSquares / audioFloat32Array.length);
-
-    // console.log(`VAD RMS: ${rms.toFixed(4)}`); // For debugging VAD threshold
-
-    return rms > threshold;
-}
-
 function base64ToFloat32Array(base64) {
     const binaryString = atob(base64);
     const bytes = new Uint8Array(binaryString.length);
@@ -411,7 +395,7 @@ function setupSystemAudioProcessing(systemStream) {
 // ---------------------------
 // Main capture functions (exact from renderer.js)
 // ---------------------------
-async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'medium') {
+async function startCapture() {
     // Reset token tracker when starting new capture session
     tokenTracker.reset();
     console.log('🎯 Token tracker reset for new capture session');

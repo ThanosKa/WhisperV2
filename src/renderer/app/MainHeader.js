@@ -70,7 +70,7 @@ export class MainHeader extends LitElement {
         }
     }
 
-    async handleMouseDown(e) {
+    async handleMouseDown() {
         // Draggable behavior handled by drag-handle component
         return;
     }
@@ -91,7 +91,7 @@ export class MainHeader extends LitElement {
         window.api.mainHeader.moveHeaderTo(newWindowX, newWindowY);
     }
 
-    handleMouseUp(e) {
+    handleMouseUp() {
         if (!this.dragState) return;
 
         const wasDragged = this.dragState.moved;
@@ -238,7 +238,7 @@ export class MainHeader extends LitElement {
                         this.isListenWindowVisible = !!v;
                     })
                     .catch(() => {});
-            } catch (_) {}
+            } catch {}
 
             // STT quota exceeded listener
             this._sttQuotaListener = (_event, { resetAt }) => {
@@ -293,7 +293,7 @@ export class MainHeader extends LitElement {
         }
     }
 
-    showSettingsWindow(element) {
+    showSettingsWindow() {
         if (this.wasJustDragged) return;
         if (window.api) {
             console.log(`[MainHeader] showSettingsWindow called at ${Date.now()}`);
@@ -458,7 +458,7 @@ export class MainHeader extends LitElement {
                 this._updateSttQuotaState(data.data.sttQuota);
                 this.requestUpdate();
             }
-        } catch (e) {
+        } catch {
             // ignore network errors
         } finally {
             this.isLoadingPlan = false;
@@ -784,7 +784,7 @@ export class MainHeader extends LitElement {
 
                 <button
                     class="settings-button"
-                    @mouseenter=${e => this.showSettingsWindow(e.currentTarget)}
+                    @mouseenter=${() => this.showSettingsWindow()}
                     @mouseleave=${() => this.hideSettingsWindow()}
                 >
                     <div class="settings-icon">

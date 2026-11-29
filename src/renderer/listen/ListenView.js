@@ -317,7 +317,7 @@ export class ListenView extends LitElement {
         }
     }
 
-    handleSttMessagesUpdated(event) {
+    handleSttMessagesUpdated() {
         // Handle messages update from SttView - adjust height as content grows
         this.adjustWindowHeightThrottled();
     }
@@ -329,12 +329,6 @@ export class ListenView extends LitElement {
     }
 
     render() {
-        const selectedPresetName = (() => {
-            if (!this.selectedPresetId) return 'Meetings (Default)';
-            const found = (this.presets || []).find(p => p && p.id === this.selectedPresetId);
-            return found?.title || 'Meetings';
-        })();
-
         const displayText = this.isHovering
             ? this.viewMode === 'transcript'
                 ? 'Copy Transcript'

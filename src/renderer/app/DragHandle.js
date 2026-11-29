@@ -53,7 +53,7 @@ export class DragHandle extends LitElement {
         window.api.mainHeader.moveHeaderTo(newWindowX, newWindowY);
     }
 
-    handleMouseUp(e) {
+    handleMouseUp() {
         if (!this.dragState) return;
 
         window.removeEventListener('mousemove', this.handleMouseMove, { capture: true });

@@ -12,7 +12,7 @@ const pnpm = args => {
     execFileSync(file, fileArgs, { stdio: 'inherit', cwd: path.join(__dirname, '..') });
 };
 
-// `next typegen` (pnpm type-check) also writes into whisper_web/out, so look for the export's page.
+// `next typegen` (pnpm typecheck) also writes into whisper_web/out, so look for the export's page.
 if (!fs.existsSync(path.join(__dirname, '..', 'whisper_web', 'out', 'index.html'))) {
     pnpm(['--filter', 'whisper-frontend', 'exec', 'next', 'build']);
 }

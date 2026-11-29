@@ -12,6 +12,7 @@ describe('Button', () => {
     it('with asChild, gives its look to the child element instead of rendering a button', () => {
         render(
             <Button asChild variant="link">
+                {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
                 <a href="/settings">Settings</a>
             </Button>
         );

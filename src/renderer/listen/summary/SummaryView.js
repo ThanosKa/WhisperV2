@@ -392,7 +392,6 @@ export class SummaryView extends LitElement {
         };
 
         const hasAnyContent = this.allSummary.length > 0 || this.allActions.length > 0 || data.actions.length > 0;
-        const rawSections = Array.isArray(this.structuredData?.rawLLMOutput?.sections) ? this.structuredData.rawLLMOutput.sections : null;
 
         const fixedActionSet = new Set(
             this.allActions.filter(

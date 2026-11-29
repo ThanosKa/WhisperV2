@@ -1,7 +1,7 @@
 // The Lit renderer's build, run by electron-vite (electron.vite.config.mjs) for the windows still on
-// Lit; electron-vite's renderer build builds the React ones. It stays on esbuild because Vite's dev
-// server cannot serve the Lit renderer unchanged: src/renderer/listen/audioCore/ is CommonJS
-// (`require`, `module.exports`), and Vite serves source files as native ES modules.
+// Lit; electron-vite's renderer build builds the React ones. It stays on esbuild until the last Lit
+// window is rewritten, so the Lit code is served unchanged. esbuild also bundles the TypeScript the
+// Lit windows import (src/renderer/audio/).
 const esbuild = require('esbuild');
 const fs = require('fs');
 const path = require('path');

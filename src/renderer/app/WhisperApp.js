@@ -2,7 +2,17 @@ import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
 import { ListenView } from '../listen/ListenView.js';
 import { AskView } from '../ask/AskView.js';
 
-import '../listen/audioCore/renderer.js';
+import { createAudioCapture } from '../audio/capture';
+
+// The Lit listen window's audio capture, started and stopped by main, until the React listen window
+// (ticket 12) does this itself.
+if (new URLSearchParams(window.location.search).get('view') === 'listen') {
+    const audioCapture = createAudioCapture();
+    window.api.events.on({
+        channel: 'change-listen-capture-state',
+        listener: ({ status }) => (status === 'stop' ? audioCapture.stop() : audioCapture.start()),
+    });
+}
 
 export class WhisperApp extends LitElement {
     static styles = css`

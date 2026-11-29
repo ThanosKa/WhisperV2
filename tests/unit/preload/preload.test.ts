@@ -105,16 +105,6 @@ const expectedShape = {
     ],
     sttView: ['onSttUpdate', 'removeOnSttUpdate', 'onSttQuotaExceeded', 'removeOnSttQuotaExceeded'],
     summaryView: ['sendQuestionFromSummary', 'onSummaryUpdate', 'removeOnSummaryUpdate', 'removeAllSummaryUpdateListeners'],
-    listenCapture: [
-        'sendMicAudioContent',
-        'sendSystemAudioContent',
-        'startMacosSystemAudio',
-        'stopMacosSystemAudio',
-        'isSessionActive',
-        'onSystemAudioData',
-        'removeOnSystemAudioData',
-    ],
-    renderer: ['onChangeListenCaptureState', 'removeOnChangeListenCaptureState'],
     // The React windows' groups, named by feature
     events: ['on'],
     recovery: ['handleAction'],
@@ -137,6 +127,7 @@ const expectedShape = {
         'signOut',
     ],
     screenshot: ['cancelHide', 'hide'],
+    audio: ['sendMicAudio', 'sendSystemAudio', 'startMacosSystemAudio', 'stopMacosSystemAudio', 'isSessionActive'],
 };
 
 describe('window.api', () => {
@@ -167,6 +158,17 @@ describe('window.api', () => {
         ['settings', 'moveWindowStep', [{ direction: 'left' }], 'move-window-step', ['left']],
         ['settings', 'moveToDisplay', [{ displayId: 2 }], 'move-to-display', [2]],
         ['common', 'openExternal', ['https://example.com'], 'open-external', ['https://example.com']],
+        ['audio', 'sendMicAudio', [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }], 'listen:sendMicAudio', [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }]],
+        [
+            'audio',
+            'sendSystemAudio',
+            [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }],
+            'listen:sendSystemAudio',
+            [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }],
+        ],
+        ['audio', 'startMacosSystemAudio', [], 'listen:startMacosSystemAudio', []],
+        ['audio', 'stopMacosSystemAudio', [], 'listen:stopMacosSystemAudio', []],
+        ['audio', 'isSessionActive', [], 'listen:isSessionActive', []],
     ])('%s.%s invokes its channel with the same arguments as before', (namespace, name, args, channel, sent) => {
         electronMock.ipcRenderer.invoke.mockReturnValue(Promise.resolve('answer'));
 

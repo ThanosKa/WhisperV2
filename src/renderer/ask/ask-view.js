@@ -1390,7 +1390,10 @@ export class AskView extends LitElement {
 
   requestWindowResize(targetHeight) {
     if (window.api) {
-      window.api.askView.adjustWindowHeight("ask", targetHeight);
+      window.api.askView.adjustWindowHeight({
+        winName: "ask",
+        height: targetHeight,
+      });
     }
   }
 
@@ -1870,7 +1873,10 @@ export class AskView extends LitElement {
         );
 
         this.windowHeight = targetHeight;
-        window.api.askView.adjustWindowHeight("ask", targetHeight);
+        window.api.askView.adjustWindowHeight({
+          winName: "ask",
+          height: targetHeight,
+        });
       })
       .catch((err) => console.error("AskView adjustWindowHeight error:", err));
   }

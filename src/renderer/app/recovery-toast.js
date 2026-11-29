@@ -67,10 +67,10 @@ export class RecoveryToast extends LitElement {
 
     setTimeout(() => ripple.remove(), 600);
 
-    const result = await window.api.recoveryToast.handleRecoveryAction(
-      "resume",
-      this.sessionInfo.id,
-    );
+    const result = await window.api.recoveryToast.handleRecoveryAction({
+      action: "resume",
+      sessionId: this.sessionInfo.id,
+    });
     if (result.success) {
       this.hide();
     } else {
@@ -88,7 +88,7 @@ export class RecoveryToast extends LitElement {
     this.isResumeLoading = false;
     // Call finalize in background (no waiting)
     window.api.recoveryToast
-      .handleRecoveryAction("finalize", sessionId)
+      .handleRecoveryAction({ action: "finalize", sessionId })
       .catch((err) => {
         console.error("[RecoveryToast] Finalize failed:", err);
       });

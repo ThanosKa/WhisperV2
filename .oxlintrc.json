@@ -8,6 +8,12 @@
     "browser": true,
     "node": true
   },
+  "rules": {
+    "local/object-arguments": [
+      "error",
+      { "allow": ["int16PtrFromFloat32", "runAecSync"] }
+    ]
+  },
   "ignorePatterns": [
     "out/**",
     "dist/**",

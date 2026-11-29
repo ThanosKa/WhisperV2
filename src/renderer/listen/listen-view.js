@@ -215,7 +215,10 @@ export class ListenView extends LitElement {
           `[Height Adjusted] Mode: ${this.viewMode}, TopBar: ${topBarHeight}px, Content: ${contentHeight}px, Ideal: ${idealHeight}px, Target: ${targetHeight}px`,
         );
 
-        window.api.listenView.adjustWindowHeight("listen", targetHeight);
+        window.api.listenView.adjustWindowHeight({
+          winName: "listen",
+          height: targetHeight,
+        });
       })
       .catch((error) => {
         console.error("Error in adjustWindowHeight:", error);

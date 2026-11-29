@@ -85,9 +85,20 @@ function listenToPayload<
 }
 
 // Two windows call each of these under the same name.
-const adjustWindowHeight = (winName: string, height: number) =>
-  invoke({ channel: "adjust-window-height", args: [{ winName, height }] });
-const handleRecoveryAction = (action: RecoveryAction, sessionId: string) =>
+const adjustWindowHeight = ({
+  winName,
+  height,
+}: {
+  winName: string;
+  height: number;
+}) => invoke({ channel: "adjust-window-height", args: [{ winName, height }] });
+const handleRecoveryAction = ({
+  action,
+  sessionId,
+}: {
+  action: RecoveryAction;
+  sessionId: string;
+}) =>
   invoke({ channel: "listen:handleRecoveryAction", args: [action, sessionId] });
 
 const api = {

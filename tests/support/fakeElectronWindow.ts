@@ -80,6 +80,7 @@ export function createFakeElectronWindow(options: WindowOptions = {}) {
         restore: vi.fn(),
         isMinimized: () => false,
         loadFile: vi.fn((_file: string, _options?: { query?: { view?: string } }) => Promise.resolve()),
+        loadURL: vi.fn((_url: string) => Promise.resolve()),
         getBounds: () => ({ ...bounds }),
         setBounds: (next: Partial<Rectangle>) => {
             bounds = { ...bounds, ...next };

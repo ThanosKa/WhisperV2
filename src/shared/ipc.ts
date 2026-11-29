@@ -17,7 +17,7 @@ import {
     type UserState,
 } from './ipcTypes';
 
-// Every IPC channel between main and the Lit windows, by kind:
+// Every IPC channel between main and the windows, by kind:
 // - `invoke`: the renderer calls `ipcRenderer.invoke` and awaits the handler's result;
 // - `send`: the renderer calls `ipcRenderer.send`, main runs a listener, nothing comes back;
 // - `event`: main sends it with `sendEvent` (src/main/ipc/sendEvent.ts) and the renderer listens.
@@ -188,7 +188,7 @@ const event = {
 
     // Recovery toast
     'recovery-toast:show': { args: z.tuple([strandedSessionInfo]) },
-    // Nothing in main sends it; RecoveryToast still listens, until step 6 rewrites the UI
+    // Nothing in main sends it; the recovery toast still fades out on it, as its Lit version did
     'recovery-toast:hide': { args: none },
 
     // Updates

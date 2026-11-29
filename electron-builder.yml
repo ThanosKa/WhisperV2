@@ -20,7 +20,7 @@ protocols:
 
 # List of files to be included in the app package
 files:
-    # electron-vite output: main (out/main/) and preload (out/preload/).
+    # electron-vite output: main (out/main/), preload (out/preload/) and the React windows (out/renderer/).
     - out/**/*
     # The Lit renderer: its HTML entries, assets and SystemAudioDump, and its esbuild bundles.
     - src/renderer/**/*

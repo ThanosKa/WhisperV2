@@ -72,7 +72,6 @@ const expectedShape = {
         'onSttQuotaExceeded',
         'removeOnSttQuotaExceeded',
     ],
-    recoveryToast: ['onShow', 'removeOnShow', 'onHide', 'removeOnHide', 'handleRecoveryAction'],
     quota: ['onUpdate', 'removeOnUpdate', 'removeAll'],
     permissionHeader: ['checkSystemPermissions', 'requestMicrophonePermission', 'openSystemPreferences'],
     whisperApp: ['onClickThroughToggled', 'removeOnClickThroughToggled', 'removeAllClickThroughListeners'],
@@ -151,10 +150,13 @@ const expectedShape = {
         'removeOnSystemAudioData',
     ],
     renderer: ['onChangeListenCaptureState', 'removeOnChangeListenCaptureState'],
+    // The React windows' groups, named by feature
+    events: ['on'],
+    recovery: ['handleAction'],
 };
 
 describe('window.api', () => {
-    test('has the same namespaces and methods as before the typed list', () => {
+    test('has the namespaces and methods of the Lit windows, and the feature groups of the React windows', () => {
         const shape = Object.fromEntries(Object.entries(api).map(([namespace, members]) => [namespace, Object.keys(members)]));
         expect(shape).toEqual(expectedShape);
     });
@@ -172,7 +174,7 @@ describe('window.api', () => {
         ['mainHeader', 'moveHeaderTo', [412, 8], 'move-header-to', [412, 8]],
         ['mainHeader', 'setListenWindowVisibility', [false], 'window:set-visibility', [{ name: 'listen', visible: false }]],
         ['mainHeader', 'isListenWindowVisible', [], 'window:is-visible', ['listen']],
-        ['recoveryToast', 'handleRecoveryAction', ['resume', 'session-1'], 'listen:handleRecoveryAction', ['resume', 'session-1']],
+        ['recovery', 'handleAction', [{ action: 'resume', sessionId: 'session-1' }], 'listen:handleRecoveryAction', ['resume', 'session-1']],
         ['mainHeader', 'handleRecoveryAction', ['finalize', 'session-1'], 'listen:handleRecoveryAction', ['finalize', 'session-1']],
         ['listenView', 'setAnalysisPreset', [{ presetId: 'meetings' }], 'listen:setAnalysisPreset', [{ presetId: 'meetings' }]],
         ['settingsView', 'moveWindowStep', ['left'], 'move-window-step', ['left']],
@@ -227,5 +229,33 @@ describe('window.api', () => {
         for (const channel of ['app:update-available', 'app:update-downloaded', 'app:update-not-available', 'app:update-error']) {
             expect(electronMock.ipcRenderer.removeAllListeners).toHaveBeenCalledWith(channel);
         }
+    });
+
+    describe('events.on', () => {
+        const registeredListener = (channel: string) => {
+            const registered: unknown = electronMock.ipcRenderer.on.mock.calls.find(([name]) => name === channel)?.[1];
+            if (typeof registered !== 'function') throw new Error(`no ${channel} listener`);
+            return registered;
+        };
+
+        test("passes main's payload to the listener, without the IPC event", () => {
+            const listener = vi.fn();
+            method({ namespace: 'events', name: 'on' })({ channel: 'recovery-toast:show', listener });
+
+            registeredListener('recovery-toast:show')({ sender: {} }, { id: 'session-1', title: 'Standup', started_at: null });
+
+            expect(listener).toHaveBeenCalledWith({ id: 'session-1', title: 'Standup', started_at: null });
+        });
+
+        test('returns the function that removes that listener, and no other', () => {
+            const unsubscribe = method({ namespace: 'events', name: 'on' })({ channel: 'recovery-toast:hide', listener: vi.fn() });
+            if (typeof unsubscribe !== 'function') throw new Error('events.on returned no unsubscribe function');
+            const registered = registeredListener('recovery-toast:hide');
+
+            unsubscribe();
+
+            expect(electronMock.ipcRenderer.removeListener.mock.calls).toEqual([['recovery-toast:hide', registered]]);
+            expect(electronMock.ipcRenderer.removeAllListeners).not.toHaveBeenCalled();
+        });
     });
 });

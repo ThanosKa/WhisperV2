@@ -1,9 +1,12 @@
+import { resolve } from 'node:path';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
 import rendererBuild from './build.js';
 
 // Builds the Lit renderer with build.js (esbuild) as part of the main build, so `electron-vite build`
 // builds the whole app, and `electron-vite dev --watch` rebuilds the renderer and restarts the app
-// when a renderer file changes. Replaced by electron-vite's renderer build in step 6.
+// when a renderer file changes. It builds whatever Lit is left until the last window is React.
 const litRenderer = () => ({
     name: 'whisper:lit-renderer',
     async buildStart() {
@@ -34,6 +37,21 @@ export default defineConfig({
     preload: {
         build: {
             lib: { entry: 'src/preload/preload.ts' },
+        },
+    },
+    // The React windows: one HTML entry per window, built into out/renderer/<entry>/index.html and
+    // served by the dev server in `pnpm dev`. windowManager's window-to-page map
+    // (src/main/window/windowPages.ts) points each migrated window at its entry.
+    renderer: {
+        root: 'src/renderer',
+        resolve: { alias: { '@renderer': resolve(import.meta.dirname, 'src/renderer') } },
+        plugins: [react(), tailwindcss()],
+        build: {
+            rolldownOptions: {
+                input: {
+                    'recovery-toast': resolve(import.meta.dirname, 'src/renderer/recovery-toast/index.html'),
+                },
+            },
         },
     },
 });

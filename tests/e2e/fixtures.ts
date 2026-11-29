@@ -83,7 +83,7 @@ const isView = ({ page, view }: { page: Page; view: AppView }) => {
         case 'header':
             return url.pathname.endsWith('/header.html');
         case 'recoveryToast':
-            return url.pathname.endsWith('/recovery-toast.html');
+            return url.pathname.endsWith('/recovery-toast/index.html');
         default:
             return url.searchParams.get('view') === view;
     }

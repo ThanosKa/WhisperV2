@@ -10,7 +10,7 @@ export type CssSource = { file: string; regions: { start: number; end: number }[
 
 const SKIPPED_DIRS = new Set(['assets']);
 
-/** Every renderer file with CSS in it: the Lit `css` templates and the three HTML pages. */
+/** Every renderer file with CSS in it: the Lit `css` templates and the Lit HTML pages. */
 export function cssSources({ root }: { root: string }): CssSource[] {
     const renderer = path.join(root, 'src/renderer');
     const files: string[] = [];

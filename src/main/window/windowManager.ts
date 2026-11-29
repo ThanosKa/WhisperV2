@@ -10,13 +10,13 @@ import { sendEvent } from '../ipc/sendEvent';
 import type { EventArgs, EventChannel } from '../../shared/ipc';
 import { apiBaseUrlArgument } from '../../shared/preloadArguments';
 import type { DisplayList, Outcome } from '../../shared/ipcTypes';
+import { loadPage, pageLocation, WINDOW_PAGES } from './windowPages';
 
 const log = logger.child({ module: 'WindowManager' });
 
-// Main is bundled into out/main/: the preload is built into out/preload/, and the Lit renderer is
-// served from src/renderer/ with its esbuild bundles in public/build/ (build.js).
+// Main is bundled into out/main/ and the preload into out/preload/. Each window's page is in the
+// window-to-page map (./windowPages.ts).
 const PRELOAD_PATH = path.join(__dirname, '../preload/preload.js');
-const RENDERER_APP_DIR = path.join(__dirname, '../../src/renderer/app');
 
 const WINDOW_NAMES = ['header', 'listen', 'ask', 'settings', 'plan', 'screenshot', 'recoveryToast'] as const;
 export type WindowName = (typeof WINDOW_NAMES)[number];
@@ -30,6 +30,12 @@ const lastVisibleWindows = new Set(['header']);
 
 let currentHeaderState = 'apikey';
 const windowPool = new Map<string, BrowserWindow>();
+
+// Loads the window's page from the window-to-page map; a failed load is logged.
+const loadWindowPage = ({ win, name }: { win: BrowserWindow; name: WindowName }): void => {
+    const location = pageLocation({ page: WINDOW_PAGES[name], rendererUrl: env.ELECTRON_RENDERER_URL });
+    loadPage({ win, location }).catch((err: unknown) => log.error({ err, window: name, location }, 'Failed to load the window page'));
+};
 
 // A caught value is `unknown`; the old code read `e?.message || 'unknown'`.
 const failureReason = (e: unknown): string => (e instanceof Error && e.message) || 'unknown';
@@ -286,16 +292,18 @@ const showRecoveryToast = ({
         const header = windowPool.get('header');
         if (header) {
             createFeatureWindows({ header, names: ['recoveryToast'] });
-            setTimeout(() => {
-                const newWin = windowPool.get('recoveryToast');
-                if (newWin && !newWin.isDestroyed()) {
-                    positionRecoveryToast({ toastWin: newWin, headerBounds });
-                    sendEvent({ webContents: newWin.webContents, channel: 'recovery-toast:show', args: [sessionInfo] });
-                    newWin.show();
-                    newWin.setAlwaysOnTop(true);
-                    newWin.moveTop();
-                }
-            }, 100);
+            const newWin = windowPool.get('recoveryToast');
+            if (!newWin || newWin.isDestroyed()) return;
+            // The page can take longer than 100 ms to load, and a session sent before it listens is
+            // lost (no toast shows): send it, and show the window, once the page has loaded.
+            newWin.webContents.once('did-finish-load', () => {
+                if (newWin.isDestroyed()) return;
+                positionRecoveryToast({ toastWin: newWin, headerBounds });
+                sendEvent({ webContents: newWin.webContents, channel: 'recovery-toast:show', args: [sessionInfo] });
+                newWin.show();
+                newWin.setAlwaysOnTop(true);
+                newWin.moveTop();
+            });
         }
         return;
     }
@@ -735,9 +743,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                 if (process.platform === 'darwin') {
                     listen.setWindowButtonVisibility(false);
                 }
-                const listenLoadOptions = { query: { view: 'listen' } };
-                // Load content consistently across all platforms
-                void listen.loadFile(path.join(RENDERER_APP_DIR, 'content.html'), listenLoadOptions);
+                loadWindowPage({ win: listen, name: 'listen' });
                 if (!app.isPackaged) {
                     listen.webContents.openDevTools({ mode: 'detach' });
                 }
@@ -756,9 +762,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                 if (process.platform === 'darwin') {
                     ask.setWindowButtonVisibility(false);
                 }
-                const askLoadOptions = { query: { view: 'ask' } };
-                // Load content consistently across all platforms
-                void ask.loadFile(path.join(RENDERER_APP_DIR, 'content.html'), askLoadOptions);
+                loadWindowPage({ win: ask, name: 'ask' });
 
                 // Open DevTools in development
                 if (!app.isPackaged) {
@@ -790,11 +794,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                 if (process.platform === 'darwin') {
                     settings.setWindowButtonVisibility(false);
                 }
-                const settingsLoadOptions = { query: { view: 'settings' } };
-                // Load content consistently across all platforms
-                settings
-                    .loadFile(path.join(RENDERER_APP_DIR, 'content.html'), settingsLoadOptions)
-                    .catch((err: unknown) => log.error({ err }, 'Failed to load the settings window'));
+                loadWindowPage({ win: settings, name: 'settings' });
                 windowPool.set('settings', settings);
 
                 if (!app.isPackaged) {
@@ -816,10 +816,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                 if (process.platform === 'darwin') {
                     plan.setWindowButtonVisibility(false);
                 }
-                const planLoadOptions = { query: { view: 'plan' } };
-                plan.loadFile(path.join(RENDERER_APP_DIR, 'content.html'), planLoadOptions).catch((err: unknown) =>
-                    log.error({ err }, 'Failed to load the plan window')
-                );
+                loadWindowPage({ win: plan, name: 'plan' });
                 windowPool.set('plan', plan);
 
                 if (!app.isPackaged) {
@@ -845,10 +842,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                 if (process.platform === 'darwin') {
                     screenshot.setWindowButtonVisibility(false);
                 }
-                const screenshotLoadOptions = { query: { view: 'screenshot' } };
-                screenshot
-                    .loadFile(path.join(RENDERER_APP_DIR, 'content.html'), screenshotLoadOptions)
-                    .catch((err: unknown) => log.error({ err }, 'Failed to load the screenshot window'));
+                loadWindowPage({ win: screenshot, name: 'screenshot' });
                 windowPool.set('screenshot', screenshot);
 
                 if (!app.isPackaged) {
@@ -872,9 +866,7 @@ function createFeatureWindows({ header, names }: { header: BrowserWindow; names?
                 if (process.platform === 'darwin') {
                     recoveryToast.setWindowButtonVisibility(false);
                 }
-                recoveryToast
-                    .loadFile(path.join(RENDERER_APP_DIR, 'recovery-toast.html'))
-                    .catch((err: unknown) => log.error({ err }, 'Failed to load the recovery toast window'));
+                loadWindowPage({ win: recoveryToast, name: 'recoveryToast' });
                 windowPool.set('recoveryToast', recoveryToast);
 
                 log.info('Recovery toast window created');
@@ -964,8 +956,7 @@ function createWindows(dependencies: WindowsDependencies) {
     if (process.platform === 'darwin') {
         header.setWindowButtonVisibility(false);
     }
-    // Load content consistently across all platforms
-    void header.loadFile(path.join(RENDERER_APP_DIR, 'header.html'));
+    loadWindowPage({ win: header, name: 'header' });
     windowPool.set('header', header);
     const newLayoutManager = new WindowLayoutManager(windowPool);
     const newMovementManager = new SmoothMovementManager(windowPool);

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { SessionIdSchema } from '../../../src/shared/sessionId';
 import { installFakeElectronWindows, windowWithView as findWindow, type FakeElectronWindow } from '../../support/fakeElectronWindow';
+
+const StrandedSessionId = SessionIdSchema.parse('session-1');
 
 // windowManager is the one module that makes windows, so its tests run it on the Electron stand-in:
 // each `new BrowserWindow()` is a fake window that throws like Electron once destroyed. The tests
@@ -145,5 +148,76 @@ describe('windowManager', () => {
 
             expect(created).toHaveLength(before);
         });
+    });
+
+    describe('showRecoveryToast', () => {
+        const sessionInfo = { id: StrandedSessionId, title: 'Standup', started_at: 1_764_000_000 };
+        const toast = (): FakeElectronWindow => {
+            const win = created.at(-1);
+            if (!win) throw new Error('no recovery toast window was opened');
+            return win;
+        };
+
+        test('loads the React page from the built files when no dev server runs', () => {
+            windowManager.showRecoveryToast({ sessionInfo });
+
+            expect(toast().loadFile.mock.calls).toEqual([[expect.stringMatching(/\/renderer\/recovery-toast\/index\.html$/)]]);
+            expect(toast().loadURL).not.toHaveBeenCalled();
+        });
+
+        test('sends the session to a new toast window once its page has loaded, and shows it', () => {
+            windowManager.showRecoveryToast({ sessionInfo });
+            vi.advanceTimersByTime(1000);
+            expect(toast().webContents.send).not.toHaveBeenCalled();
+
+            toast().webContents.emit('did-finish-load');
+
+            expect(toast().webContents.send.mock.calls).toEqual([['recovery-toast:show', sessionInfo]]);
+            expect(toast().isVisible()).toBe(true);
+            expect(toast().getBounds()).toMatchObject({ width: 270, height: 125 });
+        });
+
+        test('sends the session at once to a toast window that has loaded', () => {
+            windowManager.showRecoveryToast({ sessionInfo });
+            toast().webContents.emit('did-finish-load');
+            const next = { ...sessionInfo, title: 'Retro' };
+
+            windowManager.showRecoveryToast({ sessionInfo: next });
+
+            expect(toast().webContents.send.mock.calls).toEqual([
+                ['recovery-toast:show', sessionInfo],
+                ['recovery-toast:show', next],
+            ]);
+        });
+    });
+});
+
+// In `pnpm dev`, electron-vite serves the React windows and passes its address in ELECTRON_RENDERER_URL.
+describe('windowManager with the renderer dev server', () => {
+    let created: FakeElectronWindow[];
+
+    beforeEach(() => {
+        vi.stubEnv('ELECTRON_RENDERER_URL', 'http://localhost:5173');
+        vi.useFakeTimers();
+        vi.resetModules();
+        created = installFakeElectronWindows();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+    });
+
+    test('a React window loads its page from the dev server; a Lit window still loads its file', async () => {
+        const windowManager = await import('../../../src/main/window/windowManager');
+        windowManager.createWindows({ shortcuts: { registerShortcuts: () => undefined }, ask: { closeIfEmpty: () => undefined } });
+        windowManager.handleHeaderStateChanged('main');
+
+        windowManager.showRecoveryToast({ sessionInfo: { id: StrandedSessionId, title: 'Standup', started_at: null } });
+        const toast = created.at(-1);
+
+        expect(toast?.loadURL.mock.calls).toEqual([['http://localhost:5173/recovery-toast/index.html']]);
+        expect(toast?.loadFile).not.toHaveBeenCalled();
+        expect(findWindow({ windows: created, view: 'listen' }).loadFile).toHaveBeenCalledWith(expect.stringMatching(/\/content\.html$/), { query: { view: 'listen' } });
     });
 });

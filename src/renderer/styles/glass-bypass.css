@@ -4,10 +4,10 @@
   to ensure a clean transparent effect (Glass).
 */
 body.has-glass * {
-    animation: none !important;
-    transition: none !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
+  animation: none !important;
+  transition: none !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }

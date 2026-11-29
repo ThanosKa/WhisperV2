@@ -6,6 +6,10 @@ Your context window will be automatically compacted as it approaches its limit,
 allowing you to continue working indefinitely from where you left off. Therefore,
 do not stop tasks early due to token budget concerns.
 
+## Checks
+
+Run before you call a task done: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`. Lint is Oxlint, format is oxfmt (`pnpm lint:fix`, `pnpm format`). Open PRs into `dev`; `dev` to `main` is the user's job.
+
 ## Agent skills
 
 ### Issue tracker

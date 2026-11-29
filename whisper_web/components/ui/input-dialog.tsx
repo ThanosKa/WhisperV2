@@ -1,9 +1,16 @@
-'use client';
+"use client";
 
-import { useState, useCallback } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { useState, useCallback } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 export interface InputDialogProps {
   open: boolean;
@@ -24,10 +31,10 @@ export function InputDialog({
   onOpenChange,
   title,
   description,
-  defaultValue = '',
-  placeholder = 'Enter value...',
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  defaultValue = "",
+  placeholder = "Enter value...",
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
   loading = false,
   onConfirm,
   onCancel,
@@ -42,12 +49,12 @@ export function InputDialog({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         onOpenChange(false);
         onCancel?.();
       }
     },
-    [onOpenChange, onCancel]
+    [onOpenChange, onCancel],
   );
 
   const submit = (e?: React.FormEvent) => {
@@ -69,12 +76,14 @@ export function InputDialog({
       <DialogContent className="sm:max-w-[425px]" onKeyDown={handleKeyDown}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          {description ? <DialogDescription>{description}</DialogDescription> : null}
+          {description ? (
+            <DialogDescription>{description}</DialogDescription>
+          ) : null}
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <Input
             value={value}
-            onChange={e => setValue(e.target.value)}
+            onChange={(e) => setValue(e.target.value)}
             placeholder={placeholder}
             autoFocus
             disabled={loading}
@@ -82,11 +91,16 @@ export function InputDialog({
             maxLength={100}
           />
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={cancel} disabled={loading}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={cancel}
+              disabled={loading}
+            >
               {cancelLabel}
             </Button>
             <Button type="submit" disabled={!value.trim() || loading}>
-              {loading ? 'Please wait...' : confirmLabel}
+              {loading ? "Please wait..." : confirmLabel}
             </Button>
           </DialogFooter>
         </form>
@@ -96,4 +110,3 @@ export function InputDialog({
 }
 
 export default InputDialog;
-

@@ -10,17 +10,17 @@
 extends: electron-builder.yml
 
 directories:
-    output: dist-e2e
+  output: dist-e2e
 
 extraMetadata:
-    main: tests/e2e/support/packaged-main.js
+  main: tests/e2e/support/packaged-main.js
 
 files:
-    - tests/e2e/support/packaged-main.js
-    - tests/e2e/support/main-preload.js
+  - tests/e2e/support/packaged-main.js
+  - tests/e2e/support/main-preload.js
 
 # No notarization hook and no signing identity: nothing here reads a credential.
 afterSign: null
 
 mac:
-    identity: null
+  identity: null

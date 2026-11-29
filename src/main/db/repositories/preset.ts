@@ -1,13 +1,22 @@
-import type Database from 'better-sqlite3';
-import { z } from 'zod';
-import { DEFAULT_USER_ID } from '../defaultUser';
-import { logger } from '../../logger/logger';
-import { PresetRowSchema, ResolvedPresetSchema, type PresetRow, type ResolvedPreset } from '../../../shared/preset';
-import { nowSeconds } from '../nowSeconds';
+import type Database from "better-sqlite3";
+import { z } from "zod";
+import { DEFAULT_USER_ID } from "../defaultUser";
+import { logger } from "../../logger/logger";
+import {
+  PresetRowSchema,
+  ResolvedPresetSchema,
+  type PresetRow,
+  type ResolvedPreset,
+} from "../../../shared/preset";
+import { nowSeconds } from "../nowSeconds";
 
-const log = logger.child({ module: 'PresetRepository' });
+const log = logger.child({ module: "PresetRepository" });
 
-export type PresetChanges = { title?: string | undefined; prompt?: string | undefined; append_text?: string | null | undefined };
+export type PresetChanges = {
+  title?: string | undefined;
+  prompt?: string | undefined;
+  append_text?: string | null | undefined;
+};
 
 const RESOLVED_PRESET_COLUMNS = `
             p.id,
@@ -23,31 +32,43 @@ const RESOLVED_PRESET_COLUMNS = `
             END AS append_text`;
 
 export function createPresetRepository({ db }: { db: Database.Database }) {
-    function getPresets({ userId: uid }: { userId: string | null }): ResolvedPreset[] {
-        const targetUid = uid || DEFAULT_USER_ID;
+  function getPresets({
+    userId: uid,
+  }: {
+    userId: string | null;
+  }): ResolvedPreset[] {
+    const targetUid = uid || DEFAULT_USER_ID;
 
-        const baseQuery = `
+    const baseQuery = `
             SELECT ${RESOLVED_PRESET_COLUMNS}
             FROM prompt_presets p
             LEFT JOIN preset_append_overrides o
                 ON p.id = o.preset_id AND o.uid = ?
-            WHERE p.is_default = 1${uid ? ' OR p.uid = ?' : ''}
+            WHERE p.is_default = 1${uid ? " OR p.uid = ?" : ""}
             ORDER BY p.is_default DESC, p.title ASC
         `;
 
-        try {
-            const params = uid ? [targetUid, uid] : [targetUid];
-            return z.array(ResolvedPresetSchema).parse(db.prepare(baseQuery).all(...params));
-        } catch (err) {
-            log.error({ err, uid }, 'Failed to get presets');
-            throw err;
-        }
+    try {
+      const params = uid ? [targetUid, uid] : [targetUid];
+      return z
+        .array(ResolvedPresetSchema)
+        .parse(db.prepare(baseQuery).all(...params));
+    } catch (err) {
+      log.error({ err, uid }, "Failed to get presets");
+      throw err;
     }
+  }
 
-    function getById({ id, userId: uid }: { id: string; userId: string | null }): ResolvedPreset | null {
-        const targetUid = uid || DEFAULT_USER_ID;
+  function getById({
+    id,
+    userId: uid,
+  }: {
+    id: string;
+    userId: string | null;
+  }): ResolvedPreset | null {
+    const targetUid = uid || DEFAULT_USER_ID;
 
-        const query = `
+    const query = `
             SELECT ${RESOLVED_PRESET_COLUMNS}
             FROM prompt_presets p
             LEFT JOIN preset_append_overrides o
@@ -55,86 +76,108 @@ export function createPresetRepository({ db }: { db: Database.Database }) {
             WHERE p.id = ?
         `;
 
-        try {
-            const row = db.prepare(query).get(targetUid, id);
-            return row === undefined ? null : ResolvedPresetSchema.parse(row);
-        } catch (err) {
-            log.error({ err, presetId: id, uid }, 'Failed to get preset by id');
-            throw err;
-        }
+    try {
+      const row = db.prepare(query).get(targetUid, id);
+      return row === undefined ? null : ResolvedPresetSchema.parse(row);
+    } catch (err) {
+      log.error({ err, presetId: id, uid }, "Failed to get preset by id");
+      throw err;
     }
+  }
 
-    function findUserPresetByTitle({ title, userId: uid }: { title: string; userId: string | null }): PresetRow | null {
-        const query = `SELECT * FROM prompt_presets WHERE uid = ? AND is_default = 0 AND LOWER(title) = LOWER(?)`;
-        try {
-            const row = db.prepare(query).get(uid, title);
-            return row === undefined ? null : PresetRowSchema.parse(row);
-        } catch (err) {
-            log.error({ err, uid }, 'Failed to find user preset by title');
-            throw err;
-        }
+  function findUserPresetByTitle({
+    title,
+    userId: uid,
+  }: {
+    title: string;
+    userId: string | null;
+  }): PresetRow | null {
+    const query = `SELECT * FROM prompt_presets WHERE uid = ? AND is_default = 0 AND LOWER(title) = LOWER(?)`;
+    try {
+      const row = db.prepare(query).get(uid, title);
+      return row === undefined ? null : PresetRowSchema.parse(row);
+    } catch (err) {
+      log.error({ err, uid }, "Failed to find user preset by title");
+      throw err;
     }
+  }
 
-    function update({ id, changes, userId: uid }: { id: string; changes: PresetChanges; userId: string | null }): { changes: number } {
-        const { title, prompt, append_text } = changes;
-        const row = db.prepare('SELECT * FROM prompt_presets WHERE id = ?').get(id);
-        if (row === undefined) {
-            throw new Error('Preset not found');
-        }
-        const current = PresetRowSchema.parse(row);
+  function update({
+    id,
+    changes,
+    userId: uid,
+  }: {
+    id: string;
+    changes: PresetChanges;
+    userId: string | null;
+  }): { changes: number } {
+    const { title, prompt, append_text } = changes;
+    const row = db.prepare("SELECT * FROM prompt_presets WHERE id = ?").get(id);
+    if (row === undefined) {
+      throw new Error("Preset not found");
+    }
+    const current = PresetRowSchema.parse(row);
 
-        if (current.is_default === 1) {
-            if (prompt !== undefined && prompt !== current.prompt) {
-                throw new Error('Cannot modify prompt for default presets');
-            }
+    if (current.is_default === 1) {
+      if (prompt !== undefined && prompt !== current.prompt) {
+        throw new Error("Cannot modify prompt for default presets");
+      }
 
-            const txn = db.transaction(() => {
-                if (title !== undefined && title !== current.title) {
-                    const result = db
-                        .prepare("UPDATE prompt_presets SET title = ?, sync_state = 'dirty' WHERE id = ? AND is_default = 1")
-                        .run(title, id);
-                    if (result.changes === 0) {
-                        throw new Error('Permission denied');
-                    }
-                } else {
-                    db.prepare("UPDATE prompt_presets SET sync_state = 'dirty' WHERE id = ? AND is_default = 1").run(id);
-                }
-
-                if (append_text !== undefined) {
-                    const targetUid = uid || DEFAULT_USER_ID;
-                    const normalized = append_text || '';
-                    const timestamp = nowSeconds();
-
-                    if (normalized) {
-                        db.prepare(
-                            `INSERT INTO preset_append_overrides (preset_id, uid, append_text, updated_at)
-                             VALUES (?, ?, ?, ?)
-                             ON CONFLICT(preset_id, uid) DO UPDATE SET append_text = excluded.append_text, updated_at = excluded.updated_at`
-                        ).run(id, targetUid, normalized, timestamp);
-                    } else {
-                        db.prepare('DELETE FROM preset_append_overrides WHERE preset_id = ? AND uid = ?').run(id, targetUid);
-                    }
-
-                    db.prepare('UPDATE prompt_presets SET append_text = NULL WHERE id = ?').run(id);
-                }
-            });
-
-            txn();
-            return { changes: 1 };
-        }
-
-        const result = db
+      const txn = db.transaction(() => {
+        if (title !== undefined && title !== current.title) {
+          const result = db
             .prepare(
-                `UPDATE prompt_presets
-                 SET title = ?, prompt = ?, append_text = ?, sync_state = 'dirty'
-                 WHERE id = ? AND uid = ?`
+              "UPDATE prompt_presets SET title = ?, sync_state = 'dirty' WHERE id = ? AND is_default = 1",
             )
-            .run(title, prompt, append_text != null ? append_text : '', id, uid);
-        if (result.changes === 0) {
-            throw new Error('Preset not found or permission denied.');
+            .run(title, id);
+          if (result.changes === 0) {
+            throw new Error("Permission denied");
+          }
+        } else {
+          db.prepare(
+            "UPDATE prompt_presets SET sync_state = 'dirty' WHERE id = ? AND is_default = 1",
+          ).run(id);
         }
-        return { changes: result.changes };
+
+        if (append_text !== undefined) {
+          const targetUid = uid || DEFAULT_USER_ID;
+          const normalized = append_text || "";
+          const timestamp = nowSeconds();
+
+          if (normalized) {
+            db.prepare(
+              `INSERT INTO preset_append_overrides (preset_id, uid, append_text, updated_at)
+                             VALUES (?, ?, ?, ?)
+                             ON CONFLICT(preset_id, uid) DO UPDATE SET append_text = excluded.append_text, updated_at = excluded.updated_at`,
+            ).run(id, targetUid, normalized, timestamp);
+          } else {
+            db.prepare(
+              "DELETE FROM preset_append_overrides WHERE preset_id = ? AND uid = ?",
+            ).run(id, targetUid);
+          }
+
+          db.prepare(
+            "UPDATE prompt_presets SET append_text = NULL WHERE id = ?",
+          ).run(id);
+        }
+      });
+
+      txn();
+      return { changes: 1 };
     }
 
-    return { getPresets, getById, findUserPresetByTitle, update };
+    const result = db
+      .prepare(
+        `UPDATE prompt_presets
+                 SET title = ?, prompt = ?, append_text = ?, sync_state = 'dirty'
+                 WHERE id = ? AND uid = ?`,
+      )
+      .run(title, prompt, append_text != null ? append_text : "", id, uid);
+    if (result.changes === 0) {
+      throw new Error("Preset not found or permission denied.");
+    }
+    return { changes: result.changes };
+  }
+
+  return { getPresets, getById, findUserPresetByTitle, update };
 }

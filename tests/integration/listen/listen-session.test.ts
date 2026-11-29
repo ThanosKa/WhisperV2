@@ -11,15 +11,15 @@ import {
   test,
   vi,
 } from "vitest";
-import type { WindowName } from "../../../src/main/window/window-manager";
-import { startFakeRelay, type FakeRelay } from "../../support/fake-relay";
+import type { WindowName } from "@/main/window/window-manager";
+import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   buildListen,
   closeListenDatabase,
   closeRelay,
   signedIn,
   type ListenWorld,
-} from "../../support/listen-setup";
+} from "@/tests/support/listen-setup";
 
 // Listen end to end in main, through the Listen service's public methods: the real Listen, STT and
 // summary services on an in-memory SQLite database and a local fake of the STT relay (listenSetup).

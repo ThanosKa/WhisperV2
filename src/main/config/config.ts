@@ -4,8 +4,8 @@ import os from "os";
 import path from "path";
 import fs from "fs";
 import { z } from "zod";
-import { logger } from "../logger/logger";
-import { errorMessage } from "../logger/errors";
+import { logger } from "@/main/logger/logger";
+import { errorMessage } from "@/main/logger/errors";
 
 const log = logger.child({ module: "Config" });
 

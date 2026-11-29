@@ -12,13 +12,13 @@ import {
   createSttService,
   type SttService,
   type SttServiceDependencies,
-} from "../../../src/main/listen/stt/stt-service";
-import type { CurrentUser } from "../../../src/main/db/current-user";
-import { startFakeRelay, type FakeRelay } from "../../support/fake-relay";
+} from "@/main/listen/stt/stt-service";
+import type { CurrentUser } from "@/main/db/current-user";
+import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
-} from "../../support/windows-recorder";
+} from "@/tests/support/windows-recorder";
 
 // sttService on a local fake of the STT relay, with the `windows` recorder (Listen open) and a
 // signed-in user. What it shows is what the Listen window gets (`stt-update`) and what it hands

@@ -1,4 +1,4 @@
-import type { Logger } from "../logger/logger";
+import type { Logger } from "@/main/logger/logger";
 
 /**
  * A route's work, with its failure answer: runs `run`, and when it throws, logs `message` with the

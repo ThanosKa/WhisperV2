@@ -8,16 +8,16 @@ import {
   test,
   vi,
 } from "vitest";
-import type { InsightPayload } from "../../../src/main/listen/summary/insights-repository";
-import type { WindowName } from "../../../src/main/window/window-manager";
-import type { SessionId } from "../../../src/shared/session-id";
-import { startFakeRelay, type FakeRelay } from "../../support/fake-relay";
+import type { InsightPayload } from "@/main/listen/summary/insights-repository";
+import type { WindowName } from "@/main/window/window-manager";
+import type { SessionId } from "@/shared/session-id";
+import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   buildListen,
   closeListenDatabase,
   closeRelay,
   type ListenWorld,
-} from "../../support/listen-setup";
+} from "@/tests/support/listen-setup";
 
 // Crash recovery through the Listen service's public methods: a listen session left open in the
 // database (as a crash or a quit leaves it) is found at startup, offered to the header, and then

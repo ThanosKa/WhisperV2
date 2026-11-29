@@ -3,14 +3,14 @@ import {
   installFakeElectronWindows,
   windowWithView as findWindow,
   type FakeElectronWindow,
-} from "../../support/fake-electron-window";
+} from "@/tests/support/fake-electron-window";
 
 // windowManager is the one module that makes windows, so its tests run it on the Electron stand-in:
 // each `new BrowserWindow()` is a fake window that throws like Electron once destroyed. The tests
 // drive it through what it exports, as the IPC handlers and the services do.
 
 describe("windowManager", () => {
-  let windowManager: typeof import("../../../src/main/window/window-manager");
+  let windowManager: typeof import("@/main/window/window-manager");
   let created: FakeElectronWindow[];
   let logLines: Record<string, unknown>[];
   let shortcutRegistrations: number;
@@ -30,8 +30,7 @@ describe("windowManager", () => {
 
     // The logger is silent in tests; give the window manager one that writes debug lines here.
     logLines = [];
-    const { logger, createLogger } =
-      await import("../../../src/main/logger/logger");
+    const { logger, createLogger } = await import("@/main/logger/logger");
     const captured = createLogger({
       level: "debug",
       pretty: false,
@@ -43,7 +42,7 @@ describe("windowManager", () => {
       captured.child(bindings),
     );
 
-    windowManager = await import("../../../src/main/window/window-manager");
+    windowManager = await import("@/main/window/window-manager");
     shortcutRegistrations = 0;
     windowManager.createWindows({
       shortcuts: { registerShortcuts: () => void shortcutRegistrations++ },

@@ -1,12 +1,12 @@
 import type Store from "electron-store";
 import { z } from "zod";
-import { userIdOf, type ReadCurrentUser } from "../db/current-user";
-import type { Windows, WindowName } from "../window/window-manager";
-import { errorMessage } from "../logger/errors";
-import { logger } from "../logger/logger";
-import type { EventArgs } from "../../shared/ipc";
-import type { Keybinds, Outcome } from "../../shared/ipc-types";
-import type { ResolvedPreset } from "../../shared/preset";
+import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
+import type { Windows, WindowName } from "@/main/window/window-manager";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
+import type { EventArgs } from "@/shared/ipc";
+import type { Keybinds, Outcome } from "@/shared/ipc-types";
+import type { ResolvedPreset } from "@/shared/preset";
 import type { createSettingsRepository } from "./settings-repository";
 
 // The pattern every feature follows (tickets 06-08 and 13 copy it):

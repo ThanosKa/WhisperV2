@@ -1,11 +1,11 @@
-import { html, css, LitElement } from "../assets/lit-core-2.7.4.min.js";
-import "../settings/settings-view.js";
-import "../listen/listen-view.js";
-import "../ask/ask-view.js";
-import "../plan/plan-view.js";
-import "../screenshot/screenshot-view.js";
+import { html, css, LitElement } from "@/renderer/assets/lit-core-2.7.4.min.js";
+import "@/renderer/settings/settings-view.js";
+import "@/renderer/listen/listen-view.js";
+import "@/renderer/ask/ask-view.js";
+import "@/renderer/plan/plan-view.js";
+import "@/renderer/screenshot/screenshot-view.js";
 
-import "../listen/audioCore/renderer.js";
+import "@/renderer/listen/audioCore/renderer.js";
 
 export class WhisperApp extends LitElement {
   static styles = css`

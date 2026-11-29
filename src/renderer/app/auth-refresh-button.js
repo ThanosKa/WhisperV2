@@ -1,4 +1,4 @@
-import { html, LitElement } from "../assets/lit-core-2.7.4.min.js";
+import { html, LitElement } from "@/renderer/assets/lit-core-2.7.4.min.js";
 import { authRefreshButtonStyles } from "./auth-refresh-button.styles.css.js";
 
 export class AuthRefreshButton extends LitElement {

@@ -1,4 +1,4 @@
-import { handle } from "../ipc/typed-ipc";
+import { handle } from "@/main/ipc/typed-ipc";
 import type { PermissionService } from "./permission-service";
 
 /** The permission header's channels: read the macOS permissions, ask for the microphone, open a settings pane. */

@@ -1,12 +1,12 @@
 import type { GlobalShortcut } from "electron";
-import type { AskService } from "../ask/ask-service";
-import type { Direction, Windows } from "../window/window-manager";
-import { logger } from "../logger/logger";
+import type { AskService } from "@/main/ask/ask-service";
+import type { Direction, Windows } from "@/main/window/window-manager";
+import { logger } from "@/main/logger/logger";
 import {
   KEYBIND_ACTIONS,
   type KeybindAction,
   type Keybinds,
-} from "../../shared/ipc-types";
+} from "@/shared/ipc-types";
 
 // Built like settingsService (see the pattern note there): one object of dependencies in, the
 // service's methods out.

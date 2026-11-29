@@ -4,15 +4,15 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
 import type Database from "better-sqlite3";
-import sqliteClient from "../../../src/main/db/sqlite-client";
-import { createSessionRepository } from "../../../src/main/db/repositories/session";
-import { createUserRepository } from "../../../src/main/db/repositories/user";
-import { startAuth } from "../../../src/main/auth/auth";
-import type { CurrentUser } from "../../../src/main/db/current-user";
+import sqliteClient from "@/main/db/sqlite-client";
+import { createSessionRepository } from "@/main/db/repositories/session";
+import { createUserRepository } from "@/main/db/repositories/user";
+import { startAuth } from "@/main/auth/auth";
+import type { CurrentUser } from "@/main/db/current-user";
 import {
   createFakeWhisperApp,
   type FakeWhisperApp,
-} from "../../support/fake-whisper-app";
+} from "@/tests/support/fake-whisper-app";
 
 // `auth` on the real electron-store (in a temporary folder), the real repositories on SQLite
 // `:memory:`, and a fake only for WhisperAPP and the browser.

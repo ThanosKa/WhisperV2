@@ -4,14 +4,14 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
 import type Database from "better-sqlite3";
-import sqliteClient from "../../../src/main/db/sqlite-client";
-import { createSettingsRepository } from "../../../src/main/settings/settings-repository";
-import { createSettingsService } from "../../../src/main/settings/settings-service";
-import type { CurrentUser } from "../../../src/main/db/current-user";
+import sqliteClient from "@/main/db/sqlite-client";
+import { createSettingsRepository } from "@/main/settings/settings-repository";
+import { createSettingsService } from "@/main/settings/settings-service";
+import type { CurrentUser } from "@/main/db/current-user";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
-} from "../../support/windows-recorder";
+} from "@/tests/support/windows-recorder";
 
 // settingsService on the real electron-store (in a temporary folder) and the real settings
 // repository on SQLite `:memory:`. The windows are the recorder: Settings open but hidden, Listen

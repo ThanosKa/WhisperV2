@@ -8,18 +8,18 @@ import {
   test,
   vi,
 } from "vitest";
-import { registerListenIpc } from "../../../src/main/listen/listen-ipc";
+import { registerListenIpc } from "@/main/listen/listen-ipc";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/from-renderer";
-import { startFakeRelay, type FakeRelay } from "../../support/fake-relay";
+} from "@/tests/support/from-renderer";
+import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   buildListen,
   closeListenDatabase,
   closeRelay,
   type ListenWorld,
-} from "../../support/listen-setup";
+} from "@/tests/support/listen-setup";
 
 // The Listen window's and the header's Listen channels, on the real Listen service (listenSetup).
 

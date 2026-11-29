@@ -1,11 +1,11 @@
 import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
-import type { Auth } from "../auth/auth";
-import { userIdOf } from "../db/current-user";
-import type { Repositories } from "../db/create-repositories";
-import type { SettingsService } from "../settings/settings-service";
-import { logger } from "../logger/logger";
+import type { Auth } from "@/main/auth/auth";
+import { userIdOf } from "@/main/db/current-user";
+import type { Repositories } from "@/main/db/create-repositories";
+import type { SettingsService } from "@/main/settings/settings-service";
+import { logger } from "@/main/logger/logger";
 import { createWebApp } from "./web-app";
 import { startWebStack } from "./web-stack";
 

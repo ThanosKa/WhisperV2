@@ -1,17 +1,17 @@
 import { z } from "zod";
-import { definePill, PILL_PREFIX } from "../../llm/action-pills";
-import type { LlmClient } from "../../llm/llm-client";
-import { profilePresetOf } from "../../llm/preset-profiles";
-import type { Repositories } from "../../db/create-repositories";
-import type { Settings } from "../../config/config";
-import type { SettingsService } from "../../settings/settings-service";
-import type { Windows } from "../../window/window-manager";
+import { definePill, PILL_PREFIX } from "@/main/llm/action-pills";
+import type { LlmClient } from "@/main/llm/llm-client";
+import { profilePresetOf } from "@/main/llm/preset-profiles";
+import type { Repositories } from "@/main/db/create-repositories";
+import type { Settings } from "@/main/config/config";
+import type { SettingsService } from "@/main/settings/settings-service";
+import type { Windows } from "@/main/window/window-manager";
 import type { InsightPayload } from "./insights-repository";
-import type { Speaker } from "../stt/stt-service";
-import { logger } from "../../logger/logger";
-import { errorMessage } from "../../logger/errors";
-import type { Outcome } from "../../../shared/ipc-types";
-import type { SessionId } from "../../../shared/session-id";
+import type { Speaker } from "@/main/listen/stt/stt-service";
+import { logger } from "@/main/logger/logger";
+import { errorMessage } from "@/main/logger/errors";
+import type { Outcome } from "@/shared/ipc-types";
+import type { SessionId } from "@/shared/session-id";
 
 const log = logger.child({ module: "SummaryService" });
 

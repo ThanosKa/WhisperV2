@@ -1,6 +1,6 @@
 import { hc } from "hono/client";
 // A type-only import: the dashboard reads the route types of the desktop app's web stack and bundles none of its code.
-import type { AppType } from "../../../src/main/webStack/web-app";
+import type { AppType } from "@desktop/main/webStack/web-app";
 import { getUserInfo } from "./user-info";
 
 /** The desktop app serves the dashboard and its API from one origin, so every call is relative. */

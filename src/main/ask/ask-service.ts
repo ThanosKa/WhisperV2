@@ -1,13 +1,13 @@
 import { z } from "zod";
-import type { LlmClient, LlmPayload } from "../llm/llm-client";
-import type { ListenService } from "../listen/listen-service";
-import type { Windows } from "../window/window-manager";
-import type { Repositories } from "../db/create-repositories";
-import { userIdOf, type ReadCurrentUser } from "../db/current-user";
-import { errorMessage } from "../logger/errors";
-import { logger } from "../logger/logger";
-import type { SessionId } from "../../shared/session-id";
-import type { AskState, Outcome } from "../../shared/ipc-types";
+import type { LlmClient, LlmPayload } from "@/main/llm/llm-client";
+import type { ListenService } from "@/main/listen/listen-service";
+import type { Windows } from "@/main/window/window-manager";
+import type { Repositories } from "@/main/db/create-repositories";
+import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
+import type { SessionId } from "@/shared/session-id";
+import type { AskState, Outcome } from "@/shared/ipc-types";
 import {
   deriveTitleFromPrompt,
   detectIntentFromPill,

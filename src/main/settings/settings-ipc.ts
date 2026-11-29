@@ -1,7 +1,7 @@
 import { app, shell } from "electron";
-import { handle } from "../ipc/typed-ipc";
-import { errorMessage } from "../logger/errors";
-import { logger } from "../logger/logger";
+import { handle } from "@/main/ipc/typed-ipc";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
 import type { SettingsService } from "./settings-service";
 
 const log = logger.child({ module: "SettingsIpc" });

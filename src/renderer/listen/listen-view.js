@@ -1,4 +1,4 @@
-import { html, LitElement } from "../assets/lit-core-2.7.4.min.js";
+import { html, LitElement } from "@/renderer/assets/lit-core-2.7.4.min.js";
 import { listenViewStyles } from "./listen-view.css.js";
 import "./stt/stt-view.js";
 import "./summary/summary-view.js";

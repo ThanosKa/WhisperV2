@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
 import type { AiMessage, SessionDetails, Transcript } from "@/lib/api/types";
-import { SessionIdSchema } from "../../src/shared/session-id";
+import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
   desktop,
   makeMeeting,

@@ -20,6 +20,7 @@ const litRenderer = () => ({
 // preload must be CommonJS, and main keeps `__dirname`. Dependencies stay in node_modules.
 export default defineConfig({
   main: {
+    resolve: { tsconfigPaths: true },
     build: {
       // The entry takes the single-instance lock, then loads src/main/index.ts (src/main/entry.ts).
       lib: { entry: { index: "src/main/entry.ts" } },
@@ -32,6 +33,7 @@ export default defineConfig({
     plugins: [litRenderer()],
   },
   preload: {
+    resolve: { tsconfigPaths: true },
     build: {
       lib: { entry: "src/preload/preload.ts" },
     },

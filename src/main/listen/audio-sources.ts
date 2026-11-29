@@ -5,8 +5,8 @@ import {
   type Streams,
 } from "electron";
 import path from "node:path";
-import type { Windows } from "../window/window-manager";
-import { logger } from "../logger/logger";
+import type { Windows } from "@/main/window/window-manager";
+import { logger } from "@/main/logger/logger";
 
 // Where Listen's system audio comes from: on macOS the SystemAudioDump binary, elsewhere the
 // loopback audio of the screen the renderer asks for with getDisplayMedia.

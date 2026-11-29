@@ -5,6 +5,9 @@ export default defineConfig({
   test: {
     projects: [
       {
+        resolve: {
+          tsconfigPaths: true,
+        },
         test: {
           name: "main",
           environment: "node",

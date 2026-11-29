@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
-import { electronMock } from "../../setup/electron-mocks";
+import { electronMock } from "@/tests/setup/electron-mocks";
 
 // The preload's `window.api`, as the Lit windows get it through contextBridge.
 let api: Record<string, Record<string, unknown>>;
 
 beforeAll(async () => {
   process.argv.push("--whisper-api-base-url=https://www.app-whisper.com");
-  await import("../../../src/preload/preload");
+  await import("@/preload/preload");
   const [name, exposed] =
     electronMock.contextBridge.exposeInMainWorld.mock.calls[0] ?? [];
   expect(name).toBe("api");

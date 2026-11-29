@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { registerAppIpc } from "../../../src/main/app-ipc";
+import { registerAppIpc } from "@/main/app-ipc";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/from-renderer";
+} from "@/tests/support/from-renderer";
 
 // The app's own channels: quitting, and the header's no-op model reset.
 

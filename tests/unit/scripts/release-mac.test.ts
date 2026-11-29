@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { releaseMac } from "../../../scripts/release-mac";
+import { releaseMac } from "@/scripts/release-mac";
 
 const RELEASE_FILES = [
   "latest-mac.yml",

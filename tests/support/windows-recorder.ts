@@ -2,8 +2,8 @@ import {
   eventArgSchemas,
   type EventArgs,
   type EventChannel,
-} from "../../src/shared/ipc";
-import type { WindowName, Windows } from "../../src/main/window/window-manager";
+} from "@/shared/ipc";
+import type { WindowName, Windows } from "@/main/window/window-manager";
 
 // A `windows` dependency for service tests: it opens no window, keeps every request a service makes
 // (`requests`), and keeps the events that reached an open window (`eventsTo`, or `argsSentTo` for one

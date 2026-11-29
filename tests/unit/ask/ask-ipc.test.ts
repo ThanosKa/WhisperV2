@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { registerAskIpc } from "../../../src/main/ask/ask-ipc";
+import { registerAskIpc } from "@/main/ask/ask-ipc";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/from-renderer";
-import { token } from "../../support/fake-llm";
+} from "@/tests/support/from-renderer";
+import { token } from "@/tests/support/fake-llm";
 import { closeAskSetup, createAskSetup } from "./ask-setup";
 
 // The Ask window's channels, on the real askService (see askSetup).

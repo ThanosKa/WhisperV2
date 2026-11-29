@@ -1,10 +1,10 @@
-import { LitElement } from "../../renderer/assets/lit-core-2.7.4.min.js";
+import { LitElement } from "@/renderer/assets/lit-core-2.7.4.min.js";
 import {
   parser,
   parser_write,
   parser_end,
   default_renderer,
-} from "../../renderer/assets/smd.js";
+} from "@/renderer/assets/smd.js";
 import { styles } from "./ask-view.css.js";
 import { renderTemplate } from "./ask-view.template.js";
 

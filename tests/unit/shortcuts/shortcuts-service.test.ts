@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, test } from "vitest";
 import {
   createShortcutsService,
   type ShortcutsServiceDependencies,
-} from "../../../src/main/shortcuts/shortcuts-service";
+} from "@/main/shortcuts/shortcuts-service";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
-} from "../../support/windows-recorder";
+} from "@/tests/support/windows-recorder";
 
 // shortcutsService with the `windows` recorder (the header open and visible), a stand-in for
 // Electron's `globalShortcut` that keeps what is registered and can press a key, and a fake Ask.

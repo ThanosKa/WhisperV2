@@ -1,24 +1,27 @@
 import { z } from "zod";
 import type { AudioContent, Speaker, SttService } from "./stt/stt-service";
-import type { AnalysisContext, SummaryService } from "./summary/summary-service";
-import { userIdOf, type ReadCurrentUser } from "../db/current-user";
-import type { Repositories } from "../db/create-repositories";
-import type { SessionRow } from "../db/repositories/session";
+import type {
+  AnalysisContext,
+  SummaryService,
+} from "./summary/summary-service";
+import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
+import type { Repositories } from "@/main/db/create-repositories";
+import type { SessionRow } from "@/main/db/repositories/session";
 import type { TranscriptRow } from "./stt/stt-repository";
 import type { Insight } from "./summary/insights-repository";
-import type { LlmClient } from "../llm/llm-client";
-import type { SettingsService } from "../settings/settings-service";
-import type { Windows } from "../window/window-manager";
-import { logger } from "../logger/logger";
-import type { SessionId } from "../../shared/session-id";
+import type { LlmClient } from "@/main/llm/llm-client";
+import type { SettingsService } from "@/main/settings/settings-service";
+import type { Windows } from "@/main/window/window-manager";
+import { logger } from "@/main/logger/logger";
+import type { SessionId } from "@/shared/session-id";
 import {
   ListenButtonTextSchema,
   type EventArgs,
   type EventChannel,
   type RecoveryAction,
-} from "../../shared/ipc";
-import type { ListenResult, StrandedSessionInfo } from "../../shared/ipc-types";
-import { errorMessage } from "../logger/errors";
+} from "@/shared/ipc";
+import type { ListenResult, StrandedSessionInfo } from "@/shared/ipc-types";
+import { errorMessage } from "@/main/logger/errors";
 
 // Built like settingsService (see the pattern note in ticket 05): one object of dependencies in, the
 // service's methods out. The composition root builds it once, after the STT and summary services.

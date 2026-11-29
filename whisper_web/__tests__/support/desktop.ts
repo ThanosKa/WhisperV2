@@ -1,7 +1,7 @@
 import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { Session } from "@/lib/api/types";
-import { SessionIdSchema } from "../../../src/shared/session-id";
+import { SessionIdSchema } from "@desktop/shared/session-id";
 import { answerApi, type DesktopUser, type FixtureState } from "./fixture";
 
 // A fake of the desktop app's dashboard API (`src/main/webStack/`), at the page's own origin. It answers from an

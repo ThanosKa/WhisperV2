@@ -1,11 +1,11 @@
 import type { DesktopCapturer, Shell, SystemPreferences } from "electron";
-import { logger } from "../logger/logger";
-import { errorMessage } from "../logger/errors";
+import { logger } from "@/main/logger/logger";
+import { errorMessage } from "@/main/logger/errors";
 import type {
   MediaAccessStatus,
   PermissionResult,
   SystemPermissions,
-} from "../../shared/ipc-types";
+} from "@/shared/ipc-types";
 
 const log = logger.child({ module: "Permissions" });
 

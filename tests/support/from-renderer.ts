@@ -1,4 +1,4 @@
-import { electronMock } from "../setup/electron-mocks";
+import { electronMock } from "@/tests/setup/electron-mocks";
 
 // Drives what main registered on `ipcMain` (Electron's stand-in), as a renderer's message would.
 

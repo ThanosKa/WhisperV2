@@ -4,9 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import util from "node:util";
 import { execFile as execFileCallback } from "node:child_process";
-import type { Windows } from "../window/window-manager";
-import { errorMessage } from "../logger/errors";
-import { logger } from "../logger/logger";
+import type { Windows } from "@/main/window/window-manager";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
 
 // The screenshot Ask sends with a question: macOS `screencapture`, else Electron's desktopCapturer
 // on the display the app is on. The composition root hands it to Ask as `captureScreen`.

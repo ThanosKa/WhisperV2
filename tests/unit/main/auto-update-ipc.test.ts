@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vitest";
-import type { Updater } from "../../../src/main/auto-update";
-import { registerAutoUpdateIpc } from "../../../src/main/auto-update-ipc";
+import type { Updater } from "@/main/auto-update";
+import { registerAutoUpdateIpc } from "@/main/auto-update-ipc";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/from-renderer";
-import { createWindowsRecorder } from "../../support/windows-recorder";
+} from "@/tests/support/from-renderer";
+import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 // The Settings window's update buttons, on a fake updater that records each call, and the windows recorded.
 

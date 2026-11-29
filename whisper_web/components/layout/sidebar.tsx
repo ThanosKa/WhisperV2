@@ -11,7 +11,10 @@ import {
   handleActivationKey,
   type NavigationItem,
 } from "./sidebar-nav-item";
-import { ANIMATION_DURATION, useSidebarAnimation } from "./use-sidebar-animation";
+import {
+  ANIMATION_DURATION,
+  useSidebarAnimation,
+} from "./use-sidebar-animation";
 
 interface SidebarProps {
   isCollapsed: boolean;

@@ -3,16 +3,16 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
-import sqliteClient from "../../../src/main/db/sqlite-client";
-import { createSettingsRepository } from "../../../src/main/settings/settings-repository";
-import { createSettingsService } from "../../../src/main/settings/settings-service";
-import { registerSettingsIpc } from "../../../src/main/settings/settings-ipc";
-import { electronMock } from "../../setup/electron-mocks";
+import sqliteClient from "@/main/db/sqlite-client";
+import { createSettingsRepository } from "@/main/settings/settings-repository";
+import { createSettingsService } from "@/main/settings/settings-service";
+import { registerSettingsIpc } from "@/main/settings/settings-ipc";
+import { electronMock } from "@/tests/setup/electron-mocks";
 import {
   channelsRegisteredWith,
   fromRenderer,
-} from "../../support/from-renderer";
-import { createWindowsRecorder } from "../../support/windows-recorder";
+} from "@/tests/support/from-renderer";
+import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 // The Settings window's channels, on the real settingsService over `:memory:` and electron-store.
 

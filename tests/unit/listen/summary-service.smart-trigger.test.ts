@@ -1,20 +1,20 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import sqliteClient from "../../../src/main/db/sqlite-client";
+import sqliteClient from "@/main/db/sqlite-client";
 import {
   createRepositories,
   type Repositories,
-} from "../../../src/main/db/create-repositories";
+} from "@/main/db/create-repositories";
 import {
   createSummaryService,
   type SummaryService,
   type SummaryServiceDependencies,
-} from "../../../src/main/listen/summary/summary-service";
-import type { LlmPayload } from "../../../src/main/llm/llm-client";
-import type { SessionId } from "../../../src/shared/session-id";
+} from "@/main/listen/summary/summary-service";
+import type { LlmPayload } from "@/main/llm/llm-client";
+import type { SessionId } from "@/shared/session-id";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
-} from "../../support/windows-recorder";
+} from "@/tests/support/windows-recorder";
 
 // When Listen asks for an analysis: summaryService with the real repositories on SQLite
 // `:memory:`, the `windows` recorder (Listen open), and a fake of WhisperAPP's LLM route that keeps

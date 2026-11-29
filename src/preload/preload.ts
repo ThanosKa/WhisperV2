@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import { readApiBaseUrlArgument } from "../shared/preload-arguments";
+import { readApiBaseUrlArgument } from "@/shared/preload-arguments";
 // Types only: the sandboxed preload cannot load zod, and main parses every payload anyway.
 import type {
   EventArgs,
@@ -11,7 +11,7 @@ import type {
   RecoveryAction,
   SendArgs,
   SendChannel,
-} from "../shared/ipc";
+} from "@/shared/ipc";
 
 // Each wrapper takes its channel's arguments and result from the IPC list, so a renamed or
 // reshaped channel fails type-check here.

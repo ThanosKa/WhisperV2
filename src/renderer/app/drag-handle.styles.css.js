@@ -1,4 +1,4 @@
-import { css } from "../assets/lit-core-2.7.4.min.js";
+import { css } from "@/renderer/assets/lit-core-2.7.4.min.js";
 
 export const dragHandleStyles = css`
   :host {

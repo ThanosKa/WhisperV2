@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { vi } from "vitest";
-import { BrowserWindowMock, electronMock } from "../setup/electron-mocks";
+import { BrowserWindowMock, electronMock } from "@/tests/setup/electron-mocks";
 
 // An in-memory stand-in for Electron's BrowserWindow, for tests of `windowManager`, the one module
 // that makes windows. It keeps its bounds, opacity and visibility, and its page loads when the test

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { Windows } from "../window/window-manager";
-import { handle, on } from "../ipc/typed-ipc";
-import { errorMessage } from "../logger/errors";
-import { logger } from "../logger/logger";
+import type { Windows } from "@/main/window/window-manager";
+import { handle, on } from "@/main/ipc/typed-ipc";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
 import type { Auth } from "./auth";
-import type { CurrentUser } from "../db/current-user";
+import type { CurrentUser } from "@/main/db/current-user";
 import { toUserState } from "./user-state";
 
 const log = logger.child({ module: "AuthIpc" });

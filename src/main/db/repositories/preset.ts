@@ -1,14 +1,14 @@
 import type Database from "better-sqlite3";
 import { z } from "zod";
-import { DEFAULT_USER_ID } from "../default-user";
-import { logger } from "../../logger/logger";
+import { DEFAULT_USER_ID } from "@/main/db/default-user";
+import { logger } from "@/main/logger/logger";
 import {
   PresetRowSchema,
   ResolvedPresetSchema,
   type PresetRow,
   type ResolvedPreset,
-} from "../../../shared/preset";
-import { nowSeconds } from "../now-seconds";
+} from "@/shared/preset";
+import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "PresetRepository" });
 

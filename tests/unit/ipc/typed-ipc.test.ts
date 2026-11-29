@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
-import { electronMock } from "../../setup/electron-mocks";
-import { handle, on } from "../../../src/main/ipc/typed-ipc";
+import { electronMock } from "@/tests/setup/electron-mocks";
+import { handle, on } from "@/main/ipc/typed-ipc";
 
 const fakeEvent = {};
 

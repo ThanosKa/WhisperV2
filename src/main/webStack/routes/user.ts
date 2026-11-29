@@ -1,10 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
-import { errorMessage } from "../../logger/errors";
-import { answerOrFail } from "../answer-or-fail";
-import type { DesktopData, WebAppDependencies } from "../desktop-data";
-import { userHeader } from "../inputs";
+import { errorMessage } from "@/main/logger/errors";
+import { answerOrFail } from "@/main/webStack/answer-or-fail";
+import type {
+  DesktopData,
+  WebAppDependencies,
+} from "@/main/webStack/desktop-data";
+import { userHeader } from "@/main/webStack/inputs";
 
 const UpdateProfileBodySchema = z.object({ displayName: z.string() });
 

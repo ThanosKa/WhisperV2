@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ReadCurrentUser } from "../db/current-user";
+import type { ReadCurrentUser } from "@/main/db/current-user";
 
 // What the features send to WhisperAPP's /api/llm routes. `profile` picks the server prompt; the
 // other fields (userContent, context, role, forceSearch, images) depend on the profile.

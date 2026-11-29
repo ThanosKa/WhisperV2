@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   apiBaseUrlArgument,
   readApiBaseUrlArgument,
-} from "../../../src/shared/preload-arguments";
+} from "@/shared/preload-arguments";
 
 describe("API_BASE_URL from main to preload", () => {
   test("preload reads back the value main put in the window arguments", () => {

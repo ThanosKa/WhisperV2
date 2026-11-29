@@ -1,25 +1,28 @@
 import Store from "electron-store";
 import { vi } from "vitest";
-import type { CurrentUser } from "../../src/main/db/current-user";
-import { settingsFromUserConfig } from "../../src/main/config/config";
+import type { CurrentUser } from "@/main/db/current-user";
+import { settingsFromUserConfig } from "@/main/config/config";
 import {
   createRepositories,
   type Repositories,
-} from "../../src/main/db/create-repositories";
-import sqliteClient from "../../src/main/db/sqlite-client";
+} from "@/main/db/create-repositories";
+import sqliteClient from "@/main/db/sqlite-client";
 import {
   createListenService,
   type ListenService,
-} from "../../src/main/listen/listen-service";
-import { createSttService } from "../../src/main/listen/stt/stt-service";
-import { createSummaryService } from "../../src/main/listen/summary/summary-service";
-import type { LlmClient } from "../../src/main/llm/llm-client";
+} from "@/main/listen/listen-service";
+import { createSttService } from "@/main/listen/stt/stt-service";
+import { createSummaryService } from "@/main/listen/summary/summary-service";
+import type { LlmClient } from "@/main/llm/llm-client";
 import {
   createSettingsService,
   type SettingsService,
-} from "../../src/main/settings/settings-service";
+} from "@/main/settings/settings-service";
 import type { FakeRelay } from "./fake-relay";
-import { createWindowsRecorder, type WindowsRecorder } from "./windows-recorder";
+import {
+  createWindowsRecorder,
+  type WindowsRecorder,
+} from "./windows-recorder";
 
 // Listen as the composition root builds it: the real Listen, STT and summary services and the real
 // settingsService, on the real repositories over an in-memory SQLite database. Only what cannot run

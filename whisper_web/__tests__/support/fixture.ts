@@ -7,14 +7,14 @@
 // The script loads this file with Node's type stripping: only `sessionId` is a runtime import, and the rest are
 // type imports.
 import type { InferResponseType } from "hono/client";
-import type { client } from "../../lib/api/client";
+import type { client } from "@/lib/api/client";
 import type {
   PromptPreset,
   Session,
   SessionDetails,
   SessionPage,
-} from "../../lib/api/types";
-import { SessionIdSchema } from "../../../src/shared/session-id";
+} from "@/lib/api/types";
+import { SessionIdSchema } from "@desktop/shared/session-id";
 
 // Each answer's body, read off its route by status.
 type AuthStatus = InferResponseType<

@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { DEFAULT_USER_ID } from "../db/default-user";
+import { DEFAULT_USER_ID } from "@/main/db/default-user";
 
 // The inputs that several routes share, parsed with zod through Hono's validator.
 

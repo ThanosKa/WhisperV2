@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { createLogger } from "../../../src/main/logger/logger";
+import { createLogger } from "@/main/logger/logger";
 
 const captureLines = () => {
   const lines: unknown[] = [];

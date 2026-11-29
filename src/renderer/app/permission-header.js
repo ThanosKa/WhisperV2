@@ -1,4 +1,4 @@
-import { LitElement, html } from "../assets/lit-core-2.7.4.min.js";
+import { LitElement, html } from "@/renderer/assets/lit-core-2.7.4.min.js";
 import { permissionHeaderStyles } from "./permission-header.styles.css.js";
 
 // App content dimensions

@@ -1,7 +1,7 @@
 import { app } from "electron";
 import { pino, type DestinationStream, type Level, type Logger } from "pino";
 import { build as prettyStream } from "pino-pretty";
-import { env } from "../config/env";
+import { env } from "@/main/config/env";
 
 // Main's one logger. Each module takes a child with its name and logs one call per event:
 //

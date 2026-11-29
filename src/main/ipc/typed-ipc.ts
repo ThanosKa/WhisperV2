@@ -8,8 +8,8 @@ import {
   type InvokeResult,
   type SendChannel,
   type SendParsedArgs,
-} from "../../shared/ipc";
-import { logger } from "../logger/logger";
+} from "@/shared/ipc";
+import { logger } from "@/main/logger/logger";
 
 // Every `ipcMain` registration goes through here, so each payload is parsed with its channel's
 // schema from src/shared/ipc.ts before a handler sees it. A payload that fails is logged with the

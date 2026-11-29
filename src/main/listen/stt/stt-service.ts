@@ -13,6 +13,12 @@ const DB_FALLBACK_MS = 3000;
 const DEFAULT_MIME_TYPE = "audio/pcm;rate=16000";
 const QUOTA_CLOSE_CODE = 4429;
 
+function rawDataText({ raw }: { raw: WebSocket.RawData }): string {
+  if (Buffer.isBuffer(raw)) return raw.toString();
+  if (Array.isArray(raw)) return Buffer.concat(raw).toString();
+  return Buffer.from(raw).toString();
+}
+
 export type Speaker = "Me" | "Them";
 type RelayStream = "me" | "them";
 
@@ -376,6 +382,7 @@ export function createSttService({
         break;
       case "ACK":
         break;
+      case undefined:
       default:
         log.info(
           { relaySessionId: own.relaySessionId, type: message.type },
@@ -452,7 +459,7 @@ export function createSttService({
         }
         let json: unknown;
         try {
-          json = JSON.parse(raw.toString());
+          json = JSON.parse(rawDataText({ raw }));
         } catch (err) {
           log.warn(
             { err, relaySessionId: own.relaySessionId },

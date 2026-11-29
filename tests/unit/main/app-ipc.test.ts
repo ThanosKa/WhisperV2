@@ -9,7 +9,7 @@ describe("registerAppIpc", () => {
   test("registers quit and the model reset", () => {
     registerAppIpc({ quit: () => undefined });
 
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "model:re-initialize-state",
       "quit-application",
     ]);
@@ -17,7 +17,11 @@ describe("registerAppIpc", () => {
 
   test("the quit button quits the app", async () => {
     let quits = 0;
-    registerAppIpc({ quit: () => void quits++ });
+    registerAppIpc({
+      quit: () => {
+        quits++;
+      },
+    });
 
     await fromRenderer({ method: "handle", channel: "quit-application" });
 

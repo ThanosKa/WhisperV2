@@ -38,7 +38,7 @@ const header = (): FakeElectronWindow => {
 
 describe("registerWindowIpc", () => {
   test("registers the window channels", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "adjust-window-height",
       "get-content-protection-status",
       "get-displays",
@@ -55,7 +55,7 @@ describe("registerWindowIpc", () => {
       "window:is-visible",
       "window:set-visibility",
     ]);
-    expect(channelsRegisteredWith("on").sort()).toEqual([
+    expect(channelsRegisteredWith("on")).toEqual([
       "cancel-hide-plan-window",
       "cancel-hide-screenshot-window",
       "cancel-hide-settings-window",

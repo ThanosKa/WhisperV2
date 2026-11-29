@@ -40,7 +40,11 @@ describe("windowManager", () => {
     windowManager = await import("@/main/window/window-manager");
     shortcutRegistrations = 0;
     windowManager.createWindows({
-      shortcuts: { registerShortcuts: () => void shortcutRegistrations++ },
+      shortcuts: {
+        registerShortcuts: () => {
+          shortcutRegistrations++;
+        },
+      },
       ask: { closeIfEmpty: () => undefined },
     });
   });

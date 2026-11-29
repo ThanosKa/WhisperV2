@@ -168,6 +168,7 @@ async function waitForStartupWindows({
 }
 
 export const test = base.extend<Fixtures>({
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the first parameter's destructuring to know which fixtures this one needs, and it needs none
   fakeServer: async ({}, use) => {
     const fakeServer = await startFakeServer();
     await use(fakeServer);
@@ -177,6 +178,7 @@ export const test = base.extend<Fixtures>({
       "requests the fake server does not know",
     ).toEqual([]);
   },
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the first parameter's destructuring to know which fixtures this one needs, and it needs none
   userDataDir: async ({}, use) => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "whisper-e2e-"));
     await seedLoggedInSession({ userDataDir: dir });

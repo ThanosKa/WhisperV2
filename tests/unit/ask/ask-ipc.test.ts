@@ -21,7 +21,7 @@ const invoke = (channel: string, ...args: unknown[]) =>
 
 describe("registerAskIpc", () => {
   test("registers the six Ask channels", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "ask:closeAskWindow",
       "ask:interruptStream",
       "ask:sendQuestionFromAsk",

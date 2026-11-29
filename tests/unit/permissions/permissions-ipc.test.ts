@@ -24,7 +24,7 @@ const invoke = (channel: string, ...args: unknown[]) =>
 
 describe("registerPermissionsIpc", () => {
   test("registers the three permission channels", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "check-system-permissions",
       "open-system-preferences",
       "request-microphone-permission",

@@ -70,7 +70,7 @@ export function createSummaryRepository({ db }: { db: Database.Database }) {
         resolve({ changes: result.changes });
       } catch (err) {
         log.error({ err, sessionId }, "Failed to save summary");
-        reject(err);
+        reject(err instanceof Error ? err : new Error(String(err)));
       }
     });
   }

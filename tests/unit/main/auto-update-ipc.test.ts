@@ -33,7 +33,7 @@ describe("registerAutoUpdateIpc", () => {
   test("registers the two update channels", () => {
     setup();
 
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "app:check-for-updates",
       "app:install-update",
     ]);

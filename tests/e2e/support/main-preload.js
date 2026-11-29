@@ -75,7 +75,7 @@ if (app.isPackaged) {
   autoUpdater.checkForUpdatesAndNotify = async () => null;
 }
 
-app.whenReady().then(() => {
+void app.whenReady().then(() => {
   const { screen } = require("electron");
   screen.getAllDisplays = () => [screen.getPrimaryDisplay()];
 });

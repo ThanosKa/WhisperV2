@@ -51,7 +51,7 @@ afterEach(async () => {
 
 describe("registerListenIpc", () => {
   test("registers the eleven Listen channels", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "listen:changeSession",
       "listen:getAnalysisPreset",
       "listen:getStrandedSession",

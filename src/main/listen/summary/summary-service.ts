@@ -258,6 +258,7 @@ function roleFromPrompt(prompt: string): string {
   try {
     const parsed = RolePromptSchema.safeParse(JSON.parse(prompt));
     if (parsed.success) return parsed.data.role || "";
+    // oxlint-disable-next-line no-empty -- a prompt that is not JSON is plain role text, which the return below handles
   } catch {}
   return prompt;
 }
@@ -323,7 +324,7 @@ export function createSummaryService({
 
     const profile = analysisProfile || "meeting_analysis";
     try {
-      if (sessionId) await sessions.touch(sessionId);
+      if (sessionId) sessions.touch(sessionId);
 
       const payload = {
         profile,

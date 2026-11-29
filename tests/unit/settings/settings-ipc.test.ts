@@ -51,7 +51,7 @@ const invoke = (channel: string, ...args: unknown[]) =>
 
 describe("registerSettingsIpc", () => {
   test("registers the four Settings channels", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "settings:get-app-version",
       "settings:get-auto-update",
       "settings:open-db-path",

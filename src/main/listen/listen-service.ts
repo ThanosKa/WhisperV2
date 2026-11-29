@@ -458,7 +458,7 @@ export function createListenService({
         };
       }
 
-      repositories.summary.saveSummary({
+      await repositories.summary.saveSummary({
         sessionId,
         tldr: summaryData.summary,
         text: responseText,

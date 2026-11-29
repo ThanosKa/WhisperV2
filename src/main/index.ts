@@ -196,7 +196,7 @@ void app.whenReady().then(async () => {
   }
 });
 
-app.on("before-quit", async (event) => {
+const onBeforeQuit = async ({ event }: { event: Electron.Event }) => {
   if (isShuttingDown) {
     shutdownLog.info("Shutdown already in progress, allowing quit");
     return;
@@ -226,4 +226,6 @@ app.on("before-quit", async (event) => {
     shutdownLog.info("Exiting application");
     app.exit(0);
   }
-});
+};
+
+app.on("before-quit", (event) => void onBeforeQuit({ event }));

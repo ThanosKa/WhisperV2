@@ -63,13 +63,13 @@ afterEach(() => {
 
 describe("registerIpc", () => {
   test("registers a handler for every invoke channel in the list, once, and nothing else", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual(
+    expect(channelsRegisteredWith("handle")).toEqual(
       Object.keys(ipcChannels.invoke).sort(),
     );
   });
 
   test("registers a listener for every send channel in the list, once, and nothing else", () => {
-    expect(channelsRegisteredWith("on").sort()).toEqual(
+    expect(channelsRegisteredWith("on")).toEqual(
       Object.keys(ipcChannels.send).sort(),
     );
   });

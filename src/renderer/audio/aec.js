@@ -2884,9 +2884,4 @@ var createAecModule = (() => {
         return moduleRtn;
     };
 })();
-if (typeof exports === 'object' && typeof module === 'object') {
-    module.exports = createAecModule;
-    // This default export looks redundant, but it allows TS to import this
-    // commonjs style module.
-    module.exports.default = createAecModule;
-} else if (typeof define === 'function' && define['amd']) define([], () => createAecModule);
+export default createAecModule;

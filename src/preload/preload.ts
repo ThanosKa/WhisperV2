@@ -326,31 +326,6 @@ const api = {
         removeOnPresetsUpdated: (callback: Listener<'presets-updated'>) => unlisten({ channel: 'presets-updated', listener: callback }),
     },
 
-    // src/renderer/listen/audioCore/listenCapture.js
-    listenCapture: {
-        // Audio Management
-        sendMicAudioContent: (data: InvokeArgs['listen:sendMicAudio'][0]) => invoke({ channel: 'listen:sendMicAudio', args: [data] }),
-        sendSystemAudioContent: (data: InvokeArgs['listen:sendSystemAudio'][0]) => invoke({ channel: 'listen:sendSystemAudio', args: [data] }),
-        startMacosSystemAudio: () => invoke({ channel: 'listen:startMacosSystemAudio', args: [] }),
-        stopMacosSystemAudio: () => invoke({ channel: 'listen:stopMacosSystemAudio', args: [] }),
-
-        // Session Management
-        isSessionActive: () => invoke({ channel: 'listen:isSessionActive', args: [] }),
-
-        // Listeners
-        onSystemAudioData: (callback: Listener<'system-audio-data'>) => listen({ channel: 'system-audio-data', listener: callback }),
-        removeOnSystemAudioData: (callback: Listener<'system-audio-data'>) => unlisten({ channel: 'system-audio-data', listener: callback }),
-    },
-
-    // src/renderer/listen/audioCore/renderer.js
-    renderer: {
-        // Listeners
-        onChangeListenCaptureState: (callback: Listener<'change-listen-capture-state'>) =>
-            listen({ channel: 'change-listen-capture-state', listener: callback }),
-        removeOnChangeListenCaptureState: (callback: Listener<'change-listen-capture-state'>) =>
-            unlisten({ channel: 'change-listen-capture-state', listener: callback }),
-    },
-
     // The React windows' groups, one per feature, each call taking one object. The view-named groups
     // above go when their last Lit window is rewritten.
 
@@ -373,6 +348,18 @@ const api = {
     screenshot: {
         cancelHide: () => send({ channel: 'cancel-hide-screenshot-window', args: [] }),
         hide: () => send({ channel: 'hide-screenshot-window', args: [] }),
+    },
+
+    // Audio capture (src/renderer/audio): the audio it sends main, and the macOS system-audio helper.
+    // Main's `system-audio-data` and `change-listen-capture-state` arrive through `events.on`.
+    audio: {
+        sendMicAudio: ({ data, mimeType }: InvokeArgs['listen:sendMicAudio'][0]) =>
+            invoke({ channel: 'listen:sendMicAudio', args: [{ data, mimeType }] }),
+        sendSystemAudio: ({ data, mimeType }: InvokeArgs['listen:sendSystemAudio'][0]) =>
+            invoke({ channel: 'listen:sendSystemAudio', args: [{ data, mimeType }] }),
+        startMacosSystemAudio: () => invoke({ channel: 'listen:startMacosSystemAudio', args: [] }),
+        stopMacosSystemAudio: () => invoke({ channel: 'listen:stopMacosSystemAudio', args: [] }),
+        isSessionActive: () => invoke({ channel: 'listen:isSessionActive', args: [] }),
     },
 };
 

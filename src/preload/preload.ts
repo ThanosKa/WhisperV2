@@ -38,17 +38,6 @@ function unlistenAll(channel: EventChannel): void {
     ipcRenderer.removeAllListeners(channel);
 }
 
-// The update listeners get the payload without the IPC event.
-function listenToPayload<C extends 'app:update-available' | 'app:update-downloaded' | 'app:update-not-available' | 'app:update-error'>({
-    channel,
-    callback,
-}: {
-    channel: C;
-    callback: (...args: EventArgs[C]) => void;
-}): void {
-    ipcRenderer.on(channel, (_event: IpcRendererEvent, ...args: EventArgs[C]) => callback(...args));
-}
-
 // For the React windows: main's payload goes to the listener without the IPC event, and the
 // returned function removes this listener only. `useIpcEvent` (src/renderer/shared/hooks) calls it.
 function on<C extends EventChannel>({ channel, listener }: { channel: C; listener: (...args: EventArgs[C]) => void }): () => void {
@@ -267,65 +256,6 @@ const api = {
         removeAllSummaryUpdateListeners: () => unlistenAll('summary-update'),
     },
 
-    // src/renderer/settings/SettingsView.js
-    settingsView: {
-        // User & Auth
-        getCurrentUser: () => invoke({ channel: 'get-current-user', args: [] }),
-        openPersonalizePage: () => invoke({ channel: 'open-personalize-page', args: [] }),
-        startWebappAuth: () => invoke({ channel: 'start-webapp-auth', args: [] }),
-        signOut: () => invoke({ channel: 'sign-out', args: [] }),
-
-        openDbPath: () => invoke({ channel: 'settings:open-db-path', args: [] }),
-
-        // Auto Update
-        getAutoUpdate: () => invoke({ channel: 'settings:get-auto-update', args: [] }),
-        setAutoUpdate: (isEnabled: boolean) => invoke({ channel: 'settings:set-auto-update', args: [isEnabled] }),
-        getAppVersion: () => invoke({ channel: 'settings:get-app-version', args: [] }),
-        checkForUpdates: () => invoke({ channel: 'app:check-for-updates', args: [] }),
-        installUpdate: () => invoke({ channel: 'app:install-update', args: [] }),
-        onUpdateAvailable: (callback: (...args: EventArgs['app:update-available']) => void) =>
-            listenToPayload({ channel: 'app:update-available', callback }),
-        onUpdateDownloaded: (callback: (...args: EventArgs['app:update-downloaded']) => void) =>
-            listenToPayload({ channel: 'app:update-downloaded', callback }),
-        onUpdateNotAvailable: (callback: (...args: EventArgs['app:update-not-available']) => void) =>
-            listenToPayload({ channel: 'app:update-not-available', callback }),
-        onUpdateError: (callback: (...args: EventArgs['app:update-error']) => void) => listenToPayload({ channel: 'app:update-error', callback }),
-        removeUpdateListeners: () => {
-            unlistenAll('app:update-available');
-            unlistenAll('app:update-downloaded');
-            unlistenAll('app:update-not-available');
-            unlistenAll('app:update-error');
-        },
-
-        // Content Protection
-        getContentProtectionStatus: () => invoke({ channel: 'get-content-protection-status', args: [] }),
-        toggleContentProtection: () => invoke({ channel: 'toggle-content-protection', args: [] }),
-
-        // Shortcuts
-        getCurrentShortcuts: () => invoke({ channel: 'settings:getCurrentShortcuts', args: [] }),
-
-        // Window Management
-        moveWindowStep: (direction: InvokeArgs['move-window-step'][0]) => invoke({ channel: 'move-window-step', args: [direction] }),
-        getDisplays: () => invoke({ channel: 'get-displays', args: [] }),
-        moveToDisplay: (displayId: number) => invoke({ channel: 'move-to-display', args: [displayId] }),
-        cancelHideSettingsWindow: () => send({ channel: 'cancel-hide-settings-window', args: [] }),
-        hideSettingsWindow: () => send({ channel: 'hide-settings-window', args: [] }),
-
-        // App Control
-        quitApplication: () => invoke({ channel: 'quit-application', args: [] }),
-
-        // Onboarding
-        showPermissionOnboarding: () => invoke({ channel: 'header:force-show-permission', args: [] }),
-
-        // Listeners
-        onUserStateChanged: (callback: Listener<'user-state-changed'>) => listen({ channel: 'user-state-changed', listener: callback }),
-        removeOnUserStateChanged: (callback: Listener<'user-state-changed'>) => unlisten({ channel: 'user-state-changed', listener: callback }),
-        onSettingsUpdated: (callback: Listener<'settings-updated'>) => listen({ channel: 'settings-updated', listener: callback }),
-        removeOnSettingsUpdated: (callback: Listener<'settings-updated'>) => unlisten({ channel: 'settings-updated', listener: callback }),
-        onPresetsUpdated: (callback: Listener<'presets-updated'>) => listen({ channel: 'presets-updated', listener: callback }),
-        removeOnPresetsUpdated: (callback: Listener<'presets-updated'>) => unlisten({ channel: 'presets-updated', listener: callback }),
-    },
-
     // src/renderer/listen/audioCore/listenCapture.js
     listenCapture: {
         // Audio Management
@@ -367,6 +297,26 @@ const api = {
     plan: {
         cancelHide: () => send({ channel: 'cancel-hide-plan-window', args: [] }),
         hide: () => send({ channel: 'hide-plan-window', args: [] }),
+    },
+
+    // The settings window. Sign-in, the user and quitting are `common`; updates come as events
+    settings: {
+        cancelHide: () => send({ channel: 'cancel-hide-settings-window', args: [] }),
+        hide: () => send({ channel: 'hide-settings-window', args: [] }),
+        getAppVersion: () => invoke({ channel: 'settings:get-app-version', args: [] }),
+        checkForUpdates: () => invoke({ channel: 'app:check-for-updates', args: [] }),
+        installUpdate: () => invoke({ channel: 'app:install-update', args: [] }),
+        getContentProtectionStatus: () => invoke({ channel: 'get-content-protection-status', args: [] }),
+        toggleContentProtection: () => invoke({ channel: 'toggle-content-protection', args: [] }),
+        getCurrentShortcuts: () => invoke({ channel: 'settings:getCurrentShortcuts', args: [] }),
+        getDisplays: () => invoke({ channel: 'get-displays', args: [] }),
+        moveToDisplay: ({ displayId }: { displayId: number }) => invoke({ channel: 'move-to-display', args: [displayId] }),
+        moveWindowStep: ({ direction }: { direction: InvokeArgs['move-window-step'][0] }) =>
+            invoke({ channel: 'move-window-step', args: [direction] }),
+        openPersonalizePage: () => invoke({ channel: 'open-personalize-page', args: [] }),
+        openDbPath: () => invoke({ channel: 'settings:open-db-path', args: [] }),
+        showPermissionOnboarding: () => invoke({ channel: 'header:force-show-permission', args: [] }),
+        signOut: () => invoke({ channel: 'sign-out', args: [] }),
     },
 
     // The screenshot preview window: keep it while the pointer is over it, hide it when the pointer leaves

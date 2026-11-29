@@ -105,39 +105,6 @@ const expectedShape = {
     ],
     sttView: ['onSttUpdate', 'removeOnSttUpdate', 'onSttQuotaExceeded', 'removeOnSttQuotaExceeded'],
     summaryView: ['sendQuestionFromSummary', 'onSummaryUpdate', 'removeOnSummaryUpdate', 'removeAllSummaryUpdateListeners'],
-    settingsView: [
-        'getCurrentUser',
-        'openPersonalizePage',
-        'startWebappAuth',
-        'signOut',
-        'openDbPath',
-        'getAutoUpdate',
-        'setAutoUpdate',
-        'getAppVersion',
-        'checkForUpdates',
-        'installUpdate',
-        'onUpdateAvailable',
-        'onUpdateDownloaded',
-        'onUpdateNotAvailable',
-        'onUpdateError',
-        'removeUpdateListeners',
-        'getContentProtectionStatus',
-        'toggleContentProtection',
-        'getCurrentShortcuts',
-        'moveWindowStep',
-        'getDisplays',
-        'moveToDisplay',
-        'cancelHideSettingsWindow',
-        'hideSettingsWindow',
-        'quitApplication',
-        'showPermissionOnboarding',
-        'onUserStateChanged',
-        'removeOnUserStateChanged',
-        'onSettingsUpdated',
-        'removeOnSettingsUpdated',
-        'onPresetsUpdated',
-        'removeOnPresetsUpdated',
-    ],
     listenCapture: [
         'sendMicAudioContent',
         'sendSystemAudioContent',
@@ -152,6 +119,23 @@ const expectedShape = {
     events: ['on'],
     recovery: ['handleAction'],
     plan: ['cancelHide', 'hide'],
+    settings: [
+        'cancelHide',
+        'hide',
+        'getAppVersion',
+        'checkForUpdates',
+        'installUpdate',
+        'getContentProtectionStatus',
+        'toggleContentProtection',
+        'getCurrentShortcuts',
+        'getDisplays',
+        'moveToDisplay',
+        'moveWindowStep',
+        'openPersonalizePage',
+        'openDbPath',
+        'showPermissionOnboarding',
+        'signOut',
+    ],
     screenshot: ['cancelHide', 'hide'],
 };
 
@@ -162,7 +146,10 @@ describe('window.api', () => {
     });
 
     test('carries platform and the API base URL main passed in', () => {
-        expect(api.platform).toMatchObject({ platform: process.platform, isMacOS: process.platform === 'darwin' });
+        expect(api.platform).toMatchObject({
+            platform: process.platform,
+            isMacOS: process.platform === 'darwin',
+        });
         expect(api.env).toEqual({ API_BASE_URL: 'https://www.app-whisper.com' });
     });
 
@@ -177,7 +164,8 @@ describe('window.api', () => {
         ['recovery', 'handleAction', [{ action: 'resume', sessionId: 'session-1' }], 'listen:handleRecoveryAction', ['resume', 'session-1']],
         ['mainHeader', 'handleRecoveryAction', ['finalize', 'session-1'], 'listen:handleRecoveryAction', ['finalize', 'session-1']],
         ['listenView', 'setAnalysisPreset', [{ presetId: 'meetings' }], 'listen:setAnalysisPreset', [{ presetId: 'meetings' }]],
-        ['settingsView', 'moveWindowStep', ['left'], 'move-window-step', ['left']],
+        ['settings', 'moveWindowStep', [{ direction: 'left' }], 'move-window-step', ['left']],
+        ['settings', 'moveToDisplay', [{ displayId: 2 }], 'move-to-display', [2]],
         ['common', 'openExternal', ['https://example.com'], 'open-external', ['https://example.com']],
     ])('%s.%s invokes its channel with the same arguments as before', (namespace, name, args, channel, sent) => {
         electronMock.ipcRenderer.invoke.mockReturnValue(Promise.resolve('answer'));
@@ -189,7 +177,7 @@ describe('window.api', () => {
     test('an invoke resolves with what main answered', async () => {
         electronMock.ipcRenderer.invoke.mockReturnValue(Promise.resolve('1.7.0'));
 
-        await expect(method({ namespace: 'settingsView', name: 'getAppVersion' })()).resolves.toBe('1.7.0');
+        await expect(method({ namespace: 'settings', name: 'getAppVersion' })()).resolves.toBe('1.7.0');
     });
 
     test.each<[string, string, unknown[], string, unknown[]]>([
@@ -199,6 +187,8 @@ describe('window.api', () => {
         ['headerController', 'sendAuthStarted', [], 'auth-started', []],
         ['plan', 'cancelHide', [], 'cancel-hide-plan-window', []],
         ['plan', 'hide', [], 'hide-plan-window', []],
+        ['settings', 'cancelHide', [], 'cancel-hide-settings-window', []],
+        ['settings', 'hide', [], 'hide-settings-window', []],
         ['screenshot', 'cancelHide', [], 'cancel-hide-screenshot-window', []],
         ['screenshot', 'hide', [], 'hide-screenshot-window', []],
     ])('%s.%s sends its channel with the same arguments as before', (namespace, name, args, channel, sent) => {
@@ -216,25 +206,6 @@ describe('window.api', () => {
         expect(electronMock.ipcRenderer.removeListener).toHaveBeenCalledWith('user-state-changed', listener);
     });
 
-    test('an update listener gets the update info without the IPC event', () => {
-        const listener = vi.fn();
-        method({ namespace: 'settingsView', name: 'onUpdateAvailable' })(listener);
-        const registered: unknown = electronMock.ipcRenderer.on.mock.calls.find(([channel]) => channel === 'app:update-available')?.[1];
-        if (typeof registered !== 'function') throw new Error('no app:update-available listener');
-
-        registered({}, { version: '1.8.0', releaseDate: '2026-12-01' });
-
-        expect(listener).toHaveBeenCalledWith({ version: '1.8.0', releaseDate: '2026-12-01' });
-    });
-
-    test('removeUpdateListeners clears the four update channels', () => {
-        method({ namespace: 'settingsView', name: 'removeUpdateListeners' })();
-
-        for (const channel of ['app:update-available', 'app:update-downloaded', 'app:update-not-available', 'app:update-error']) {
-            expect(electronMock.ipcRenderer.removeAllListeners).toHaveBeenCalledWith(channel);
-        }
-    });
-
     describe('events.on', () => {
         const registeredListener = (channel: string) => {
             const registered: unknown = electronMock.ipcRenderer.on.mock.calls.find(([name]) => name === channel)?.[1];
@@ -248,11 +219,18 @@ describe('window.api', () => {
 
             registeredListener('recovery-toast:show')({ sender: {} }, { id: 'session-1', title: 'Standup', started_at: null });
 
-            expect(listener).toHaveBeenCalledWith({ id: 'session-1', title: 'Standup', started_at: null });
+            expect(listener).toHaveBeenCalledWith({
+                id: 'session-1',
+                title: 'Standup',
+                started_at: null,
+            });
         });
 
         test('returns the function that removes that listener, and no other', () => {
-            const unsubscribe = method({ namespace: 'events', name: 'on' })({ channel: 'recovery-toast:hide', listener: vi.fn() });
+            const unsubscribe = method({ namespace: 'events', name: 'on' })({
+                channel: 'recovery-toast:hide',
+                listener: vi.fn(),
+            });
             if (typeof unsubscribe !== 'function') throw new Error('events.on returned no unsubscribe function');
             const registered = registeredListener('recovery-toast:hide');
 

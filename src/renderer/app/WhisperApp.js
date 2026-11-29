@@ -1,5 +1,4 @@
 import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
-import { SettingsView } from '../settings/SettingsView.js';
 import { ListenView } from '../listen/ListenView.js';
 import { AskView } from '../ask/AskView.js';
 
@@ -23,7 +22,6 @@ export class WhisperApp extends LitElement {
         }
 
         ask-view,
-        settings-view,
         history-view,
         help-view,
         setup-view {
@@ -135,13 +133,6 @@ export class WhisperApp extends LitElement {
                 ></listen-view>`;
             case 'ask':
                 return html`<ask-view></ask-view>`;
-            case 'settings':
-                return html`<settings-view
-                    .selectedProfile=${this.selectedProfile}
-                    .selectedLanguage=${this.selectedLanguage}
-                    .onProfileChange=${profile => (this.selectedProfile = profile)}
-                    .onLanguageChange=${lang => (this.selectedLanguage = lang)}
-                ></settings-view>`;
             case 'history':
                 return html`<history-view></history-view>`;
             case 'help':

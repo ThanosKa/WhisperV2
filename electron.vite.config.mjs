@@ -50,6 +50,7 @@ export default defineConfig({
             rolldownOptions: {
                 input: {
                     'recovery-toast': resolve(import.meta.dirname, 'src/renderer/recovery-toast/index.html'),
+                    settings: resolve(import.meta.dirname, 'src/renderer/settings/index.html'),
                     plan: resolve(import.meta.dirname, 'src/renderer/plan/index.html'),
                     screenshot: resolve(import.meta.dirname, 'src/renderer/screenshot/index.html'),
                 },

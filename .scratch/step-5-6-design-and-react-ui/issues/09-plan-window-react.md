@@ -30,7 +30,7 @@ Done on branch `ticket-09-plan-window`. Electron suite not run (ticket 16).
 
 ### Decisions for the owner to review
 - The Lit window had no "upgrade link" (that is the header's "Upgrade to Pro" button, unchanged), so none was added.
-- The Lit window fetched `/api/auth/user-by-session/...` when the signed-in user had no response quota. The ticket says no network call, so that case now shows the defaults (free, 10 per day, 15 min), the same as its failure path.
+- The Lit window's profile fetch (`/api/auth/user-by-session/<sessionUuid>`, when the signed-in user had no response quota) is not ported, and nothing changes for the user: it read `currentUser.sessionUuid`, which main's `get-current-user` answer and `user-state-changed` never carry (`toUserState` and `UserState` have no `sessionUuid`), so in Lit that branch always ended in the defaults (free, 10 per day, 15 min). The React window shows the same defaults, with no network call. A refetch through main would return the same profile main already holds (`apiQuota` is nullish there), so none was added. If the owner wants a Pro user without a quota to see something else, that is a new behaviour, not a restore.
 - A `get-current-user` answer that arrives after an event no longer overwrites the newer event data (Lit overwrote it).
 - Lit's `quota:update` handler also read an `sttQuota` field; the event schema has no such field and main never sends it, so it was dropped.
 - Not run: the `plan.png` screenshot comparison (ticket 16).

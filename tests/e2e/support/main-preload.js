@@ -28,9 +28,11 @@ process.on('uncaughtException', error => {
 });
 
 // macOS permission check: answer for the microphone and the screen without asking the OS.
+// Granted, unless a test sets WHISPER_E2E_MEDIA_ACCESS=not-determined to see the permission setup.
+const mediaAccess = process.env.WHISPER_E2E_MEDIA_ACCESS === 'not-determined' ? 'not-determined' : 'granted';
 const realGetMediaAccessStatus = systemPreferences.getMediaAccessStatus.bind(systemPreferences);
 systemPreferences.getMediaAccessStatus = mediaType =>
-    mediaType === 'microphone' || mediaType === 'screen' ? 'granted' : realGetMediaAccessStatus(mediaType);
+    mediaType === 'microphone' || mediaType === 'screen' ? mediaAccess : realGetMediaAccessStatus(mediaType);
 
 // Microphone: Chromium's fake capture device (a steady tone), allowed without a prompt.
 app.commandLine.appendSwitch('use-fake-device-for-media-stream');

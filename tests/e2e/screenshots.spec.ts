@@ -18,6 +18,9 @@ const SCREENSHOT_TOLERANCE = { threshold: 0.1, maxDiffPixels: 5 };
 //   left on Listen's toggle button by the click on "Show Transcript".
 // - text that changes by itself is hidden: the date and time on Ask's screenshot label, Listen's
 //   timer, and the app version. Hidden rather than masked, because their width changes too.
+// Ask's screenshot label reads "Screenshot • <date> <time>"; the test finds it by the visible start.
+const SCREENSHOT_LABEL = /^Screenshot •/;
+
 const STABLE_LOOK = `
     * { pointer-events: none !important; }
     .screenshot-indicator,
@@ -68,12 +71,12 @@ async function expectWindowScreenshot({ page, name }: { page: Page; name: string
 
 async function askWithScreenshot(app: RunningApp) {
     const askWindow = await askAQuestion(app);
-    await expect(askWindow.locator('.screenshot-indicator')).toHaveCount(1);
+    await expect(askWindow.getByText(SCREENSHOT_LABEL)).toHaveCount(1);
     return askWindow;
 }
 
 test('header window', async ({ headerWindow }) => {
-    await expect(headerWindow.locator('main-header .left-label')).toHaveText('Upgrade to Pro');
+    await expect(headerWindow.getByRole('button', { name: 'Upgrade to Pro' })).toBeVisible();
     await expectWindowScreenshot({ page: headerWindow, name: 'header.png' });
 });
 
@@ -84,9 +87,9 @@ test('Ask window', async ({ electronApp, headerWindow }) => {
 
 test('Screenshot window', async ({ electronApp, headerWindow }) => {
     const askWindow = await askWithScreenshot({ electronApp, headerWindow });
-    await askWindow.locator('.screenshot-indicator').hover();
+    await askWindow.getByText(SCREENSHOT_LABEL).hover();
     const screenshotWindow = await findWindow({ electronApp, view: 'screenshot' });
-    await expect(screenshotWindow.locator('.screenshot-image')).toBeVisible();
+    await expect(screenshotWindow.getByRole('img', { name: 'Screenshot' })).toBeVisible();
     await expectWindowScreenshot({ page: screenshotWindow, name: 'screenshot.png' });
 });
 
@@ -96,15 +99,15 @@ test('Listen window', async ({ electronApp, headerWindow }) => {
 });
 
 test('Settings window', async ({ electronApp, headerWindow }) => {
-    await headerWindow.locator('main-header .settings-button').hover();
+    await headerWindow.getByRole('button', { name: 'Settings' }).hover();
     const settingsWindow = await findWindow({ electronApp, view: 'settings' });
-    await expect(settingsWindow.locator('.account-info')).toHaveText(`Account: ${FAKE_USER.email}`);
+    await expect(settingsWindow.getByText(`Account: ${FAKE_USER.email}`, { exact: true })).toBeVisible();
     await expectWindowScreenshot({ page: settingsWindow, name: 'settings.png' });
 });
 
 test('Plan window', async ({ electronApp, headerWindow }) => {
-    await headerWindow.locator('main-header .left-label').hover();
+    await headerWindow.getByRole('button', { name: 'Upgrade to Pro' }).hover();
     const planWindow = await findWindow({ electronApp, view: 'plan' });
-    await expect(planWindow.locator('.plan-primary-text')).toHaveText(`You have ${FAKE_USER.apiQuota.remaining} responses left.`);
+    await expect(planWindow.getByText(`You have ${FAKE_USER.apiQuota.remaining} responses left.`, { exact: true })).toBeVisible();
     await expectWindowScreenshot({ page: planWindow, name: 'plan.png' });
 });

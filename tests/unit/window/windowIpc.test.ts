@@ -76,7 +76,8 @@ describe('registerWindowIpc', () => {
     });
 
     test('passes the plan tooltip hover on', () => {
-        const plan = windowWithView({ windows: created, view: 'plan' });
+        const plan = created.find(win => win.loadFile.mock.calls[0]?.[0]?.endsWith('/plan/index.html'));
+        if (!plan) throw new Error('no plan window was opened');
         expect(plan.isVisible()).toBe(false);
 
         fromRenderer({ method: 'on', channel: 'window:showPlanWindow', args: [{ visible: true }] });

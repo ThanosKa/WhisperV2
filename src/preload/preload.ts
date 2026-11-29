@@ -326,24 +326,6 @@ const api = {
         removeOnPresetsUpdated: (callback: Listener<'presets-updated'>) => unlisten({ channel: 'presets-updated', listener: callback }),
     },
 
-    // src/renderer/screenshot/ScreenshotView.js
-    screenshotView: {
-        // Screenshot window management
-        cancelHideScreenshotWindow: () => send({ channel: 'cancel-hide-screenshot-window', args: [] }),
-        hideScreenshotWindow: () => send({ channel: 'hide-screenshot-window', args: [] }),
-
-        // Listeners
-        onScreenshotData: (callback: Listener<'screenshot:data'>) => listen({ channel: 'screenshot:data', listener: callback }),
-        removeOnScreenshotData: (callback: Listener<'screenshot:data'>) => unlisten({ channel: 'screenshot:data', listener: callback }),
-    },
-
-    // src/renderer/plan/PlanView.js
-    planView: {
-        // Plan window management
-        cancelHidePlanWindow: () => send({ channel: 'cancel-hide-plan-window', args: [] }),
-        hidePlanWindow: () => send({ channel: 'hide-plan-window', args: [] }),
-    },
-
     // The React windows' groups, one per feature, each call taking one object. The view-named groups
     // above go when their last Lit window is rewritten.
 
@@ -354,6 +336,18 @@ const api = {
     recovery: {
         handleAction: ({ action, sessionId }: { action: RecoveryAction; sessionId: InvokeArgs['listen:handleRecoveryAction'][1] }) =>
             invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
+    },
+
+    // The plan tooltip window: keep it while the pointer is over it, hide it when the pointer leaves
+    plan: {
+        cancelHide: () => send({ channel: 'cancel-hide-plan-window', args: [] }),
+        hide: () => send({ channel: 'hide-plan-window', args: [] }),
+    },
+
+    // The screenshot preview window: keep it while the pointer is over it, hide it when the pointer leaves
+    screenshot: {
+        cancelHide: () => send({ channel: 'cancel-hide-screenshot-window', args: [] }),
+        hide: () => send({ channel: 'hide-screenshot-window', args: [] }),
     },
 
     // Audio capture (src/renderer/audio): the audio it sends main, and the macOS system-audio helper.

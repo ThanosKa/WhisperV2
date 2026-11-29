@@ -128,7 +128,8 @@ describe('windowManager', () => {
     describe('showScreenshotWindow', () => {
         test('sends the image to a new Screenshot window once, after its page has loaded', () => {
             windowManager.showScreenshotWindow({ base64Data: 'IMAGE', position: { x: 10, y: 20 } });
-            const screenshotWin = windowWithView('screenshot');
+            const screenshotWin = created.at(-1);
+            if (!screenshotWin) throw new Error('no Screenshot window was opened');
             expect(screenshotWin.webContents.send).not.toHaveBeenCalled();
 
             screenshotWin.webContents.emit('did-finish-load');
@@ -137,6 +138,13 @@ describe('windowManager', () => {
             expect(screenshotWin.webContents.send.mock.calls).toEqual([['screenshot:data', 'IMAGE']]);
             expect(screenshotWin.isVisible()).toBe(true);
             expect(screenshotWin.getBounds()).toEqual({ x: 10, y: 20, width: 400, height: 300 });
+        });
+
+        test('loads the React page from the built files', () => {
+            windowManager.showScreenshotWindow({ base64Data: 'IMAGE', position: { x: 10, y: 20 } });
+
+            const screenshotWin = created.at(-1);
+            expect(screenshotWin?.loadFile.mock.calls).toEqual([[expect.stringMatching(/\/renderer\/screenshot\/index\.html$/)]]);
         });
 
         test('opens no Screenshot window when the header window is gone', () => {

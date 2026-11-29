@@ -326,17 +326,6 @@ const api = {
         removeOnPresetsUpdated: (callback: Listener<'presets-updated'>) => unlisten({ channel: 'presets-updated', listener: callback }),
     },
 
-    // src/renderer/screenshot/ScreenshotView.js
-    screenshotView: {
-        // Screenshot window management
-        cancelHideScreenshotWindow: () => send({ channel: 'cancel-hide-screenshot-window', args: [] }),
-        hideScreenshotWindow: () => send({ channel: 'hide-screenshot-window', args: [] }),
-
-        // Listeners
-        onScreenshotData: (callback: Listener<'screenshot:data'>) => listen({ channel: 'screenshot:data', listener: callback }),
-        removeOnScreenshotData: (callback: Listener<'screenshot:data'>) => unlisten({ channel: 'screenshot:data', listener: callback }),
-    },
-
     // src/renderer/plan/PlanView.js
     planView: {
         // Plan window management
@@ -379,6 +368,12 @@ const api = {
     recovery: {
         handleAction: ({ action, sessionId }: { action: RecoveryAction; sessionId: InvokeArgs['listen:handleRecoveryAction'][1] }) =>
             invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
+    },
+
+    // The screenshot preview window: keep it while the pointer is over it, hide it when the pointer leaves
+    screenshot: {
+        cancelHide: () => send({ channel: 'cancel-hide-screenshot-window', args: [] }),
+        hide: () => send({ channel: 'hide-screenshot-window', args: [] }),
     },
 };
 

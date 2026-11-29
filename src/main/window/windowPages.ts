@@ -14,7 +14,7 @@ export const WINDOW_PAGES = {
     ask: { kind: 'lit', file: 'content.html', view: 'ask' },
     settings: { kind: 'lit', file: 'content.html', view: 'settings' },
     plan: { kind: 'lit', file: 'content.html', view: 'plan' },
-    screenshot: { kind: 'lit', file: 'content.html', view: 'screenshot' },
+    screenshot: { kind: 'react', entry: 'screenshot' },
     recoveryToast: { kind: 'react', entry: 'recovery-toast' },
 } as const satisfies Record<WindowName, WindowPage>;
 

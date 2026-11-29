@@ -61,6 +61,6 @@ The map ends when nothing is left to decide before someone starts doing the work
 
 - Rewriting in Rust (Tauri or otherwise): a full rewrite in a language the owner does not know, against a behavior-preserving goal.
 - New features.
-- New colors or a new look: a separate effort after the cleanup, made a change of values only by [DESIGN.md scope](issues/17-design-md-scope.md).
+- New colors or a new look: a separate effort after the cleanup, made a change of values only by [DESIGN.md scope](issues/17-design-md-scope.md). The owner wants Kosmos's Soft preset for that look (2026-11-29): the theme files take the Soft values and each app's DESIGN.md becomes the one Kosmos generates for Soft, plus Whisper's own parts. Check then whether Soft fits the dark, see-through Electron windows.
 - Writing the code in Effect: rejected for the whole codebase in [whisper_web cleanup scope](issues/18-whisper-web-cleanup.md); a separate effort if ever.
 - Audit of `WhisperAPP` and `websocket` against the same standards: a separate session.

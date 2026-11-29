@@ -23,7 +23,7 @@
 
 Done on branch `ticket-09-plan-window`. Electron suite not run (ticket 16).
 
-- `pnpm type-check` passes; `pnpm test`: 51 files, 592 tests pass (new: `tests/unit/renderer/planUsage.test.ts`, 22 tests, written test-first); `pnpm run build:all` builds (`out/renderer/plan/index.html`). `pnpm lint` skipped.
+- `pnpm type-check` passes; `pnpm test`: 51 files, 592 tests pass (new: `tests/unit/renderer/planUsage.test.ts`, 20 tests, written test-first); `pnpm run build:all` builds (`out/renderer/plan/index.html`). `pnpm lint` skipped.
 - Window: `src/renderer/plan/` (`index.html`, `main.tsx`, `plan.css`, `plan.tsx`, `plan-usage.ts`). The quota logic is pure functions in `plan-usage.ts` (zod-parsed quotas); `plan.tsx` is the view. Lit files, the `planView` preload group and the `plan-view` case in WhisperApp are deleted; preload now has `window.api.plan.{cancelHide,hide}`.
 - Same CSS values as the Lit file: glass panel (black-a90, white-a25 border, blur 20px, shadow-popover, 60px min height, `::before` gradient), 12/16 padding, text sizes, the 320px narrow rules, the 12px spinner. Text strings unchanged, so the role/name locator `You have N responses left.` and `plan.png` keep working.
 - `tests/e2e/fixtures.ts` `isView` knows `plan`; `windowIpc.test.ts` finds the plan window by its page path.

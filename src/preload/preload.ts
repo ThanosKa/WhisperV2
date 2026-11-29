@@ -75,87 +75,6 @@ const api = {
         // App Control
         quitApplication: () => invoke({ channel: 'quit-application', args: [] }),
         openExternal: (url: string) => invoke({ channel: 'open-external', args: [url] }),
-
-        // User state listener (used by multiple components)
-        onUserStateChanged: (callback: Listener<'user-state-changed'>) => listen({ channel: 'user-state-changed', listener: callback }),
-        removeOnUserStateChanged: (callback: Listener<'user-state-changed'>) => unlisten({ channel: 'user-state-changed', listener: callback }),
-    },
-
-    // src/renderer/app/HeaderController.js
-    headerController: {
-        // State Management
-        sendHeaderStateChanged: (state: string) => send({ channel: 'header-state-changed', args: [state] }),
-        reInitializeModelState: () => invoke({ channel: 'model:re-initialize-state', args: [] }),
-
-        // Window Management
-        resizeHeaderWindow: (dimensions: { width: number; height: number }) => invoke({ channel: 'resize-header-window', args: [dimensions] }),
-
-        // Permissions
-        checkSystemPermissions: () => invoke({ channel: 'check-system-permissions', args: [] }),
-
-        // Listeners
-        onUserStateChanged: (callback: Listener<'user-state-changed'>) => listen({ channel: 'user-state-changed', listener: callback }),
-        removeOnUserStateChanged: (callback: Listener<'user-state-changed'>) => unlisten({ channel: 'user-state-changed', listener: callback }),
-        onAuthFailed: (callback: Listener<'auth-failed'>) => listen({ channel: 'auth-failed', listener: callback }),
-        removeOnAuthFailed: (callback: Listener<'auth-failed'>) => unlisten({ channel: 'auth-failed', listener: callback }),
-        onAuthStarted: (callback: Listener<'auth-started'>) => listen({ channel: 'auth-started', listener: callback }),
-        removeOnAuthStarted: (callback: Listener<'auth-started'>) => unlisten({ channel: 'auth-started', listener: callback }),
-        sendAuthStarted: () => send({ channel: 'auth-started', args: [] }),
-
-        // Force show onboarding (permission header) commands from main
-        onForceShowPermission: (callback: Listener<'header:force-show-permission'>) =>
-            listen({ channel: 'header:force-show-permission', listener: callback }),
-        removeOnForceShowPermission: (callback: Listener<'header:force-show-permission'>) =>
-            unlisten({ channel: 'header:force-show-permission', listener: callback }),
-    },
-
-    // src/renderer/app/MainHeader.js
-    mainHeader: {
-        // Window Management
-        getHeaderPosition: () => invoke({ channel: 'get-header-position', args: [] }),
-        moveHeaderTo: (x: number, y: number) => invoke({ channel: 'move-header-to', args: [x, y] }),
-        sendHeaderAnimationFinished: (state: 'hidden' | 'visible') => send({ channel: 'header-animation-finished', args: [state] }),
-
-        // Settings Window Management
-        cancelHideSettingsWindow: () => send({ channel: 'cancel-hide-settings-window', args: [] }),
-        showSettingsWindow: () => send({ channel: 'show-settings-window', args: [] }),
-        hideSettingsWindow: () => send({ channel: 'hide-settings-window', args: [] }),
-
-        sendListenButtonClick: (listenButtonText: ListenButtonText) => invoke({ channel: 'listen:changeSession', args: [listenButtonText] }),
-        sendAskButtonClick: () => invoke({ channel: 'ask:toggleAskButton', args: [] }),
-        sendToggleAllWindowsVisibility: () => invoke({ channel: 'shortcut:toggleAllWindowsVisibility', args: [] }),
-        getCurrentShortcuts: () => invoke({ channel: 'settings:getCurrentShortcuts', args: [] }),
-
-        // Listeners
-        onListenChangeSessionResult: (callback: Listener<'listen:changeSessionResult'>) =>
-            listen({ channel: 'listen:changeSessionResult', listener: callback }),
-        removeOnListenChangeSessionResult: (callback: Listener<'listen:changeSessionResult'>) =>
-            unlisten({ channel: 'listen:changeSessionResult', listener: callback }),
-
-        // Plan tooltip window
-        showPlanWindow: (visible: boolean) => send({ channel: 'window:showPlanWindow', args: [{ visible }] }),
-
-        // Listen window visibility
-        setListenWindowVisibility: (visible: boolean) => invoke({ channel: 'window:set-visibility', args: [{ name: 'listen', visible }] }),
-        isListenWindowVisible: () => invoke({ channel: 'window:is-visible', args: ['listen'] }),
-        onListenWindowVisibilityChanged: (callback: Listener<'listen-window-visibility'>) =>
-            listen({ channel: 'listen-window-visibility', listener: callback }),
-        removeOnListenWindowVisibilityChanged: (callback: Listener<'listen-window-visibility'>) =>
-            unlisten({ channel: 'listen-window-visibility', listener: callback }),
-
-        // Recovery actions
-        handleRecoveryAction: (action: RecoveryAction, sessionId: string) =>
-            invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
-        onStrandedSessionDetected: (callback: Listener<'listen:stranded-session-detected'>) =>
-            listen({ channel: 'listen:stranded-session-detected', listener: callback }),
-        removeOnStrandedSessionDetected: (callback: Listener<'listen:stranded-session-detected'>) =>
-            unlisten({ channel: 'listen:stranded-session-detected', listener: callback }),
-        getStrandedSession: () => invoke({ channel: 'listen:getStrandedSession', args: [] }),
-        showRecoveryToast: (...args: InvokeArgs['recovery-toast:show']) => invoke({ channel: 'recovery-toast:show', args }),
-
-        // STT quota exceeded
-        onSttQuotaExceeded: (callback: Listener<'stt:quotaExceeded'>) => listen({ channel: 'stt:quotaExceeded', listener: callback }),
-        removeOnSttQuotaExceeded: (callback: Listener<'stt:quotaExceeded'>) => unlisten({ channel: 'stt:quotaExceeded', listener: callback }),
     },
 
     // Quota/usage updates broadcast from main process
@@ -163,14 +82,6 @@ const api = {
         onUpdate: (callback: Listener<'quota:update'>) => listen({ channel: 'quota:update', listener: callback }),
         removeOnUpdate: (callback: Listener<'quota:update'>) => unlisten({ channel: 'quota:update', listener: callback }),
         removeAll: () => unlistenAll('quota:update'),
-    },
-
-    // src/renderer/app/PermissionHeader.js
-    permissionHeader: {
-        // Permission Management
-        checkSystemPermissions: () => invoke({ channel: 'check-system-permissions', args: [] }),
-        requestMicrophonePermission: () => invoke({ channel: 'request-microphone-permission', args: [] }),
-        openSystemPreferences: (preference: string) => invoke({ channel: 'open-system-preferences', args: [preference] }),
     },
 
     // src/renderer/app/WhisperApp.js
@@ -266,16 +177,28 @@ const api = {
     recovery: {
         handleAction: ({ action, sessionId }: { action: RecoveryAction; sessionId: InvokeArgs['listen:handleRecoveryAction'][1] }) =>
             invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
+        // The header offers the toast for a session it was told about, placed under the header's bounds
+        showToast: ({
+            sessionInfo,
+            headerBounds,
+        }: {
+            sessionInfo: InvokeArgs['recovery-toast:show'][0];
+            headerBounds: InvokeArgs['recovery-toast:show'][1];
+        }) => invoke({ channel: 'recovery-toast:show', args: [sessionInfo, headerBounds] }),
     },
 
-    // The plan tooltip window: keep it while the pointer is over it, hide it when the pointer leaves
+    // The plan tooltip window: keep it while the pointer is over it, hide it when the pointer leaves.
+    // The header's plan label shows it on hover and hides it (after a delay) on leave (`setVisible`).
     plan: {
         cancelHide: () => send({ channel: 'cancel-hide-plan-window', args: [] }),
         hide: () => send({ channel: 'hide-plan-window', args: [] }),
+        setVisible: ({ visible }: { visible: boolean }) => send({ channel: 'window:showPlanWindow', args: [{ visible }] }),
     },
 
-    // The settings window. Sign-in, the user and quitting are `common`; updates come as events
+    // The settings window. Sign-in, the user and quitting are `common`; updates come as events. The
+    // header's settings button shows it on hover (`show`) and hides it on leave (`hide`).
     settings: {
+        show: () => send({ channel: 'show-settings-window', args: [] }),
         cancelHide: () => send({ channel: 'cancel-hide-settings-window', args: [] }),
         hide: () => send({ channel: 'hide-settings-window', args: [] }),
         getAppVersion: () => invoke({ channel: 'settings:get-app-version', args: [] }),
@@ -310,6 +233,50 @@ const api = {
         startMacosSystemAudio: () => invoke({ channel: 'listen:startMacosSystemAudio', args: [] }),
         stopMacosSystemAudio: () => invoke({ channel: 'listen:stopMacosSystemAudio', args: [] }),
         isSessionActive: () => invoke({ channel: 'listen:isSessionActive', args: [] }),
+    },
+
+    // The header window: where it is, a drag, the size of each of its states, and which state it shows
+    header: {
+        getPosition: () => invoke({ channel: 'get-header-position', args: [] }),
+        moveTo: ({ x, y }: { x: number; y: number }) => invoke({ channel: 'move-header-to', args: [x, y] }),
+        resize: ({ width, height }: InvokeArgs['resize-header-window'][0]) => invoke({ channel: 'resize-header-window', args: [{ width, height }] }),
+        notifyState: ({ state }: { state: SendArgs['header-state-changed'][0] }) => send({ channel: 'header-state-changed', args: [state] }),
+    },
+
+    // Sign-in started in this window, so every window shows it (main answers with the `auth-started` event)
+    auth: {
+        notifyStarted: () => send({ channel: 'auth-started', args: [] }),
+    },
+
+    // macOS's microphone and screen-recording permissions (the header's permission setup)
+    permissions: {
+        check: () => invoke({ channel: 'check-system-permissions', args: [] }),
+        requestMicrophone: () => invoke({ channel: 'request-microphone-permission', args: [] }),
+        openSystemPreferences: ({ pane }: { pane: InvokeArgs['open-system-preferences'][0] }) =>
+            invoke({ channel: 'open-system-preferences', args: [pane] }),
+    },
+
+    // The model state, read again once the permissions are granted
+    model: {
+        reInitializeState: () => invoke({ channel: 'model:re-initialize-state', args: [] }),
+    },
+
+    // The listen session from the header: the Listen button, the listen window, and a session the app quit during
+    listen: {
+        changeSession: ({ buttonText }: { buttonText: ListenButtonText }) => invoke({ channel: 'listen:changeSession', args: [buttonText] }),
+        isWindowVisible: () => invoke({ channel: 'window:is-visible', args: ['listen'] }),
+        setWindowVisibility: ({ visible }: { visible: boolean }) => invoke({ channel: 'window:set-visibility', args: [{ name: 'listen', visible }] }),
+        getStrandedSession: () => invoke({ channel: 'listen:getStrandedSession', args: [] }),
+    },
+
+    // Ask from the header: the Ask button opens or closes the Ask window
+    ask: {
+        toggle: () => invoke({ channel: 'ask:toggleAskButton', args: [] }),
+    },
+
+    // The Show / Hide shortcut's action, from the header
+    shortcuts: {
+        toggleAllWindowsVisibility: () => invoke({ channel: 'shortcut:toggleAllWindowsVisibility', args: [] }),
     },
 };
 

@@ -53,6 +53,7 @@ export default defineConfig({
                     settings: resolve(import.meta.dirname, 'src/renderer/settings/index.html'),
                     plan: resolve(import.meta.dirname, 'src/renderer/plan/index.html'),
                     screenshot: resolve(import.meta.dirname, 'src/renderer/screenshot/index.html'),
+                    header: resolve(import.meta.dirname, 'src/renderer/header/index.html'),
                 },
             },
         },

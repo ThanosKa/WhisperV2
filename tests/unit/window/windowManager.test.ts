@@ -37,6 +37,10 @@ describe('windowManager', () => {
         windowManager.createWindows({ shortcuts: { registerShortcuts: () => void shortcutRegistrations++ }, ask: { closeIfEmpty: () => undefined } });
     });
 
+    test('the header window loads its React page from the built files', () => {
+        expect(header().loadFile.mock.calls).toEqual([[expect.stringMatching(/\/renderer\/header\/index\.html$/)]]);
+    });
+
     test('registers the shortcuts again on each header state change', () => {
         windowManager.handleHeaderStateChanged('main');
         windowManager.handleHeaderStateChanged('permission');

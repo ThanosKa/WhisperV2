@@ -20,10 +20,7 @@ const baseConfig = {
     },
 };
 
-const entryPoints = [
-    { in: 'src/renderer/app/HeaderController.js', out: 'public/build/header' },
-    { in: 'src/renderer/app/WhisperApp.js', out: 'public/build/content' },
-];
+const entryPoints = [{ in: 'src/renderer/app/WhisperApp.js', out: 'public/build/content' }];
 
 async function buildRenderer() {
     await Promise.all(

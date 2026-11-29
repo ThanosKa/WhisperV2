@@ -77,23 +77,31 @@ const seedLoggedInSession = async ({ userDataDir }: { userDataDir: string }) => 
     await fs.writeFile(path.join(userDataDir, 'auth-session.json'), JSON.stringify(store));
 };
 
-const isView = ({ page, view }: { page: Page; view: AppView }) => {
-    const url = new URL(page.url());
+// The view a window's page shows: a React window by its entry's path, a Lit window by its `?view=`.
+const REACT_PAGES = {
+    header: '/header/index.html',
+    recoveryToast: '/recovery-toast/index.html',
+    settings: '/settings/index.html',
+    plan: '/plan/index.html',
+    screenshot: '/screenshot/index.html',
+} as const satisfies Partial<Record<AppView, string>>;
+
+const isViewUrl = ({ url, view }: { url: string; view: AppView }) => {
+    const address = new URL(url);
     switch (view) {
         case 'header':
-            return url.pathname.endsWith('/header.html');
         case 'recoveryToast':
-            return url.pathname.endsWith('/recovery-toast/index.html');
         case 'settings':
-            return url.pathname.endsWith('/settings/index.html');
         case 'plan':
-            return url.pathname.endsWith('/plan/index.html');
         case 'screenshot':
-            return url.pathname.endsWith('/screenshot/index.html');
-        default:
-            return url.searchParams.get('view') === view;
+            return address.pathname.endsWith(REACT_PAGES[view]);
+        case 'ask':
+        case 'listen':
+            return address.searchParams.get('view') === view;
     }
 };
+
+const isView = ({ page, view }: { page: Page; view: AppView }) => isViewUrl({ url: page.url(), view });
 
 export async function findWindow({ electronApp, view }: { electronApp: ElectronApplication; view: AppView }): Promise<Page> {
     const predicate = (page: Page) => isView({ page, view });
@@ -103,24 +111,24 @@ export async function findWindow({ electronApp, view }: { electronApp: ElectronA
 const STARTUP_VIEWS = ['listen', 'ask', 'settings', 'plan'] satisfies AppView[];
 
 // Signed out, or with macOS permissions not granted, the app shows only the header (the feature
-// windows open once the main header is up), so the wait is for the header alone. The header's page
-// has no `view` in its address, which reads as null.
-const HEADER_ONLY_VIEWS = [null];
+// windows open once the main header is up), so the wait is for the header alone.
+const HEADER_ONLY_VIEWS = ['header'] satisfies AppView[];
 
 // Waits until the header and the feature windows opened with it have loaded their pages. The app
 // sends a window its state over IPC when the header is used, and a page still loading misses it.
 // On Electron 45 the development app's feature windows finish loading up to about 0.7 s after the
 // header, so a test that clicked at once could act before a person could.
-async function waitForStartupWindows({ electronApp, views }: { electronApp: ElectronApplication; views: (string | null)[] }) {
+async function waitForStartupWindows({ electronApp, views }: { electronApp: ElectronApplication; views: AppView[] }) {
     await expect
         .poll(
-            () =>
-                electronApp.evaluate(({ BrowserWindow }, views) => {
-                    const loaded = BrowserWindow.getAllWindows()
+            async () => {
+                const loaded = await electronApp.evaluate(({ BrowserWindow }) =>
+                    BrowserWindow.getAllWindows()
                         .filter(win => !win.webContents.isLoading() && win.webContents.getURL() !== '')
-                        .map(win => new URL(win.webContents.getURL()).searchParams.get('view'));
-                    return views.every(view => loaded.includes(view));
-                }, views),
+                        .map(win => win.webContents.getURL())
+                );
+                return views.every(view => loaded.some(url => isViewUrl({ url, view })));
+            },
             { message: 'the startup windows finished loading', timeout: 20_000 }
         )
         .toBe(true);

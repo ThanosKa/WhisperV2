@@ -33,7 +33,7 @@ import {
 const result = <T>() => z.custom<T>();
 
 const none = z.tuple([]);
-// The header's Listen button texts (MainHeader._getListenButtonText), sent on `listen:changeSession`
+// The header's Listen button texts (src/renderer/header/main-header-state.ts), sent on `listen:changeSession`
 export const ListenButtonTextSchema = z.enum(['Listen', 'Stop', 'Resume', 'Done']);
 export type ListenButtonText = z.infer<typeof ListenButtonTextSchema>;
 // What the recovery toast asks main to do with a stranded session

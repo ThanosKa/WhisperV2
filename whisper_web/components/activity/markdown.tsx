@@ -6,6 +6,14 @@ import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 
+function textOf({ children }: { children: React.ReactNode }): string {
+  if (typeof children === "string") return children;
+  if (typeof children === "number") return textOf({ children });
+  if (Array.isArray(children))
+    return children.map((child) => textOf({ children: child })).join("");
+  return "";
+}
+
 type MarkdownProps = {
   content: string;
   className?: string;
@@ -70,7 +78,7 @@ export function Markdown({ content, className }: MarkdownProps) {
           ),
           code: ({ className, children, ...props }) => {
             const match = /language-(\w+)/.exec(className || "");
-            const isInline = !String(children).includes("\n");
+            const isInline = !textOf({ children }).includes("\n");
 
             if (isInline) {
               return (
@@ -91,9 +99,11 @@ export function Markdown({ content, className }: MarkdownProps) {
                     language={match[1]}
                     PreTag="div"
                     className="rounded-md bg-gray-900! text-gray-100!"
-                    showLineNumbers={String(children).split("\n").length > 5}
+                    showLineNumbers={
+                      textOf({ children }).split("\n").length > 5
+                    }
                   >
-                    {String(children).replace(/\n$/, "")}
+                    {textOf({ children }).replace(/\n$/, "")}
                   </SyntaxHighlighter>
                 </div>
               );

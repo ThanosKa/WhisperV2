@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Copy, Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { reportError } from "@/lib/report-error";
 import { Markdown } from "@/components/activity/markdown";
 
 type MessageBubbleProps = {
@@ -43,9 +44,13 @@ export function MessageBubble({
   };
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(filteredContent);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(filteredContent);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      reportError({ context: "Failed to copy message", error });
+    }
   };
 
   return (
@@ -103,7 +108,7 @@ export function MessageBubble({
         </div>
 
         <button
-          onClick={handleCopy}
+          onClick={() => void handleCopy()}
           className={cn(
             "opacity-0 transition-all duration-200 p-1.5 rounded-lg shrink-0",
             "group-hover/msg:opacity-100",

@@ -105,10 +105,9 @@ const SidebarComponent = ({
   };
 
   return (
-    <aside
+    <nav
       className={`flex h-full flex-col bg-white border-r py-3 px-2 border-[#e5e5e5] relative ${isCollapsed ? "w-[60px]" : "w-[220px]"}`}
       style={sidebarContainerStyle}
-      role="navigation"
       aria-label="main navigation"
     >
       <header
@@ -157,13 +156,11 @@ const SidebarComponent = ({
         )}
       </header>
 
-      <nav
-        className="flex flex-1 flex-col pt-8"
-        role="navigation"
-        aria-label="Main menu"
-      >
+      <nav className="flex flex-1 flex-col pt-8" aria-label="Main menu">
+        {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari with VoiceOver drops the list role of a list with no bullets, and Tailwind removes them */}
         <ul role="list" className="flex flex-1 flex-col">
           <li>
+            {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari with VoiceOver drops the list role of a list with no bullets, and Tailwind removes them */}
             <ul role="list" className="">
               {navigation.map((item) => (
                 <SidebarNavItem
@@ -202,40 +199,35 @@ const SidebarComponent = ({
           </div>
         </button>
 
-        <div
-          className="mt-auto space-y-0"
-          role="navigation"
-          aria-label="Additional links"
-        />
+        <nav className="mt-auto space-y-0" aria-label="Additional links" />
 
         <div className="mt-0 flex items-center w-full h-px px-[4px] mt-[8px] mb-[8px]">
           <div className="w-full h-px bg-[#d9d9d9]"></div>
         </div>
 
-        <div
+        <section
           className={`mt-0 flex items-center ${isCollapsed ? "" : "gap-x-[10px]"}`}
           style={{
             padding: "6px 8px",
             justifyContent: "flex-start",
             transition: `all ${ANIMATION_DURATION.SIDEBAR}ms cubic-bezier(0.4, 0, 0.2, 1)`,
           }}
-          role="region"
           aria-label="User profile"
         >
           <Avatar
+            asChild
             className="h-[30px] w-[30px] cursor-pointer hover:bg-muted transition-colors"
-            title={userDisplayName}
-            tabIndex={0}
-            role="button"
-            aria-label={`User: ${userDisplayName}`}
-            onKeyDown={(event) =>
-              handleActivationKey({ event, action: openProfile })
-            }
-            onClick={openProfile}
           >
-            <AvatarFallback className="text-xs text-white">
-              {userInitial}
-            </AvatarFallback>
+            <button
+              type="button"
+              title={userDisplayName}
+              aria-label={`User: ${userDisplayName}`}
+              onClick={openProfile}
+            >
+              <AvatarFallback className="text-xs text-white">
+                {userInitial}
+              </AvatarFallback>
+            </button>
           </Avatar>
 
           <div className="ml-0 overflow-hidden" style={getTextContainerStyle()}>
@@ -246,9 +238,9 @@ const SidebarComponent = ({
               {userDisplayName}
             </span>
           </div>
-        </div>
+        </section>
       </nav>
-    </aside>
+    </nav>
   );
 };
 

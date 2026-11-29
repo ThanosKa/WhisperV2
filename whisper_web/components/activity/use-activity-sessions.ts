@@ -10,6 +10,7 @@ import {
 import { type Session } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
 import { type ActivityTab } from "./session-list";
+import { reportError } from "@/lib/report-error";
 
 const PAGE_SIZE = 10;
 
@@ -49,7 +50,8 @@ export function useActivitySessions() {
       );
       setHasMoreMeetings(meetingsPage.nextOffset !== null);
       setHasMoreQuestions(questionsPage.nextOffset !== null);
-    } catch {
+    } catch (error) {
+      reportError({ context: "Failed to fetch conversations", error });
     } finally {
       setIsLoading(false);
     }
@@ -60,7 +62,8 @@ export function useActivitySessions() {
       const stats = await getConversationStats();
       setTotalMeetingSeconds(stats.totalMeetingSeconds || 0);
       setTotalQuestions(stats.totalQuestions || 0);
-    } catch {
+    } catch (error) {
+      reportError({ context: "Failed to fetch stats", error });
     } finally {
       setIsStatsLoading(false);
     }
@@ -74,8 +77,8 @@ export function useActivitySessions() {
 
     const handleSessionUpdate = () => {
       setIsStatsLoading(true);
-      fetchSessions();
-      fetchStats();
+      void fetchSessions();
+      void fetchStats();
     };
 
     window.addEventListener("sessionUpdated", handleSessionUpdate);
@@ -96,7 +99,8 @@ export function useActivitySessions() {
       setMeetings((prev) => [...prev, ...page.items]);
       setMeetingsOffset(page.nextOffset ?? meetingsOffset + page.items.length);
       setHasMoreMeetings(page.nextOffset !== null);
-    } catch {
+    } catch (error) {
+      reportError({ context: "Failed to load more meetings", error });
     } finally {
       setIsLoadingMoreMeetings(false);
     }
@@ -115,7 +119,8 @@ export function useActivitySessions() {
         page.nextOffset ?? questionsOffset + page.items.length,
       );
       setHasMoreQuestions(page.nextOffset !== null);
-    } catch {
+    } catch (error) {
+      reportError({ context: "Failed to load more questions", error });
     } finally {
       setIsLoadingMoreQuestions(false);
     }
@@ -132,9 +137,9 @@ export function useActivitySessions() {
         const first = entries[0];
         if (first?.isIntersecting) {
           if (activeTab === "meetings") {
-            loadMoreMeetings();
+            void loadMoreMeetings();
           } else {
-            loadMoreQuestions();
+            void loadMoreQuestions();
           }
         }
       },

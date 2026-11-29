@@ -36,7 +36,7 @@ export function AuthGuard({
       }
     };
 
-    checkAuth();
+    void checkAuth();
   }, [user, isLoading, mode, requireAuth, redirectTo, router]);
 
   if (isLoading) {

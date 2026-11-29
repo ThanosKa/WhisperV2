@@ -57,7 +57,7 @@ export function InputDialog({
     [onOpenChange, onCancel],
   );
 
-  const submit = (e?: React.FormEvent) => {
+  const submit = (e?: React.SyntheticEvent<HTMLFormElement>) => {
     if (e) e.preventDefault();
     const trimmed = value.trim();
     if (!trimmed) return;
@@ -85,6 +85,7 @@ export function InputDialog({
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder={placeholder}
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens on the user's own action and its only field is the one they came to fill
             autoFocus
             disabled={loading}
             className="w-full"

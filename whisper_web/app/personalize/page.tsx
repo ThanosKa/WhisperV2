@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { getPresets, updatePreset } from "@/lib/api/presets";
 import { type PromptPreset } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
+import { reportError } from "@/lib/report-error";
 
 export default function PersonalizePage() {
   const [allPresets, setAllPresets] = useState<PromptPreset[]>([]);
@@ -45,12 +46,13 @@ export default function PersonalizePage() {
           const firstPreset = presetsData[0];
           if (firstPreset) selectPreset(firstPreset);
         }
-      } catch {
+      } catch (error) {
+        reportError({ context: "Failed to fetch presets", error });
       } finally {
         setLoading(false);
       }
     };
-    fetchData();
+    void fetchData();
   }, []);
 
   const handleSave = async () => {
@@ -190,7 +192,7 @@ export default function PersonalizePage() {
               Reset
             </Button>
             <Button
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={!canSave}
               variant={canSave ? "default" : "secondary"}
             >
@@ -226,10 +228,12 @@ export default function PersonalizePage() {
                 </div>
               ) : (
                 allPresets.map((preset) => (
-                  <div
+                  <button
+                    type="button"
                     key={preset.id}
                     onClick={() => selectPreset(preset)}
                     className={`
+                                            w-full text-left
                                             p-4 rounded-lg cursor-pointer transition-all duration-200 bg-white
                                             h-48 flex flex-col shadow-xs hover:shadow-md relative
                                             ${
@@ -251,7 +255,7 @@ export default function PersonalizePage() {
                       {preset.prompt.substring(0, 100) +
                         (preset.prompt.length > 100 ? "..." : "")}
                     </p>
-                  </div>
+                  </button>
                 ))
               )}
             </div>
@@ -294,7 +298,7 @@ export default function PersonalizePage() {
         cancelLabel="No, Keep"
         variant="destructive"
         loading={saving}
-        onConfirm={handleResetConfirm}
+        onConfirm={() => void handleResetConfirm()}
       />
     </div>
   );

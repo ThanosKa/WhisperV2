@@ -96,7 +96,7 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
                 sentinelRef={list.sentinelRef}
                 deletingId={deletingId}
                 onDelete={activity.setDeleteConfirmId}
-                onTitleUpdate={activity.fetchSessions}
+                onTitleUpdate={() => void activity.fetchSessions()}
               />
             </div>
           )}

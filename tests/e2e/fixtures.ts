@@ -53,7 +53,14 @@ async function launchOptions({ app }: { app: AppUnderTest }): Promise<LaunchOpti
     }
 }
 
-export type AppView = 'header' | 'ask' | 'listen' | 'settings' | 'plan' | 'screenshot';
+export type AppView = 'header' | 'ask' | 'listen' | 'settings' | 'plan' | 'screenshot' | 'recoveryToast';
+
+// What a launch starts from. The defaults are the normal app: signed in, macOS permissions granted.
+// A test changes them with `test.use`.
+type Options = {
+    signedIn: boolean;
+    macPermissions: 'granted' | 'not-determined';
+};
 
 type Fixtures = {
     fakeServer: FakeServer;
@@ -72,7 +79,14 @@ const seedLoggedInSession = async ({ userDataDir }: { userDataDir: string }) => 
 
 const isView = ({ page, view }: { page: Page; view: AppView }) => {
     const url = new URL(page.url());
-    return view === 'header' ? url.pathname.endsWith('/header.html') : url.searchParams.get('view') === view;
+    switch (view) {
+        case 'header':
+            return url.pathname.endsWith('/header.html');
+        case 'recoveryToast':
+            return url.pathname.endsWith('/recovery-toast.html');
+        default:
+            return url.searchParams.get('view') === view;
+    }
 };
 
 export async function findWindow({ electronApp, view }: { electronApp: ElectronApplication; view: AppView }): Promise<Page> {
@@ -82,11 +96,16 @@ export async function findWindow({ electronApp, view }: { electronApp: ElectronA
 
 const STARTUP_VIEWS = ['listen', 'ask', 'settings', 'plan'] satisfies AppView[];
 
+// Signed out, or with macOS permissions not granted, the app shows only the header (the feature
+// windows open once the main header is up), so the wait is for the header alone. The header's page
+// has no `view` in its address, which reads as null.
+const HEADER_ONLY_VIEWS = [null];
+
 // Waits until the header and the feature windows opened with it have loaded their pages. The app
 // sends a window its state over IPC when the header is used, and a page still loading misses it.
 // On Electron 45 the development app's feature windows finish loading up to about 0.7 s after the
 // header, so a test that clicked at once could act before a person could.
-async function waitForStartupWindows({ electronApp }: { electronApp: ElectronApplication }) {
+async function waitForStartupWindows({ electronApp, views }: { electronApp: ElectronApplication; views: (string | null)[] }) {
     await expect
         .poll(
             () =>
@@ -95,26 +114,30 @@ async function waitForStartupWindows({ electronApp }: { electronApp: ElectronApp
                         .filter(win => !win.webContents.isLoading() && win.webContents.getURL() !== '')
                         .map(win => new URL(win.webContents.getURL()).searchParams.get('view'));
                     return views.every(view => loaded.includes(view));
-                }, STARTUP_VIEWS),
+                }, views),
             { message: 'the startup windows finished loading', timeout: 20_000 }
         )
         .toBe(true);
 }
 
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Fixtures & Options>({
+    signedIn: [true, { option: true }],
+    macPermissions: ['granted', { option: true }],
     fakeServer: async ({}, use) => {
         const fakeServer = await startFakeServer();
         await use(fakeServer);
         await fakeServer.close();
         expect(fakeServer.unknownRequests, 'requests the fake server does not know').toEqual([]);
     },
-    userDataDir: async ({}, use) => {
+    userDataDir: async ({ signedIn }, use) => {
         const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'whisper-e2e-'));
-        await seedLoggedInSession({ userDataDir: dir });
+        if (signedIn) {
+            await seedLoggedInSession({ userDataDir: dir });
+        }
         await use(dir);
         await fs.rm(dir, { recursive: true, force: true });
     },
-    launchApp: async ({ fakeServer, userDataDir }, use) => {
+    launchApp: async ({ fakeServer, userDataDir, signedIn, macPermissions }, use) => {
         const launched: ElectronApplication[] = [];
         await use(async () => {
             const electronApp = await electron.launch({
@@ -123,12 +146,13 @@ export const test = base.extend<Fixtures>({
                     ...process.env,
                     WHISPER_E2E_USER_DATA: userDataDir,
                     WHISPER_E2E_FAKE_SCREEN: FAKE_SCREEN_JPEG,
+                    WHISPER_E2E_MEDIA_ACCESS: macPermissions,
                     API_BASE_URL: fakeServer.url,
                     STT_RELAY_URL: fakeServer.wsUrl,
                 },
             });
             launched.push(electronApp);
-            await waitForStartupWindows({ electronApp });
+            await waitForStartupWindows({ electronApp, views: signedIn && macPermissions === 'granted' ? STARTUP_VIEWS : HEADER_ONLY_VIEWS });
             return electronApp;
         });
         for (const electronApp of launched) {

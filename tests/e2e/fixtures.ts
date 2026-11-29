@@ -84,6 +84,8 @@ const isView = ({ page, view }: { page: Page; view: AppView }) => {
             return url.pathname.endsWith('/header.html');
         case 'recoveryToast':
             return url.pathname.endsWith('/recovery-toast/index.html');
+        case 'settings':
+            return url.pathname.endsWith('/settings/index.html');
         case 'plan':
             return url.pathname.endsWith('/plan/index.html');
         case 'screenshot':

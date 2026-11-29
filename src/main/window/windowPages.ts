@@ -12,7 +12,7 @@ export const WINDOW_PAGES = {
     header: { kind: 'lit', file: 'header.html' },
     listen: { kind: 'lit', file: 'content.html', view: 'listen' },
     ask: { kind: 'lit', file: 'content.html', view: 'ask' },
-    settings: { kind: 'lit', file: 'content.html', view: 'settings' },
+    settings: { kind: 'react', entry: 'settings' },
     plan: { kind: 'react', entry: 'plan' },
     screenshot: { kind: 'react', entry: 'screenshot' },
     recoveryToast: { kind: 'react', entry: 'recovery-toast' },

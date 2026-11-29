@@ -8,10 +8,7 @@ export const dragHandleStyles = css`
     }
 
     * {
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        font-family: var(--font-sans);
         cursor: default;
         user-select: none;
     }
@@ -24,14 +21,14 @@ export const dragHandleStyles = css`
         padding: 0;
         background: transparent;
         border: none;
-        border-radius: 50%;
+        border-radius: var(--radius-circle);
         cursor: move;
         position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        transition: background 0.15s ease;
+        transition: background var(--transition-duration-fast) var(--ease-css);
     }
 
     .drag-handle-button:hover {
@@ -45,20 +42,20 @@ export const dragHandleStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(11, 11, 11, 0.66);
-        border-radius: 50%;
+        background: var(--gray-11-a66);
+        border-radius: var(--radius-circle);
         z-index: -1;
-        transition: background 0.15s ease;
+        transition: background var(--transition-duration-fast) var(--ease-css);
     }
 
     .drag-handle-button:hover::before {
-        background: rgba(11, 11, 11, 0.75);
+        background: var(--gray-11-a75);
     }
 
     .lucide-move {
         width: 16px;
         height: 16px;
-        color: #fff;
+        color: var(--foreground);
         stroke: currentColor;
         stroke-width: 2;
         stroke-linecap: round;
@@ -90,4 +87,3 @@ export const dragHandleStyles = css`
         box-shadow: none !important;
     }
 `;
-

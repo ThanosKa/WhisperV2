@@ -30,55 +30,55 @@ export const sttViewStyles = css`
         width: 8px;
     }
     .transcription-container::-webkit-scrollbar-track {
-        background: rgba(0, 0, 0, 0.1);
-        border-radius: 4px;
+        background: var(--black-a10);
+        border-radius: var(--radius-sm);
     }
     .transcription-container::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.3);
-        border-radius: 4px;
+        background: var(--white-a30);
+        border-radius: var(--radius-sm);
     }
     .transcription-container::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.5);
+        background: var(--white-a50);
     }
 
     .stt-message {
         padding: 8px 36px 8px 12px;
-        border-radius: 12px;
+        border-radius: var(--radius-xl);
         max-width: 80%;
         word-wrap: break-word;
         word-break: break-word;
         line-height: 1.5;
-        font-size: 13px;
+        font-size: var(--text-small);
         margin-bottom: 4px;
         box-sizing: border-box;
         position: relative;
-        transition: background-color 0.15s ease;
+        transition: background-color var(--transition-duration-fast) var(--ease-css);
         user-select: text;
         cursor: text;
     }
 
     .stt-message.them {
-        background: rgba(255, 255, 255, 0.1);
-        color: rgba(255, 255, 255, 0.9);
+        background: var(--border);
+        color: var(--white-a90);
         align-self: flex-start;
-        border-bottom-left-radius: 4px;
+        border-bottom-left-radius: var(--radius-sm);
         margin-right: auto;
     }
 
     .stt-message.them:hover {
-        background: rgba(255, 255, 255, 0.15);
+        background: var(--white-a15);
     }
 
     .stt-message.me {
-        background: rgba(0, 122, 255, 0.8);
-        color: white;
+        background: var(--system-blue-a80);
+        color: var(--foreground);
         align-self: flex-end;
-        border-bottom-right-radius: 4px;
+        border-bottom-right-radius: var(--radius-sm);
         margin-left: auto;
     }
 
     .stt-message.me:hover {
-        background: rgba(0, 122, 255, 0.9);
+        background: var(--system-blue-a90);
     }
 
     /* Hover state for messages to show copy button */
@@ -92,16 +92,16 @@ export const sttViewStyles = css`
         position: absolute;
         top: 8px;
         right: 8px;
-        background: rgba(0, 0, 0, 0.8);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 4px;
+        background: var(--black-a80);
+        border: 1px solid var(--white-a30);
+        border-radius: var(--radius-sm);
         padding: 4px;
         cursor: pointer !important;
         opacity: 0;
         pointer-events: none;
         transition:
-            opacity 0.2s ease,
-            background-color 0.15s ease;
+            opacity var(--transition-duration-base) var(--ease-css),
+            background-color var(--transition-duration-fast) var(--ease-css);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -112,21 +112,21 @@ export const sttViewStyles = css`
     }
 
     .msg-copy-button:hover {
-        background: rgba(0, 0, 0, 0.9);
+        background: var(--black-a90);
     }
 
     /* Match header copy button behavior on copy (icon swap only, no green bg) */
     .msg-copy-button.copied {
-        background: rgba(0, 0, 0, 0.8);
+        background: var(--black-a80);
     }
 
     .msg-copy-button svg {
         width: 12px;
         height: 12px;
-        color: rgba(255, 255, 255, 0.9);
+        color: var(--white-a90);
         transition:
-            opacity 0.2s ease,
-            transform 0.2s ease;
+            opacity var(--transition-duration-base) var(--ease-css),
+            transform var(--transition-duration-base) var(--ease-css);
         cursor: pointer !important;
         pointer-events: none;
     }
@@ -152,8 +152,8 @@ export const sttViewStyles = css`
         align-items: center;
         justify-content: center;
         height: 100px;
-        color: rgba(255, 255, 255, 0.6);
-        font-size: 12px;
+        color: var(--muted-foreground);
+        font-size: var(--text-caption);
     }
 
     /* STT Quota Exceeded Message */
@@ -169,30 +169,30 @@ export const sttViewStyles = css`
 
     .quota-title {
         font-weight: 600;
-        font-size: 14px;
+        font-size: var(--text-body);
         margin-bottom: 8px;
-        color: #ff6b6b;
+        color: var(--red-400);
     }
 
     .quota-text {
-        font-size: 12px;
+        font-size: var(--text-caption);
         margin-bottom: 12px;
-        color: rgba(255, 255, 255, 0.6);
+        color: var(--muted-foreground);
     }
 
     .quota-cta {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.6);
+        font-size: var(--text-caption);
+        color: var(--muted-foreground);
     }
 
     .upgrade-link {
-        color: #4dabf7;
+        color: var(--blue-4dabf7);
         text-decoration: underline;
         cursor: pointer;
-        transition: color 0.15s ease;
+        transition: color var(--transition-duration-fast) var(--ease-css);
     }
 
     .upgrade-link:hover {
-        color: #74c0fc;
+        color: var(--blue-74c0fc);
     }
 `;

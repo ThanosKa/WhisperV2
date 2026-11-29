@@ -5,20 +5,20 @@ export const authHeaderStyles = css`
         display: flex;
         padding: 2px;
         transition:
-            transform 0.2s cubic-bezier(0.23, 1, 0.32, 1),
-            opacity 0.2s ease-out;
+            transform var(--transition-duration-base) var(--ease-power4-out),
+            opacity var(--transition-duration-base) var(--ease-css-out);
     }
 
     :host(.hiding) {
-        animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+        animation: slideUp var(--transition-duration-slow) var(--ease-sharp) forwards;
     }
 
     :host(.showing) {
-        animation: slideDown 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        animation: slideDown var(--transition-duration-drop) var(--ease-back-out) forwards;
     }
 
     :host(.sliding-in) {
-        animation: fadeIn 0.2s ease-out forwards;
+        animation: fadeIn var(--transition-duration-base) var(--ease-css-out) forwards;
     }
 
     :host(.hidden) {
@@ -28,10 +28,7 @@ export const authHeaderStyles = css`
     }
 
     * {
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        font-family: var(--font-sans);
         cursor: default;
         user-select: none;
     }
@@ -43,7 +40,7 @@ export const authHeaderStyles = css`
         height: 45px;
         padding: 2px 10px 2px 13px;
         background: transparent;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         justify-content: space-between;
         align-items: center;
         display: inline-flex;
@@ -60,12 +57,10 @@ export const authHeaderStyles = css`
         bottom: 0;
         width: 100%;
         height: 100%;
-        background: rgba(11, 11, 11, 0.66);
-        border: 1px solid rgba(255, 255, 255, 0.4);
-        border-radius: 9000px;
-        box-shadow:
-            0 4px 12px rgba(0, 0, 0, 0.3),
-            0 2px 6px rgba(0, 0, 0, 0.2);
+        background: var(--gray-11-a66);
+        border: 1px solid var(--white-a40);
+        border-radius: var(--radius-capsule);
+        box-shadow: var(--shadow-header);
         z-index: -1;
     }
 
@@ -76,7 +71,7 @@ export const authHeaderStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         padding: 1px;
         background: transparent;
         pointer-events: none;
@@ -88,7 +83,7 @@ export const authHeaderStyles = css`
         height: 26px;
         padding: 0 13px;
         background: transparent;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         justify-content: center;
         width: auto;
         align-items: center;
@@ -106,7 +101,7 @@ export const authHeaderStyles = css`
     }
 
     .auth-login-button:hover::before {
-        background: rgba(255, 255, 255, 0.18);
+        background: var(--white-a20);
     }
 
     .auth-login-button::before {
@@ -116,10 +111,10 @@ export const authHeaderStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(255, 255, 255, 0.14);
-        border-radius: 9000px;
+        background: var(--white-a15);
+        border-radius: var(--radius-capsule);
         z-index: -1;
-        transition: background 0.15s ease;
+        transition: background var(--transition-duration-fast) var(--ease-css);
     }
 
     .auth-login-button::after {
@@ -129,12 +124,12 @@ export const authHeaderStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        border-radius: 9000px;
+        border-radius: var(--radius-capsule);
         padding: 1px;
-        background: linear-gradient(169deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.17) 100%);
+        background: linear-gradient(169deg, var(--white-a15) 0%, var(--border) 50%, var(--white-a15) 100%);
         -webkit-mask:
-            linear-gradient(#fff 0 0) content-box,
-            linear-gradient(#fff 0 0);
+            linear-gradient(var(--foreground) 0 0) content-box,
+            linear-gradient(var(--foreground) 0 0);
         -webkit-mask-composite: destination-out;
         mask-composite: exclude;
         pointer-events: none;
@@ -145,8 +140,8 @@ export const authHeaderStyles = css`
         width: auto;
         padding: 0 6px;
         background: transparent;
-        border-radius: 25px;
-        transition: background 0.15s ease;
+        border-radius: var(--radius-pill);
+        transition: background var(--transition-duration-fast) var(--ease-css);
     }
 
     .auth-login-button.text-link::before,
@@ -155,14 +150,14 @@ export const authHeaderStyles = css`
     }
 
     .auth-login-button.text-link .auth-button-text {
-        color: #fff;
+        color: var(--foreground);
         text-decoration: none;
     }
 
     /* Match hover background */
     .auth-login-button.text-link:hover {
-        background: rgba(128, 128, 128, 0.4);
-        border-radius: 25px;
+        background: var(--gray-128-a40);
+        border-radius: var(--radius-pill);
     }
 
     /* Auth button content */
@@ -175,12 +170,9 @@ export const authHeaderStyles = css`
     }
 
     .auth-button-text {
-        color: rgb(255, 255, 255);
-        font-size: 12px;
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        color: var(--foreground);
+        font-size: var(--text-caption);
+        font-family: var(--font-sans);
         font-weight: 500;
         word-wrap: break-word;
         white-space: nowrap;
@@ -197,9 +189,9 @@ export const authHeaderStyles = css`
     .loading-dots span {
         width: 6px;
         height: 6px;
-        background-color: white;
-        border-radius: 50%;
-        animation: pulse 1.4s infinite ease-in-out both;
+        background-color: var(--foreground);
+        border-radius: var(--radius-circle);
+        animation: pulse var(--animation-duration-bounce) infinite var(--ease-css-in-out) both;
     }
 
     .loading-dots span:nth-of-type(1) {
@@ -233,9 +225,9 @@ export const authHeaderStyles = css`
 
     .ripple-ring {
         position: absolute;
-        border: 1.5px solid rgba(255, 255, 255, 0.8);
-        border-radius: 50%;
-        animation: water-ripple-pulse 3s infinite ease-out;
+        border: 1.5px solid var(--white-a80);
+        border-radius: var(--radius-circle);
+        animation: water-ripple-pulse var(--animation-duration-shine) infinite var(--ease-css-out);
     }
 
     .ripple-ring:nth-child(1) {

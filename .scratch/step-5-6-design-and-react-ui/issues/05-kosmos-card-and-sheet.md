@@ -25,3 +25,4 @@
 - `"tier": "free"` is not set: Kosmos's registry accepts `meta.tier` only on block items, and a `ui` item is free by default.
 - Not checked in a browser.
 
+- 2026-11-29, owner: `sheet` dropped. Kosmos already had `drawer` (Base UI Drawer, docks to any edge, same parts), so `sheet` was a duplicate; the dashboard uses `drawer` instead. The Kosmos branch is now `feature/card` (8094bd4 card, aeef353 changelog), still not pushed; the old branch is kept as `backup/card-and-sheet` until the owner says to delete it.

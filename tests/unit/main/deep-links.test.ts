@@ -33,7 +33,7 @@ function createFakeAuth() {
   return {
     auth,
     signIns,
-    failNextWith(error: Error) {
+    failNextWith: (error: Error) => {
       failWith = error;
     },
   };

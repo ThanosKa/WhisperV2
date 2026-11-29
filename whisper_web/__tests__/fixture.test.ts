@@ -35,9 +35,7 @@ describe("dashboard fixture", () => {
       expect(seconds).toBeLessThan(3600);
     }
     expect(sessions.map((s) => s.started_at)).toEqual(
-      [...sessions.map((s) => s.started_at)].sort(
-        (a, b) => (b ?? 0) - (a ?? 0),
-      ),
+      sessions.map((s) => s.started_at).sort((a, b) => (b ?? 0) - (a ?? 0)),
     );
   });
 

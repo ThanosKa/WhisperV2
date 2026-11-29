@@ -54,11 +54,10 @@ export function SidebarSettingsMenu({
   );
 
   return (
-    <div
+    <section
       id="settings-submenu"
       className="overflow-hidden"
       style={style}
-      role="region"
       aria-labelledby="settings-button"
     >
       <ul className="mt-[4px] space-y-0 pl-[22px]" role="menu">
@@ -118,6 +117,6 @@ export function SidebarSettingsMenu({
           </li>
         )}
       </ul>
-    </div>
+    </section>
   );
 }

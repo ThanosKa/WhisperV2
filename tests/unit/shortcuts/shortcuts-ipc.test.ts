@@ -29,7 +29,7 @@ const invoke = (channel: string, ...args: unknown[]) =>
 
 describe("registerShortcutsIpc", () => {
   test("registers the two shortcuts channels", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "settings:getCurrentShortcuts",
       "shortcut:toggleAllWindowsVisibility",
     ]);

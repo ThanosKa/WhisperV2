@@ -173,7 +173,7 @@ export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
       .replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, "")
       .trim();
     if (!raw) return "";
-    const sentence = raw.split(/(?<=[\.\!\?])\s+/)[0] || raw;
+    const sentence = raw.split(/(?<=[.!?])\s+/)[0] || raw;
     const words = sentence.split(/\s+/).slice(0, 12).join(" ");
     const cleaned = words
       .replace(/[\r\n]+/g, " ")

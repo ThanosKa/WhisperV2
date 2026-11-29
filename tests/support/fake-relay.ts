@@ -1,6 +1,13 @@
 import type { AddressInfo } from "net";
-import { WebSocketServer, type WebSocket } from "ws";
+import { WebSocketServer, type RawData, type WebSocket } from "ws";
 import { z } from "zod";
+
+const rawText = (raw: RawData): string =>
+  Buffer.isBuffer(raw)
+    ? raw.toString()
+    : Array.isArray(raw)
+      ? Buffer.concat(raw).toString()
+      : Buffer.from(raw).toString();
 
 const ClientMessageSchema = z.looseObject({ type: z.string() });
 
@@ -74,7 +81,7 @@ export async function startFakeRelay(): Promise<FakeRelay> {
     };
     relay.connections.push(connection);
     socket.on("message", (raw) => {
-      const message = ClientMessageSchema.parse(JSON.parse(raw.toString()));
+      const message = ClientMessageSchema.parse(JSON.parse(rawText(raw)));
       connection.received.push(message);
       if (message.type === "OPEN") relay.onOpen(connection);
     });

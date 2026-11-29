@@ -16,16 +16,13 @@ export class PlanView extends LitElement {
     this.sttUsage = null;
     this.isLoading = true;
 
-    this.handleMouseEnter = this.handleMouseEnter.bind(this);
-    this.handleMouseLeave = this.handleMouseLeave.bind(this);
-
     console.log("[PlanView] Component created");
   }
 
   connectedCallback() {
     super.connectedCallback();
     console.log("[PlanView] Component connected");
-    this._loadUserData();
+    void this._loadUserData();
 
     try {
       if (window.api?.headerController?.onUserStateChanged) {
@@ -143,7 +140,9 @@ export class PlanView extends LitElement {
       if (this._onQuotaUpdate && window.api?.quota?.removeOnUpdate) {
         window.api.quota.removeOnUpdate(this._onQuotaUpdate);
       }
-    } catch {}
+    } catch (error) {
+      console.error("[PlanView] Failed to unsubscribe from updates:", error);
+    }
     super.disconnectedCallback();
   }
 
@@ -272,7 +271,7 @@ export class PlanView extends LitElement {
     console.log("[PlanView] Hide method called (no-op in separate window)");
   }
 
-  handleMouseEnter() {
+  handleMouseEnter = () => {
     console.log("[PlanView] handleMouseEnter fired at", Date.now());
     if (window.api) {
       console.log("[PlanView] Calling cancelHidePlanWindow");
@@ -280,9 +279,9 @@ export class PlanView extends LitElement {
     } else {
       console.warn("[PlanView] window.api not available");
     }
-  }
+  };
 
-  handleMouseLeave() {
+  handleMouseLeave = () => {
     console.log("[PlanView] handleMouseLeave fired at", Date.now());
     if (window.api) {
       console.log("[PlanView] Calling hidePlanWindow");
@@ -290,7 +289,7 @@ export class PlanView extends LitElement {
     } else {
       console.warn("[PlanView] window.api not available");
     }
-  }
+  };
 
   _getPrimaryText() {
     if (this.isLoading) {

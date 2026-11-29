@@ -20,6 +20,7 @@ export function profilePresetOf({
       return "customer_support";
     case "school":
       return "school";
+    case null:
     default:
       return "meeting";
   }

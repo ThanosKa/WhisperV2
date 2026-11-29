@@ -28,7 +28,9 @@ const info = {
   releaseDate: "2026-11-20T10:00:00.000Z",
   releaseName: "Spring cleaning",
   files: [],
+  // oxlint-disable-next-line typescript/no-deprecated -- electron-updater's UpdateInfo still requires `path` and `sha512`
   path: "",
+  // oxlint-disable-next-line typescript/no-deprecated -- electron-updater's UpdateInfo still requires `path` and `sha512`
   sha512: "",
 } satisfies UpdateInfo;
 

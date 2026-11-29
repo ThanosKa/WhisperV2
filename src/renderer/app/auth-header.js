@@ -15,7 +15,6 @@ export class AuthHeader extends LitElement {
     this.isLoggingIn = false;
     this.wasJustDragged = false;
     this.startSlideInAnimation = this.startSlideInAnimation.bind(this);
-    this._handleLoginClick = this._handleLoginClick.bind(this);
   }
 
   startSlideInAnimation() {
@@ -43,9 +42,9 @@ export class AuthHeader extends LitElement {
     }
   }
 
-  async _handleLoginClick() {
+  _handleLoginClick = async () => {
     await this.startLogin();
-  }
+  };
 
   connectedCallback() {
     super.connectedCallback();

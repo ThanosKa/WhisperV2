@@ -18,8 +18,9 @@ function SearchResultRow({
       : "bg-green-100 text-green-800";
 
   return (
-    <div
-      className="p-3 hover:bg-muted/50 cursor-pointer transition-colors rounded-sm"
+    <button
+      type="button"
+      className="w-full text-left p-3 hover:bg-muted/50 cursor-pointer transition-colors rounded-sm"
       onClick={() => onSelect(result.id)}
     >
       <div className="flex items-start gap-3">
@@ -40,7 +41,7 @@ function SearchResultRow({
           </div>
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 

@@ -11,8 +11,6 @@ export class ScreenshotView extends LitElement {
   constructor() {
     super();
     this.screenshotData = null;
-    this.handleMouseEnter = this.handleMouseEnter.bind(this);
-    this.handleMouseLeave = this.handleMouseLeave.bind(this);
   }
 
   connectedCallback() {
@@ -30,17 +28,17 @@ export class ScreenshotView extends LitElement {
     }
   }
 
-  handleMouseEnter() {
+  handleMouseEnter = () => {
     if (window.api) {
       window.api.screenshotView.cancelHideScreenshotWindow();
     }
-  }
+  };
 
-  handleMouseLeave() {
+  handleMouseLeave = () => {
     if (window.api) {
       window.api.screenshotView.hideScreenshotWindow();
     }
-  }
+  };
 
   disconnectedCallback() {
     super.disconnectedCallback();

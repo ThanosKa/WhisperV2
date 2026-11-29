@@ -540,7 +540,11 @@ export function createAskService({
     const reader = readerOf(response);
     signal.addEventListener("abort", () => {
       log.info({ reason: signal.reason }, "Aborting stream reader");
-      reader.cancel(signal.reason).catch(() => {});
+      reader
+        .cancel(signal.reason)
+        .catch((err) =>
+          log.debug({ err }, "Stream reader was already cancelled"),
+        );
     });
 
     await processStream({ reader, sessionId, signal });

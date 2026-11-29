@@ -60,12 +60,13 @@ export default function SyncPage() {
       try {
         if (await isServedByDesktop()) {
           setIsElectronMode(true);
-          handleSyncWithDesktop();
+          void handleSyncWithDesktop();
         }
+        // oxlint-disable-next-line no-empty -- the desktop API did not answer, so this is a plain browser page and there is nothing to report
       } catch {}
     };
 
-    checkElectronMode();
+    void checkElectronMode();
   }, [handleSyncWithDesktop]);
 
   return (
@@ -98,7 +99,7 @@ export default function SyncPage() {
           {isElectronMode ? (
             <>
               <button
-                onClick={handleSyncWithDesktop}
+                onClick={() => void handleSyncWithDesktop()}
                 disabled={isSyncing}
                 className={`w-full flex items-center justify-center gap-3 py-3 px-4 border rounded-md shadow-xs text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   syncStatus === "success"

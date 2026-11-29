@@ -74,7 +74,7 @@ const signIn = async () => {
 
 describe("registerAuthIpc", () => {
   test("registers the four sign-in channels and the sign-in notice", () => {
-    expect(channelsRegisteredWith("handle").sort()).toEqual([
+    expect(channelsRegisteredWith("handle")).toEqual([
       "get-current-user",
       "reset-auth-state",
       "sign-out",

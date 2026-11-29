@@ -21,6 +21,6 @@ window.api.renderer.onChangeListenCaptureState((_event, { status }) => {
     listenCapture.stopCapture();
   } else {
     console.log("[Renderer] Session initialized – starting local capture");
-    listenCapture.startCapture();
+    void listenCapture.startCapture();
   }
 });

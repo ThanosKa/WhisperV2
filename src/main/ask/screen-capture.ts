@@ -89,7 +89,9 @@ async function captureWithDesktopCapturer({
     let targetDisplayId: number | null = null;
     try {
       targetDisplayId = windows.appDisplayId();
-    } catch {}
+    } catch (err) {
+      log.debug({ err }, "No reference window, using the first screen");
+    }
 
     const sources = await desktopCapturer.getSources({
       types: ["screen"],

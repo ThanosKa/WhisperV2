@@ -68,11 +68,11 @@ export const useAuth = (): AuthState => {
       setIsLoading(false);
     };
 
-    checkStoredAuth();
+    void checkStoredAuth();
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "whisper_user") {
-        checkStoredAuth();
+        void checkStoredAuth();
       }
     };
 
@@ -82,7 +82,7 @@ export const useAuth = (): AuthState => {
         return;
       }
       lastSyncTimeRef.current = now;
-      checkStoredAuth();
+      void checkStoredAuth();
     };
 
     window.addEventListener("storage", handleStorageChange);

@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SearchResults } from "./search-results";
 import { SearchShortcutHint, useActiveShortcut } from "./search-shortcut-hint";
+import { reportError } from "@/lib/report-error";
 
 type SearchPopupProps = {
   isOpen: boolean;
@@ -111,7 +112,8 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
       setSearchResults((prev) => [...prev, ...page.items]);
       setHasMore(page.nextOffset !== null);
       setNextOffset(page.nextOffset);
-    } catch {
+    } catch (error) {
+      reportError({ context: "Failed to load more search results", error });
     } finally {
       setIsLoadingMore(false);
     }
@@ -140,7 +142,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     }
 
     const id = setTimeout(() => {
-      handleSearch(searchQuery);
+      void handleSearch(searchQuery);
     }, 300);
 
     return () => clearTimeout(id);
@@ -152,7 +154,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
       (entries) => {
         const first = entries[0];
         if (first?.isIntersecting) {
-          loadMore();
+          void loadMore();
         }
       },
       { root: null, rootMargin: "200px", threshold: 0 },

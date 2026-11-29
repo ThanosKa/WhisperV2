@@ -98,7 +98,7 @@ export function SessionCard({
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Enter title..."
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") save();
+                    if (e.key === "Enter") void save();
                     if (e.key === "Escape") cancelEdit();
                   }}
                   onClick={(e) => e.preventDefault()}
@@ -114,7 +114,7 @@ export function SessionCard({
               {isEditing ? (
                 <>
                   <Button
-                    onClick={withoutNavigation(save)}
+                    onClick={withoutNavigation(() => void save())}
                     size="sm"
                     disabled={saving || !title.trim()}
                   >

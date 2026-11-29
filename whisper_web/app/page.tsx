@@ -29,7 +29,7 @@ export default function Home() {
       setHasChecked(true);
     };
 
-    checkAuthAndRedirect();
+    void checkAuthAndRedirect();
   }, [user, isLoading, mode, router, hasChecked]);
 
   return (

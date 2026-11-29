@@ -49,7 +49,7 @@ export class SummaryView extends LitElement {
     this.DOMPurify = null;
     this.isDOMPurifyLoaded = false;
 
-    this.loadLibraries();
+    void this.loadLibraries();
   }
 
   connectedCallback() {
@@ -260,7 +260,7 @@ export class SummaryView extends LitElement {
   }
 
   handleMarkdownClick(originalText) {
-    this.handleRequestClick(originalText);
+    void this.handleRequestClick(originalText);
   }
 
   scrollToFollowUps() {
@@ -346,19 +346,19 @@ export class SummaryView extends LitElement {
 
     if (data.summary && data.summary.length > 0) {
       sections.push(
-        `Current Summary:\n${data.summary.map((s) => `• ${s}`).join("\n")}`,
+        `Current Summary:\n${data.summary.map((s) => `• ${String(s)}`).join("\n")}`,
       );
     }
 
     if (data.actions && data.actions.length > 0) {
       sections.push(
-        `\nActions:\n${data.actions.map((a) => `▸ ${a}`).join("\n")}`,
+        `\nActions:\n${data.actions.map((a) => `▸ ${String(a)}`).join("\n")}`,
       );
     }
 
     if (data.followUps && data.followUps.length > 0) {
       sections.push(
-        `\nFollow-Ups:\n${data.followUps.map((f) => `▸ ${f}`).join("\n")}`,
+        `\nFollow-Ups:\n${data.followUps.map((f) => `▸ ${String(f)}`).join("\n")}`,
       );
     }
 

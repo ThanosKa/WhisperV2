@@ -17,6 +17,7 @@ import { TranscriptSidebar } from "@/components/activity/transcript-sidebar";
 import { SessionHeader } from "@/components/activity/session-header";
 import { SessionSummary } from "@/components/activity/session-summary";
 import { QaList } from "@/components/activity/qa-list";
+import { reportError } from "@/lib/report-error";
 
 function LoadingScreen({ background }: { background: string }) {
   return (
@@ -79,12 +80,13 @@ function SessionDetailsContent() {
           const details = await getSessionDetails(sessionId);
           setSessionDetails(details);
           setNewTitle(details.session.title || "");
-        } catch {
+        } catch (error) {
+          reportError({ context: "Failed to load session details", error });
         } finally {
           setIsLoading(false);
         }
       };
-      fetchDetails();
+      void fetchDetails();
     }
   }, [userInfo, sessionId]);
 
@@ -202,7 +204,7 @@ function SessionDetailsContent() {
                 titleInputRef={titleInputRef}
                 onTitleChange={setNewTitle}
                 onStartEdit={() => setEditingTitle(true)}
-                onSaveTitle={handleSaveTitle}
+                onSaveTitle={() => void handleSaveTitle()}
                 onCancelEdit={handleCancelEdit}
                 onDelete={() => setShowDeleteConfirm(true)}
               />
@@ -230,7 +232,7 @@ function SessionDetailsContent() {
                 <QaList
                   messages={askMessages}
                   copiedMessages={copiedMessages}
-                  onCopy={handleCopyToClipboard}
+                  onCopy={(args) => void handleCopyToClipboard(args)}
                 />
               )}
             </div>

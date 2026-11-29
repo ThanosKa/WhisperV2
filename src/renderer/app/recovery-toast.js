@@ -48,7 +48,7 @@ export class RecoveryToast extends LitElement {
     }, 300);
   }
 
-  async _handleResume(e) {
+  _handleResume = async (e) => {
     if (!this.sessionInfo || !window.api || this.isResumeLoading) return;
     this.isResumeLoading = true;
 
@@ -76,9 +76,9 @@ export class RecoveryToast extends LitElement {
       console.error("[RecoveryToast] Resume failed:", result.error);
       this.isResumeLoading = false;
     }
-  }
+  };
 
-  async _handleFinalize() {
+  _handleFinalize = async () => {
     if (!this.sessionInfo || !window.api) return;
     const sessionId = this.sessionInfo.id;
     this.isFadingOut = true;
@@ -89,11 +89,11 @@ export class RecoveryToast extends LitElement {
       .catch((err) => {
         console.error("[RecoveryToast] Finalize failed:", err);
       });
-  }
+  };
 
-  async _handleDismiss() {
+  _handleDismiss = async () => {
     this.hide();
-  }
+  };
 
   render() {
     if (!this.sessionInfo) {

@@ -244,7 +244,11 @@ const serveRelay = ({
     socket.send(JSON.stringify({ sessionId, ...message }));
 
   socket.on("message", (raw: RawData) => {
-    const text = raw.toString();
+    const text = Buffer.isBuffer(raw)
+      ? raw.toString()
+      : Array.isArray(raw)
+        ? Buffer.concat(raw).toString()
+        : Buffer.from(raw).toString();
     const message = parseRelayMessage({ text });
     if (message === undefined) {
       unknownRequests.push({ kind: "relay", message: text.slice(0, 80) });

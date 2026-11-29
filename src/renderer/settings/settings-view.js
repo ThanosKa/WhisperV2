@@ -30,7 +30,6 @@ export class SettingsView extends LitElement {
     this.user = null;
     this.isLoading = true;
     this.isContentProtectionOn = true;
-    this.handleLogin = this.handleLogin.bind(this);
     this.autoUpdateEnabled = true;
     this.autoUpdateLoading = true;
     this.displays = [];
@@ -43,7 +42,7 @@ export class SettingsView extends LitElement {
     this.isWindows = window.api?.platform?.isWindows || false;
     this.isDownloading = false;
     this.updateReady = false;
-    this.loadInitialData();
+    void this.loadInitialData();
   }
 
   async loadAutoUpdateSetting() {
@@ -82,7 +81,7 @@ export class SettingsView extends LitElement {
     }
   }
 
-  async handleToggleAutoUpdate() {
+  handleToggleAutoUpdate = async () => {
     if (!window.api || this.autoUpdateLoading) return;
     this.autoUpdateLoading = true;
     this.requestUpdate();
@@ -99,7 +98,7 @@ export class SettingsView extends LitElement {
     }
     this.autoUpdateLoading = false;
     this.requestUpdate();
-  }
+  };
 
   async loadInitialData() {
     if (!window.api) return;
@@ -123,13 +122,13 @@ export class SettingsView extends LitElement {
     }
   }
 
-  handleLogin(e) {
+  handleLogin = (e) => {
     e.preventDefault();
     if (this.wasJustDragged) return;
 
     console.log("Requesting Firebase authentication from main process...");
     window.api.settingsView.startWebappAuth();
-  }
+  };
 
   openShortcutEditor() {
     window.api.settingsView.openShortcutSettingsWindow();
@@ -142,10 +141,10 @@ export class SettingsView extends LitElement {
     this.setupIpcListeners();
     this.setupUpdateListeners();
     this.setupWindowResize();
-    this.loadAutoUpdateSetting();
-    this.loadAppVersion();
-    this.loadDisplays();
-    setTimeout(() => this.checkForUpdates(), 100);
+    void this.loadAutoUpdateSetting();
+    void this.loadAppVersion();
+    void this.loadDisplays();
+    setTimeout(() => void this.checkForUpdates(), 100);
     setTimeout(() => this.updateScrollHeight(), 0);
   }
 
@@ -178,8 +177,8 @@ export class SettingsView extends LitElement {
         this.user = null;
       }
       this.isLoggingOut = false;
-      this.loadAutoUpdateSetting();
-      this.loadInitialData();
+      void this.loadAutoUpdateSetting();
+      void this.loadInitialData();
     };
 
     this._settingsUpdatedListener = (event, settings) => {
@@ -277,7 +276,7 @@ export class SettingsView extends LitElement {
     window.api.settingsView.removeUpdateListeners();
   }
 
-  async handleUpdateAndRestart() {
+  handleUpdateAndRestart = async () => {
     if (!window.api || !window.api.settingsView) return;
     try {
       await window.api.settingsView.installUpdate();
@@ -285,7 +284,7 @@ export class SettingsView extends LitElement {
       console.error("Error installing update:", error);
       alert("Failed to install update. Please try again.");
     }
-  }
+  };
 
   async handleDownloadUpdate() {
     if (!this.releaseUrl) return;
@@ -335,7 +334,7 @@ export class SettingsView extends LitElement {
   handleMouseEnter = () => {
     window.api.settingsView.cancelHideSettingsWindow();
     this.updateScrollHeight();
-    this.loadDisplays();
+    void this.loadDisplays();
   };
 
   handleMouseLeave = () => {
@@ -408,38 +407,38 @@ export class SettingsView extends LitElement {
     }
   }
 
-  handleMoveLeft() {
+  handleMoveLeft = () => {
     console.log("Move Left clicked");
     window.api.settingsView.moveWindowStep("left");
-  }
+  };
 
-  handleMoveRight() {
+  handleMoveRight = () => {
     console.log("Move Right clicked");
     window.api.settingsView.moveWindowStep("right");
-  }
+  };
 
-  async handlePersonalize() {
+  handlePersonalize = async () => {
     console.log("Personalize clicked");
     try {
       await window.api.settingsView.openPersonalizePage();
     } catch (error) {
       console.error("Failed to open personalize page:", error);
     }
-  }
+  };
 
-  async handleToggleInvisibility() {
+  handleToggleInvisibility = async () => {
     console.log("Toggle Invisibility clicked");
     this.isContentProtectionOn =
       await window.api.settingsView.toggleContentProtection();
     this.requestUpdate();
-  }
+  };
 
-  handleQuit() {
+  handleQuit = () => {
     console.log("Quit clicked");
     window.api.settingsView.quitApplication();
-  }
+  };
 
-  async handleLogout() {
+  handleLogout = async () => {
     console.log("Logout clicked");
     this.isLoggingOut = true;
     this.requestUpdate();
@@ -455,7 +454,7 @@ export class SettingsView extends LitElement {
     }
     this.isLoggingOut = false;
     this.requestUpdate();
-  }
+  };
 
   handleViewOnboarding = async () => {
     try {
@@ -466,7 +465,7 @@ export class SettingsView extends LitElement {
     }
   };
 
-  handleOpenDbPath() {
+  handleOpenDbPath = () => {
     console.log("Open DB Path clicked");
     if (
       window.api &&
@@ -477,7 +476,7 @@ export class SettingsView extends LitElement {
     } else {
       console.error("IPC handler for openDbPath not available");
     }
-  }
+  };
 
   render() {
     if (this.isLoading) {

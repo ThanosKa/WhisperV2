@@ -1,3 +1,4 @@
+/* oxlint-disable typescript/no-deprecated -- the capture pipeline is built on ScriptProcessorNode and onaudioprocess; moving it to an AudioWorklet is a rewrite of the audio path, not a lint fix */
 const createAecModule = require("./aec.js");
 
 let aecModPromise = null;
@@ -105,9 +106,13 @@ function float32FromInt16View(i16) {
 }
 
 function disposeAec() {
-  getAec().then((mod) => {
-    if (aecPtr) mod.destroy(aecPtr);
-  });
+  getAec()
+    .then((mod) => {
+      if (aecPtr) mod.destroy(aecPtr);
+    })
+    .catch((error) => {
+      console.error("[AEC] Failed to dispose the echo canceller:", error);
+    });
 }
 
 function runAecSync(micF32, sysF32) {

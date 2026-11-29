@@ -27,8 +27,6 @@ export class MainHeader extends LitElement {
     this.isTogglingSession = false;
     this.listenSessionStatus = "beforeSession";
     this.animationEndTimer = null;
-    this.handleAnimationEnd = this.handleAnimationEnd.bind(this);
-    this.handleMouseMove = this.handleMouseMove.bind(this);
     this.handleMouseUp = this.handleMouseUp.bind(this);
     this.dragState = null;
     this.wasJustDragged = false;
@@ -48,8 +46,12 @@ export class MainHeader extends LitElement {
 
   async loadShortcuts() {
     if (window.api) {
-      this.shortcuts = await window.api.mainHeader.getCurrentShortcuts();
-      this.requestUpdate();
+      try {
+        this.shortcuts = await window.api.mainHeader.getCurrentShortcuts();
+        this.requestUpdate();
+      } catch (error) {
+        console.error("[MainHeader] Failed to load shortcuts:", error);
+      }
     }
   }
 
@@ -68,11 +70,11 @@ export class MainHeader extends LitElement {
     }
   }
 
-  async handleMouseDown() {
+  handleMouseDown = async () => {
     return;
-  }
+  };
 
-  handleMouseMove(e) {
+  handleMouseMove = (e) => {
     if (!this.dragState) return;
 
     const deltaX = Math.abs(e.screenX - this.dragState.initialMouseX);
@@ -90,7 +92,7 @@ export class MainHeader extends LitElement {
       (e.screenY - this.dragState.initialMouseY);
 
     window.api.mainHeader.moveHeaderTo(newWindowX, newWindowY);
-  }
+  };
 
   handleMouseUp() {
     if (!this.dragState) return;
@@ -142,7 +144,7 @@ export class MainHeader extends LitElement {
     this.classList.add("showing");
   }
 
-  handleAnimationEnd(e) {
+  handleAnimationEnd = (e) => {
     if (e.target !== this) return;
 
     this.isAnimating = false;
@@ -157,7 +159,7 @@ export class MainHeader extends LitElement {
         window.api.mainHeader.sendHeaderAnimationFinished("visible");
       }
     }
-  }
+  };
 
   startSlideInAnimation() {
     if (this.hasSlidIn) return;
@@ -168,7 +170,7 @@ export class MainHeader extends LitElement {
     super.connectedCallback();
     this.addEventListener("animationend", this.handleAnimationEnd);
 
-    this.loadShortcuts();
+    void this.loadShortcuts();
 
     if (window.api) {
       window.api.common
@@ -180,13 +182,15 @@ export class MainHeader extends LitElement {
             this._updateSttQuotaState(user.currentUser.sttQuota);
             if (user.currentUser.sessionUuid) {
               this.isLoadingPlan = true;
-              this._fetchUserProfile(user.currentUser.sessionUuid);
+              void this._fetchUserProfile(user.currentUser.sessionUuid);
             } else {
               this.isLoadingPlan = false;
             }
           }
         })
-        .catch(() => {});
+        .catch((error) => {
+          console.error("[MainHeader] Failed to read the current user:", error);
+        });
 
       this._sessionStateTextListener = (event, { success, nextStatus }) => {
         if (success) {
@@ -207,7 +211,7 @@ export class MainHeader extends LitElement {
           this._updateSttQuotaState(userState.currentUser.sttQuota);
           if (userState.currentUser.sessionUuid) {
             this.isLoadingPlan = true;
-            this._fetchUserProfile(userState.currentUser.sessionUuid);
+            void this._fetchUserProfile(userState.currentUser.sessionUuid);
           } else {
             this.isLoadingPlan = false;
           }
@@ -229,7 +233,7 @@ export class MainHeader extends LitElement {
       window.api.mainHeader.onStrandedSessionDetected(
         this._strandedSessionListener,
       );
-      this._hydrateStrandedSessionState();
+      void this._hydrateStrandedSessionState();
 
       this._listenVisibilityListener = (event, visible) => {
         this.isListenWindowVisible = !!visible;
@@ -244,8 +248,18 @@ export class MainHeader extends LitElement {
           .then((v) => {
             this.isListenWindowVisible = !!v;
           })
-          .catch(() => {});
-      } catch {}
+          .catch((error) => {
+            console.error(
+              "[MainHeader] Failed to read listen window visibility:",
+              error,
+            );
+          });
+      } catch (error) {
+        console.error(
+          "[MainHeader] Failed to read listen window visibility:",
+          error,
+        );
+      }
 
       this._sttQuotaListener = (_event, { resetAt }) => {
         this.sttQuotaExceeded = true;
@@ -322,7 +336,7 @@ export class MainHeader extends LitElement {
     }
   }
 
-  async _handleListenClick() {
+  _handleListenClick = async () => {
     if (this.wasJustDragged) return;
     if (this.isTogglingSession) {
       return;
@@ -341,7 +355,7 @@ export class MainHeader extends LitElement {
       console.error("IPC invoke for session change failed:", error);
       this.isTogglingSession = false;
     }
-  }
+  };
 
   async _handleAskClick() {
     if (this.wasJustDragged) return;
@@ -380,7 +394,7 @@ export class MainHeader extends LitElement {
     }
   }
 
-  async _handleDoneClick() {
+  _handleDoneClick = async () => {
     if (this.wasJustDragged) return;
     if (this.isTogglingSession) return;
     this.isTogglingSession = true;
@@ -392,7 +406,7 @@ export class MainHeader extends LitElement {
       console.error("IPC invoke for Done failed:", error);
       this.isTogglingSession = false;
     }
-  }
+  };
 
   async _handleToggleAllWindowsVisibility() {
     if (this.wasJustDragged) return;
@@ -509,7 +523,8 @@ export class MainHeader extends LitElement {
         this._updateSttQuotaState(data.data.sttQuota);
         this.requestUpdate();
       }
-    } catch {
+    } catch (error) {
+      console.error("[MainHeader] Failed to fetch the user profile:", error);
     } finally {
       this.isLoadingPlan = false;
     }

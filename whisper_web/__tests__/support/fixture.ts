@@ -1,22 +1,13 @@
-// The dashboard's fake data, with fixed values, and the fake of the desktop app's `/api/...` that serves it.
-// One module feeds the MSW page tests (`desktop.ts`) and the screenshot script, which answers `/api/...` from
-// `answerApi` through Playwright's request routing. Nothing here imports MSW, Vitest or the browser, and nothing
-// is random, so two runs of the script draw the same pages. What a route answers is typed from the route, so a
-// fake that drifts from the server fails at type-check.
-//
-// The script loads this file with Node's type stripping: only `sessionId` is a runtime import, and the rest are
-// type imports.
 import type { InferResponseType } from "hono/client";
-import type { client } from "../../lib/api/client";
+import type { client } from "@/lib/api/client";
 import type {
   PromptPreset,
   Session,
   SessionDetails,
   SessionPage,
-} from "../../lib/api/types";
-import { SessionIdSchema } from "../../../src/shared/sessionId";
+} from "@/lib/api/types";
+import { SessionIdSchema } from "@desktop/shared/session-id";
 
-// Each answer's body, read off its route by status.
 type AuthStatus = InferResponseType<
   typeof client.api.auth.status.$get,
   200 | 500
@@ -52,15 +43,11 @@ export type DesktopUser = Omit<
 > & { plan?: string };
 
 export type FixtureState = {
-  /** `electron`: the page is served by the desktop app. `web`: a plain page server, where `/api/auth/status` answers 404. */
   mode: "electron" | "web";
-  /** `null`: the desktop has no signed-in user, and `/api/user/profile` answers 404. */
   user: DesktopUser | null;
   presets: PromptPreset[];
   sessions: Session[];
-  /** What `GET /api/conversations/:sessionId` returns, by session id; a missing id answers 404. */
   details: Record<string, SessionDetails>;
-  /** What `/api/conversations/stats` counts from the sessions' user messages. */
   userQuestionCount: number;
 };
 
@@ -137,7 +124,6 @@ const sessionTitle = ({
   return isListen ? `Team Sync #${i / 2}` : `Question #${i}`;
 };
 
-/** Five questions and five answers, ten seconds apart. */
 const aiMessages = ({
   sessionIndex,
   sessionId,
@@ -185,7 +171,6 @@ const aiMessages = ({
   ];
 };
 
-/** Sessions 1-26, one an hour apart going back from `FIXTURE_NOW`: the even ones are meetings, the odd ones questions. */
 const fixtureSessions = () => {
   const sessions: Session[] = [];
   const details: Record<string, SessionDetails> = {};
@@ -200,7 +185,6 @@ const fixtureSessions = () => {
       title: sessionTitle({ i, isListen }),
       session_type: isListen ? "listen" : "ask",
       started_at: start,
-      // A meeting lasts 30 to 59 minutes, spread by the session number instead of by chance.
       ended_at: isListen ? start + 1800 + ((i * 617) % 1800) : null,
       sync_state: "clean",
       updated_at: start + 60,
@@ -329,8 +313,6 @@ export const fixtureStoredUser = () => ({
   email: "dev@example.com",
 });
 
-// The fake of the desktop's API
-
 export type ApiRequest = { method: string; url: URL; body: unknown };
 /** What the fake answers: a route's JSON body, or the text a plain page server sends for a route it lacks. */
 export type ApiAnswer =
@@ -350,7 +332,6 @@ export type ApiAnswer =
     }
   | { status: number; text: string };
 
-/** The API's paging: `limit` 1-50 (default 10), `offset` from 0, `nextOffset` null on the last page. */
 const page = ({
   sessions,
   url,
@@ -405,7 +386,6 @@ export const answerApi = ({
     state.sessions.filter((s) => s.session_type === type);
 
   if (method === "GET" && path === "/api/auth/status") {
-    // The signed-in check the pages make to tell the desktop app from a plain browser: 500 when no one is signed in.
     if (state.mode === "web") return { status: 404, text: "Not Found" };
     if (!state.user)
       return {
@@ -477,7 +457,6 @@ export const answerApi = ({
     return { status: 200, json: stats };
   }
 
-  // Title search; the summary scopes match every session, as the fixture has no summary index.
   if (method === "GET" && path === "/api/conversations/search/page") {
     const q = (url.searchParams.get("q") || "").toLowerCase();
     const scope = url.searchParams.get("scope") || "title";
@@ -522,8 +501,6 @@ export const answerApi = ({
 
   return undefined;
 };
-
-// Meeting texts for sessions 17-26, five of each kept in turn
 
 function getMeetingTranscript({ i }: { i: number }): string {
   const transcripts = [

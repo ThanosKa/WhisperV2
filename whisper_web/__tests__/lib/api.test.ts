@@ -6,8 +6,8 @@ import {
   getMeetingsPage,
 } from "@/lib/api/conversations";
 import { getUserProfile } from "@/lib/api/user";
-import { desktop, makeUser, server } from "../support/desktop";
-import { fixtureState } from "../support/fixture";
+import { desktop, makeUser, server } from "@/__tests__/support/desktop";
+import { fixtureState } from "@/__tests__/support/fixture";
 
 describe("api against the desktop", () => {
   it("sends the stored user's id, which the desktop's backend reads as the user", async () => {

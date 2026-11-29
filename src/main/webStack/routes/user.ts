@@ -1,10 +1,13 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
-import { errorMessage } from "../../logger/errors";
-import { answerOrFail } from "../answerOrFail";
-import type { DesktopData, WebAppDependencies } from "../desktopData";
-import { userHeader } from "../inputs";
+import { errorMessage } from "@/main/logger/errors";
+import { answerOrFail } from "@/main/webStack/answer-or-fail";
+import type {
+  DesktopData,
+  WebAppDependencies,
+} from "@/main/webStack/desktop-data";
+import { userHeader } from "@/main/webStack/inputs";
 
 const UpdateProfileBodySchema = z.object({ displayName: z.string() });
 
@@ -14,7 +17,6 @@ const FindOrCreateBodySchema = z.object({
   email: z.string().nullish(),
 });
 
-/** A body with a truthy `uid`: backend_node answered 400 without one, and 500 when the rest did not parse. */
 const HasUidSchema = z.looseObject({ uid: z.custom((uid) => !!uid) });
 
 const BatchQuerySchema = z.object({ include: z.string().optional() });
@@ -151,7 +153,6 @@ export function userRoutes({
             const parts = include
               ? include.split(",").map((part) => part.trim())
               : ALL_PARTS;
-            // Only the parts asked for, in this order: profile, presets, sessions
             return c.json(
               {
                 ...(parts.includes("profile")

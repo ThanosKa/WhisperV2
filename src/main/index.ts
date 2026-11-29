@@ -1,6 +1,4 @@
-// First import, so `.env` is loaded before any other module reads `process.env`.
 import "dotenv/config";
-// Then the environment, parsed once: a wrong value stops startup here with the variable's name.
 import { env } from "./config/env";
 
 import {
@@ -14,45 +12,39 @@ import {
 } from "electron";
 import Store from "electron-store";
 import { autoUpdater } from "electron-updater";
-import { startAutoUpdate } from "./autoUpdate";
-import { setupDeepLinks } from "./deepLinks";
-import { createWindows, windows } from "./window/windowManager";
-import databaseInitializer from "./db/databaseInitializer";
-import sqliteClient from "./db/sqliteClient";
-import { createRepositories } from "./db/createRepositories";
-import { createAskService } from "./ask/askService";
-import { captureScreenshot } from "./ask/screenCapture";
-import { createLlmClient } from "./llm/llmClient";
+import { startAutoUpdate } from "./auto-update";
+import { setupDeepLinks } from "./deep-links";
+import { createWindows, windows } from "./window/window-manager";
+import { databaseInitializer } from "./db/database-initializer";
+import { sqliteClient } from "./db/sqlite-client";
+import { createRepositories } from "./db/create-repositories";
+import { createAskService } from "./ask/ask-service";
+import { captureScreenshot } from "./ask/screen-capture";
+import { createLlmClient } from "./llm/llm-client";
 import { startAuth } from "./auth/auth";
-import { createPermissionService } from "./permissions/permissionService";
-import { createSettingsService } from "./settings/settingsService";
-import { createShortcutsService } from "./shortcuts/shortcutsService";
-import config from "./config/config";
+import { createPermissionService } from "./permissions/permission-service";
+import { createSettingsService } from "./settings/settings-service";
+import { createShortcutsService } from "./shortcuts/shortcuts-service";
+import { config } from "./config/config";
 import {
   createListenService,
   type ListenService,
-} from "./listen/listenService";
+} from "./listen/listen-service";
 import {
   handleDisplayMediaRequests,
   systemAudioPath,
-} from "./listen/audioSources";
-import { createSttService } from "./listen/stt/sttService";
-import { createSummaryService } from "./listen/summary/summaryService";
+} from "./listen/audio-sources";
+import { createSttService } from "./listen/stt/stt-service";
+import { createSummaryService } from "./listen/summary/summary-service";
 import { logger } from "./logger/logger";
-import { registerIpc } from "./registerIpc";
-import { startDashboard } from "./webStack/startDashboard";
-
-// The composition root and the app's lifecycle (ready, activate, quit). Every service is built here,
-// once, in dependency order; no other file builds one. The app name and the single-instance lock
-// are set by ./entry before this module loads.
+import { registerIpc } from "./register-ipc";
+import { startDashboard } from "./webStack/start-dashboard";
 
 const log = logger.child({ module: "Main" });
 const shutdownLog = logger.child({ module: "Shutdown" });
 
 const isDevelopment = env.NODE_ENV === "development";
 
-// Protocol registration and link listeners start now, after the single-instance lock (./entry), so
-// second-instance events are caught. Links that come before startup finishes wait for `deepLinks.start`.
 const deepLinks = setupDeepLinks({
   app,
   windows,
@@ -62,8 +54,7 @@ const deepLinks = setupDeepLinks({
   defaultApp: Boolean(process.defaultApp),
 });
 
-let isShuttingDown = false; // Flag to prevent infinite shutdown loop
-// Built by the composition root once the database is open; the quit handler stops its audio.
+let isShuttingDown = false;
 let listenService: ListenService | null = null;
 
 void app.whenReady().then(async () => {
@@ -149,7 +140,6 @@ void app.whenReady().then(async () => {
       ask: askService,
     });
 
-    // The dashboard's address; `null` when its build is missing and startup quits.
     const dashboardUrl = await startDashboard({
       auth,
       repositories,
@@ -157,7 +147,6 @@ void app.whenReady().then(async () => {
     });
     log.info({ dashboardUrl }, "Dashboard listening");
 
-    // Every channel, and the user notice to the windows, before the first window opens.
     registerIpc({
       quit: () => app.quit(),
       auth,
@@ -184,10 +173,8 @@ void app.whenReady().then(async () => {
       }
     });
 
-    // Links that arrived during startup are handled now.
     deepLinks.start({ auth, dashboardUrl });
 
-    // Recovery runs after the windows exist, so the header can be told about a stranded session.
     void (async () => {
       try {
         log.info("Starting recovery bootstrap");
@@ -210,7 +197,6 @@ void app.whenReady().then(async () => {
 });
 
 app.on("before-quit", async (event) => {
-  // Prevent infinite loop by checking if shutdown is already in progress
   if (isShuttingDown) {
     shutdownLog.info("Shutdown already in progress, allowing quit");
     return;
@@ -218,21 +204,14 @@ app.on("before-quit", async (event) => {
 
   shutdownLog.info("App is about to quit. Starting graceful shutdown");
 
-  // Set shutdown flag to prevent infinite loop
   isShuttingDown = true;
 
-  // Prevent immediate quit to allow graceful shutdown
   event.preventDefault();
 
   try {
-    // 1. Stop audio capture first (immediate) - don't end session, preserve for recovery
     await listenService?.stopAudioCapture();
     shutdownLog.info("Audio capture stopped");
 
-    // NOTE: Don't end sessions on app close - preserve them for crash recovery
-    // Sessions are only ended when user explicitly clicks "Done" or signs out
-
-    // Close database connections (final cleanup)
     try {
       databaseInitializer.close();
       shutdownLog.info("Database connections closed");
@@ -243,10 +222,8 @@ app.on("before-quit", async (event) => {
     shutdownLog.info("Graceful shutdown completed successfully");
   } catch (error) {
     shutdownLog.error({ err: error }, "Error during graceful shutdown");
-    // Continue with shutdown even if there were errors
   } finally {
-    // Actually quit the app now
     shutdownLog.info("Exiting application");
-    app.exit(0); // Use app.exit() instead of app.quit() to force quit
+    app.exit(0);
   }
 });

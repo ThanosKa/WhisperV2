@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type Database from "better-sqlite3";
-import sqliteClient from "../../../src/main/db/sqliteClient";
-import { createSessionRepository } from "../../../src/main/db/repositories/session";
+import { sqliteClient } from "@/main/db/sqlite-client";
+import { createSessionRepository } from "@/main/db/repositories/session";
 import {
   createUserRepository,
   mergeCloudPlan,
-} from "../../../src/main/db/repositories/user";
-import { createPresetRepository } from "../../../src/main/db/repositories/preset";
-import { createAskRepository } from "../../../src/main/ask/askRepository";
-import { createSttRepository } from "../../../src/main/listen/stt/sttRepository";
-import { createSummaryRepository } from "../../../src/main/listen/summary/summaryRepository";
-import { createInsightsRepository } from "../../../src/main/listen/summary/insightsRepository";
-import { createSettingsRepository } from "../../../src/main/settings/settingsRepository";
+} from "@/main/db/repositories/user";
+import { createPresetRepository } from "@/main/db/repositories/preset";
+import { createAskRepository } from "@/main/ask/ask-repository";
+import { createSttRepository } from "@/main/listen/stt/stt-repository";
+import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
+import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
+import { createSettingsRepository } from "@/main/settings/settings-repository";
 
 let db: Database.Database;
 

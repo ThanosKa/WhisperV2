@@ -14,13 +14,12 @@ export default function PersonalizePage() {
     null,
   );
   const [showPresets, setShowPresets] = useState(true);
-  const [savedContent, setSavedContent] = useState(""); // What's in the gray area
-  const [newContent, setNewContent] = useState(""); // What user is typing
+  const [savedContent, setSavedContent] = useState("");
+  const [newContent, setNewContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
-  // Modal states - only keep reset confirm
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const MAX_CHARS = 2000;
@@ -28,7 +27,6 @@ export default function PersonalizePage() {
   const isOverLimit = fullContent.length > MAX_CHARS;
   const canSave = newContent.trim() && !isOverLimit && !saving;
 
-  // Check if there's appended content to reset (compare saved vs original)
   const canReset = !!selectedPreset?.append_text && !saving;
 
   const selectPreset = (preset: PromptPreset) => {
@@ -47,8 +45,7 @@ export default function PersonalizePage() {
           const firstPreset = presetsData[0];
           if (firstPreset) selectPreset(firstPreset);
         }
-      } catch (error) {
-        console.error("Failed to fetch presets:", error);
+      } catch {
       } finally {
         setLoading(false);
       }
@@ -63,7 +60,6 @@ export default function PersonalizePage() {
       setSaving(true);
       let updatedPreset: PromptPreset;
       if (selectedPreset.is_default === 1) {
-        // For defaults, append to append_text
         await updatePreset({
           id: selectedPreset.id,
           data: {
@@ -71,7 +67,6 @@ export default function PersonalizePage() {
             append_text: newContent,
           },
         });
-        // Update local: add to append_text
         updatedPreset = { ...selectedPreset, append_text: newContent };
         setAllPresets((prev) =>
           prev.map((p) => (p.id === selectedPreset.id ? updatedPreset : p)),
@@ -79,7 +74,6 @@ export default function PersonalizePage() {
         setSelectedPreset(updatedPreset);
         setSavedContent(selectedPreset.prompt + newContent);
       } else {
-        // For customs, full prompt update
         const updatedContent = savedContent + newContent;
         await updatePreset({
           id: selectedPreset.id,
@@ -102,8 +96,7 @@ export default function PersonalizePage() {
       }
       setNewContent("");
       toast({ title: "Saved" });
-    } catch (error) {
-      console.error("Save failed:", error);
+    } catch {
       toast({ title: "Error saving", variant: "destructive" });
     } finally {
       setSaving(false);
@@ -117,7 +110,6 @@ export default function PersonalizePage() {
       setSaving(true);
       let updatedPreset: PromptPreset;
       if (selectedPreset.is_default === 1) {
-        // Clear append_text for defaults
         await updatePreset({
           id: selectedPreset.id,
           data: {
@@ -132,7 +124,6 @@ export default function PersonalizePage() {
         setSelectedPreset(updatedPreset);
         setSavedContent(selectedPreset.prompt);
       } else {
-        // Clear prompt for customs
         await updatePreset({
           id: selectedPreset.id,
           data: {
@@ -148,10 +139,9 @@ export default function PersonalizePage() {
         setSelectedPreset(updatedPreset);
         setSavedContent("");
       }
-      setNewContent(""); // Clear typing
+      setNewContent("");
       toast({ title: "Reset complete" });
-    } catch (error) {
-      console.error("Reset failed:", error);
+    } catch {
       toast({ title: "Error resetting", variant: "destructive" });
     } finally {
       setSaving(false);
@@ -172,7 +162,6 @@ export default function PersonalizePage() {
 
   return (
     <div className="flex flex-col h-full bg-gray-50">
-      {/* Top Header */}
       <div className="bg-white border-b border-gray-200 px-8 pt-8 pb-6">
         <div className="flex justify-between items-start">
           <div>
@@ -211,7 +200,6 @@ export default function PersonalizePage() {
         </div>
       </div>
 
-      {/* Presets Section - Collapsible Grid */}
       <div
         className={`bg-white border-b border-gray-200 transition-all duration-300 ${showPresets ? "pb-6" : ""}`}
       >
@@ -271,21 +259,18 @@ export default function PersonalizePage() {
         </div>
       </div>
 
-      {/* Editor Section */}
       <div className="flex-1 flex flex-col bg-white">
         <div className="px-8 py-6 border-b border-gray-200">
           <div className="mb-2 text-sm text-gray-600">Role</div>
         </div>
         <div className="flex-1 px-8 pb-6 overflow-hidden">
           <div className="h-full rounded-lg border border-gray-200 shadow-xs overflow-hidden flex flex-col">
-            {/* Saved Content - Gray Area */}
             <div className="bg-gray-50 p-6 border-b border-gray-200 min-h-[40%] max-h-[60%] overflow-y-auto">
               <div className="text-gray-700 leading-relaxed whitespace-pre-wrap font-mono text-sm">
                 {savedContent || "No content yet"}
               </div>
             </div>
 
-            {/* New Content - White Area */}
             <div className="flex-1 relative">
               <textarea
                 value={newContent}
@@ -300,7 +285,6 @@ export default function PersonalizePage() {
         </div>
       </div>
 
-      {/* Reset Confirm */}
       <ConfirmDialog
         open={showResetConfirm}
         onOpenChange={setShowResetConfirm}

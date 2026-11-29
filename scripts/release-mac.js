@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Uploads the macOS release that `dist:mac` leaves in the output folder.
-//
-// `electron-builder publish` exits 0 when an upload fails (26.18 logs "error publishing" and
-// returns null), and a shell glob that matches nothing is passed on as a literal file name. Either
-// left a partial draft release behind with CI green. This step fails instead.
-//
-// Usage: node scripts/release-mac.js [output folder, default dist]
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -26,8 +19,6 @@ const RELEASE_FILES = [
   },
 ];
 
-// `publish` uploads the files and resolves to null when the upload failed, as
-// electron-builder's `publishArtifactsWithOptions` does.
 async function releaseMac({ distDir, publish }) {
   const names = fs.existsSync(distDir) ? fs.readdirSync(distDir) : [];
   const missing = RELEASE_FILES.filter(

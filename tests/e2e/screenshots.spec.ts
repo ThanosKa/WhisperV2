@@ -1,23 +1,10 @@
 import type { Page } from "@playwright/test";
-import { FAKE_USER } from "./fakeServer";
+import { FAKE_USER } from "./fake-server";
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import { askAQuestion, listenUntilTranscript } from "./flows";
 
-// One screenshot per window in its normal state. Playwright's default `animations: 'disabled'`
-// stops CSS animations, and the launch fixes the scale at 1.
-
-// Not an exact match: exact failed on rendering noise in both runs tried (scaled image edges, text
-// anti-aliasing, two pixels of Listen's select arrow). The tolerance is the smallest that passed
-// the measured noise with a margin; Playwright's default threshold is 0.2. See ticket 02's comments.
 const SCREENSHOT_TOLERANCE = { threshold: 0.1, maxDiffPixels: 5 };
 
-// The look that does not depend on the moment or the Mac:
-// - no hover: the windows are on the real screen, so the Mac's own mouse pointer may rest on one
-//   and show its hover-only buttons. With pointer events off, nothing can be hovered. Chromium
-//   drops a hover only on the next mouse event, so the test's own mouse moves once more: it was
-//   left on Listen's toggle button by the click on "Show Transcript".
-// - text that changes by itself is hidden: the date and time on Ask's screenshot label, Listen's
-//   timer, and the app version. Hidden rather than masked, because their width changes too.
 const STABLE_LOOK = `
     * { pointer-events: none !important; }
     .screenshot-indicator,
@@ -25,8 +12,6 @@ const STABLE_LOOK = `
     .version-info { visibility: hidden !important; }
 `;
 
-// The windows are Lit components, so the stylesheet goes into every shadow root as well as the
-// document. (Playwright's `style` option did not reach these shadow roots.)
 async function applyStableLook({ page }: { page: Page }) {
   await page.evaluate((css) => {
     const addTo = (root: Document | ShadowRoot) => {
@@ -41,8 +26,6 @@ async function applyStableLook({ page }: { page: Page }) {
   }, STABLE_LOOK);
 }
 
-// In the development app each window has DevTools open, and DevTools draws a size label over a
-// window for 2 seconds after it resizes. Wait until the window size has been still for longer.
 const SIZE_LABEL_MS = 2500;
 
 async function waitForStillWindow({ page }: { page: Page }) {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseEnv } from "../../../src/main/config/env";
+import { parseEnv } from "@/main/config/env";
 
 describe("parseEnv", () => {
   test("defaults API_BASE_URL to the www domain, so no request goes through the 308 redirect", () => {

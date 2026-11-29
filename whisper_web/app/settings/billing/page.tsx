@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import SettingsTabs from "@/components/settings/SettingsTabs";
+import { SettingsTabs } from "@/components/settings/settings-tabs";
 
 type BillingCycle = "monthly" | "annually";
 

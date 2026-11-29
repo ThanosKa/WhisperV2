@@ -1,6 +1,3 @@
-// jsdom has no layout, so it has no IntersectionObserver. This one reports an element as
-// visible only when a test calls `scrollIntoView`.
-
 const observers = new Set<FakeIntersectionObserver>();
 
 class FakeIntersectionObserver implements IntersectionObserver {

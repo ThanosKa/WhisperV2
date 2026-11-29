@@ -12,11 +12,11 @@ import {
 } from "@/lib/api/conversations";
 import { type SessionDetails } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
-import { TranscriptViewer } from "@/components/activity/TranscriptViewer";
-import { TranscriptSidebar } from "@/components/activity/TranscriptSidebar";
-import { SessionHeader } from "@/components/activity/SessionHeader";
-import { SessionSummary } from "@/components/activity/SessionSummary";
-import { QaList } from "@/components/activity/QaList";
+import { TranscriptViewer } from "@/components/activity/transcript-viewer";
+import { TranscriptSidebar } from "@/components/activity/transcript-sidebar";
+import { SessionHeader } from "@/components/activity/session-header";
+import { SessionSummary } from "@/components/activity/session-summary";
+import { QaList } from "@/components/activity/qa-list";
 
 function LoadingScreen({ background }: { background: string }) {
   return (
@@ -79,8 +79,7 @@ function SessionDetailsContent() {
           const details = await getSessionDetails(sessionId);
           setSessionDetails(details);
           setNewTitle(details.session.title || "");
-        } catch (error) {
-          console.error("Failed to load session details:", error);
+        } catch {
         } finally {
           setIsLoading(false);
         }
@@ -92,7 +91,6 @@ function SessionDetailsContent() {
   useEffect(() => {
     if (editingTitle && titleInputRef.current) {
       titleInputRef.current.focus();
-      // Put cursor at the end of the text
       const input = titleInputRef.current;
       const len = input.value.length;
       input.setSelectionRange(len, len);
@@ -106,10 +104,9 @@ function SessionDetailsContent() {
       await deleteSession(sessionId);
       toast({ title: "Activity deleted" });
       router.push("/activity");
-    } catch (error) {
+    } catch {
       toast({ title: "Error", variant: "destructive" });
       setDeleting(false);
-      console.error(error);
     }
   };
 
@@ -129,9 +126,8 @@ function SessionDetailsContent() {
         new CustomEvent("sessionUpdated", { detail: { sessionId, title: t } }),
       );
       toast({ title: "Title updated" });
-    } catch (e) {
+    } catch {
       toast({ title: "Error", variant: "destructive" });
-      console.error(e);
     } finally {
       setSavingTitle(false);
     }
@@ -162,9 +158,8 @@ function SessionDetailsContent() {
       }, 2000);
 
       toast({ title: "Copied to clipboard" });
-    } catch (error) {
+    } catch {
       toast({ title: "Error", variant: "destructive" });
-      console.error(error);
     }
   };
 
@@ -190,7 +185,6 @@ function SessionDetailsContent() {
   }
 
   const isMeeting = sessionDetails.session.session_type === "listen";
-  // A session that has not ended is still running.
   const isActiveSession = !sessionDetails.session.ended_at;
 
   return (

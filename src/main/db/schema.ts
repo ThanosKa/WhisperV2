@@ -1,13 +1,10 @@
-// The source of the database tables: `sqliteClient` creates each table and adds missing columns.
-// The repositories parse the rows they read with zod schemas that follow these columns.
-
 export type TableSchema = {
   columns: readonly { name: string; type: string }[];
   constraints?: readonly string[];
   indexes?: readonly { name: string; columns: readonly string[] }[];
 };
 
-const LATEST_SCHEMA = {
+export const LATEST_SCHEMA = {
   users: {
     columns: [
       { name: "uid", type: "TEXT PRIMARY KEY" },
@@ -128,5 +125,3 @@ const LATEST_SCHEMA = {
     ],
   },
 } satisfies Record<string, TableSchema>;
-
-export default LATEST_SCHEMA;

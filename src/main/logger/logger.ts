@@ -1,17 +1,7 @@
 import { app } from "electron";
 import { pino, type DestinationStream, type Level, type Logger } from "pino";
 import { build as prettyStream } from "pino-pretty";
-import { env } from "../config/env";
-
-// Main's one logger. Each module takes a child with its name and logs one call per event:
-//
-//     const log = logger.child({ module: 'Auth' });
-//     log.info({ sessionId, uid }, 'Session restored');
-//     log.error({ err: error, sessionId }, 'Session validation failed');
-//
-// The object holds the ids in scope (session, user, window, channel, request) and `err` for an
-// error; the message is a fixed sentence, with values in the object rather than in the text.
-// Logs go to stdout, as `console.*` did; pretty-printed in development, JSON lines when packaged.
+import { env } from "@/main/config/env";
 
 export type { Logger };
 

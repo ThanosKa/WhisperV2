@@ -1,6 +1,6 @@
 import "./globals.css";
 import { Inter } from "next/font/google";
-import ClientLayout from "@/components/layout/ClientLayout";
+import { ClientLayout } from "@/components/layout/client-layout";
 
 const inter = Inter({ subsets: ["latin"] });
 

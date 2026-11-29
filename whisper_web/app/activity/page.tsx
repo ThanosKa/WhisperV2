@@ -7,9 +7,9 @@ import { Loader2 } from "lucide-react";
 import {
   SessionList,
   type ActivityTab,
-} from "@/components/activity/SessionList";
-import { StatsCards } from "@/components/activity/StatsCards";
-import { useActivitySessions } from "@/components/activity/useActivitySessions";
+} from "@/components/activity/session-list";
+import { StatsCards } from "@/components/activity/stats-cards";
+import { useActivitySessions } from "@/components/activity/use-activity-sessions";
 
 const TABS = [
   { id: "meetings", label: "Meetings" },
@@ -25,7 +25,6 @@ const getGreeting = () => {
 
 export default function ActivityPage() {
   const userInfo = useRedirectIfNotAuth();
-  // A new user remounts the page, so nothing from the previous user is kept and everything is fetched again.
   return <ActivityContent key={userInfo?.uid ?? ""} userInfo={userInfo} />;
 }
 

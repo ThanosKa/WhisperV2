@@ -1,12 +1,18 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["./tooling/oxlint/base.json"],
+  "extends": ["./tooling/oxlint/base.json", "./tooling/oxlint/style.json"],
   "plugins": ["typescript", "import", "react", "nextjs", "jsx-a11y"],
   "env": {
     "builtin": true,
     "es2024": true,
     "browser": true,
     "node": true
+  },
+  "rules": {
+    "local/object-arguments": [
+      "error",
+      { "allow": ["int16PtrFromFloat32", "runAecSync"] }
+    ]
   },
   "ignorePatterns": [
     "out/**",
@@ -22,6 +28,10 @@
     "whisper_web/next-env.d.ts"
   ],
   "overrides": [
+    {
+      "files": ["src/renderer/**", "notarize.js"],
+      "rules": { "no-console": "off" }
+    },
     {
       "files": [
         "*.js",

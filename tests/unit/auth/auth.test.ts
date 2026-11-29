@@ -4,18 +4,15 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
 import type Database from "better-sqlite3";
-import sqliteClient from "../../../src/main/db/sqliteClient";
-import { createSessionRepository } from "../../../src/main/db/repositories/session";
-import { createUserRepository } from "../../../src/main/db/repositories/user";
-import { startAuth } from "../../../src/main/auth/auth";
-import type { CurrentUser } from "../../../src/main/db/currentUser";
+import { sqliteClient } from "@/main/db/sqlite-client";
+import { createSessionRepository } from "@/main/db/repositories/session";
+import { createUserRepository } from "@/main/db/repositories/user";
+import { startAuth } from "@/main/auth/auth";
+import type { CurrentUser } from "@/main/db/current-user";
 import {
   createFakeWhisperApp,
   type FakeWhisperApp,
-} from "../../support/fakeWhisperApp";
-
-// `auth` on the real electron-store (in a temporary folder), the real repositories on SQLite
-// `:memory:`, and a fake only for WhisperAPP and the browser.
+} from "@/tests/support/fake-whisper-app";
 
 const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
   "electron-store",
@@ -55,7 +52,6 @@ const bob = {
   plan: "free",
 };
 
-/** Starts `auth` as the app does at launch; a second call over the same folder is a restart. */
 const launch = () =>
   startAuth({
     store: new RealStore<Record<string, unknown>>({
@@ -71,7 +67,6 @@ const launch = () =>
     sessions: createSessionRepository({ db }),
   });
 
-/** The browser sign-in: the app opens the session page, the user signs in there, the deep link comes back. */
 const signInThroughBrowser = async ({
   auth,
   profile,

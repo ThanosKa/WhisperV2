@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { FAKE_ANSWER, FAKE_TRANSCRIPT } from "./fakeServer";
+import { FAKE_ANSWER, FAKE_TRANSCRIPT } from "./fake-server";
 import { expect, findWindow, type RunningApp } from "./fixtures";
 
 export const QUESTION = "What does the fake server say?";
@@ -22,8 +22,6 @@ export async function askAQuestion({
   return askWindow;
 }
 
-// The fake relay sends the transcript once microphone audio arrives, so seeing it also shows that
-// the fake microphone reached the relay.
 export async function listenUntilTranscript({
   electronApp,
   headerWindow,

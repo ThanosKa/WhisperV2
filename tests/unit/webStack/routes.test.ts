@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createDesktop, type Desktop, type Target } from "./desktop";
-import { createWebApp } from "../../../src/main/webStack/webApp";
-import { logger } from "../../../src/main/logger/logger";
-
-// The dashboard API at its seam: each route through a real request, on the real schema in
-// SQLite `:memory:`, checked for its status and its JSON body.
+import { createWebApp } from "@/main/webStack/web-app";
+import { logger } from "@/main/logger/logger";
 
 let desktop: Desktop;
 let api: Target;
@@ -57,7 +54,6 @@ const itemIdsOf = (body: unknown) => idsOf(PageSchema.parse(body).items);
 const HOUR = 3600;
 const T0 = 1_700_000_000;
 
-/** Ann is signed in; Bob's rows sit in the same database. */
 const seedTwoUsers = () => {
   desktop.signIn({ uid: "ann", name: "Ann" });
   desktop.repositories.user.findOrCreate({

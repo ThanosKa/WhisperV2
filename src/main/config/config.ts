@@ -1,31 +1,25 @@
-// App settings: built-in defaults, overridden by the user's ~/.whisper/config.json.
-// Environment variables are not read here: they are parsed once in `env.ts`.
 import os from "os";
 import path from "path";
 import fs from "fs";
 import { z } from "zod";
-import { logger } from "../logger/logger";
-import { errorMessage } from "../logger/errors";
+import { logger } from "@/main/logger/logger";
+import { errorMessage } from "@/main/logger/errors";
 
 const log = logger.child({ module: "Config" });
 
-// Smart trigger for meeting analysis. A user config replaces the whole object, so each field can be
-// missing; summaryService has a fallback for each.
 const SmartTriggerSchema = z.object({
   enabled: z.boolean().optional(),
-  minTokenCount: z.number().optional(), // ~8-10 words using rough tokenizer
-  minCharCount: z.number().optional(), // safety for very short tokens
-  maxWaitUtterances: z.number().optional(), // ensure analysis at least every N turns
+  minTokenCount: z.number().optional(),
+  minCharCount: z.number().optional(),
+  maxWaitUtterances: z.number().optional(),
 });
 
 const SettingsSchema = z.object({
-  // The STT relay; `env.STT_RELAY_URL` wins over it.
   sttRelayUrl: z.url(),
-  // Listen feature settings
-  analysisStep: z.number(), // Trigger analysis every N utterances when the smart trigger is off
-  utteranceSilenceMs: z.number(), // Silence debounce time for utterance completion (ms)
-  maxUtteranceChars: z.number(), // Hard split threshold for a single utterance bubble
-  recapStep: z.number(), // Show recap button after N utterances
+  analysisStep: z.number(),
+  utteranceSilenceMs: z.number(),
+  maxUtteranceChars: z.number(),
+  recapStep: z.number(),
   smartTrigger: SmartTriggerSchema,
 });
 
@@ -45,9 +39,6 @@ const DEFAULTS: Settings = {
   },
 };
 
-// The user's file is merged over the defaults key by key, as the untyped config did: each known key
-// that passes its schema applies, an invalid one keeps its default (and is logged), and keys no code
-// reads any more are ignored.
 export function settingsFromUserConfig({
   userConfig,
 }: {
@@ -79,7 +70,6 @@ class Config {
     this.config = settingsFromUserConfig({ userConfig: this.loadUserConfig() });
   }
 
-  // The parsed JSON of ~/.whisper/config.json, or undefined when there is none or it is not JSON
   private loadUserConfig(): unknown {
     try {
       const userConfigPath = this.getUserConfigPath();
@@ -118,6 +108,4 @@ class Config {
   }
 }
 
-const config = new Config();
-
-export default config;
+export const config = new Config();

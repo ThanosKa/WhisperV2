@@ -1,0 +1,82 @@
+import type { AskServiceDependencies } from "@/main/ask/ask-service";
+import type { LlmPayload } from "@/main/llm/llm-client";
+
+type Llm = AskServiceDependencies["llm"];
+type Reply = (signal: AbortSignal | undefined) => Promise<Response>;
+
+/** One SSE line carrying a piece of the answer. */
+export const token = (content: string): string =>
+  JSON.stringify({ choices: [{ delta: { content } }] });
+
+const RATE_LIMIT_HEADERS = {
+  "x-ratelimit-limit": "100",
+  "x-ratelimit-used": "10",
+  "x-ratelimit-remaining": "90",
+};
+
+const encoder = new TextEncoder();
+const line = (event: string) => encoder.encode(`data: ${event}\n`);
+
+export type FakeLlm = {
+  llm: Llm;
+  readonly payloads: LlmPayload[];
+  answer(options: { events: string[]; headers?: Record<string, string> }): void;
+  fail(options: { error: Error }): void;
+  holdOpen(options: { events: string[] }): void;
+};
+
+export function createFakeLlm(): FakeLlm {
+  const payloads: LlmPayload[] = [];
+  const replies: Reply[] = [];
+
+  const streamed = ({
+    events,
+    signal,
+    headers = RATE_LIMIT_HEADERS,
+    open = false,
+  }: {
+    events: string[];
+    signal: AbortSignal | undefined;
+    headers?: Record<string, string>;
+    open?: boolean;
+  }) => {
+    signal?.throwIfAborted();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        events.forEach((event) => controller.enqueue(line(event)));
+        if (!open) controller.close();
+        else
+          signal?.addEventListener("abort", () =>
+            controller.error(signal.reason),
+          );
+      },
+    });
+    return new Response(body, { headers });
+  };
+
+  const endAtOnce: Reply = async (signal) =>
+    streamed({ events: ["[DONE]"], signal });
+
+  return {
+    llm: {
+      stream: async ({ payload, signal }) => {
+        payloads.push(payload);
+        const reply = replies.shift() ?? endAtOnce;
+        return reply(signal);
+      },
+    },
+    payloads,
+    answer: ({ events, headers }) =>
+      void replies.push(async (signal) =>
+        streamed({ events, signal, ...(headers ? { headers } : {}) }),
+      ),
+    fail: ({ error }) =>
+      void replies.push(async () => {
+        throw error;
+      }),
+    holdOpen: ({ events }) =>
+      void replies.push(async (signal) =>
+        streamed({ events, signal, open: true }),
+      ),
+  };
+}

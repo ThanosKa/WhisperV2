@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isServedByDesktop } from "./api/auth";
 import { getUserProfile } from "./api/user";
-import { getUserInfo, setUserInfo } from "./api/userInfo";
+import { getUserInfo, setUserInfo } from "./api/user-info";
 import type { UserProfile } from "./api/types";
-// Removed Firebase imports - using webapp authentication
 
 type AuthState = {
   user: UserProfile | null;
@@ -16,19 +15,15 @@ export const useAuth = (): AuthState => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [mode, setMode] = useState<AuthState["mode"]>(null);
-  const lastSyncTimeRef = useRef(0); // Debounce mechanism shared across events
+  const lastSyncTimeRef = useRef(0);
 
   useEffect(() => {
-    // Check both localStorage and API for user info
     const checkStoredAuth = async () => {
       try {
-        // Detect electron mode: the desktop app serves the API on this origin
         const isElectronMode = await isServedByDesktop();
 
         if (isElectronMode) {
-          // In Electron mode, SERVER IS AUTHORITATIVE
           try {
-            console.log("🔍 Fetching server-authoritative user profile...");
             const apiUser = await getUserProfile();
             if (apiUser && apiUser.uid) {
               const profile: UserProfile = {
@@ -37,16 +32,13 @@ export const useAuth = (): AuthState => {
                 email: apiUser.email,
                 plan: "plan" in apiUser ? apiUser.plan : undefined,
               };
-              // Overwrite localStorage to ensure headers match server user
               setUserInfo({ userInfo: profile, skipEvents: true });
               setMode("webapp");
               setUser(profile);
               setIsLoading(false);
               return;
             }
-          } catch (apiError) {
-            console.log("📱 API error (server-authoritative):", apiError);
-            // Treat as logged out in Electron mode
+          } catch {
             setMode(null);
             setUser(null);
             setUserInfo({ userInfo: null });
@@ -54,14 +46,9 @@ export const useAuth = (): AuthState => {
             return;
           }
         } else {
-          // Web mode: Check localStorage for webapp authentication
           const profile = getUserInfo();
           if (profile) {
             if (profile.uid && profile.uid !== "default_user") {
-              console.log(
-                "🌐 Webapp mode activated from localStorage:",
-                profile.uid,
-              );
               setMode("webapp");
               setUser(profile);
               setIsLoading(false);
@@ -70,13 +57,10 @@ export const useAuth = (): AuthState => {
           }
         }
 
-        // Remain unauthenticated; protected routes will redirect
-        console.log("🚫 No authenticated user detected");
         setMode(null);
         setUser(null);
         setUserInfo({ userInfo: null });
-      } catch (error) {
-        console.error("Error checking stored auth:", error);
+      } catch {
         setMode(null);
         setUser(null);
         setUserInfo({ userInfo: null });
@@ -86,47 +70,27 @@ export const useAuth = (): AuthState => {
 
     checkStoredAuth();
 
-    // Listen for storage changes (e.g., from authentication in another tab)
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "whisper_user") {
-        console.log("🔄 localStorage change detected, rechecking auth...");
         checkStoredAuth();
       }
     };
 
     const handleUserInfoChanged = () => {
       const now = Date.now();
-      // Debounce: Only trigger if at least 100ms have passed since last sync
       if (now - lastSyncTimeRef.current < 100) {
-        console.log("🔄 userInfoChanged debounced (too frequent)");
         return;
       }
       lastSyncTimeRef.current = now;
-      console.log("🔄 userInfoChanged event detected, rechecking auth...");
       checkStoredAuth();
     };
 
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("userInfoChanged", handleUserInfoChanged);
 
-    // 🔥 Additional listener for desktop app sync
-    const handleBeforeUnload = () => {
-      // Final sync check before page unload
-      const storedUser = localStorage.getItem("whisper_user");
-      if (
-        storedUser &&
-        JSON.parse(storedUser).uid &&
-        JSON.parse(storedUser).uid !== "default_user"
-      ) {
-        console.log("🔄 Page unload - ensuring user sync is complete");
-      }
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-
     return () => {
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("userInfoChanged", handleUserInfoChanged);
-      window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, []);
 

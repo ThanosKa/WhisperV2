@@ -10,15 +10,12 @@ import { installIntersectionObserver } from "./__tests__/support/intersection-ob
 
 installIntersectionObserver();
 
-// Listen before the test file is imported.
-// A request with no handler is an error, and the test that sent it fails below.
 const unhandledRequests: string[] = [];
 server.events.on("request:unhandled", ({ request }) => {
   unhandledRequests.push(`${request.method} ${request.url}`);
 });
 server.listen({ onUnhandledFrame: "error" });
 
-// Vitest runs without globals, so Testing Library cannot unmount by itself between tests.
 afterEach(() => {
   cleanup();
   server.resetHandlers();

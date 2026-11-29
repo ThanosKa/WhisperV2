@@ -1,0 +1,110 @@
+import { sqliteClient } from "@/main/db/sqlite-client";
+import { createRepositories } from "@/main/db/create-repositories";
+import {
+  createAskService,
+  type AskServiceDependencies,
+} from "@/main/ask/ask-service";
+import type { AskState } from "@/shared/ipc-types";
+import type { ScreenshotResult } from "@/main/ask/screen-capture";
+import type { CurrentUser } from "@/main/db/current-user";
+import type { SessionId } from "@/shared/session-id";
+import { createFakeLlm } from "@/tests/support/fake-llm";
+import { createWindowsRecorder } from "@/tests/support/windows-recorder";
+
+export const ann: CurrentUser = {
+  kind: "signedIn",
+  sessionUuid: "ann-session",
+  profile: { uid: "ann" },
+};
+
+export const SCREENSHOT = "c2NyZWVuc2hvdA==";
+
+export function createAskSetup() {
+  sqliteClient.connect(":memory:");
+  sqliteClient.initTables();
+  const repositories = createRepositories({ db: sqliteClient.getDb() });
+  const windows = createWindowsRecorder({ visible: ["ask", "header"] });
+  const llm = createFakeLlm();
+
+  const listen: {
+    history: string[];
+    sessionId: SessionId | null;
+    presetId: string | null;
+    roleText: string;
+  } = {
+    history: [],
+    sessionId: null,
+    presetId: null,
+    roleText: "",
+  };
+  const listenHistory: AskServiceDependencies["listenHistory"] = {
+    getConversationHistory: () => listen.history,
+    getCurrentSessionData: () => ({
+      sessionId: listen.sessionId,
+      conversationHistory: listen.history,
+      totalTexts: listen.history.length,
+      analysisData: {
+        previousResult: null,
+        history: [],
+        conversationLength: listen.history.length,
+      },
+    }),
+    getAnalysisContext: () => ({
+      analysisProfile: null,
+      selectedPresetId: listen.presetId,
+      roleText: listen.roleText,
+    }),
+  };
+  const screen: { captures: number; result: ScreenshotResult } = {
+    captures: 0,
+    result: { success: true, base64: SCREENSHOT, width: 640, height: 384 },
+  };
+
+  const askService = createAskService({
+    repositories,
+    llm: llm.llm,
+    windows,
+    currentUser: () => ann,
+    listenHistory,
+    captureScreen: async () => {
+      screen.captures++;
+      return screen.result;
+    },
+  });
+
+  const states = (): AskState[] =>
+    windows
+      .argsSentTo({ window: "ask", channel: "ask:stateUpdate" })
+      .map(([state]) => state);
+  const lastState = (): AskState => {
+    const state = states().at(-1);
+    if (!state) throw new Error("the Ask window was sent no state");
+    return state;
+  };
+  const streamErrors = () =>
+    windows
+      .argsSentTo({ window: "ask", channel: "ask-response-stream-error" })
+      .map(([{ error }]) => error);
+  const savedSessions = () =>
+    repositories.session.getAllByUserId({ userId: "ann" }).map((session) => ({
+      ...session,
+      messages: repositories.ask
+        .getAllAiMessagesBySessionId(session.id)
+        .map(({ role, content }) => ({ role, content })),
+    }));
+
+  return {
+    askService,
+    repositories,
+    windows,
+    llm,
+    listen,
+    screen,
+    states,
+    lastState,
+    streamErrors,
+    savedSessions,
+  };
+}
+
+export const closeAskSetup = () => sqliteClient.close();

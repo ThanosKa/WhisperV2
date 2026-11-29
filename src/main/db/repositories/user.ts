@@ -1,13 +1,12 @@
 import type Database from "better-sqlite3";
 import { z } from "zod";
-import { logger } from "../../logger/logger";
-import { errorMessage } from "../../logger/errors";
-import { SessionIdSchema } from "../../../shared/sessionId";
-import { nowSeconds } from "../nowSeconds";
+import { logger } from "@/main/logger/logger";
+import { errorMessage } from "@/main/logger/errors";
+import { SessionIdSchema } from "@/shared/session-id";
+import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "UserRepository" });
 
-// A row of `users` (db/schema.ts).
 export const UserRowSchema = z.object({
   uid: z.string(),
   display_name: z.string(),
@@ -18,14 +17,12 @@ export const UserRowSchema = z.object({
 
 export type UserRow = z.infer<typeof UserRowSchema>;
 
-// What `findOrCreate` needs from a signed-in user; a WhisperAPP profile has these fields.
 export type NewUser = {
   uid: string;
   displayName?: string | null | undefined;
   email?: string | null | undefined;
 };
 
-// The plan and quota live in WhisperAPP, not in SQLite. The caller reads them from the signed-in profile.
 export type CloudPlan = {
   uid: string;
   displayName?: string | null | undefined;
@@ -34,7 +31,6 @@ export type CloudPlan = {
   apiQuota?: unknown;
 };
 
-// Adds the cloud plan and quota to the local row. With no local row yet, builds one from the cloud profile.
 export function mergeCloudPlan<Row extends UserRow>({
   row,
   cloud,
@@ -67,7 +63,6 @@ export function createUserRepository({ db }: { db: Database.Database }) {
     const { uid, displayName, email } = user;
     const now = nowSeconds();
 
-    // Validate inputs
     const safeDisplayName = displayName || "User";
     const safeEmail = email || "no-email@example.com";
 

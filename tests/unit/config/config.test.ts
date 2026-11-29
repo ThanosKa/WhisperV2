@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { settingsFromUserConfig } from "../../../src/main/config/config";
+import { settingsFromUserConfig } from "@/main/config/config";
 
-// The values a user with no ~/.whisper/config.json gets.
 const defaults = {
   sttRelayUrl: "wss://websocket-production-395f.up.railway.app",
   analysisStep: 1,

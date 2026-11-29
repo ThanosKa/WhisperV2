@@ -8,13 +8,13 @@ import {
   type ElectronApplication,
   type Page,
 } from "@playwright/test";
-import { APP_ROOT } from "./appRoot";
+import { APP_ROOT } from "./app-root";
 import {
   FAKE_SESSION_UUID,
   FAKE_USER,
   startFakeServer,
   type FakeServer,
-} from "./fakeServer";
+} from "./fake-server";
 
 const MAIN_PRELOAD = path.join(__dirname, "support", "main-preload.js");
 export const FAKE_SCREEN_JPEG = path.join(
@@ -23,14 +23,8 @@ export const FAKE_SCREEN_JPEG = path.join(
   "fake-screen.jpg",
 );
 
-// Scale 1 on any display, so screenshots have the same pixels on every Mac. Chromium reads this
-// switch at start, so it goes on the command line, not in the preload.
 const SCALE_SWITCH = "--force-device-scale-factor=1";
 
-// The app the suite launches. `WHISPER_E2E_APP=packaged` runs the packaged app that
-// `pnpm run package:e2e` builds into dist-e2e/ for this Mac's architecture; unset (or
-// `development`), the suite runs the development app from the repo: electron-vite's output in out/,
-// which `pnpm run build:all` builds, started through package.json's `main`.
 type AppUnderTest =
   | { kind: "development"; mainPath: string }
   | { kind: "packaged"; executablePath: string };
@@ -68,9 +62,6 @@ const readAppUnderTest = (): AppUnderTest => {
 
 const APP_UNDER_TEST = readAppUnderTest();
 
-// The development app runs through Electron's default app, which loads the preload with `-r`. The
-// packaged app has no default app; its test build loads the preload from its own entry point
-// (tests/e2e/electron-builder.e2e.yml).
 type LaunchOptions = Pick<
   NonNullable<Parameters<typeof electron.launch>[0]>,
   "executablePath" | "args"
@@ -152,10 +143,6 @@ export async function findWindow({
 
 const STARTUP_VIEWS = ["listen", "ask", "settings", "plan"] satisfies AppView[];
 
-// Waits until the header and the feature windows opened with it have loaded their pages. The app
-// sends a window its state over IPC when the header is used, and a page still loading misses it.
-// On Electron 45 the development app's feature windows finish loading up to about 0.7 s after the
-// header, so a test that clicked at once could act before a person could.
 async function waitForStartupWindows({
   electronApp,
 }: {

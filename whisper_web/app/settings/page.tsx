@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
-import SettingsTabs from "@/components/settings/SettingsTabs";
+import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { useRouter } from "next/navigation";
 
 export default function SettingsPage() {
@@ -88,10 +88,6 @@ export default function SettingsPage() {
           : "Stored locally on this device",
       },
     ];
-
-  // Display name and account deletion are disabled in the localhost webapp
-
-  // Logout is desktop-only; UI removed in localhost webapp
 
   return (
     <div className="bg-stone-50 min-h-screen">

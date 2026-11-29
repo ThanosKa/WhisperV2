@@ -17,7 +17,7 @@ if (!validBumps.includes(bumpType) && !isDirectVersion) {
   process.exit(1);
 }
 
-function run(cmd, options = {}) {
+function run({ cmd, options = {} }) {
   execSync(cmd, { stdio: "inherit", cwd: rootDir, ...options });
 }
 
@@ -33,7 +33,7 @@ function ensureCleanWorkingTree() {
   }
 }
 
-function bumpVersion(version, bump) {
+function bumpVersion({ version, bump }) {
   if (/^\d+\.\d+\.\d+(-[a-z0-9.]+)?$/i.test(bump)) return bump;
 
   const [major, minor, patch] = version.split(".").map(Number);
@@ -50,24 +50,24 @@ function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
-function writeJson(file, data, space) {
+function writeJson({ file, data, space }) {
   fs.writeFileSync(file, `${JSON.stringify(data, null, space)}\n`);
 }
 
-function updatePackageJson(file, newVersion, space = 4) {
+function updatePackageJson({ file, newVersion, space = 4 }) {
   const pkg = readJson(file);
   pkg.version = newVersion;
-  writeJson(file, pkg, space);
+  writeJson({ file, data: pkg, space });
 }
 
-function updatePackageLock(file, newVersion) {
+function updatePackageLock({ file, newVersion }) {
   if (!fs.existsSync(file)) return;
   const lock = readJson(file);
   if (lock.version) lock.version = newVersion;
   if (lock.packages && lock.packages[""]) {
     lock.packages[""].version = newVersion;
   }
-  writeJson(file, lock, 2);
+  writeJson({ file, data: lock, space: 2 });
 }
 
 function main() {
@@ -79,19 +79,24 @@ function main() {
   const webLockPath = path.join(webDir, "package-lock.json");
 
   const currentRootVersion = readJson(rootPkgPath).version;
-  const newVersion = bumpVersion(currentRootVersion, bumpType);
+  const newVersion = bumpVersion({
+    version: currentRootVersion,
+    bump: bumpType,
+  });
 
-  updatePackageJson(rootPkgPath, newVersion, 4);
-  updatePackageLock(rootLockPath, newVersion);
+  updatePackageJson({ file: rootPkgPath, newVersion, space: 4 });
+  updatePackageLock({ file: rootLockPath, newVersion });
 
-  updatePackageJson(webPkgPath, newVersion, 4);
-  updatePackageLock(webLockPath, newVersion);
+  updatePackageJson({ file: webPkgPath, newVersion, space: 4 });
+  updatePackageLock({ file: webLockPath, newVersion });
 
-  run(`git add ${rootPkgPath} ${rootLockPath} ${webPkgPath} ${webLockPath}`);
-  run(`git commit -m "Release v${newVersion}"`);
-  run(`git tag v${newVersion}`);
-  run("git push");
-  run(`git push origin v${newVersion}`);
+  run({
+    cmd: `git add ${rootPkgPath} ${rootLockPath} ${webPkgPath} ${webLockPath}`,
+  });
+  run({ cmd: `git commit -m "Release v${newVersion}"` });
+  run({ cmd: `git tag v${newVersion}` });
+  run({ cmd: "git push" });
+  run({ cmd: `git push origin v${newVersion}` });
 
   console.log(`Released v${newVersion} (${bumpType}).`);
 }

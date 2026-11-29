@@ -1,9 +1,6 @@
 import type { InferResponseType } from "hono/client";
 import type { client } from "./client";
 
-// The dashboard's data types, read off the routes of the desktop app's web stack: a route that changes shape
-// breaks the pages that use it at type-check.
-
 export type SessionDetails = InferResponseType<
   (typeof client.api.conversations)[":session_id"]["$get"],
   200
@@ -29,4 +26,4 @@ export type SessionPage = InferResponseType<
   200
 >;
 
-export type { UserProfile } from "./userInfo";
+export type { UserProfile } from "./user-info";

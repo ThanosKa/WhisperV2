@@ -9,10 +9,10 @@ describe('Button', () => {
         expect(screen.getByRole('button', { name: 'Save' }).tagName).toBe('BUTTON');
     });
 
-    it('with asChild, gives its look to the child element instead of rendering a button', () => {
+    it('with href, renders a link with the button look instead of a button', () => {
         render(
-            <Button asChild variant="link">
-                <a href="/settings">Settings</a>
+            <Button href="/settings" variant="link">
+                Settings
             </Button>
         );
 

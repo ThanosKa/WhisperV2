@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { searchConversationsPage } from '@/lib/api/conversations';
 import { type Session, type SessionPage } from '@/lib/api/types';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SearchResults } from './SearchResults';
@@ -166,47 +166,48 @@ export default function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
                     </DialogTitle>
                 </DialogHeader>
 
-                <div className="flex items-center space-x-2">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            ref={inputRef}
-                            type="text"
-                            placeholder="Search conversations..."
-                            value={searchQuery}
-                            onChange={handleInputChange}
-                            className="pl-8"
-                        />
+                <DialogBody className="flex flex-col gap-4 pb-5">
+                    <div className="flex items-center space-x-2">
+                        <div className="relative flex-1">
+                            <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input
+                                ref={inputRef}
+                                type="text"
+                                placeholder="Search conversations..."
+                                value={searchQuery}
+                                onChange={handleInputChange}
+                                className="pl-8"
+                            />
+                        </div>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                                updateQuery('');
+                                setActiveShortcut(null);
+                            }}
+                        >
+                            <X className="h-4 w-4" />
+                        </Button>
                     </div>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                            updateQuery('');
-                            setActiveShortcut(null);
-                        }}
-                    >
-                        <X className="h-4 w-4" />
-                    </Button>
-                </div>
 
+                    {searchQuery && (
+                        <SearchResults
+                            searchQuery={searchQuery}
+                            results={searchResults}
+                            isLoading={isLoading}
+                            isLoadingMore={isLoadingMore}
+                            hasMore={hasMore}
+                            setSentinel={setSentinel}
+                            onSelect={sessionId => {
+                                router.push(`/activity/details?sessionId=${sessionId}`);
+                                onClose();
+                            }}
+                        />
+                    )}
 
-                {searchQuery && (
-                    <SearchResults
-                        searchQuery={searchQuery}
-                        results={searchResults}
-                        isLoading={isLoading}
-                        isLoadingMore={isLoadingMore}
-                        hasMore={hasMore}
-                        setSentinel={setSentinel}
-                        onSelect={sessionId => {
-                            router.push(`/activity/details?sessionId=${sessionId}`);
-                            onClose();
-                        }}
-                    />
-                )}
-
-                <SearchShortcutHint activeShortcut={activeShortcut} />
+                    <SearchShortcutHint activeShortcut={activeShortcut} />
+                </DialogBody>
             </DialogContent>
         </Dialog>
     );

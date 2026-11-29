@@ -260,4 +260,5 @@ The same tests, unchanged in what they check, then decide whether each React win
   - the map's line for this spec changes from open to done, with the results.
 
   The map's line for steps 4a-2 and 4b-2 already says PR #16. The work order already records that steps 5 and 6 run as one spec.
-- **Behaviour changes kept on purpose:** none yet. Tickets add them here with their reason.
+- **Behaviour changes kept on purpose:** tickets add them here with their reason.
+  - The dashboard keeps Kosmos's component shapes and sizes (padding, heights, radii, the destructive button style) with Whisper's own colors, so its screenshots were re-baselined to the Kosmos pages (ticket 14). Reason: the next effort moves the dashboard to Kosmos's Soft preset anyway (owner, 2026-11-29).

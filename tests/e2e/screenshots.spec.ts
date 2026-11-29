@@ -3,7 +3,8 @@ import { FAKE_USER } from './fakeServer';
 import { expect, findWindow, test, type RunningApp } from './fixtures';
 import { askAQuestion, listenUntilTranscript } from './flows';
 
-// One screenshot per window in its normal state. Playwright's default `animations: 'disabled'`
+// One screenshot per window in its normal state, then one for each state the React rewrite touches
+// (the recovery toast, the header signed out, the permission setup), taken on the Lit windows. Playwright's default `animations: 'disabled'`
 // stops CSS animations, and the launch fixes the scale at 1.
 
 // Not an exact match: exact failed on rendering noise in both runs tried (scaled image edges, text
@@ -110,4 +111,66 @@ test('Plan window', async ({ electronApp, headerWindow }) => {
     const planWindow = await findWindow({ electronApp, view: 'plan' });
     await expect(planWindow.getByText(`You have ${FAKE_USER.apiQuota.remaining} responses left.`, { exact: true })).toBeVisible();
     await expectWindowScreenshot({ page: planWindow, name: 'plan.png' });
+});
+
+// The three states below are reached offline, with the app's own code unchanged:
+// - recovery toast: the app offers it at start for a listen session that never ended. That offer is
+//   sent once, while main is still making the toast window, and is lost if the page is not ready: a
+//   run that seeded the database for it showed no toast. So the test makes the header's own call
+//   (`mainHeader.showRecoveryToast`, what the header makes when a stranded session is found). The
+//   toast, and the way main places and shows it, are the real ones.
+// - header signed out: the profile has no saved sign-in.
+// - permission setup: the header shows it when a signed-in user's microphone and screen access is not
+//   granted. The test preload answers 'not-determined' for both (support/main-preload.js), as macOS
+//   does before the first ask, so no OS setting is touched. It could be forced offline: yes.
+// The part of the preload's `window.api` this test calls (src/preload/preload.ts).
+type StrandedSessionInfo = { id: string; title: string; started_at: number };
+declare global {
+    interface Window {
+        api: {
+            mainHeader: {
+                getHeaderPosition: () => Promise<unknown>;
+                showRecoveryToast: (sessionInfo: StrandedSessionInfo, headerBounds: unknown) => Promise<unknown>;
+            };
+        };
+    }
+}
+
+const STRANDED_SESSION: StrandedSessionInfo = { id: 'e2e-stranded-session', title: 'Weekly planning call', started_at: 1_700_000_000 };
+
+const showRecoveryToast = ({ headerWindow }: { headerWindow: Page }) =>
+    headerWindow.evaluate(async sessionInfo => {
+        const headerBounds = await window.api.mainHeader.getHeaderPosition();
+        await window.api.mainHeader.showRecoveryToast(sessionInfo, headerBounds);
+    }, STRANDED_SESSION);
+
+test('recovery toast window', async ({ electronApp, headerWindow }) => {
+    // Main makes the toast window on the first call and sends the session 100 ms later, before the
+    // page may have loaded, so that first send can be lost. Once the page has loaded, the second call
+    // finds the window and sends at once.
+    await showRecoveryToast({ headerWindow });
+    const toastWindow = await findWindow({ electronApp, view: 'recoveryToast' });
+    await toastWindow.waitForLoadState('load');
+    await showRecoveryToast({ headerWindow });
+    await expect(toastWindow.getByText('Resume session?', { exact: true })).toBeVisible();
+    await expect(toastWindow.getByText(`"${STRANDED_SESSION.title}"`, { exact: true })).toBeVisible();
+    await expectWindowScreenshot({ page: toastWindow, name: 'recovery-toast.png' });
+});
+
+test.describe('signed out', () => {
+    test.use({ signedIn: false });
+
+    test('header window signed out', async ({ headerWindow }) => {
+        await expect(headerWindow.getByRole('button', { name: 'Open browser to login' })).toBeVisible();
+        await expectWindowScreenshot({ page: headerWindow, name: 'header-signed-out.png' });
+    });
+});
+
+test.describe('permissions not granted', () => {
+    test.use({ macPermissions: 'not-determined' });
+
+    test('permission setup window', async ({ headerWindow }) => {
+        await expect(headerWindow.getByRole('heading', { name: 'Permissions' })).toBeVisible();
+        await expectWindowScreenshot({ page: headerWindow, name: 'permission-setup.png' });
+    });
 });

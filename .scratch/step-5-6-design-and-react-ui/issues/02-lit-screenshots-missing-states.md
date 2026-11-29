@@ -19,3 +19,10 @@
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 
 ## Comments
+
+### Implementer (branch ticket-02-lit-screenshots-2), partial
+- Added tests `header window signed out`, `permission setup window`, `recovery toast window` to `tests/e2e/screenshots.spec.ts`; fixtures got options `signedIn` and `macPermissions` (and a header-only startup wait for them); `support/main-preload.js` answers `not-determined` for mic and screen when `WHISPER_E2E_MEDIA_ACCESS=not-determined`. No change to main or the renderer.
+- Permission setup: could be forced offline (the test preload answers `not-determined`, as macOS does before the first ask).
+- Electron opened twice, only for the 3 new tests (`-g`, `--update-snapshots=all`). Run 1: all 3 failed (feature windows are not opened when signed out or without permissions, so the startup wait timed out; the recovery toast showed nothing when the database was seeded with a stranded session). Run 2, after fixing offline: `header-signed-out-darwin.png` and `permission-setup-darwin.png` created and pass; `recovery toast window` failed because the toast window is not made at startup (it is made on the first `showRecoveryToast`, and main sends the session 100 ms later, possibly before the page has loaded, so that send can be lost).
+- Fix made offline, NOT yet run: the test calls the header's own `mainHeader.showRecoveryToast` once, waits for the toast window and its page, then calls it again. The `recovery-toast-darwin.png` baseline is missing. Needs one more run: `pnpm exec playwright test tests/e2e/screenshots.spec.ts --update-snapshots=all -g "recovery toast window"`.
+- Status left `open` because of the missing toast baseline.

@@ -1,381 +1,561 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { token } from '../../support/fakeLlm';
-import { SCREENSHOT, closeAskSetup, createAskSetup } from './askSetup';
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { token } from "../../support/fakeLlm";
+import { SCREENSHOT, closeAskSetup, createAskSetup } from "./askSetup";
 
 // askService through its public methods (see askSetup for what is real and what stands in).
 
 let ask: ReturnType<typeof createAskSetup>;
 
 beforeEach(() => {
-    ask = createAskSetup();
+  ask = createAskSetup();
 });
 
 afterEach(() => closeAskSetup());
 
-const answered = (...pieces: string[]) => ask.llm.answer({ events: [...pieces.map(token), '[DONE]'] });
+const answered = (...pieces: string[]) =>
+  ask.llm.answer({ events: [...pieces.map(token), "[DONE]"] });
 
 /** A question typed in the Ask window, without a screenshot unless asked for. */
-const typeInAsk = ({ userPrompt, useScreenCapture = false }: { userPrompt: string; useScreenCapture?: boolean }) =>
-    ask.askService.sendMessageManual({ userPrompt, useScreenCapture, webSearchEnabled: false });
+const typeInAsk = ({
+  userPrompt,
+  useScreenCapture = false,
+}: {
+  userPrompt: string;
+  useScreenCapture?: boolean;
+}) =>
+  ask.askService.sendMessageManual({
+    userPrompt,
+    useScreenCapture,
+    webSearchEnabled: false,
+  });
 
 const firstPayload = () => {
-    const [payload] = ask.llm.payloads;
-    if (!payload) throw new Error('nothing was sent to the llm');
-    return payload;
+  const [payload] = ask.llm.payloads;
+  if (!payload) throw new Error("nothing was sent to the llm");
+  return payload;
 };
 
-describe('a question typed in the Ask window', () => {
-    test('streams the answer into the Ask window and saves both in a new, titled session', async () => {
-        answered('Hello', ' world');
+describe("a question typed in the Ask window", () => {
+  test("streams the answer into the Ask window and saves both in a new, titled session", async () => {
+    answered("Hello", " world");
 
-        await expect(typeInAsk({ userPrompt: '✨ what is the main topic of this meeting? And more.' })).resolves.toEqual({ success: true });
+    await expect(
+      typeInAsk({
+        userPrompt: "✨ what is the main topic of this meeting? And more.",
+      }),
+    ).resolves.toEqual({ success: true });
 
-        expect(ask.states().map(state => state.currentResponse)).toContain('Hello');
-        expect(ask.lastState()).toMatchObject({ currentQuestion: '✨ what is the main topic of this meeting? And more.', currentResponse: 'Hello world' });
-        expect(ask.lastState()).toMatchObject({ isLoading: false, isStreaming: false });
-        expect(ask.savedSessions()).toEqual([
-            expect.objectContaining({
-                session_type: 'ask',
-                title: 'What is the main topic of this meeting?',
-                messages: [
-                    { role: 'user', content: '✨ what is the main topic of this meeting? And more.' },
-                    { role: 'assistant', content: 'Hello world' },
-                ],
-            }),
-        ]);
+    expect(ask.states().map((state) => state.currentResponse)).toContain(
+      "Hello",
+    );
+    expect(ask.lastState()).toMatchObject({
+      currentQuestion: "✨ what is the main topic of this meeting? And more.",
+      currentResponse: "Hello world",
+    });
+    expect(ask.lastState()).toMatchObject({
+      isLoading: false,
+      isStreaming: false,
+    });
+    expect(ask.savedSessions()).toEqual([
+      expect.objectContaining({
+        session_type: "ask",
+        title: "What is the main topic of this meeting?",
+        messages: [
+          {
+            role: "user",
+            content: "✨ what is the main topic of this meeting? And more.",
+          },
+          { role: "assistant", content: "Hello world" },
+        ],
+      }),
+    ]);
+  });
+
+  test("titles the session with at most twelve words of the question", async () => {
+    await typeInAsk({
+      userPrompt:
+        "one two three four five six seven eight nine ten eleven twelve thirteen",
     });
 
-    test('titles the session with at most twelve words of the question', async () => {
-        await typeInAsk({ userPrompt: 'one two three four five six seven eight nine ten eleven twelve thirteen' });
+    expect(ask.savedSessions().map((session) => session.title)).toEqual([
+      "One two three four five six seven eight nine ten eleven twelve",
+    ]);
+  });
 
-        expect(ask.savedSessions().map(session => session.title)).toEqual(['One two three four five six seven eight nine ten eleven twelve']);
+  test('an empty question asks "Help me", and keeps the session\'s first title', async () => {
+    await typeInAsk({ userPrompt: "   " });
+
+    expect(firstPayload().userContent).toBe("Help me");
+    expect(ask.savedSessions()).toEqual([
+      expect.objectContaining({ title: expect.stringMatching(/^Session @ /) }),
+    ]);
+  });
+
+  test("uses the generic whisper profile, with the transcript and without the role", async () => {
+    ask.listen.presetId = "sales";
+    ask.listen.roleText = "You are a sales assistant.";
+    ask.listen.history = ["me: some context"];
+
+    await typeInAsk({ userPrompt: "✨ What should I say next?" });
+
+    expect(firstPayload()).toEqual({
+      profile: "whisper",
+      userContent: "✨ What should I say next?",
+      context: { transcript: "me: some context", previousItems: [] },
+    });
+  });
+
+  test("joins the open Listen session instead of starting one", async () => {
+    const listenSession = ask.repositories.session.getOrCreateActive({
+      userId: "ann",
+      requestedType: "listen",
+    });
+    ask.listen.sessionId = listenSession;
+    answered("Sure");
+
+    await typeInAsk({ userPrompt: "Summarise" });
+
+    expect(ask.savedSessions()).toEqual([
+      expect.objectContaining({
+        id: listenSession,
+        session_type: "listen",
+        messages: [
+          { role: "user", content: "Summarise" },
+          { role: "assistant", content: "Sure" },
+        ],
+      }),
+    ]);
+  });
+
+  test("tells every window the quota the answer reports", async () => {
+    ask.llm.answer({
+      events: ["[DONE]"],
+      headers: {
+        "x-ratelimit-limit": "50",
+        "x-ratelimit-used": "7",
+        "x-ratelimit-remaining": "43",
+      },
     });
 
-    test('an empty question asks "Help me", and keeps the session\'s first title', async () => {
-        await typeInAsk({ userPrompt: '   ' });
+    await typeInAsk({ userPrompt: "Hi" });
 
-        expect(firstPayload().userContent).toBe('Help me');
-        expect(ask.savedSessions()).toEqual([expect.objectContaining({ title: expect.stringMatching(/^Session @ /) })]);
+    expect(
+      ask.windows.argsSentTo({ window: "header", channel: "quota:update" }),
+    ).toEqual([[{ limit: 50, used: 7, remaining: 43 }]]);
+  });
+
+  test("drops the answer when the Ask window is gone", async () => {
+    ask.windows.close("ask");
+    answered("Lost");
+
+    await expect(typeInAsk({ userPrompt: "Hi" })).resolves.toEqual({
+      success: false,
+      error: "Ask window is not available.",
     });
 
-    test('uses the generic whisper profile, with the transcript and without the role', async () => {
-        ask.listen.presetId = 'sales';
-        ask.listen.roleText = 'You are a sales assistant.';
-        ask.listen.history = ['me: some context'];
-
-        await typeInAsk({ userPrompt: '✨ What should I say next?' });
-
-        expect(firstPayload()).toEqual({
-            profile: 'whisper',
-            userContent: '✨ What should I say next?',
-            context: { transcript: 'me: some context', previousItems: [] },
-        });
-    });
-
-    test('joins the open Listen session instead of starting one', async () => {
-        const listenSession = ask.repositories.session.getOrCreateActive({ userId: 'ann', requestedType: 'listen' });
-        ask.listen.sessionId = listenSession;
-        answered('Sure');
-
-        await typeInAsk({ userPrompt: 'Summarise' });
-
-        expect(ask.savedSessions()).toEqual([
-            expect.objectContaining({
-                id: listenSession,
-                session_type: 'listen',
-                messages: [
-                    { role: 'user', content: 'Summarise' },
-                    { role: 'assistant', content: 'Sure' },
-                ],
-            }),
-        ]);
-    });
-
-    test('tells every window the quota the answer reports', async () => {
-        ask.llm.answer({ events: ['[DONE]'], headers: { 'x-ratelimit-limit': '50', 'x-ratelimit-used': '7', 'x-ratelimit-remaining': '43' } });
-
-        await typeInAsk({ userPrompt: 'Hi' });
-
-        expect(ask.windows.argsSentTo({ window: 'header', channel: 'quota:update' })).toEqual([[{ limit: 50, used: 7, remaining: 43 }]]);
-    });
-
-    test('drops the answer when the Ask window is gone', async () => {
-        ask.windows.close('ask');
-        answered('Lost');
-
-        await expect(typeInAsk({ userPrompt: 'Hi' })).resolves.toEqual({ success: false, error: 'Ask window is not available.' });
-
-        expect(ask.savedSessions()[0]?.messages).toEqual([{ role: 'user', content: 'Hi' }]);
-    });
+    expect(ask.savedSessions()[0]?.messages).toEqual([
+      { role: "user", content: "Hi" },
+    ]);
+  });
 });
 
-describe('screen capture', () => {
-    test('is on at startup: a typed question goes with a screenshot of the screen', async () => {
-        expect(ask.askService.getState().useScreenCapture).toBe(true);
+describe("screen capture", () => {
+  test("is on at startup: a typed question goes with a screenshot of the screen", async () => {
+    expect(ask.askService.getState().useScreenCapture).toBe(true);
 
-        await typeInAsk({ userPrompt: 'What is this?', useScreenCapture: true });
+    await typeInAsk({ userPrompt: "What is this?", useScreenCapture: true });
 
-        expect(ask.screen.captures).toBe(1);
-        expect(firstPayload().userContent).toEqual([
-            { type: 'text', text: 'What is this?' },
-            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${SCREENSHOT}` } },
-        ]);
-        expect(ask.states().some(state => state.screenshotData?.base64 === SCREENSHOT)).toBe(true);
+    expect(ask.screen.captures).toBe(1);
+    expect(firstPayload().userContent).toEqual([
+      { type: "text", text: "What is this?" },
+      {
+        type: "image_url",
+        image_url: { url: `data:image/jpeg;base64,${SCREENSHOT}` },
+      },
+    ]);
+    expect(
+      ask.states().some((state) => state.screenshotData?.base64 === SCREENSHOT),
+    ).toBe(true);
+  });
+
+  test("a typed question goes without one when capture is off in the Ask window", async () => {
+    await typeInAsk({ userPrompt: "What is this?", useScreenCapture: false });
+
+    expect(ask.screen.captures).toBe(0);
+    expect(firstPayload().userContent).toBe("What is this?");
+  });
+
+  test('a summary question goes without one, unless it is "Assist me"', async () => {
+    await ask.askService.sendMessage({ userPrompt: "📝 Show summary" });
+    expect(ask.screen.captures).toBe(0);
+
+    await ask.askService.sendMessage({ userPrompt: "Assist me" });
+    expect(ask.screen.captures).toBe(1);
+  });
+
+  test("a failed capture sends the question without a screenshot", async () => {
+    ask.screen.result = {
+      success: false,
+      error: "screen recording not allowed",
+    };
+
+    await typeInAsk({ userPrompt: "What is this?", useScreenCapture: true });
+
+    expect(firstPayload().userContent).toBe("What is this?");
+  });
+
+  test('Cmd+Enter with the Ask input open asks "Assist me" about the screen, with the transcript', async () => {
+    ask.listen.history = ["them: can you see my slide?"];
+
+    await ask.askService.toggleAskButton({ fromShortcut: true });
+
+    expect(ask.screen.captures).toBe(1);
+    expect(firstPayload()).toMatchObject({
+      profile: "whisper",
+      context: { transcript: "them: can you see my slide?" },
     });
+  });
 
-    test('a typed question goes without one when capture is off in the Ask window', async () => {
-        await typeInAsk({ userPrompt: 'What is this?', useScreenCapture: false });
+  test("Cmd+Enter sends no screenshot once capture is turned off", async () => {
+    ask.askService.setUseScreenCapture({ useScreenCapture: false });
 
-        expect(ask.screen.captures).toBe(0);
-        expect(firstPayload().userContent).toBe('What is this?');
-    });
+    await ask.askService.toggleAskButton({ fromShortcut: true });
 
-    test('a summary question goes without one, unless it is "Assist me"', async () => {
-        await ask.askService.sendMessage({ userPrompt: '📝 Show summary' });
-        expect(ask.screen.captures).toBe(0);
-
-        await ask.askService.sendMessage({ userPrompt: 'Assist me' });
-        expect(ask.screen.captures).toBe(1);
-    });
-
-    test('a failed capture sends the question without a screenshot', async () => {
-        ask.screen.result = { success: false, error: 'screen recording not allowed' };
-
-        await typeInAsk({ userPrompt: 'What is this?', useScreenCapture: true });
-
-        expect(firstPayload().userContent).toBe('What is this?');
-    });
-
-    test('Cmd+Enter with the Ask input open asks "Assist me" about the screen, with the transcript', async () => {
-        ask.listen.history = ['them: can you see my slide?'];
-
-        await ask.askService.toggleAskButton({ fromShortcut: true });
-
-        expect(ask.screen.captures).toBe(1);
-        expect(firstPayload()).toMatchObject({ profile: 'whisper', context: { transcript: 'them: can you see my slide?' } });
-    });
-
-    test('Cmd+Enter sends no screenshot once capture is turned off', async () => {
-        ask.askService.setUseScreenCapture({ useScreenCapture: false });
-
-        await ask.askService.toggleAskButton({ fromShortcut: true });
-
-        expect(ask.screen.captures).toBe(0);
-        expect(firstPayload().userContent).toBe('Assist me');
-    });
+    expect(ask.screen.captures).toBe(0);
+    expect(firstPayload().userContent).toBe("Assist me");
+  });
 });
 
-describe('closing Ask', () => {
-    test('keeps the screen capture setting, and sends the search fields at their defaults', async () => {
-        ask.askService.setUseScreenCapture({ useScreenCapture: false });
-        ask.llm.answer({ events: ['{"status":"searching","query":"weather"}', '{"citations":[{"url":"https://a.com"}]}', '[DONE]'] });
-        await typeInAsk({ userPrompt: 'Weather?' });
-
-        await ask.askService.closeAskWindow();
-
-        expect(ask.lastState()).toEqual({
-            isVisible: false,
-            isLoading: false,
-            isStreaming: false,
-            currentQuestion: '',
-            currentResponse: '',
-            showTextInput: true,
-            interrupted: false,
-            screenshotData: null,
-            useScreenCapture: false,
-            isSearching: false,
-            searchCompleted: false,
-            searchQuery: null,
-            citations: [],
-        });
-        expect(ask.windows.isVisible({ window: 'ask' })).toBe(false);
-
-        // Reopened, Cmd+Enter still sends no screenshot.
-        ask.windows.open('ask', { visible: true });
-        await ask.askService.toggleAskButton({ fromShortcut: true });
-        expect(ask.screen.captures).toBe(0);
+describe("closing Ask", () => {
+  test("keeps the screen capture setting, and sends the search fields at their defaults", async () => {
+    ask.askService.setUseScreenCapture({ useScreenCapture: false });
+    ask.llm.answer({
+      events: [
+        '{"status":"searching","query":"weather"}',
+        '{"citations":[{"url":"https://a.com"}]}',
+        "[DONE]",
+      ],
     });
+    await typeInAsk({ userPrompt: "Weather?" });
 
-    test('stops the answer being streamed', async () => {
-        ask.llm.holdOpen({ events: [token('Half')] });
-        const sending = typeInAsk({ userPrompt: 'Long answer please' });
-        await vi.waitFor(() => expect(ask.lastState().currentResponse).toBe('Half'));
+    await ask.askService.closeAskWindow();
 
-        await ask.askService.closeAskWindow();
-        await sending;
-
-        expect(ask.lastState()).toMatchObject({ currentResponse: '', isStreaming: false });
-        expect(ask.savedSessions()[0]?.messages).toEqual([
-            { role: 'user', content: 'Long answer please' },
-            { role: 'assistant', content: 'Half' },
-        ]);
+    expect(ask.lastState()).toEqual({
+      isVisible: false,
+      isLoading: false,
+      isStreaming: false,
+      currentQuestion: "",
+      currentResponse: "",
+      showTextInput: true,
+      interrupted: false,
+      screenshotData: null,
+      useScreenCapture: false,
+      isSearching: false,
+      searchCompleted: false,
+      searchQuery: null,
+      citations: [],
     });
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
-    test('when focus leaves the app, only an empty Ask window closes', async () => {
-        answered('Kept');
-        await typeInAsk({ userPrompt: 'Hi' });
+    // Reopened, Cmd+Enter still sends no screenshot.
+    ask.windows.open("ask", { visible: true });
+    await ask.askService.toggleAskButton({ fromShortcut: true });
+    expect(ask.screen.captures).toBe(0);
+  });
 
-        ask.askService.closeIfEmpty();
-        expect(ask.windows.isVisible({ window: 'ask' })).toBe(true);
+  test("stops the answer being streamed", async () => {
+    ask.llm.holdOpen({ events: [token("Half")] });
+    const sending = typeInAsk({ userPrompt: "Long answer please" });
+    await vi.waitFor(() =>
+      expect(ask.lastState().currentResponse).toBe("Half"),
+    );
 
-        await ask.askService.closeAskWindow();
-        ask.windows.open('ask', { visible: true });
-        ask.askService.closeIfEmpty();
-        expect(ask.windows.isVisible({ window: 'ask' })).toBe(false);
+    await ask.askService.closeAskWindow();
+    await sending;
+
+    expect(ask.lastState()).toMatchObject({
+      currentResponse: "",
+      isStreaming: false,
     });
+    expect(ask.savedSessions()[0]?.messages).toEqual([
+      { role: "user", content: "Long answer please" },
+      { role: "assistant", content: "Half" },
+    ]);
+  });
+
+  test("when focus leaves the app, only an empty Ask window closes", async () => {
+    answered("Kept");
+    await typeInAsk({ userPrompt: "Hi" });
+
+    ask.askService.closeIfEmpty();
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
+
+    await ask.askService.closeAskWindow();
+    ask.windows.open("ask", { visible: true });
+    ask.askService.closeIfEmpty();
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
+  });
 });
 
-describe('the Ask button', () => {
-    test('shows a hidden Ask window with its input', async () => {
-        ask.windows.setVisibility({ window: 'ask', visible: false });
+describe("the Ask button", () => {
+  test("shows a hidden Ask window with its input", async () => {
+    ask.windows.setVisibility({ window: "ask", visible: false });
 
-        await ask.askService.toggleAskButton();
+    await ask.askService.toggleAskButton();
 
-        expect(ask.windows.isVisible({ window: 'ask' })).toBe(true);
-        expect(ask.lastState()).toMatchObject({ isVisible: true, showTextInput: true });
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
+    expect(ask.lastState()).toMatchObject({
+      isVisible: true,
+      showTextInput: true,
+    });
+  });
+
+  test("hides an empty Ask window", async () => {
+    await ask.askService.toggleAskButton();
+
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
+    expect(ask.states()).toEqual([]);
+  });
+
+  test("with an answer shown, shows or hides the input instead", async () => {
+    answered("An answer");
+    await typeInAsk({ userPrompt: "Hi" });
+    expect(ask.lastState().showTextInput).toBe(false);
+
+    await ask.askService.toggleAskButton();
+    expect(ask.lastState()).toMatchObject({
+      showTextInput: true,
+      currentResponse: "An answer",
     });
 
-    test('hides an empty Ask window', async () => {
-        await ask.askService.toggleAskButton();
-
-        expect(ask.windows.isVisible({ window: 'ask' })).toBe(false);
-        expect(ask.states()).toEqual([]);
+    await ask.askService.toggleAskButton();
+    expect(ask.lastState()).toMatchObject({
+      showTextInput: false,
+      currentResponse: "An answer",
     });
-
-    test('with an answer shown, shows or hides the input instead', async () => {
-        answered('An answer');
-        await typeInAsk({ userPrompt: 'Hi' });
-        expect(ask.lastState().showTextInput).toBe(false);
-
-        await ask.askService.toggleAskButton();
-        expect(ask.lastState()).toMatchObject({ showTextInput: true, currentResponse: 'An answer' });
-
-        await ask.askService.toggleAskButton();
-        expect(ask.lastState()).toMatchObject({ showTextInput: false, currentResponse: 'An answer' });
-        expect(ask.windows.isVisible({ window: 'ask' })).toBe(true);
-    });
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
+  });
 });
 
-describe('interrupting', () => {
-    test('stops the stream, shows the input, and keeps the part already answered', async () => {
-        ask.llm.holdOpen({ events: [token('Hel'), token('lo')] });
-        const sending = typeInAsk({ userPrompt: 'Tell me a story' });
-        await vi.waitFor(() => expect(ask.lastState().currentResponse).toBe('Hello'));
+describe("interrupting", () => {
+  test("stops the stream, shows the input, and keeps the part already answered", async () => {
+    ask.llm.holdOpen({ events: [token("Hel"), token("lo")] });
+    const sending = typeInAsk({ userPrompt: "Tell me a story" });
+    await vi.waitFor(() =>
+      expect(ask.lastState().currentResponse).toBe("Hello"),
+    );
 
-        ask.askService.interruptStream();
+    ask.askService.interruptStream();
 
-        await expect(sending).resolves.toEqual({ success: true });
-        expect(ask.lastState()).toMatchObject({ isLoading: false, isStreaming: false, showTextInput: true, interrupted: true, currentResponse: 'Hello' });
-        expect(ask.savedSessions()[0]?.messages).toEqual([
-            { role: 'user', content: 'Tell me a story' },
-            { role: 'assistant', content: 'Hello' },
-        ]);
+    await expect(sending).resolves.toEqual({ success: true });
+    expect(ask.lastState()).toMatchObject({
+      isLoading: false,
+      isStreaming: false,
+      showTextInput: true,
+      interrupted: true,
+      currentResponse: "Hello",
     });
+    expect(ask.savedSessions()[0]?.messages).toEqual([
+      { role: "user", content: "Tell me a story" },
+      { role: "assistant", content: "Hello" },
+    ]);
+  });
 });
 
-describe('a failed request', () => {
-    test('with a screenshot, is asked again as text only', async () => {
-        ask.llm.fail({ error: new Error('LLM stream API error: 400 Bad Request') });
-        answered('From the text');
+describe("a failed request", () => {
+  test("with a screenshot, is asked again as text only", async () => {
+    ask.llm.fail({ error: new Error("LLM stream API error: 400 Bad Request") });
+    answered("From the text");
 
-        await expect(typeInAsk({ userPrompt: 'What is on my screen?', useScreenCapture: true })).resolves.toEqual({ success: true });
+    await expect(
+      typeInAsk({
+        userPrompt: "What is on my screen?",
+        useScreenCapture: true,
+      }),
+    ).resolves.toEqual({ success: true });
 
-        expect(ask.llm.payloads).toHaveLength(2);
-        expect(ask.llm.payloads[1]).toEqual({
-            profile: 'whisper',
-            userContent: 'User Request: What is on my screen?',
-            context: { transcript: 'No conversation history available.', previousItems: [] },
-        });
-        expect(ask.lastState().currentResponse).toBe('From the text');
-        expect(ask.streamErrors()).toEqual([]);
+    expect(ask.llm.payloads).toHaveLength(2);
+    expect(ask.llm.payloads[1]).toEqual({
+      profile: "whisper",
+      userContent: "User Request: What is on my screen?",
+      context: {
+        transcript: "No conversation history available.",
+        previousItems: [],
+      },
+    });
+    expect(ask.lastState().currentResponse).toBe("From the text");
+    expect(ask.streamErrors()).toEqual([]);
+  });
+
+  test("without a screenshot, shows the error in the Ask window and gives the input back", async () => {
+    ask.llm.fail({
+      error: new Error("LLM stream API error: 500 Internal Server Error"),
     });
 
-    test('without a screenshot, shows the error in the Ask window and gives the input back', async () => {
-        ask.llm.fail({ error: new Error('LLM stream API error: 500 Internal Server Error') });
-
-        await expect(typeInAsk({ userPrompt: 'Hi' })).resolves.toEqual({ success: false, error: 'LLM stream API error: 500 Internal Server Error' });
-
-        expect(ask.llm.payloads).toHaveLength(1);
-        expect(ask.streamErrors()).toEqual(['LLM stream API error: 500 Internal Server Error']);
-        expect(ask.lastState()).toMatchObject({ isLoading: false, isStreaming: false, showTextInput: true });
+    await expect(typeInAsk({ userPrompt: "Hi" })).resolves.toEqual({
+      success: false,
+      error: "LLM stream API error: 500 Internal Server Error",
     });
 
-    test('over the quota, tells the Ask window the quota is used up', async () => {
-        ask.llm.fail({ error: new Error('LLM stream API error: 429 Too Many Requests') });
-
-        await typeInAsk({ userPrompt: 'Hi' });
-
-        expect(ask.streamErrors()).toEqual(['quota_exceeded']);
+    expect(ask.llm.payloads).toHaveLength(1);
+    expect(ask.streamErrors()).toEqual([
+      "LLM stream API error: 500 Internal Server Error",
+    ]);
+    expect(ask.lastState()).toMatchObject({
+      isLoading: false,
+      isStreaming: false,
+      showTextInput: true,
     });
+  });
+
+  test("over the quota, tells the Ask window the quota is used up", async () => {
+    ask.llm.fail({
+      error: new Error("LLM stream API error: 429 Too Many Requests"),
+    });
+
+    await typeInAsk({ userPrompt: "Hi" });
+
+    expect(ask.streamErrors()).toEqual(["quota_exceeded"]);
+  });
 });
 
-describe('a question clicked in the summary', () => {
-    test.each([
-        { prompt: '✨ What should I say next?', preset: 'meeting', profile: 'meeting_next' },
-        { prompt: '❗❗ Objection: too expensive', preset: 'sales', profile: 'sales_objection' },
-        { prompt: '✉️ Draft a follow-up email', preset: 'recruiting', profile: 'recruiting_email' },
-        { prompt: 'Please give me a summary of this discussion', preset: 'sales', profile: 'sales_summary' },
-        { prompt: '🔎 Root Cause: login fails', preset: 'customer-support', profile: 'customer_support_root_cause' },
-        { prompt: '❓ Clarify the deadline', preset: 'school', profile: 'school_question' },
-        { prompt: '📘 Define API', preset: 'unknown-preset', profile: 'meeting_define' },
-        { prompt: 'Random text input', preset: 'meeting', profile: 'whisper' },
-        // Each pill the analysis writes (summaryService), clicked back into Ask.
-        { prompt: '📈 Sales Follow-Up: pricing tiers', preset: 'sales', profile: 'sales_followup' },
-        { prompt: '❗❗Gap: no team lead experience', preset: 'recruiting', profile: 'recruiting_gap' },
-        { prompt: '👆 Suggested Question: why this role?', preset: 'recruiting', profile: 'recruiting_suggested_question' },
-        { prompt: '🔍 Troubleshooting Step: clear the cache', preset: 'customer-support', profile: 'customer_support_troubleshooting' },
-        { prompt: '📚 Study Question: what is entropy?', preset: 'school', profile: 'school_followup' },
-        { prompt: '❓ Who owns the launch?', preset: 'meeting', profile: 'meeting_question' },
-        { prompt: '📘 Define OKR', preset: 'school', profile: 'school_define' },
-    ])('"$prompt" under the $preset preset asks for $profile', async ({ prompt, preset, profile }) => {
-        ask.listen.presetId = preset;
+describe("a question clicked in the summary", () => {
+  test.each([
+    {
+      prompt: "✨ What should I say next?",
+      preset: "meeting",
+      profile: "meeting_next",
+    },
+    {
+      prompt: "❗❗ Objection: too expensive",
+      preset: "sales",
+      profile: "sales_objection",
+    },
+    {
+      prompt: "✉️ Draft a follow-up email",
+      preset: "recruiting",
+      profile: "recruiting_email",
+    },
+    {
+      prompt: "Please give me a summary of this discussion",
+      preset: "sales",
+      profile: "sales_summary",
+    },
+    {
+      prompt: "🔎 Root Cause: login fails",
+      preset: "customer-support",
+      profile: "customer_support_root_cause",
+    },
+    {
+      prompt: "❓ Clarify the deadline",
+      preset: "school",
+      profile: "school_question",
+    },
+    {
+      prompt: "📘 Define API",
+      preset: "unknown-preset",
+      profile: "meeting_define",
+    },
+    { prompt: "Random text input", preset: "meeting", profile: "whisper" },
+    // Each pill the analysis writes (summaryService), clicked back into Ask.
+    {
+      prompt: "📈 Sales Follow-Up: pricing tiers",
+      preset: "sales",
+      profile: "sales_followup",
+    },
+    {
+      prompt: "❗❗Gap: no team lead experience",
+      preset: "recruiting",
+      profile: "recruiting_gap",
+    },
+    {
+      prompt: "👆 Suggested Question: why this role?",
+      preset: "recruiting",
+      profile: "recruiting_suggested_question",
+    },
+    {
+      prompt: "🔍 Troubleshooting Step: clear the cache",
+      preset: "customer-support",
+      profile: "customer_support_troubleshooting",
+    },
+    {
+      prompt: "📚 Study Question: what is entropy?",
+      preset: "school",
+      profile: "school_followup",
+    },
+    {
+      prompt: "❓ Who owns the launch?",
+      preset: "meeting",
+      profile: "meeting_question",
+    },
+    { prompt: "📘 Define OKR", preset: "school", profile: "school_define" },
+  ])(
+    '"$prompt" under the $preset preset asks for $profile',
+    async ({ prompt, preset, profile }) => {
+      ask.listen.presetId = preset;
 
-        await ask.askService.sendMessage({ userPrompt: prompt });
+      await ask.askService.sendMessage({ userPrompt: prompt });
 
-        expect(firstPayload().profile).toBe(profile);
+      expect(firstPayload().profile).toBe(profile);
+    },
+  );
+
+  test("an action goes with the transcript and the role", async () => {
+    ask.listen.presetId = "sales";
+    ask.listen.roleText =
+      "You are a sales assistant helping sell CRM software.";
+    ask.listen.history = ["me: hi", "them: hello"];
+
+    await ask.askService.sendMessage({
+      userPrompt: "✨ What should I say next?",
     });
 
-    test('an action goes with the transcript and the role', async () => {
-        ask.listen.presetId = 'sales';
-        ask.listen.roleText = 'You are a sales assistant helping sell CRM software.';
-        ask.listen.history = ['me: hi', 'them: hello'];
+    expect(firstPayload()).toEqual({
+      profile: "sales_next",
+      userContent: "✨ What should I say next?",
+      role: "You are a sales assistant helping sell CRM software.",
+      context: { transcript: "me: hi\nthem: hello", previousItems: [] },
+    });
+  });
 
-        await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
+  test("a definition goes without the transcript and without the role", async () => {
+    ask.listen.presetId = "sales";
+    ask.listen.roleText = "You are a sales assistant.";
+    ask.listen.history = ["me: we use an API"];
 
-        expect(firstPayload()).toEqual({
-            profile: 'sales_next',
-            userContent: '✨ What should I say next?',
-            role: 'You are a sales assistant helping sell CRM software.',
-            context: { transcript: 'me: hi\nthem: hello', previousItems: [] },
-        });
+    await ask.askService.sendMessage({ userPrompt: "📘 Define API" });
+
+    expect(firstPayload()).toEqual({
+      profile: "sales_define",
+      userContent: "📘 Define API",
+      context: null,
+    });
+  });
+
+  test.each(["🗒️ Recap meeting so far", "📝 Show summary"])(
+    '"%s" goes with the transcript, without the role',
+    async (prompt) => {
+      ask.listen.presetId = "recruiting";
+      ask.listen.roleText = "You are a recruiting assistant.";
+      ask.listen.history = ["me: candidate looks great"];
+
+      await ask.askService.sendMessage({ userPrompt: prompt });
+
+      expect(firstPayload()).not.toHaveProperty("role");
+      expect(firstPayload().context).toEqual({
+        transcript: "me: candidate looks great",
+        previousItems: [],
+      });
+    },
+  );
+
+  test("with no role set, sends none", async () => {
+    ask.listen.presetId = "sales";
+
+    await ask.askService.sendMessage({
+      userPrompt: "✨ What should I say next?",
     });
 
-    test('a definition goes without the transcript and without the role', async () => {
-        ask.listen.presetId = 'sales';
-        ask.listen.roleText = 'You are a sales assistant.';
-        ask.listen.history = ['me: we use an API'];
-
-        await ask.askService.sendMessage({ userPrompt: '📘 Define API' });
-
-        expect(firstPayload()).toEqual({ profile: 'sales_define', userContent: '📘 Define API', context: null });
-    });
-
-    test.each(['🗒️ Recap meeting so far', '📝 Show summary'])('"%s" goes with the transcript, without the role', async prompt => {
-        ask.listen.presetId = 'recruiting';
-        ask.listen.roleText = 'You are a recruiting assistant.';
-        ask.listen.history = ['me: candidate looks great'];
-
-        await ask.askService.sendMessage({ userPrompt: prompt });
-
-        expect(firstPayload()).not.toHaveProperty('role');
-        expect(firstPayload().context).toEqual({ transcript: 'me: candidate looks great', previousItems: [] });
-    });
-
-    test('with no role set, sends none', async () => {
-        ask.listen.presetId = 'sales';
-
-        await ask.askService.sendMessage({ userPrompt: '✨ What should I say next?' });
-
-        expect(firstPayload()).not.toHaveProperty('role');
-    });
+    expect(firstPayload()).not.toHaveProperty("role");
+  });
 });

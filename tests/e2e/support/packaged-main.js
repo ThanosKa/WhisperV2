@@ -2,5 +2,5 @@
 // It does what `electron -r main-preload.js .` does for the development app: the preload runs in
 // main before any of the app's code, then the app starts from its own entry point, the main that
 // electron-vite built.
-require('./main-preload');
-require('../../../out/main/index.js');
+require("./main-preload");
+require("../../../out/main/index.js");

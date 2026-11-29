@@ -1,15 +1,15 @@
-import { defineProject } from 'vitest/config';
+import { defineProject } from "vitest/config";
 
 export default defineProject({
-    resolve: {
-        // The `@/*` path from tsconfig.json.
-        tsconfigPaths: true,
-    },
-    test: {
-        name: 'whisper_web',
-        environment: 'jsdom',
-        include: ['**/*.test.{ts,tsx}'],
-        exclude: ['**/node_modules/**', '.next/**', 'out/**'],
-        setupFiles: ['./vitest.setup.ts'],
-    },
+  resolve: {
+    // The `@/*` path from tsconfig.json.
+    tsconfigPaths: true,
+  },
+  test: {
+    name: "whisper_web",
+    environment: "jsdom",
+    include: ["**/*.test.{ts,tsx}"],
+    exclude: ["**/node_modules/**", ".next/**", "out/**"],
+    setupFiles: ["./vitest.setup.ts"],
+  },
 });

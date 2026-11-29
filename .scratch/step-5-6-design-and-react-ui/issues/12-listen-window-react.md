@@ -52,3 +52,6 @@ Done on branch `ticket-12-listen-window`. Electron suite not run (ticket 16): th
 - `animation-delay` of the three dots is an arbitrary class (`[animation-delay:0.2s]`), as DESIGN.md says delays are choreography, not tokens. Failed calls are swallowed where Lit wrote to the console (no renderer logger).
 - Not changed, for ticket 16: `tests/e2e/screenshots.spec.ts` still hides `.version-info` for Settings (that class went with ticket 10) and says "The windows are Lit components".
 
+### Results (2026-11-29, branch `ticket-12-listen-window`, after merging the `step-5-6` tip 17504f0 and `pnpm install`)
+- `pnpm type-check`: passes. `pnpm test`: 56 files, 725 tests pass (new: 3 files in `tests/unit/renderer`, 34 tests, written test-first; the preload test lists the new `listen` calls and drops three groups; the windowManager test checks the listen dev-server load). `pnpm run build:all`: builds (`out/renderer/listen/index.html`). `pnpm lint`: skipped. The Electron binary in `node_modules` was broken once (`node install.js` fixed it).
+

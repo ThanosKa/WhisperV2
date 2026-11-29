@@ -138,7 +138,6 @@ const expectedShape = {
         'onPresetsUpdated',
         'removeOnPresetsUpdated',
     ],
-    planView: ['cancelHidePlanWindow', 'hidePlanWindow'],
     listenCapture: [
         'sendMicAudioContent',
         'sendSystemAudioContent',
@@ -152,6 +151,7 @@ const expectedShape = {
     // The React windows' groups, named by feature
     events: ['on'],
     recovery: ['handleAction'],
+    plan: ['cancelHide', 'hide'],
     screenshot: ['cancelHide', 'hide'],
 };
 
@@ -197,6 +197,8 @@ describe('window.api', () => {
         ['askView', 'showScreenshotWindow', ['iVBOR', { x: 1, y: 2 }], 'show-screenshot-window', [{ base64Data: 'iVBOR', position: { x: 1, y: 2 } }]],
         ['headerController', 'sendHeaderStateChanged', ['main'], 'header-state-changed', ['main']],
         ['headerController', 'sendAuthStarted', [], 'auth-started', []],
+        ['plan', 'cancelHide', [], 'cancel-hide-plan-window', []],
+        ['plan', 'hide', [], 'hide-plan-window', []],
         ['screenshot', 'cancelHide', [], 'cancel-hide-screenshot-window', []],
         ['screenshot', 'hide', [], 'hide-screenshot-window', []],
     ])('%s.%s sends its channel with the same arguments as before', (namespace, name, args, channel, sent) => {

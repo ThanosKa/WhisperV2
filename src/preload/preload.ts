@@ -326,13 +326,6 @@ const api = {
         removeOnPresetsUpdated: (callback: Listener<'presets-updated'>) => unlisten({ channel: 'presets-updated', listener: callback }),
     },
 
-    // src/renderer/plan/PlanView.js
-    planView: {
-        // Plan window management
-        cancelHidePlanWindow: () => send({ channel: 'cancel-hide-plan-window', args: [] }),
-        hidePlanWindow: () => send({ channel: 'hide-plan-window', args: [] }),
-    },
-
     // src/renderer/listen/audioCore/listenCapture.js
     listenCapture: {
         // Audio Management
@@ -368,6 +361,12 @@ const api = {
     recovery: {
         handleAction: ({ action, sessionId }: { action: RecoveryAction; sessionId: InvokeArgs['listen:handleRecoveryAction'][1] }) =>
             invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
+    },
+
+    // The plan tooltip window: keep it while the pointer is over it, hide it when the pointer leaves
+    plan: {
+        cancelHide: () => send({ channel: 'cancel-hide-plan-window', args: [] }),
+        hide: () => send({ channel: 'hide-plan-window', args: [] }),
     },
 
     // The screenshot preview window: keep it while the pointer is over it, hide it when the pointer leaves

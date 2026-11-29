@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** open
+**Status:** resolved
 
 **Label:** ready-for-agent
 
@@ -20,3 +20,17 @@
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 
 ## Comments
+
+Done on branch `ticket-09-plan-window`. Electron suite not run (ticket 16).
+
+- `pnpm type-check` passes; `pnpm test`: 51 files, 592 tests pass (new: `tests/unit/renderer/planUsage.test.ts`, 22 tests, written test-first); `pnpm run build:all` builds (`out/renderer/plan/index.html`). `pnpm lint` skipped.
+- Window: `src/renderer/plan/` (`index.html`, `main.tsx`, `plan.css`, `plan.tsx`, `plan-usage.ts`). The quota logic is pure functions in `plan-usage.ts` (zod-parsed quotas); `plan.tsx` is the view. Lit files, the `planView` preload group and the `plan-view` case in WhisperApp are deleted; preload now has `window.api.plan.{cancelHide,hide}`.
+- Same CSS values as the Lit file: glass panel (black-a90, white-a25 border, blur 20px, shadow-popover, 60px min height, `::before` gradient), 12/16 padding, text sizes, the 320px narrow rules, the 12px spinner. Text strings unchanged, so the role/name locator `You have N responses left.` and `plan.png` keep working.
+- `tests/e2e/fixtures.ts` `isView` knows `plan`; `windowIpc.test.ts` finds the plan window by its page path.
+
+### Decisions for the owner to review
+- The Lit window had no "upgrade link" (that is the header's "Upgrade to Pro" button, unchanged), so none was added.
+- The Lit window fetched `/api/auth/user-by-session/...` when the signed-in user had no response quota. The ticket says no network call, so that case now shows the defaults (free, 10 per day, 15 min), the same as its failure path.
+- A `get-current-user` answer that arrives after an event no longer overwrites the newer event data (Lit overwrote it).
+- Lit's `quota:update` handler also read an `sttQuota` field; the event schema has no such field and main never sends it, so it was dropped.
+- Not run: the `plan.png` screenshot comparison (ticket 16).

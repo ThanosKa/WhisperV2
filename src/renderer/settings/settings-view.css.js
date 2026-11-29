@@ -2,10 +2,7 @@ import { css } from '../assets/lit-core-2.7.4.min.js';
 
 export const settingsViewStyles = css`
     * {
-        font-family:
-            system-ui,
-            -apple-system,
-            sans-serif;
+        font-family: var(--font-sans);
         cursor: default;
         user-select: none;
     }
@@ -14,7 +11,7 @@ export const settingsViewStyles = css`
         display: block;
         width: 240px;
         height: 100%;
-        color: white;
+        color: var(--foreground);
     }
 
     /* ────────────────[ TOGGLE SWITCH STYLING ]─────────────── */
@@ -23,13 +20,13 @@ export const settingsViewStyles = css`
         align-items: center;
         justify-content: space-between;
         padding: 8px 0;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
     }
 
     .toggle-label {
-        font-size: 12px;
+        font-size: var(--text-caption);
         font-weight: 500;
-        color: white;
+        color: var(--foreground);
         flex: 1;
     }
 
@@ -55,15 +52,15 @@ export const settingsViewStyles = css`
         position: relative;
         width: 32px;
         height: 16px;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 9999px;
+        background: var(--white-a20);
+        border-radius: var(--radius-full);
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all var(--transition-duration-base) var(--ease-css);
         flex-shrink: 0;
     }
 
     .toggle-switch.active {
-        background: #3b82f6;
+        background: var(--blue-500);
     }
 
     .toggle-knob {
@@ -72,10 +69,10 @@ export const settingsViewStyles = css`
         left: 2px;
         width: 12px;
         height: 12px;
-        background: white;
-        border-radius: 50%;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-        transition: transform 0.2s ease;
+        background: var(--foreground);
+        border-radius: var(--radius-circle);
+        box-shadow: var(--shadow-control);
+        transition: transform var(--transition-duration-base) var(--ease-css);
     }
 
     .toggle-switch.active .toggle-knob {
@@ -84,13 +81,13 @@ export const settingsViewStyles = css`
 
     /* ────────────────[ KEYBOARD SHORTCUT STYLING ]─────────────── */
     .shortcut-key {
-        background: rgba(255, 255, 255, 0.05);
-        color: white;
-        border-radius: 4px;
+        background: var(--white-a5);
+        color: var(--foreground);
+        border-radius: var(--radius-sm);
         padding: 2px 8px;
-        font-size: 12px;
+        font-size: var(--text-caption);
         line-height: 1;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -99,7 +96,7 @@ export const settingsViewStyles = css`
     }
 
     .shortcut-key:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
     }
 
     .shortcut-keys {
@@ -114,10 +111,10 @@ export const settingsViewStyles = css`
         flex-direction: column;
         height: 100%;
         width: 100%;
-        background: rgba(0, 0, 0, 0.8);
+        background: var(--black-a80);
         backdrop-filter: blur(12px);
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.4);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--white-a40);
         box-sizing: border-box;
         position: relative;
         overflow-y: auto;
@@ -130,17 +127,17 @@ export const settingsViewStyles = css`
     }
 
     .settings-container::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 3px;
+        background: var(--white-a5);
+        border-radius: var(--radius-xs);
     }
 
     .settings-container::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
+        background: var(--white-a20);
+        border-radius: var(--radius-xs);
     }
 
     .settings-container::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.3);
+        background: var(--white-a30);
     }
 
     .settings-container::before {
@@ -152,9 +149,9 @@ export const settingsViewStyles = css`
         bottom: 0;
         width: 100%;
         height: 100%;
-        background: rgba(0, 0, 0, 0.15);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        border-radius: 12px;
+        background: var(--black-a15);
+        box-shadow: var(--shadow-card);
+        border-radius: var(--radius-xl);
         filter: blur(10px);
         z-index: -1;
     }
@@ -164,27 +161,27 @@ export const settingsViewStyles = css`
         justify-content: space-between;
         align-items: flex-start;
         padding-bottom: 6px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid var(--border);
         position: relative;
         z-index: 1;
     }
 
     .app-title {
-        font-size: 12px;
+        font-size: var(--text-caption);
         font-weight: 500;
-        color: white;
+        color: var(--foreground);
         margin: 0 0 4px 0;
     }
 
     .account-info {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.7);
+        font-size: var(--text-caption);
+        color: var(--white-a70);
         margin: 0;
     }
 
     .version-info {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.7);
+        font-size: var(--text-caption);
+        color: var(--white-a70);
         margin: 0;
         text-align: center;
         margin-top: 16px;
@@ -193,7 +190,7 @@ export const settingsViewStyles = css`
     .invisibility-icon {
         padding-top: 2px;
         opacity: 0;
-        transition: opacity 0.3s ease;
+        transition: opacity var(--transition-duration-slow) var(--ease-css);
     }
 
     .invisibility-icon.visible {
@@ -219,8 +216,8 @@ export const settingsViewStyles = css`
         justify-content: space-between;
         align-items: center;
         padding: 4px 0;
-        color: white;
-        font-size: 12px;
+        color: var(--foreground);
+        font-size: var(--text-caption);
     }
 
     .shortcut-name {
@@ -235,25 +232,25 @@ export const settingsViewStyles = css`
 
     .cmd-key,
     .shortcut-key {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 4px;
+        background: var(--white-a5);
+        border-radius: var(--radius-sm);
         width: auto;
         min-width: 16px;
         height: 16px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 11px;
+        font-size: var(--text-label);
         font-weight: 500;
-        color: white;
+        color: var(--foreground);
         padding: 2px 8px;
         line-height: 1;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
     }
 
     .cmd-key:hover,
     .shortcut-key:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
     }
 
     /* Buttons Section */
@@ -262,22 +259,22 @@ export const settingsViewStyles = css`
         flex-direction: column;
         gap: 4px;
         padding-top: 6px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid var(--border);
         position: relative;
         z-index: 1;
         flex: 1;
     }
 
     .settings-button {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 4px;
-        color: white;
+        background: var(--white-a5);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--foreground);
         padding: 5px 10px;
-        font-size: 12px;
+        font-size: var(--text-caption);
         font-weight: 400;
         cursor: pointer;
-        transition: all 0.15s ease;
+        transition: all var(--transition-duration-fast) var(--ease-css);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -285,8 +282,8 @@ export const settingsViewStyles = css`
     }
 
     .settings-button:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(255, 255, 255, 0.2);
+        background: var(--border);
+        border-color: var(--white-a20);
     }
 
     .settings-button:active {
@@ -302,26 +299,26 @@ export const settingsViewStyles = css`
     }
 
     .settings-button.danger {
-        background: rgba(255, 59, 48, 0.1);
-        border-color: rgba(255, 59, 48, 0.3);
-        color: rgba(255, 59, 48, 0.9);
+        background: var(--red-500-a10);
+        border-color: var(--system-red-a30);
+        color: var(--system-red-a90);
     }
 
     .settings-button.danger:hover {
-        background: rgba(255, 59, 48, 0.15);
-        border-color: rgba(255, 59, 48, 0.4);
+        background: var(--system-red-a15);
+        border-color: var(--system-red-a40);
     }
 
     .settings-button.primary {
-        background-color: rgba(59, 130, 246, 0.5);
-        border-color: rgba(59, 130, 246, 0.6);
-        color: rgb(255, 255, 255);
+        background-color: var(--blue-500-a50);
+        border-color: var(--blue-500-a60);
+        color: var(--foreground);
         font-weight: 600;
     }
 
     .settings-button.primary:hover {
-        background-color: rgba(59, 130, 246, 0.65);
-        border-color: rgba(59, 130, 246, 0.75);
+        background-color: var(--blue-500-a65);
+        border-color: var(--blue-500-a75);
     }
 
     .move-buttons,
@@ -333,7 +330,7 @@ export const settingsViewStyles = css`
     /* Preset Management Section */
     .preset-section {
         padding: 6px 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid var(--border);
     }
 
     .preset-header {
@@ -344,28 +341,28 @@ export const settingsViewStyles = css`
     }
 
     .preset-title {
-        font-size: 12px;
+        font-size: var(--text-caption);
         font-weight: 500;
-        color: white;
+        color: var(--foreground);
     }
 
     .preset-count {
-        font-size: 9px;
-        color: rgba(255, 255, 255, 0.5);
+        font-size: var(--text-micro);
+        color: var(--white-a50);
         margin-left: 4px;
     }
 
     .preset-toggle {
-        font-size: 10px;
-        color: rgba(255, 255, 255, 0.6);
+        font-size: var(--text-tiny);
+        color: var(--muted-foreground);
         cursor: pointer;
         padding: 2px 4px;
-        border-radius: 2px;
-        transition: background-color 0.15s ease;
+        border-radius: var(--radius-2xs);
+        transition: background-color var(--transition-duration-fast) var(--ease-css);
     }
 
     .preset-toggle:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--border);
     }
 
     .preset-list {
@@ -381,23 +378,23 @@ export const settingsViewStyles = css`
         justify-content: space-between;
         align-items: center;
         padding: 4px 6px;
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 3px;
+        background: var(--white-a5);
+        border-radius: var(--radius-xs);
         cursor: pointer;
-        transition: all 0.15s ease;
-        font-size: 11px;
+        transition: all var(--transition-duration-fast) var(--ease-css);
+        font-size: var(--text-label);
         border: 1px solid transparent;
     }
 
     .monitor-item:hover {
-        background: rgba(255, 255, 255, 0.1);
-        border-color: rgba(255, 255, 255, 0.1);
+        background: var(--border);
+        border-color: var(--border);
     }
 
     .monitor-item.selected {
-        background: rgba(0, 122, 255, 0.25);
-        border-color: rgba(0, 122, 255, 0.6);
-        box-shadow: 0 0 0 1px rgba(0, 122, 255, 0.3);
+        background: var(--system-blue-a25);
+        border-color: var(--system-blue-a60);
+        box-shadow: var(--shadow-focus);
     }
 
     .preset-item-plain {
@@ -410,8 +407,8 @@ export const settingsViewStyles = css`
         justify-content: space-between;
         align-items: center;
         padding: 4px 0;
-        color: white;
-        font-size: 12px;
+        color: var(--foreground);
+        font-size: var(--text-caption);
     }
 
     .preset-item-plain:hover {
@@ -425,7 +422,7 @@ export const settingsViewStyles = css`
     }
 
     .monitor-name {
-        color: white;
+        color: var(--foreground);
         flex: 1;
         text-overflow: ellipsis;
         overflow: hidden;
@@ -438,8 +435,8 @@ export const settingsViewStyles = css`
     }
 
     .monitor-status {
-        font-size: 9px;
-        color: rgba(0, 122, 255, 0.8);
+        font-size: var(--text-micro);
+        color: var(--system-blue-a80);
         font-weight: 500;
         margin-left: 6px;
     }
@@ -447,19 +444,19 @@ export const settingsViewStyles = css`
     .no-presets-message {
         padding: 12px 8px;
         text-align: center;
-        color: rgba(255, 255, 255, 0.5);
-        font-size: 10px;
+        color: var(--white-a50);
+        font-size: var(--text-tiny);
         line-height: 1.4;
     }
 
     .no-presets-message .web-link {
-        color: rgba(0, 122, 255, 0.8);
+        color: var(--system-blue-a80);
         text-decoration: underline;
         cursor: pointer;
     }
 
     .no-presets-message .web-link:hover {
-        color: rgba(0, 122, 255, 1);
+        color: var(--system-blue);
     }
 
     .loading-state {
@@ -467,17 +464,17 @@ export const settingsViewStyles = css`
         align-items: center;
         justify-content: center;
         padding: 20px;
-        color: rgba(255, 255, 255, 0.7);
-        font-size: 12px;
+        color: var(--white-a70);
+        font-size: var(--text-caption);
     }
 
     .loading-spinner {
         width: 12px;
         height: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-top: 1px solid rgba(255, 255, 255, 0.8);
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
+        border: 1px solid var(--white-a20);
+        border-top: 1px solid var(--white-a80);
+        border-radius: var(--radius-circle);
+        animation: spin var(--animation-duration-spin) var(--ease-linear) infinite;
         margin-right: 6px;
     }
 
@@ -505,9 +502,9 @@ export const settingsViewStyles = css`
     .thinking-dot {
         width: 4px;
         height: 4px;
-        background: rgba(255, 255, 255, 0.6);
-        border-radius: 50%;
-        animation: thinking-pulse 1.4s infinite ease-in-out;
+        background: var(--muted-foreground);
+        border-radius: var(--radius-circle);
+        animation: thinking-pulse var(--animation-duration-bounce) infinite var(--ease-css-in-out);
     }
 
     .thinking-dot:nth-child(1) {
@@ -536,7 +533,7 @@ export const settingsViewStyles = css`
     }
 
     .thinking-slide {
-        animation: slideInFromRight 0.3s ease-out;
+        animation: slideInFromRight var(--transition-duration-slow) var(--ease-css-out);
     }
 
     @keyframes slideInFromRight {
@@ -557,8 +554,8 @@ export const settingsViewStyles = css`
     }
 
     .logout-loading:hover {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 255, 255, 0.1);
+        background: var(--white-a5);
+        border-color: var(--border);
     }
 
     /* ────────────────[ GLASS BYPASS ]─────────────── */

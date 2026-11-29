@@ -11,15 +11,12 @@ export const planViewStyles = css`
     }
 
     .plan-menu-wrapper {
-        background: rgba(11, 11, 11, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        border-radius: 10px;
+        background: var(--black-a90);
+        border: 1px solid var(--white-a25);
+        border-radius: var(--radius-panel);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
-        box-shadow:
-            0 8px 32px rgba(0, 0, 0, 0.4),
-            0 4px 16px rgba(0, 0, 0, 0.2),
-            inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        box-shadow: var(--shadow-popover);
         overflow: hidden;
         box-sizing: border-box;
         width: 100%;
@@ -29,34 +26,28 @@ export const planViewStyles = css`
 
     .plan-content {
         padding: 12px 16px;
-        color: white;
-        font-family:
-            'Helvetica Neue',
-            -apple-system,
-            BlinkMacSystemFont,
-            'Segoe UI',
-            Roboto,
-            sans-serif;
+        color: var(--foreground);
+        font-family: var(--font-helvetica-system);
     }
 
     .plan-primary-text {
-        font-size: 14px;
+        font-size: var(--text-body);
         font-weight: 500;
-        color: white;
+        color: var(--foreground);
         line-height: 1.4;
         margin: 0 0 4px 0;
     }
 
     .plan-secondary-text {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.7);
+        font-size: var(--text-caption);
+        color: var(--white-a70);
         line-height: 1.3;
         margin: 4px 0 0 0;
     }
 
     .plan-loading {
-        font-size: 12px;
-        color: rgba(255, 255, 255, 0.7);
+        font-size: var(--text-caption);
+        color: var(--white-a70);
         margin: 0;
         display: flex;
         align-items: center;
@@ -66,10 +57,10 @@ export const planViewStyles = css`
     .loading-spinner {
         width: 12px;
         height: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-top: 1px solid rgba(255, 255, 255, 0.8);
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
+        border: 1px solid var(--white-a30);
+        border-top: 1px solid var(--white-a80);
+        border-radius: var(--radius-circle);
+        animation: spin var(--animation-duration-spin) var(--ease-linear) infinite;
     }
 
     @keyframes spin {
@@ -89,8 +80,8 @@ export const planViewStyles = css`
         left: 0;
         right: 0;
         bottom: 0;
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.02) 100%);
-        border-radius: 10px;
+        background: linear-gradient(135deg, var(--border) 0%, var(--white-a5) 50%, var(--white-a0) 100%);
+        border-radius: var(--radius-panel);
         pointer-events: none;
         z-index: -1;
     }
@@ -106,11 +97,11 @@ export const planViewStyles = css`
         }
 
         .plan-primary-text {
-            font-size: 13px;
+            font-size: var(--text-small);
         }
 
         .plan-secondary-text {
-            font-size: 11px;
+            font-size: var(--text-label);
         }
     }
 
@@ -142,6 +133,6 @@ export const planViewStyles = css`
 
     /* Exception: Allow loading spinner animation even in glass mode */
     :host-context(body.has-glass) .loading-spinner {
-        animation: spin 1s linear infinite !important;
+        animation: spin var(--animation-duration-spin) var(--ease-linear) infinite !important;
     }
 `;

@@ -2,7 +2,7 @@ import { css } from '../assets/lit-core-2.7.4.min.js';
 
 export const screenshotViewStyles = css`
     * {
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif;
+        font-family: var(--font-system);
         cursor: default;
         user-select: none;
     }
@@ -11,7 +11,7 @@ export const screenshotViewStyles = css`
         display: block;
         width: 100%;
         height: 100%;
-        color: white;
+        color: var(--foreground);
     }
 
     .screenshot-container {
@@ -20,9 +20,9 @@ export const screenshotViewStyles = css`
         justify-content: center;
         width: 100%;
         height: 100%;
-        background: rgba(11, 11, 11, 0.55);
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: var(--background);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--white-a40);
         backdrop-filter: blur(25px);
         box-sizing: border-box;
         position: relative;
@@ -39,9 +39,9 @@ export const screenshotViewStyles = css`
         bottom: 0;
         width: 100%;
         height: 100%;
-        background: rgba(0, 0, 0, 0.15);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        border-radius: 12px;
+        background: var(--black-a15);
+        box-shadow: var(--shadow-card);
+        border-radius: var(--radius-xl);
         filter: blur(10px);
         z-index: -1;
     }
@@ -49,8 +49,8 @@ export const screenshotViewStyles = css`
     .screenshot-image {
         max-width: 100%;
         max-height: 100%;
-        border-radius: 6px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-screenshot);
         object-fit: contain;
     }
 
@@ -59,8 +59,8 @@ export const screenshotViewStyles = css`
         align-items: center;
         justify-content: center;
         padding: 20px;
-        color: rgba(255, 255, 255, 0.7);
-        font-size: 12px;
+        color: var(--white-a70);
+        font-size: var(--text-caption);
     }
 
     .screenshot-container::-webkit-scrollbar {
@@ -68,17 +68,17 @@ export const screenshotViewStyles = css`
     }
 
     .screenshot-container::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.05);
-        border-radius: 3px;
+        background: var(--white-a5);
+        border-radius: var(--radius-xs);
     }
 
     .screenshot-container::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
+        background: var(--white-a20);
+        border-radius: var(--radius-xs);
     }
 
     .screenshot-container::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.3);
+        background: var(--white-a30);
     }
 
     /* Glass bypass */
@@ -91,4 +91,3 @@ export const screenshotViewStyles = css`
         backdrop-filter: none !important;
     }
 `;
-

@@ -13,9 +13,9 @@ export class WhisperApp extends LitElement {
             display: block;
             width: 100%;
             height: 100%;
-            color: var(--text-color);
+            color: var(--foreground-soft);
             background: transparent;
-            border-radius: 7px;
+            border-radius: var(--radius-window);
         }
 
         listen-view {

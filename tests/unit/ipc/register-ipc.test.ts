@@ -6,7 +6,7 @@ import { desktopCapturer, shell, systemPreferences } from "electron";
 import { createPermissionService } from "@/main/permissions/permission-service";
 import { createShortcutsService } from "@/main/shortcuts/shortcuts-service";
 import { registerIpc } from "@/main/register-ipc";
-import sqliteClient from "@/main/db/sqlite-client";
+import { sqliteClient } from "@/main/db/sqlite-client";
 import { electronMock } from "@/tests/setup/electron-mocks";
 import { channelsRegisteredWith } from "@/tests/support/from-renderer";
 import { createFakeWhisperApp } from "@/tests/support/fake-whisper-app";

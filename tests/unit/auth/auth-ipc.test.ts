@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import Store from "electron-store";
-import sqliteClient from "@/main/db/sqlite-client";
+import { sqliteClient } from "@/main/db/sqlite-client";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import { createUserRepository } from "@/main/db/repositories/user";
 import { startAuth, type Auth } from "@/main/auth/auth";

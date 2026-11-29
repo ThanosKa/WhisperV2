@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
-import sqliteClient from "@/main/db/sqlite-client";
+import { sqliteClient } from "@/main/db/sqlite-client";
 import { createSettingsRepository } from "@/main/settings/settings-repository";
 import { createSettingsService } from "@/main/settings/settings-service";
 import { registerSettingsIpc } from "@/main/settings/settings-ipc";

@@ -1,7 +1,7 @@
 import { app } from "electron";
 import path from "path";
 import fs from "fs";
-import sqliteClient from "./sqlite-client";
+import { sqliteClient } from "./sqlite-client";
 import { logger } from "@/main/logger/logger";
 
 const log = logger.child({ module: "DatabaseInitializer" });
@@ -91,6 +91,4 @@ class DatabaseInitializer {
   }
 }
 
-const databaseInitializer = new DatabaseInitializer();
-
-export default databaseInitializer;
+export const databaseInitializer = new DatabaseInitializer();

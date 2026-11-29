@@ -33,7 +33,7 @@ const parseQuery = (rawQuery: string) => {
   };
 };
 
-export default function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
+export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Session[]>([]);
   const [isLoading, setIsLoading] = useState(false);

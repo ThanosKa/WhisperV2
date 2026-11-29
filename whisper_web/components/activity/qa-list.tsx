@@ -5,9 +5,11 @@ import { Sparkles, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type AiMessage } from "@/lib/api/types";
 
-const Markdown = dynamic(() => import("@/components/activity/markdown"), {
-  ssr: false,
-});
+const Markdown = dynamic(
+  () =>
+    import("@/components/activity/markdown").then((module) => module.Markdown),
+  { ssr: false },
+);
 
 type CopyButtonProps = {
   copied: boolean;

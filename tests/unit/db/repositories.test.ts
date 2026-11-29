@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type Database from "better-sqlite3";
-import sqliteClient from "@/main/db/sqlite-client";
+import { sqliteClient } from "@/main/db/sqlite-client";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import {
   createUserRepository,

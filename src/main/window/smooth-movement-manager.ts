@@ -19,7 +19,7 @@ type FadeOptions = {
 // Every `onComplete` acts on the animated window (hide it, restore its resizable flag), so it runs
 // only when the animation ends on a live window. A window destroyed mid-animation (the app quitting
 // during a fade-out) ends the animation without it: calling it threw `Object has been destroyed`.
-class SmoothMovementManager {
+export class SmoothMovementManager {
   private readonly windowPool: Map<string, BrowserWindow>;
   private readonly animationDuration = 300;
   isAnimating = false;
@@ -150,5 +150,3 @@ class SmoothMovementManager {
     }
   }
 }
-
-export default SmoothMovementManager;

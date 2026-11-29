@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
 import type Database from "better-sqlite3";
-import sqliteClient from "@/main/db/sqlite-client";
+import { sqliteClient } from "@/main/db/sqlite-client";
 import { createSettingsRepository } from "@/main/settings/settings-repository";
 import { createSettingsService } from "@/main/settings/settings-service";
 import type { CurrentUser } from "@/main/db/current-user";

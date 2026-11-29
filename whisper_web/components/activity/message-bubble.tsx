@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Copy, Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import Markdown from "@/components/activity/markdown";
+import { Markdown } from "@/components/activity/markdown";
 
 type MessageBubbleProps = {
   content: string | null;

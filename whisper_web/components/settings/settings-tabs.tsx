@@ -29,7 +29,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   // { id: 'billing', name: 'Billing', href: '/settings/billing' },
 ];
 
-export default function SettingsTabs({ className }: { className?: string }) {
+export function SettingsTabs({ className }: { className?: string }) {
   const pathname = usePathname();
   const normalizedPath = normalizePathname(pathname);
 

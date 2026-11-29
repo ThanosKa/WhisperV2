@@ -6,7 +6,7 @@ import {
   createRepositories,
   type Repositories,
 } from "@/main/db/create-repositories";
-import sqliteClient from "@/main/db/sqlite-client";
+import { sqliteClient } from "@/main/db/sqlite-client";
 import {
   createListenService,
   type ListenService,

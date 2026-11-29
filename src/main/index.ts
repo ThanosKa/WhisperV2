@@ -17,8 +17,8 @@ import { autoUpdater } from "electron-updater";
 import { startAutoUpdate } from "./auto-update";
 import { setupDeepLinks } from "./deep-links";
 import { createWindows, windows } from "./window/window-manager";
-import databaseInitializer from "./db/database-initializer";
-import sqliteClient from "./db/sqlite-client";
+import { databaseInitializer } from "./db/database-initializer";
+import { sqliteClient } from "./db/sqlite-client";
 import { createRepositories } from "./db/create-repositories";
 import { createAskService } from "./ask/ask-service";
 import { captureScreenshot } from "./ask/screen-capture";
@@ -27,7 +27,7 @@ import { startAuth } from "./auth/auth";
 import { createPermissionService } from "./permissions/permission-service";
 import { createSettingsService } from "./settings/settings-service";
 import { createShortcutsService } from "./shortcuts/shortcuts-service";
-import config from "./config/config";
+import { config } from "./config/config";
 import {
   createListenService,
   type ListenService,

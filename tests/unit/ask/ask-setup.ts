@@ -1,4 +1,4 @@
-import sqliteClient from "@/main/db/sqlite-client";
+import { sqliteClient } from "@/main/db/sqlite-client";
 import { createRepositories } from "@/main/db/create-repositories";
 import {
   createAskService,

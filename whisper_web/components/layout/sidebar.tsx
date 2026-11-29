@@ -253,7 +253,5 @@ const SidebarComponent = ({
   );
 };
 
-const Sidebar = memo(SidebarComponent);
+export const Sidebar = memo(SidebarComponent);
 Sidebar.displayName = "Sidebar";
-
-export default Sidebar;

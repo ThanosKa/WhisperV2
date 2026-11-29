@@ -11,7 +11,7 @@ type MarkdownProps = {
   className?: string;
 };
 
-export default function Markdown({ content, className }: MarkdownProps) {
+export function Markdown({ content, className }: MarkdownProps) {
   // Memoize the parsed content for streaming performance
   const memoizedContent = React.useMemo(() => content, [content]);
 

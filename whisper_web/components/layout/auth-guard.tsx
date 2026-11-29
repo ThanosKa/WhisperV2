@@ -11,7 +11,7 @@ type AuthGuardProps = {
   redirectTo?: string;
 };
 
-export default function AuthGuard({
+export function AuthGuard({
   children,
   requireAuth = false,
   redirectTo = "/login",

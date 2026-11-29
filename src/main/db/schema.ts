@@ -7,7 +7,7 @@ export type TableSchema = {
   indexes?: readonly { name: string; columns: readonly string[] }[];
 };
 
-const LATEST_SCHEMA = {
+export const LATEST_SCHEMA = {
   users: {
     columns: [
       { name: "uid", type: "TEXT PRIMARY KEY" },
@@ -128,5 +128,3 @@ const LATEST_SCHEMA = {
     ],
   },
 } satisfies Record<string, TableSchema>;
-
-export default LATEST_SCHEMA;

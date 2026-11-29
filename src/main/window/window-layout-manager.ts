@@ -22,7 +22,7 @@ export function getCurrentDisplay(window: BrowserWindow | undefined): Display {
   return screen.getDisplayNearestPoint(windowCenter);
 }
 
-class WindowLayoutManager {
+export class WindowLayoutManager {
   private readonly windowPool: Map<string, BrowserWindow>;
 
   constructor(windowPool: Map<string, BrowserWindow>) {
@@ -514,5 +514,3 @@ class WindowLayoutManager {
     return { x: Math.round(clampedX), y: Math.round(clampedY) };
   }
 }
-
-export default WindowLayoutManager;

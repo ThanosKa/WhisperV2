@@ -108,5 +108,3 @@ export function InputDialog({
     </Dialog>
   );
 }
-
-export default InputDialog;

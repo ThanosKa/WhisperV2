@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import { z } from "zod";
-import LATEST_SCHEMA, { type TableSchema } from "./schema";
+import { LATEST_SCHEMA, type TableSchema } from "./schema";
 import { logger } from "@/main/logger/logger";
 import { DEFAULT_USER_ID } from "./default-user";
 import { nowSeconds } from "./now-seconds";
@@ -255,5 +255,4 @@ class SQLiteClient {
   }
 }
 
-const sqliteClient = new SQLiteClient();
-export default sqliteClient;
+export const sqliteClient = new SQLiteClient();

@@ -1,10 +1,8 @@
 import { BrowserWindow, screen, app, shell } from "electron";
 import type { Rectangle } from "electron";
-import WindowLayoutManager, {
-  getCurrentDisplay,
-} from "./window-layout-manager";
+import { WindowLayoutManager, getCurrentDisplay } from "./window-layout-manager";
 import type { Direction, WindowLayout } from "./window-layout-manager";
-import SmoothMovementManager from "./smooth-movement-manager";
+import { SmoothMovementManager } from "./smooth-movement-manager";
 import path from "node:path";
 import { env } from "@/main/config/env";
 import { logger } from "@/main/logger/logger";

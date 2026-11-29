@@ -29,7 +29,7 @@ Look: copied value by value from the Lit CSS: glass container (`--background`, `
 
 Tests (TDD): windowManager (Screenshot window loads `out/renderer/screenshot/index.html`; the send-after-load test finds the window by order), preload (shape: `screenshotView` gone, `screenshot` group; both sends), `tests/e2e/fixtures.ts` `isView` knows the React URL. `theme.test.ts`: the "Lit sources found" floor `>= 15` became `> 0` (the floor drops with every deleted Lit file; ticket 07 hits the same line).
 
-Checks after merging the `step-5-6` tip and `pnpm install`: see the last line below.
+Checks after merging the `step-5-6` tip (already up to date) and `pnpm install`: `pnpm type-check` clean; `pnpm test` 50 files, 563 tests passed (562 before this ticket plus 1 new); `pnpm run build:all` built. `pnpm lint` skipped; Electron suite not run (ticket 16).
 
 #### Decisions for the owner to review
 - The Lit `body.has-glass` bypass rules were not ported: nothing in the repo ever sets that class (dead CSS).

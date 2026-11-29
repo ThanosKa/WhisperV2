@@ -226,7 +226,7 @@ The same tests, unchanged in what they check, then decide whether each React win
   - Font smoothing or Tailwind's base styles are not reasons on their own. The window is fixed instead.
 - **When the Electron suite runs.**
   - During tickets, only type-check, the Vitest suites and the build run, with no windows opened.
-  - Window tickets need the screenshots to decide. Each window ticket runs the screenshots spec and the smoke spec once, at its end. The prefactor and the step-5 Lit ticket do the same. This is the same exception the shortcuts ticket had in the last spec.
+  - No ticket runs the Electron suite, window tickets included (owner, 2026-11-29). A window that drifts from its screenshot is found and fixed in the end-of-spec ticket.
   - The full suite runs once at the end, in dev and on the packaged build. A failing test may be rerun alone once.
 - **Audio capture.** It is checked by the Listen smoke test and the fake server, as today. No new tests. Its move is behaviour-preserving and runs before the listen window flips.
 - **Dashboard.** The page tests (Vitest, MSW and Testing Library) run in every dashboard ticket. The screenshot script and pixel diff run after the theme file and after the Kosmos swap, against the current images.

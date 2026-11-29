@@ -14,7 +14,7 @@
 - [ ] Only where neither exists, a `data-testid` is added to the Lit markup, and the comments list each one so the React windows keep it
 - [ ] The screenshot CSS injection into shadow roots stays for now (Lit still renders); the comments note it goes in ticket 15
 - [ ] The suite is still 14 tests and checks the same things
-- [ ] The full Electron suite runs once at the end, in dev, and passes 14/14 on Lit (this ticket's exception to the end-of-spec rule); results recorded in the comments
+- [ ] The Electron suite is not run in this ticket (no windows on the owner's screen); it runs once at the end of the spec, in ticket 16 (owner, 2026-11-29)
 - [ ] `pnpm type-check` and `pnpm test` pass, and `pnpm run build:all` builds. The test counts are recorded in this ticket's comments. `pnpm lint` is skipped (no config until the oxlint effort), and no lint rule is added or silenced
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 

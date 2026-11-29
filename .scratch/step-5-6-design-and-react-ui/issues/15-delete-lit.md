@@ -14,7 +14,7 @@
 - [ ] Kept: the vendored echo-cancellation module, the system-audio helper binary, and the icons and images the windows use
 - [ ] The screenshot spec's CSS injection into shadow roots is simplified now that no window uses shadow DOM
 - [ ] `pnpm run build:all` builds through electron-vite and the dashboard build only; nothing in the renderer is JavaScript except the vendored echo-cancellation module
-- [ ] - [ ] At the end, the screenshots spec and the smoke spec run once (the spec's exception for window tickets); results recorded in the comments. A failing test may be rerun alone once
+- [ ] The Electron suite is not run in this ticket (no windows on the owner's screen); it runs once at the end of the spec, in ticket 16 (owner, 2026-11-29)
 - [ ] `pnpm type-check` and `pnpm test` pass, and `pnpm run build:all` builds. The test counts are recorded in this ticket's comments. `pnpm lint` is skipped (no config until the oxlint effort), and no lint rule is added or silenced
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 

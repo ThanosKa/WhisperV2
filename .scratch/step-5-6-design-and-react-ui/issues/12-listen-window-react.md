@@ -15,7 +15,7 @@
 - [ ] If the summary renders markdown, this ticket makes the shared markdown component (`react-markdown`, `remark-gfm`, `rehype-highlight`, github-dark from the package) in the shared folder, for ticket 13 to reuse
 - [ ] Its Lit code and its view-named preload groups (when no Lit code uses them) are deleted
 - [ ] The listen screenshot passes at today's tolerance with no re-baseline; the Listen smoke tests and the fake-server tests pass
-- [ ] - [ ] At the end, the screenshots spec and the smoke spec run once (the spec's exception for window tickets); results recorded in the comments. A failing test may be rerun alone once
+- [ ] The Electron suite is not run in this ticket (no windows on the owner's screen); it runs once at the end of the spec, in ticket 16 (owner, 2026-11-29)
 - [ ] `pnpm type-check` and `pnpm test` pass, and `pnpm run build:all` builds. The test counts are recorded in this ticket's comments. `pnpm lint` is skipped (no config until the oxlint effort), and no lint rule is added or silenced
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 

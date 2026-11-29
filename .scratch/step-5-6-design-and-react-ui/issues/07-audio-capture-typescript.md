@@ -15,7 +15,7 @@
 - [ ] It has a small typed interface (start, stop, and what it sends to main), called through `window.api`; the Lit listen window uses it until ticket 12
 - [ ] No React in the folder; it imports only from `src/shared` and its own files
 - [ ] The Listen smoke test and the fake-server tests pass
-- [ ] - [ ] At the end, the screenshots spec and the smoke spec run once (the spec's exception for window tickets); results recorded in the comments. A failing test may be rerun alone once
+- [ ] The Electron suite is not run in this ticket (no windows on the owner's screen); it runs once at the end of the spec, in ticket 16 (owner, 2026-11-29)
 - [ ] `pnpm type-check` and `pnpm test` pass, and `pnpm run build:all` builds. The test counts are recorded in this ticket's comments. `pnpm lint` is skipped (no config until the oxlint effort), and no lint rule is added or silenced
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 

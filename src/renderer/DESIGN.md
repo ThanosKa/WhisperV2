@@ -420,10 +420,10 @@ Quick and plain. Hover and color changes take 150ms with `ease` (`--transition-d
 
 ## Components
 
-The windows, Lit components except where marked React:
+The windows, all React components:
 
 - **Header bar (React):** `--gray-11-a66` glass with a `--white-a40` edge, `--radius-capsule`, `--shadow-header`; buttons inside are transparent pills that fill with `--white-a15` or `--white-a20` on hover. Text `--text-small` in `--font-sans`.
-- **Ask:** `--background` glass, `--radius-md`; the user's question sits in a `--white-a5` bubble with a `--white-a15` edge; answers in `--text-reading`; code blocks on `--black-a40` with the `syntax-*` colors.
+- **Ask (React):** `--background` glass, `--radius-md`; the user's question sits in a `--white-a5` bubble with a `--white-a15` edge; answers in `--text-body` through the shared markdown component (`src/renderer/shared/markdown`); code blocks on `--black-a40` in plain `--foreground`, not highlighted (the Lit Ask never loaded highlight.js).
 - **Listen (React):** `--gray-11-a66` glass, `--radius-xl`; the transcript and summary use `--font-helvetica`; the preset select is `--gray-11-a80`.
 - **Settings (React):** `--black-a80` glass, `--radius-lg`; destructive buttons use the `system-red-*` tints; selection uses `system-blue-*` and `blue-500-*`.
 - **Plan menu (React):** `--black-a90` glass, `--white-a25` edge, `--radius-panel`, `--shadow-popover`.

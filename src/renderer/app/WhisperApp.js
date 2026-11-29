@@ -1,5 +1,4 @@
 import { html, css, LitElement } from '../assets/lit-core-2.7.4.min.js';
-import { AskView } from '../ask/AskView.js';
 
 export class WhisperApp extends LitElement {
     static styles = css`
@@ -115,8 +114,6 @@ export class WhisperApp extends LitElement {
 
     render() {
         switch (this.currentView) {
-            case 'ask':
-                return html`<ask-view></ask-view>`;
             case 'history':
                 return html`<history-view></history-view>`;
             case 'help':

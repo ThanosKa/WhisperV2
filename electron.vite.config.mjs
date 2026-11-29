@@ -55,6 +55,7 @@ export default defineConfig({
                     screenshot: resolve(import.meta.dirname, 'src/renderer/screenshot/index.html'),
                     header: resolve(import.meta.dirname, 'src/renderer/header/index.html'),
                     listen: resolve(import.meta.dirname, 'src/renderer/listen/index.html'),
+                    ask: resolve(import.meta.dirname, 'src/renderer/ask/index.html'),
                 },
             },
         },

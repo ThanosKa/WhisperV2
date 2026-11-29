@@ -77,7 +77,7 @@ const seedLoggedInSession = async ({ userDataDir }: { userDataDir: string }) => 
     await fs.writeFile(path.join(userDataDir, 'auth-session.json'), JSON.stringify(store));
 };
 
-// The view a window's page shows: a React window by its entry's path, a Lit window by its `?view=`.
+// The view a window's page shows: every window is React, found by its entry's path.
 const REACT_PAGES = {
     header: '/header/index.html',
     recoveryToast: '/recovery-toast/index.html',
@@ -85,22 +85,10 @@ const REACT_PAGES = {
     plan: '/plan/index.html',
     screenshot: '/screenshot/index.html',
     listen: '/listen/index.html',
-} as const satisfies Partial<Record<AppView, string>>;
+    ask: '/ask/index.html',
+} as const satisfies Record<AppView, string>;
 
-const isViewUrl = ({ url, view }: { url: string; view: AppView }) => {
-    const address = new URL(url);
-    switch (view) {
-        case 'header':
-        case 'recoveryToast':
-        case 'settings':
-        case 'plan':
-        case 'screenshot':
-        case 'listen':
-            return address.pathname.endsWith(REACT_PAGES[view]);
-        case 'ask':
-            return address.searchParams.get('view') === view;
-    }
-};
+const isViewUrl = ({ url, view }: { url: string; view: AppView }) => new URL(url).pathname.endsWith(REACT_PAGES[view]);
 
 const isView = ({ page, view }: { page: Page; view: AppView }) => isViewUrl({ url: page.url(), view });
 

@@ -1,6 +1,6 @@
-// The Lit renderer's build, run by electron-vite (electron.vite.config.mjs) for the windows still on
-// Lit; electron-vite's renderer build builds the React ones. It stays on esbuild until the last Lit
-// window is rewritten, so the Lit code is served unchanged.
+// The Lit renderer's build, run by electron-vite (electron.vite.config.mjs) for the Lit page
+// (content.html); electron-vite's renderer build builds the React windows. Every window is React
+// since Ask (ticket 13 of step 5-6), so no window loads this bundle; it goes with Lit (ticket 15).
 const esbuild = require('esbuild');
 const fs = require('fs');
 const path = require('path');

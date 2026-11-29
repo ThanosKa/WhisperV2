@@ -262,3 +262,8 @@ The same tests, unchanged in what they check, then decide whether each React win
   The map's line for steps 4a-2 and 4b-2 already says PR #16. The work order already records that steps 5 and 6 run as one spec.
 - **Behaviour changes kept on purpose:** tickets add them here with their reason.
   - The dashboard keeps Kosmos's component shapes and sizes (padding, heights, radii, the destructive button style) with Whisper's own colors, so its screenshots were re-baselined to the Kosmos pages (ticket 14). Reason: the next effort moves the dashboard to Kosmos's Soft preset anyway (owner, 2026-11-29).
+  - Ask (ticket 13), each a Lit bug or a quirk of its streaming parser (`smd`), not a choice:
+    - Closing Ask with its close button while an answer was still being typed broke the Lit typewriter for good: no later answer showed until the app restarted. The React window stops the typing and types the next answer.
+    - While an answer streams, half-written markdown shows as typed (`**bol` shows its asterisks until the closing `**` arrives); `smd` drew it bold at once. The finished answer looks the same.
+    - `\(...\)` and `\[...\]` show as written, with their parentheses and brackets; `smd` turned them into unknown `equation-*` elements that showed the inner text only.
+    - An answer that fails midway is replaced by "Something went wrong."; Lit mixed the error text into the half-typed answer.

@@ -25,21 +25,6 @@ const expectedShape = {
     common: ['getCurrentUser', 'startWebappAuth', 'resetAuthState', 'quitApplication', 'openExternal'],
     quota: ['onUpdate', 'removeOnUpdate', 'removeAll'],
     whisperApp: ['onClickThroughToggled', 'removeOnClickThroughToggled', 'removeAllClickThroughListeners'],
-    askView: [
-        'closeAskWindow',
-        'adjustWindowHeight',
-        'sendMessage',
-        'setUseScreenCapture',
-        'interruptStream',
-        'showScreenshotWindow',
-        'hideScreenshotWindow',
-        'onAskStateUpdate',
-        'removeOnAskStateUpdate',
-        'onAskStreamError',
-        'removeOnAskStreamError',
-        'onShowTextInput',
-        'removeOnShowTextInput',
-    ],
     // The React windows' groups, named by feature
     events: ['on'],
     recovery: ['handleAction', 'showToast'],
@@ -62,7 +47,7 @@ const expectedShape = {
         'showPermissionOnboarding',
         'signOut',
     ],
-    screenshot: ['cancelHide', 'hide'],
+    screenshot: ['cancelHide', 'hide', 'show'],
     audio: ['sendMicAudio', 'sendSystemAudio', 'startMacosSystemAudio', 'stopMacosSystemAudio', 'isSessionActive'],
     header: ['getPosition', 'moveTo', 'resize', 'notifyState'],
     auth: ['notifyStarted'],
@@ -79,7 +64,7 @@ const expectedShape = {
         'setAnalysisPreset',
         'sendQuestionFromSummary',
     ],
-    ask: ['toggle'],
+    ask: ['toggle', 'close', 'adjustWindowHeight', 'sendQuestion', 'setUseScreenCapture', 'interruptStream'],
     shortcuts: ['toggleAllWindowsVisibility'],
 };
 
@@ -98,9 +83,17 @@ describe('window.api', () => {
     });
 
     test.each<[string, string, unknown[], string, unknown[]]>([
-        ['askView', 'sendMessage', ['What did they decide?'], 'ask:sendQuestionFromAsk', ['What did they decide?', true, false]],
-        ['askView', 'sendMessage', ['Search it', false, true], 'ask:sendQuestionFromAsk', ['Search it', false, true]],
-        ['askView', 'adjustWindowHeight', ['ask', 420], 'adjust-window-height', [{ winName: 'ask', height: 420 }]],
+        [
+            'ask',
+            'sendQuestion',
+            [{ text: 'Search it', useScreenCapture: false, webSearchEnabled: true }],
+            'ask:sendQuestionFromAsk',
+            ['Search it', false, true],
+        ],
+        ['ask', 'adjustWindowHeight', [{ height: 420 }], 'adjust-window-height', [{ winName: 'ask', height: 420 }]],
+        ['ask', 'close', [], 'ask:closeAskWindow', []],
+        ['ask', 'setUseScreenCapture', [{ useScreenCapture: false }], 'ask:setUseScreenCapture', [false]],
+        ['ask', 'interruptStream', [], 'ask:interruptStream', []],
         ['listen', 'adjustWindowHeight', [{ height: 300 }], 'adjust-window-height', [{ winName: 'listen', height: 300 }]],
         ['listen', 'listAnalysisPresets', [], 'listen:listAnalysisPresets', []],
         ['listen', 'getAnalysisPreset', [], 'listen:getAnalysisPreset', []],
@@ -166,7 +159,7 @@ describe('window.api', () => {
     test.each<[string, string, unknown[], string, unknown[]]>([
         ['plan', 'setVisible', [{ visible: true }], 'window:showPlanWindow', [{ visible: true }]],
         ['plan', 'setVisible', [{ visible: false }], 'window:showPlanWindow', [{ visible: false }]],
-        ['askView', 'showScreenshotWindow', ['iVBOR', { x: 1, y: 2 }], 'show-screenshot-window', [{ base64Data: 'iVBOR', position: { x: 1, y: 2 } }]],
+        ['screenshot', 'show', [{ base64Data: 'iVBOR', position: { x: 1, y: 2 } }], 'show-screenshot-window', [{ base64Data: 'iVBOR', position: { x: 1, y: 2 } }]],
         ['header', 'notifyState', [{ state: 'main' }], 'header-state-changed', ['main']],
         ['auth', 'notifyStarted', [], 'auth-started', []],
         ['settings', 'show', [], 'show-settings-window', []],

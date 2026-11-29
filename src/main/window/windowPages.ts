@@ -5,13 +5,14 @@ import type { WindowName } from './windowManager';
 // The one map from window to page. A window shows either its old Lit page (an HTML file under
 // src/renderer/app, with the `?view=` that picks the component on content.html) or its React entry
 // (src/renderer/<entry>/index.html, one electron-vite entry per window). A window ticket flips its
-// line to `react` and deletes the window's Lit code; when no `lit` line is left, the Lit kind goes.
+// line to `react` and deletes the window's Lit code. Since Ask (ticket 13 of step 5-6) no `lit` line is
+// left; the Lit kind goes with the Lit page (ticket 15).
 export type WindowPage = { kind: 'lit'; file: 'content.html'; view?: string } | { kind: 'react'; entry: string };
 
 export const WINDOW_PAGES = {
     header: { kind: 'react', entry: 'header' },
     listen: { kind: 'react', entry: 'listen' },
-    ask: { kind: 'lit', file: 'content.html', view: 'ask' },
+    ask: { kind: 'react', entry: 'ask' },
     settings: { kind: 'react', entry: 'settings' },
     plan: { kind: 'react', entry: 'plan' },
     screenshot: { kind: 'react', entry: 'screenshot' },

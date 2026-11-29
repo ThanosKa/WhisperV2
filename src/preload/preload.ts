@@ -93,35 +93,6 @@ const api = {
         removeAllClickThroughListeners: () => unlistenAll('click-through-toggled'),
     },
 
-    // src/renderer/ask/AskView.js
-    askView: {
-        // Window Management
-        closeAskWindow: () => invoke({ channel: 'ask:closeAskWindow', args: [] }),
-        adjustWindowHeight,
-
-        // Message Handling
-        sendMessage: (text: string, useScreenCapture = true, webSearchEnabled = false) =>
-            invoke({ channel: 'ask:sendQuestionFromAsk', args: [text, useScreenCapture, webSearchEnabled] }),
-        setUseScreenCapture: (value: boolean) => invoke({ channel: 'ask:setUseScreenCapture', args: [value] }),
-        interruptStream: () => invoke({ channel: 'ask:interruptStream', args: [] }),
-
-        // Screenshot window management
-        showScreenshotWindow: (base64Data: string, position?: { x: number; y: number }) =>
-            send({ channel: 'show-screenshot-window', args: [{ base64Data, position }] }),
-        hideScreenshotWindow: () => send({ channel: 'hide-screenshot-window', args: [] }),
-
-        // Listeners
-        onAskStateUpdate: (callback: Listener<'ask:stateUpdate'>) => listen({ channel: 'ask:stateUpdate', listener: callback }),
-        removeOnAskStateUpdate: (callback: Listener<'ask:stateUpdate'>) => unlisten({ channel: 'ask:stateUpdate', listener: callback }),
-
-        onAskStreamError: (callback: Listener<'ask-response-stream-error'>) => listen({ channel: 'ask-response-stream-error', listener: callback }),
-        removeOnAskStreamError: (callback: Listener<'ask-response-stream-error'>) =>
-            unlisten({ channel: 'ask-response-stream-error', listener: callback }),
-
-        onShowTextInput: (callback: Listener<'ask:showTextInput'>) => listen({ channel: 'ask:showTextInput', listener: callback }),
-        removeOnShowTextInput: (callback: Listener<'ask:showTextInput'>) => unlisten({ channel: 'ask:showTextInput', listener: callback }),
-    },
-
     // The React windows' groups, one per feature, each call taking one object. The view-named groups
     // above go when their last Lit window is rewritten.
 
@@ -172,10 +143,12 @@ const api = {
         signOut: () => invoke({ channel: 'sign-out', args: [] }),
     },
 
-    // The screenshot preview window: keep it while the pointer is over it, hide it when the pointer leaves
+    // The screenshot preview window: Ask's screenshot label shows it at a point on hover (`show`); it
+    // stays while the pointer is over it and hides when the pointer leaves
     screenshot: {
         cancelHide: () => send({ channel: 'cancel-hide-screenshot-window', args: [] }),
         hide: () => send({ channel: 'hide-screenshot-window', args: [] }),
+        show: ({ base64Data, position }: SendArgs['show-screenshot-window'][0]) => send({ channel: 'show-screenshot-window', args: [{ base64Data, position }] }),
     },
 
     // Audio capture (src/renderer/audio): the audio it sends main, and the macOS system-audio helper.
@@ -231,9 +204,16 @@ const api = {
         sendQuestionFromSummary: ({ text }: { text: string }) => invoke({ channel: 'ask:sendQuestionFromSummary', args: [text] }),
     },
 
-    // Ask from the header: the Ask button opens or closes the Ask window
+    // Ask: the header's Ask button opens or closes the Ask window; the Ask window sends its questions,
+    // its screen-capture choice, an interrupt and its height, and closes itself
     ask: {
         toggle: () => invoke({ channel: 'ask:toggleAskButton', args: [] }),
+        close: () => invoke({ channel: 'ask:closeAskWindow', args: [] }),
+        adjustWindowHeight: ({ height }: { height: number }) => adjustWindowHeight('ask', height),
+        sendQuestion: ({ text, useScreenCapture, webSearchEnabled }: { text: string; useScreenCapture: boolean; webSearchEnabled: boolean }) =>
+            invoke({ channel: 'ask:sendQuestionFromAsk', args: [text, useScreenCapture, webSearchEnabled] }),
+        setUseScreenCapture: ({ useScreenCapture }: { useScreenCapture: boolean }) => invoke({ channel: 'ask:setUseScreenCapture', args: [useScreenCapture] }),
+        interruptStream: () => invoke({ channel: 'ask:interruptStream', args: [] }),
     },
 
     // The Show / Hide shortcut's action, from the header

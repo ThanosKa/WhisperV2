@@ -155,7 +155,7 @@ const SidebarComponent = ({ isCollapsed, onToggle, onSearchClick }: SidebarProps
                         onKeyDown={event => handleActivationKey({ event, action: openProfile })}
                         onClick={openProfile}
                     >
-                        <AvatarFallback className="text-xs text-white">{userInitial}</AvatarFallback>
+                        <AvatarFallback className="bg-avatar-fallback text-xs text-white">{userInitial}</AvatarFallback>
                     </Avatar>
 
                     <div className="ml-0 overflow-hidden" style={getTextContainerStyle()}>

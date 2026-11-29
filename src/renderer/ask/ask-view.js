@@ -87,7 +87,6 @@ export class AskView extends LitElement {
     this.handleTextKeydown = this.handleTextKeydown.bind(this);
     this.handleCopy = this.handleCopy.bind(this);
     this.clearResponseContent = this.clearResponseContent.bind(this);
-    this.handleEscKey = this.handleEscKey.bind(this);
     this.handleCloseAskWindow = this.handleCloseAskWindow.bind(this);
     this.handleCloseIfNoContent = this.handleCloseIfNoContent.bind(this);
     this.handleToggleScreenCapture = this.handleToggleScreenCapture.bind(this);
@@ -398,7 +397,7 @@ export class AskView extends LitElement {
     }
   }
 
-  handleEscKey(e) {
+  handleEscKey = (e) => {
     if (e.key === "Escape") {
       e.preventDefault();
       if (this.isStreaming || this.isAnimating) {
@@ -407,7 +406,7 @@ export class AskView extends LitElement {
         this.handleCloseIfNoContent();
       }
     }
-  }
+  };
 
   clearResponseContent() {
     this.currentResponse = "";

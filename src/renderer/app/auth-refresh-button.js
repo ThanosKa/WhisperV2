@@ -13,10 +13,9 @@ export class AuthRefreshButton extends LitElement {
   constructor() {
     super();
     this.isLoggingIn = false;
-    this._handleRefreshClick = this._handleRefreshClick.bind(this);
   }
 
-  async _handleRefreshClick() {
+  _handleRefreshClick = async () => {
     if (window.api?.common) {
       await window.api.common.resetAuthState();
     }
@@ -29,7 +28,7 @@ export class AuthRefreshButton extends LitElement {
       authHeader.isLoggingIn = false;
       authHeader.requestUpdate();
     }
-  }
+  };
 
   connectedCallback() {
     super.connectedCallback();

@@ -23,7 +23,6 @@ export class SttView extends LitElement {
     this.quotaExceeded = false;
     this.resetAt = null;
 
-    this.handleSttUpdate = this.handleSttUpdate.bind(this);
     this.handleCopyMessage = this.handleCopyMessage.bind(this);
   }
 
@@ -58,7 +57,7 @@ export class SttView extends LitElement {
     this.requestUpdate();
   }
 
-  handleSttUpdate(event, { speaker, text, isFinal, isPartial }) {
+  handleSttUpdate = (event, { speaker, text, isFinal, isPartial }) => {
     if (text === undefined) return;
 
     text = text
@@ -130,7 +129,7 @@ export class SttView extends LitElement {
         bubbles: true,
       }),
     );
-  }
+  };
 
   scrollToBottom() {
     setTimeout(() => {
@@ -184,14 +183,14 @@ export class SttView extends LitElement {
     }
   }
 
-  _handleUpgradeClick(e) {
+  _handleUpgradeClick = (e) => {
     e.preventDefault();
     const baseUrl = (
       window.api?.env?.API_BASE_URL || "https://www.app-whisper.com"
     ).replace(/\/$/, "");
     const pricingUrl = `${baseUrl}/pricing`;
     window.api?.common?.openExternal?.(pricingUrl);
-  }
+  };
 
   render() {
     if (!this.isVisible) {

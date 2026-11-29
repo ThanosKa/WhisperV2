@@ -10,13 +10,10 @@ export class DragHandle extends LitElement {
 
   constructor() {
     super();
-    this.handleMouseDown = this.handleMouseDown.bind(this);
-    this.handleMouseMove = this.handleMouseMove.bind(this);
-    this.handleMouseUp = this.handleMouseUp.bind(this);
     this.dragState = null;
   }
 
-  async handleMouseDown(e) {
+  handleMouseDown = async (e) => {
     e.preventDefault();
 
     if (!window.api?.mainHeader?.getHeaderPosition) {
@@ -40,9 +37,9 @@ export class DragHandle extends LitElement {
       once: true,
       capture: true,
     });
-  }
+  };
 
-  handleMouseMove(e) {
+  handleMouseMove = (e) => {
     if (!this.dragState || !window.api?.mainHeader?.moveHeaderTo) return;
 
     const deltaX = Math.abs(e.screenX - this.dragState.initialMouseX);
@@ -60,16 +57,16 @@ export class DragHandle extends LitElement {
       (e.screenY - this.dragState.initialMouseY);
 
     window.api.mainHeader.moveHeaderTo(newWindowX, newWindowY);
-  }
+  };
 
-  handleMouseUp() {
+  handleMouseUp = () => {
     if (!this.dragState) return;
 
     window.removeEventListener("mousemove", this.handleMouseMove, {
       capture: true,
     });
     this.dragState = null;
-  }
+  };
 
   render() {
     return html`

@@ -27,8 +27,6 @@ export class MainHeader extends LitElement {
     this.isTogglingSession = false;
     this.listenSessionStatus = "beforeSession";
     this.animationEndTimer = null;
-    this.handleAnimationEnd = this.handleAnimationEnd.bind(this);
-    this.handleMouseMove = this.handleMouseMove.bind(this);
     this.handleMouseUp = this.handleMouseUp.bind(this);
     this.dragState = null;
     this.wasJustDragged = false;
@@ -68,11 +66,11 @@ export class MainHeader extends LitElement {
     }
   }
 
-  async handleMouseDown() {
+  handleMouseDown = async () => {
     return;
-  }
+  };
 
-  handleMouseMove(e) {
+  handleMouseMove = (e) => {
     if (!this.dragState) return;
 
     const deltaX = Math.abs(e.screenX - this.dragState.initialMouseX);
@@ -90,7 +88,7 @@ export class MainHeader extends LitElement {
       (e.screenY - this.dragState.initialMouseY);
 
     window.api.mainHeader.moveHeaderTo(newWindowX, newWindowY);
-  }
+  };
 
   handleMouseUp() {
     if (!this.dragState) return;
@@ -142,7 +140,7 @@ export class MainHeader extends LitElement {
     this.classList.add("showing");
   }
 
-  handleAnimationEnd(e) {
+  handleAnimationEnd = (e) => {
     if (e.target !== this) return;
 
     this.isAnimating = false;
@@ -157,7 +155,7 @@ export class MainHeader extends LitElement {
         window.api.mainHeader.sendHeaderAnimationFinished("visible");
       }
     }
-  }
+  };
 
   startSlideInAnimation() {
     if (this.hasSlidIn) return;
@@ -322,7 +320,7 @@ export class MainHeader extends LitElement {
     }
   }
 
-  async _handleListenClick() {
+  _handleListenClick = async () => {
     if (this.wasJustDragged) return;
     if (this.isTogglingSession) {
       return;
@@ -341,7 +339,7 @@ export class MainHeader extends LitElement {
       console.error("IPC invoke for session change failed:", error);
       this.isTogglingSession = false;
     }
-  }
+  };
 
   async _handleAskClick() {
     if (this.wasJustDragged) return;
@@ -380,7 +378,7 @@ export class MainHeader extends LitElement {
     }
   }
 
-  async _handleDoneClick() {
+  _handleDoneClick = async () => {
     if (this.wasJustDragged) return;
     if (this.isTogglingSession) return;
     this.isTogglingSession = true;
@@ -392,7 +390,7 @@ export class MainHeader extends LitElement {
       console.error("IPC invoke for Done failed:", error);
       this.isTogglingSession = false;
     }
-  }
+  };
 
   async _handleToggleAllWindowsVisibility() {
     if (this.wasJustDragged) return;

@@ -210,7 +210,7 @@ export class ListenView extends LitElement {
       });
   }
 
-  toggleViewMode() {
+  toggleViewMode = () => {
     if (this.viewMode === "transcript") {
       const sttView = this.shadowRoot.querySelector("stt-view");
       if (sttView && sttView.shadowRoot) {
@@ -225,9 +225,9 @@ export class ListenView extends LitElement {
 
     this.viewMode = this.viewMode === "insights" ? "transcript" : "insights";
     this.requestUpdate();
-  }
+  };
 
-  async handlePresetChange(event) {
+  handlePresetChange = async (event) => {
     const presetId = event?.target?.value || null;
     try {
       await window.api.listenView.setAnalysisPreset({ presetId });
@@ -235,7 +235,7 @@ export class ListenView extends LitElement {
     } catch (e) {
       console.error("[ListenView] Failed to set analysis preset:", e.message);
     }
-  }
+  };
 
   handleCopyHover(isHovering) {
     this.isHovering = isHovering;
@@ -247,7 +247,7 @@ export class ListenView extends LitElement {
     this.requestUpdate();
   }
 
-  async handleCopy() {
+  handleCopy = async () => {
     if (this.copyState === "copied") return;
 
     let textToCopy = "";
@@ -278,7 +278,7 @@ export class ListenView extends LitElement {
     } catch (err) {
       console.error("Failed to copy:", err);
     }
-  }
+  };
 
   adjustWindowHeightThrottled() {
     if (this.isThrottled) {
@@ -316,9 +316,9 @@ export class ListenView extends LitElement {
     }
   }
 
-  handleSttMessagesUpdated() {
+  handleSttMessagesUpdated = () => {
     this.adjustWindowHeightThrottled();
-  }
+  };
 
   firstUpdated() {
     super.firstUpdated();

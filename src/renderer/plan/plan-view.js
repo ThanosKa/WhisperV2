@@ -16,8 +16,6 @@ export class PlanView extends LitElement {
     this.sttUsage = null;
     this.isLoading = true;
 
-    this.handleMouseEnter = this.handleMouseEnter.bind(this);
-    this.handleMouseLeave = this.handleMouseLeave.bind(this);
 
     console.log("[PlanView] Component created");
   }
@@ -272,7 +270,7 @@ export class PlanView extends LitElement {
     console.log("[PlanView] Hide method called (no-op in separate window)");
   }
 
-  handleMouseEnter() {
+  handleMouseEnter = () => {
     console.log("[PlanView] handleMouseEnter fired at", Date.now());
     if (window.api) {
       console.log("[PlanView] Calling cancelHidePlanWindow");
@@ -280,9 +278,9 @@ export class PlanView extends LitElement {
     } else {
       console.warn("[PlanView] window.api not available");
     }
-  }
+  };
 
-  handleMouseLeave() {
+  handleMouseLeave = () => {
     console.log("[PlanView] handleMouseLeave fired at", Date.now());
     if (window.api) {
       console.log("[PlanView] Calling hidePlanWindow");
@@ -290,7 +288,7 @@ export class PlanView extends LitElement {
     } else {
       console.warn("[PlanView] window.api not available");
     }
-  }
+  };
 
   _getPrimaryText() {
     if (this.isLoading) {

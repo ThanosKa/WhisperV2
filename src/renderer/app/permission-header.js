@@ -152,7 +152,7 @@ export class PermissionHeader extends LitElement {
     }
   }
 
-  async handleMicrophoneClick() {
+  handleMicrophoneClick = async () => {
     if (!window.api || this.microphoneGranted === "granted") return;
 
     console.log("[PermissionHeader] Requesting microphone permission...");
@@ -187,9 +187,9 @@ export class PermissionHeader extends LitElement {
         error,
       );
     }
-  }
+  };
 
-  async handleScreenClick() {
+  handleScreenClick = async () => {
     if (!window.api || this.screenGranted === "granted") return;
 
     console.log("[PermissionHeader] Checking screen recording permission...");
@@ -226,9 +226,9 @@ export class PermissionHeader extends LitElement {
         error,
       );
     }
-  }
+  };
 
-  async handleNext() {
+  handleNext = async () => {
     if (this.isTransitioning || this.currentStep >= 1) return;
 
     this.isTransitioning = true;
@@ -247,9 +247,9 @@ export class PermissionHeader extends LitElement {
       this.isTransitioning = false;
       this.requestUpdate();
     }
-  }
+  };
 
-  async handleBack() {
+  handleBack = async () => {
     if (this.isTransitioning || this.currentStep <= 0) return;
 
     this.isTransitioning = true;
@@ -268,7 +268,7 @@ export class PermissionHeader extends LitElement {
       this.isTransitioning = false;
       this.requestUpdate();
     }
-  }
+  };
 
   async handleContinue() {
     if (
@@ -280,7 +280,7 @@ export class PermissionHeader extends LitElement {
     }
   }
 
-  async handleCommandsPrimaryAction() {
+  handleCommandsPrimaryAction = async () => {
     const allGranted =
       this.microphoneGranted === "granted" && this.screenGranted === "granted";
 
@@ -300,14 +300,14 @@ export class PermissionHeader extends LitElement {
       this.currentStep = 0;
       this.requestUpdate();
     }
-  }
+  };
 
-  handleClose() {
+  handleClose = () => {
     console.log("Close button clicked");
     if (window.api) {
       window.api.common.quitApplication();
     }
-  }
+  };
 
   renderPermissionsStep() {
     const allGranted =

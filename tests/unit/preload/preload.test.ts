@@ -40,21 +40,6 @@ const expectedShape = {
         'onShowTextInput',
         'removeOnShowTextInput',
     ],
-    listenView: [
-        'adjustWindowHeight',
-        'onForceHeightRecalc',
-        'listAnalysisPresets',
-        'getAnalysisPreset',
-        'setAnalysisPreset',
-        'onSessionStateChanged',
-        'removeOnSessionStateChanged',
-        'onSyncConversationHistory',
-        'removeOnSyncConversationHistory',
-        'onPresetsUpdated',
-        'removeOnPresetsUpdated',
-    ],
-    sttView: ['onSttUpdate', 'removeOnSttUpdate', 'onSttQuotaExceeded', 'removeOnSttQuotaExceeded'],
-    summaryView: ['sendQuestionFromSummary', 'onSummaryUpdate', 'removeOnSummaryUpdate', 'removeAllSummaryUpdateListeners'],
     // The React windows' groups, named by feature
     events: ['on'],
     recovery: ['handleAction', 'showToast'],
@@ -83,7 +68,17 @@ const expectedShape = {
     auth: ['notifyStarted'],
     permissions: ['check', 'requestMicrophone', 'openSystemPreferences'],
     model: ['reInitializeState'],
-    listen: ['changeSession', 'isWindowVisible', 'setWindowVisibility', 'getStrandedSession'],
+    listen: [
+        'changeSession',
+        'isWindowVisible',
+        'setWindowVisibility',
+        'getStrandedSession',
+        'adjustWindowHeight',
+        'listAnalysisPresets',
+        'getAnalysisPreset',
+        'setAnalysisPreset',
+        'sendQuestionFromSummary',
+    ],
     ask: ['toggle'],
     shortcuts: ['toggleAllWindowsVisibility'],
 };
@@ -106,7 +101,10 @@ describe('window.api', () => {
         ['askView', 'sendMessage', ['What did they decide?'], 'ask:sendQuestionFromAsk', ['What did they decide?', true, false]],
         ['askView', 'sendMessage', ['Search it', false, true], 'ask:sendQuestionFromAsk', ['Search it', false, true]],
         ['askView', 'adjustWindowHeight', ['ask', 420], 'adjust-window-height', [{ winName: 'ask', height: 420 }]],
-        ['listenView', 'adjustWindowHeight', ['listen', 300], 'adjust-window-height', [{ winName: 'listen', height: 300 }]],
+        ['listen', 'adjustWindowHeight', [{ height: 300 }], 'adjust-window-height', [{ winName: 'listen', height: 300 }]],
+        ['listen', 'listAnalysisPresets', [], 'listen:listAnalysisPresets', []],
+        ['listen', 'getAnalysisPreset', [], 'listen:getAnalysisPreset', []],
+        ['listen', 'sendQuestionFromSummary', [{ text: 'Define X' }], 'ask:sendQuestionFromSummary', ['Define X']],
         ['header', 'getPosition', [], 'get-header-position', []],
         ['header', 'moveTo', [{ x: 412, y: 8 }], 'move-header-to', [412, 8]],
         ['header', 'resize', [{ width: 600, height: 50 }], 'resize-header-window', [{ width: 600, height: 50 }]],
@@ -131,7 +129,7 @@ describe('window.api', () => {
                 { x: 1, y: 2, width: 600, height: 50 },
             ],
         ],
-        ['listenView', 'setAnalysisPreset', [{ presetId: 'meetings' }], 'listen:setAnalysisPreset', [{ presetId: 'meetings' }]],
+        ['listen', 'setAnalysisPreset', [{ presetId: 'meetings' }], 'listen:setAnalysisPreset', [{ presetId: 'meetings' }]],
         ['settings', 'moveWindowStep', [{ direction: 'left' }], 'move-window-step', ['left']],
         ['settings', 'moveToDisplay', [{ displayId: 2 }], 'move-to-display', [2]],
         ['common', 'openExternal', ['https://example.com'], 'open-external', ['https://example.com']],
@@ -186,11 +184,11 @@ describe('window.api', () => {
 
     test('a listener is added and removed with the same function the window passed', () => {
         const listener = vi.fn();
-        method({ namespace: 'listenView', name: 'onSessionStateChanged' })(listener);
-        method({ namespace: 'listenView', name: 'removeOnSessionStateChanged' })(listener);
+        method({ namespace: 'quota', name: 'onUpdate' })(listener);
+        method({ namespace: 'quota', name: 'removeOnUpdate' })(listener);
 
-        expect(electronMock.ipcRenderer.on).toHaveBeenCalledWith('session-state-changed', listener);
-        expect(electronMock.ipcRenderer.removeListener).toHaveBeenCalledWith('session-state-changed', listener);
+        expect(electronMock.ipcRenderer.on).toHaveBeenCalledWith('quota:update', listener);
+        expect(electronMock.ipcRenderer.removeListener).toHaveBeenCalledWith('quota:update', listener);
     });
 
     describe('events.on', () => {

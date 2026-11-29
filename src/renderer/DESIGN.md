@@ -424,7 +424,7 @@ The windows, Lit components except where marked React:
 
 - **Header bar (React):** `--gray-11-a66` glass with a `--white-a40` edge, `--radius-capsule`, `--shadow-header`; buttons inside are transparent pills that fill with `--white-a15` or `--white-a20` on hover. Text `--text-small` in `--font-sans`.
 - **Ask:** `--background` glass, `--radius-md`; the user's question sits in a `--white-a5` bubble with a `--white-a15` edge; answers in `--text-reading`; code blocks on `--black-a40` with the `syntax-*` colors.
-- **Listen:** `--gray-11-a66` glass, `--radius-xl`; the transcript and summary use `--font-helvetica`; the preset select is `--gray-11-a80`.
+- **Listen (React):** `--gray-11-a66` glass, `--radius-xl`; the transcript and summary use `--font-helvetica`; the preset select is `--gray-11-a80`.
 - **Settings (React):** `--black-a80` glass, `--radius-lg`; destructive buttons use the `system-red-*` tints; selection uses `system-blue-*` and `blue-500-*`.
 - **Plan menu (React):** `--black-a90` glass, `--white-a25` edge, `--radius-panel`, `--shadow-popover`.
 - **Screenshot view (React):** `--background` glass, `--radius-lg`, the image lifted by `--shadow-screenshot`.

@@ -84,6 +84,7 @@ const REACT_PAGES = {
     settings: '/settings/index.html',
     plan: '/plan/index.html',
     screenshot: '/screenshot/index.html',
+    listen: '/listen/index.html',
 } as const satisfies Partial<Record<AppView, string>>;
 
 const isViewUrl = ({ url, view }: { url: string; view: AppView }) => {
@@ -94,9 +95,9 @@ const isViewUrl = ({ url, view }: { url: string; view: AppView }) => {
         case 'settings':
         case 'plan':
         case 'screenshot':
+        case 'listen':
             return address.pathname.endsWith(REACT_PAGES[view]);
         case 'ask':
-        case 'listen':
             return address.searchParams.get('view') === view;
     }
 };

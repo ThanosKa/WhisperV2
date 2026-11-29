@@ -10,7 +10,7 @@ export type WindowPage = { kind: 'lit'; file: 'content.html'; view?: string } | 
 
 export const WINDOW_PAGES = {
     header: { kind: 'react', entry: 'header' },
-    listen: { kind: 'lit', file: 'content.html', view: 'listen' },
+    listen: { kind: 'react', entry: 'listen' },
     ask: { kind: 'lit', file: 'content.html', view: 'ask' },
     settings: { kind: 'react', entry: 'settings' },
     plan: { kind: 'react', entry: 'plan' },

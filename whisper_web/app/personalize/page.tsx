@@ -47,8 +47,7 @@ export default function PersonalizePage() {
           const firstPreset = presetsData[0];
           if (firstPreset) selectPreset(firstPreset);
         }
-      } catch (error) {
-        console.error("Failed to fetch presets:", error);
+      } catch {
       } finally {
         setLoading(false);
       }
@@ -102,8 +101,7 @@ export default function PersonalizePage() {
       }
       setNewContent("");
       toast({ title: "Saved" });
-    } catch (error) {
-      console.error("Save failed:", error);
+    } catch {
       toast({ title: "Error saving", variant: "destructive" });
     } finally {
       setSaving(false);
@@ -150,8 +148,7 @@ export default function PersonalizePage() {
       }
       setNewContent(""); // Clear typing
       toast({ title: "Reset complete" });
-    } catch (error) {
-      console.error("Reset failed:", error);
+    } catch {
       toast({ title: "Error resetting", variant: "destructive" });
     } finally {
       setSaving(false);

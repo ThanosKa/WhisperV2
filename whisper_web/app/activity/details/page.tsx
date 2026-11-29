@@ -79,8 +79,7 @@ function SessionDetailsContent() {
           const details = await getSessionDetails(sessionId);
           setSessionDetails(details);
           setNewTitle(details.session.title || "");
-        } catch (error) {
-          console.error("Failed to load session details:", error);
+        } catch {
         } finally {
           setIsLoading(false);
         }
@@ -106,10 +105,9 @@ function SessionDetailsContent() {
       await deleteSession(sessionId);
       toast({ title: "Activity deleted" });
       router.push("/activity");
-    } catch (error) {
+    } catch {
       toast({ title: "Error", variant: "destructive" });
       setDeleting(false);
-      console.error(error);
     }
   };
 
@@ -129,9 +127,8 @@ function SessionDetailsContent() {
         new CustomEvent("sessionUpdated", { detail: { sessionId, title: t } }),
       );
       toast({ title: "Title updated" });
-    } catch (e) {
+    } catch {
       toast({ title: "Error", variant: "destructive" });
-      console.error(e);
     } finally {
       setSavingTitle(false);
     }
@@ -162,9 +159,8 @@ function SessionDetailsContent() {
       }, 2000);
 
       toast({ title: "Copied to clipboard" });
-    } catch (error) {
+    } catch {
       toast({ title: "Error", variant: "destructive" });
-      console.error(error);
     }
   };
 

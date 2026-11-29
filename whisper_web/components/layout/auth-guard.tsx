@@ -28,9 +28,6 @@ export function AuthGuard({
 
       // In Electron mode, prevent showing default user
       if (isElectronMode && user?.uid === "default_user" && requireAuth) {
-        console.log(
-          "🚫 AuthGuard: Blocking default user in Electron mode, redirecting to sync",
-        );
         router.push(redirectTo);
         return;
       }

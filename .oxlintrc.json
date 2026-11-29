@@ -29,6 +29,10 @@
   ],
   "overrides": [
     {
+      "files": ["src/renderer/**", "notarize.js"],
+      "rules": { "no-console": "off" }
+    },
+    {
       "files": [
         "*.js",
         "scripts/**/*.js",

@@ -7,11 +7,7 @@ import { AuthGuard } from "@/components/layout/auth-guard";
 import { Toaster } from "@/components/ui/toaster";
 import { usePathname } from "next/navigation";
 
-export function ClientLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAuthBypass = pathname === "/login";
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);

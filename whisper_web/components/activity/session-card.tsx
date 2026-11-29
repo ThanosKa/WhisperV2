@@ -57,11 +57,10 @@ export function SessionCard({
       if (onTitleUpdate) onTitleUpdate();
 
       toast({ title: "Title updated" });
-    } catch (e) {
+    } catch {
       // Revert optimistic update on error
       setOptimisticTitle(previousTitle);
       toast({ title: "Error", variant: "destructive" });
-      console.error(e);
     } finally {
       setSaving(false);
     }

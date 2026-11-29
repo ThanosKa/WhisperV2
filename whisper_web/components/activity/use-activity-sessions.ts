@@ -49,8 +49,7 @@ export function useActivitySessions() {
       );
       setHasMoreMeetings(meetingsPage.nextOffset !== null);
       setHasMoreQuestions(questionsPage.nextOffset !== null);
-    } catch (error) {
-      console.error("Failed to fetch conversations:", error);
+    } catch {
     } finally {
       setIsLoading(false);
     }
@@ -61,8 +60,7 @@ export function useActivitySessions() {
       const stats = await getConversationStats();
       setTotalMeetingSeconds(stats.totalMeetingSeconds || 0);
       setTotalQuestions(stats.totalQuestions || 0);
-    } catch (error) {
-      console.error("Failed to fetch stats:", error);
+    } catch {
     } finally {
       setIsStatsLoading(false);
     }
@@ -99,8 +97,7 @@ export function useActivitySessions() {
       setMeetings((prev) => [...prev, ...page.items]);
       setMeetingsOffset(page.nextOffset ?? meetingsOffset + page.items.length);
       setHasMoreMeetings(page.nextOffset !== null);
-    } catch (e) {
-      console.error("Failed to load more meetings", e);
+    } catch {
     } finally {
       setIsLoadingMoreMeetings(false);
     }
@@ -119,8 +116,7 @@ export function useActivitySessions() {
         page.nextOffset ?? questionsOffset + page.items.length,
       );
       setHasMoreQuestions(page.nextOffset !== null);
-    } catch (e) {
-      console.error("Failed to load more questions", e);
+    } catch {
     } finally {
       setIsLoadingMoreQuestions(false);
     }
@@ -162,9 +158,8 @@ export function useActivitySessions() {
       await fetchSessions();
 
       toast({ title: "Activity deleted" });
-    } catch (error) {
+    } catch {
       toast({ title: "Error", variant: "destructive" });
-      console.error(error);
     } finally {
       setDeletingId(null);
       setDeleteConfirmId(null);

@@ -28,7 +28,6 @@ export const useAuth = (): AuthState => {
         if (isElectronMode) {
           // In Electron mode, SERVER IS AUTHORITATIVE
           try {
-            console.log("🔍 Fetching server-authoritative user profile...");
             const apiUser = await getUserProfile();
             if (apiUser && apiUser.uid) {
               const profile: UserProfile = {
@@ -44,8 +43,7 @@ export const useAuth = (): AuthState => {
               setIsLoading(false);
               return;
             }
-          } catch (apiError) {
-            console.log("📱 API error (server-authoritative):", apiError);
+          } catch {
             // Treat as logged out in Electron mode
             setMode(null);
             setUser(null);
@@ -58,10 +56,6 @@ export const useAuth = (): AuthState => {
           const profile = getUserInfo();
           if (profile) {
             if (profile.uid && profile.uid !== "default_user") {
-              console.log(
-                "🌐 Webapp mode activated from localStorage:",
-                profile.uid,
-              );
               setMode("webapp");
               setUser(profile);
               setIsLoading(false);
@@ -71,12 +65,10 @@ export const useAuth = (): AuthState => {
         }
 
         // Remain unauthenticated; protected routes will redirect
-        console.log("🚫 No authenticated user detected");
         setMode(null);
         setUser(null);
         setUserInfo({ userInfo: null });
-      } catch (error) {
-        console.error("Error checking stored auth:", error);
+      } catch {
         setMode(null);
         setUser(null);
         setUserInfo({ userInfo: null });
@@ -89,7 +81,6 @@ export const useAuth = (): AuthState => {
     // Listen for storage changes (e.g., from authentication in another tab)
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "whisper_user") {
-        console.log("🔄 localStorage change detected, rechecking auth...");
         checkStoredAuth();
       }
     };
@@ -98,35 +89,18 @@ export const useAuth = (): AuthState => {
       const now = Date.now();
       // Debounce: Only trigger if at least 100ms have passed since last sync
       if (now - lastSyncTimeRef.current < 100) {
-        console.log("🔄 userInfoChanged debounced (too frequent)");
         return;
       }
       lastSyncTimeRef.current = now;
-      console.log("🔄 userInfoChanged event detected, rechecking auth...");
       checkStoredAuth();
     };
 
     window.addEventListener("storage", handleStorageChange);
     window.addEventListener("userInfoChanged", handleUserInfoChanged);
 
-    // 🔥 Additional listener for desktop app sync
-    const handleBeforeUnload = () => {
-      // Final sync check before page unload
-      const storedUser = localStorage.getItem("whisper_user");
-      if (
-        storedUser &&
-        JSON.parse(storedUser).uid &&
-        JSON.parse(storedUser).uid !== "default_user"
-      ) {
-        console.log("🔄 Page unload - ensuring user sync is complete");
-      }
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-
     return () => {
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("userInfoChanged", handleUserInfoChanged);
-      window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, []);
 

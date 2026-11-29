@@ -17,24 +17,13 @@ export default function Home() {
       // Check if we're in Electron mode
       const isElectronMode = await isServedByDesktop();
 
-      console.log("🔍 Home page auth check:", {
-        isElectronMode,
-        user: user ? user.uid : "none",
-        mode,
-        isLoading,
-      });
-
       if (isElectronMode) {
         // In Electron mode
         if (user && user.uid !== "default_user" && mode === "webapp") {
           // We have a real authenticated user, go to main app
-          console.log(
-            "✅ Authenticated user found, redirecting to personalize",
-          );
           router.push("/personalize");
         } else {
           // No user or default user, go to sync page
-          console.log("🔄 No authenticated user, redirecting to sync page");
           router.push("/login");
         }
       } else {

@@ -88,8 +88,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
       setSearchResults(page.items);
       setHasMore(page.nextOffset !== null);
       setNextOffset(page.nextOffset);
-    } catch (error) {
-      console.error("Search failed:", error);
+    } catch {
       setSearchResults([]);
       setHasMore(false);
       setNextOffset(0);
@@ -114,8 +113,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
       setSearchResults((prev) => [...prev, ...page.items]);
       setHasMore(page.nextOffset !== null);
       setNextOffset(page.nextOffset);
-    } catch (e) {
-      console.error("Failed to load more search results", e);
+    } catch {
     } finally {
       setIsLoadingMore(false);
     }

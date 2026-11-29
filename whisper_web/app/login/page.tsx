@@ -22,12 +22,9 @@ export default function SyncPage() {
     setErrorMessage("");
 
     try {
-      console.log("🔄 Attempting to sync with desktop app user...");
-
       // Fetch user from desktop app backend via unified API util
       try {
         const user = await getUserProfile();
-        console.log("✅ Successfully fetched user from desktop app:", user);
 
         // Store user in localStorage to sync with useAuth
         const userProfile = {
@@ -45,15 +42,13 @@ export default function SyncPage() {
         setTimeout(() => {
           router.push("/settings");
         }, 1000);
-      } catch (err) {
-        console.log("❌ Failed to fetch user:", err);
+      } catch {
         setSyncStatus("error");
         setErrorMessage(
           "Desktop app user not found. Please ensure you are logged in to the desktop app.",
         );
       }
-    } catch (error) {
-      console.error("❌ Sync error:", error);
+    } catch {
       setSyncStatus("error");
       setErrorMessage(
         "Unable to connect to desktop app. Please ensure the desktop app is running.",
@@ -68,11 +63,9 @@ export default function SyncPage() {
       try {
         if (await isServedByDesktop()) {
           setIsElectronMode(true);
-          console.log("🖥️ Detected Electron mode - attempting auto-sync");
           // Auto-attempt sync in Electron mode
           handleSyncWithDesktop();
         } else {
-          console.log("🌐 Detected Web mode");
         }
       } catch {
         // The desktop API did not answer: a plain browser page.

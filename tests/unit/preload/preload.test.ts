@@ -140,19 +140,10 @@ const expectedShape = {
     ],
     screenshotView: ['cancelHideScreenshotWindow', 'hideScreenshotWindow', 'onScreenshotData', 'removeOnScreenshotData'],
     planView: ['cancelHidePlanWindow', 'hidePlanWindow'],
-    listenCapture: [
-        'sendMicAudioContent',
-        'sendSystemAudioContent',
-        'startMacosSystemAudio',
-        'stopMacosSystemAudio',
-        'isSessionActive',
-        'onSystemAudioData',
-        'removeOnSystemAudioData',
-    ],
-    renderer: ['onChangeListenCaptureState', 'removeOnChangeListenCaptureState'],
     // The React windows' groups, named by feature
     events: ['on'],
     recovery: ['handleAction'],
+    audio: ['sendMicAudio', 'sendSystemAudio', 'startMacosSystemAudio', 'stopMacosSystemAudio', 'isSessionActive'],
 };
 
 describe('window.api', () => {
@@ -179,6 +170,17 @@ describe('window.api', () => {
         ['listenView', 'setAnalysisPreset', [{ presetId: 'meetings' }], 'listen:setAnalysisPreset', [{ presetId: 'meetings' }]],
         ['settingsView', 'moveWindowStep', ['left'], 'move-window-step', ['left']],
         ['common', 'openExternal', ['https://example.com'], 'open-external', ['https://example.com']],
+        ['audio', 'sendMicAudio', [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }], 'listen:sendMicAudio', [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }]],
+        [
+            'audio',
+            'sendSystemAudio',
+            [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }],
+            'listen:sendSystemAudio',
+            [{ data: 'AAAA', mimeType: 'audio/pcm;rate=16000' }],
+        ],
+        ['audio', 'startMacosSystemAudio', [], 'listen:startMacosSystemAudio', []],
+        ['audio', 'stopMacosSystemAudio', [], 'listen:stopMacosSystemAudio', []],
+        ['audio', 'isSessionActive', [], 'listen:isSessionActive', []],
     ])('%s.%s invokes its channel with the same arguments as before', (namespace, name, args, channel, sent) => {
         electronMock.ipcRenderer.invoke.mockReturnValue(Promise.resolve('answer'));
 

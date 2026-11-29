@@ -6,10 +6,10 @@ import type { WindowName } from './windowManager';
 // src/renderer/app, with the `?view=` that picks the component on content.html) or its React entry
 // (src/renderer/<entry>/index.html, one electron-vite entry per window). A window ticket flips its
 // line to `react` and deletes the window's Lit code; when no `lit` line is left, the Lit kind goes.
-export type WindowPage = { kind: 'lit'; file: 'header.html' | 'content.html'; view?: string } | { kind: 'react'; entry: string };
+export type WindowPage = { kind: 'lit'; file: 'content.html'; view?: string } | { kind: 'react'; entry: string };
 
 export const WINDOW_PAGES = {
-    header: { kind: 'lit', file: 'header.html' },
+    header: { kind: 'react', entry: 'header' },
     listen: { kind: 'lit', file: 'content.html', view: 'listen' },
     ask: { kind: 'lit', file: 'content.html', view: 'ask' },
     settings: { kind: 'react', entry: 'settings' },

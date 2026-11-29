@@ -39,7 +39,7 @@ function worstDifference({ first, second }: { first: Rgba; second: Rgba }): numb
 }
 
 // The Lit pages left. A React window loads the theme through its CSS (see 'the React windows' below).
-const HTML_PAGES = ['src/renderer/app/content.html', 'src/renderer/app/header.html'];
+const HTML_PAGES = ['src/renderer/app/content.html'];
 
 // A Lit file deleted by its window's React ticket (step 6) has nothing left to check.
 const exists = (file: string) => fs.existsSync(path.join(ROOT, file));

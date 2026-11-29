@@ -117,7 +117,7 @@ test('Plan window', async ({ electronApp, headerWindow }) => {
 // - recovery toast: the app offers it at start for a listen session that never ended. That offer is
 //   sent once, while main is still making the toast window, and is lost if the page is not ready: a
 //   run that seeded the database for it showed no toast. So the test makes the header's own call
-//   (`mainHeader.showRecoveryToast`, what the header makes when a stranded session is found). The
+//   (`recovery.showToast`, what the header makes when a stranded session is found). The
 //   toast, and the way main places and shows it, are the real ones.
 // - header signed out: the profile has no saved sign-in.
 // - permission setup: the header shows it when a signed-in user's microphone and screen access is not
@@ -128,10 +128,8 @@ type StrandedSessionInfo = { id: string; title: string; started_at: number };
 declare global {
     interface Window {
         api: {
-            mainHeader: {
-                getHeaderPosition: () => Promise<unknown>;
-                showRecoveryToast: (sessionInfo: StrandedSessionInfo, headerBounds: unknown) => Promise<unknown>;
-            };
+            header: { getPosition: () => Promise<unknown> };
+            recovery: { showToast: ({ sessionInfo, headerBounds }: { sessionInfo: StrandedSessionInfo; headerBounds: unknown }) => Promise<unknown> };
         };
     }
 }
@@ -140,8 +138,8 @@ const STRANDED_SESSION: StrandedSessionInfo = { id: 'e2e-stranded-session', titl
 
 const showRecoveryToast = ({ headerWindow }: { headerWindow: Page }) =>
     headerWindow.evaluate(async sessionInfo => {
-        const headerBounds = await window.api.mainHeader.getHeaderPosition();
-        await window.api.mainHeader.showRecoveryToast(sessionInfo, headerBounds);
+        const headerBounds = await window.api.header.getPosition();
+        await window.api.recovery.showToast({ sessionInfo, headerBounds });
     }, STRANDED_SESSION);
 
 // Skipped: its baseline was never captured on Lit (the Electron run that would create it was not

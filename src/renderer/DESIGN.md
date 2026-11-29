@@ -281,7 +281,7 @@ Colors were merged only where the eye cannot tell them apart: a CIEDE2000 differ
 | `--system-blue-a90`   | `rgba(0, 122, 255, 0.9)`    | accents, focus, selection and links                                    |
 | `--system-blue`       | `#007aff`                   | links and the selected state in Settings                               |
 | `--green-28a745-a30`  | `rgba(40, 167, 69, 0.3)`    | success states                                                         |
-| `--green-500-a85`     | `rgba(34, 197, 94, 0.85)`   | success states                                                         |
+| `--green-500-a85`     | `rgba(34, 197, 94, 0.85)`   | unused: the Lit setup's continue button, never drawn                   |
 | `--red-400`           | `#f87171`                   | errors and destructive buttons                                         |
 | `--red-500-a10`       | `rgba(239, 68, 68, 0.1)`    | errors and destructive buttons                                         |
 | `--red-500-a20`       | `rgba(239, 68, 68, 0.2)`    | errors and destructive buttons                                         |
@@ -382,7 +382,7 @@ Soft corners on panels, round pills in the header. The header bar and its button
 
 ## Motion
 
-Quick and plain. Hover and color changes take 150ms with `ease` (`--transition-duration-fast`, `--ease-css`); fades and small moves 200 to 300ms; the header, Ask and Listen slide down in 350ms with a small overshoot (`--ease-back-out`) and up in 300ms with `--ease-sharp`. Loops (spinners, pulses, the audio wave, typing dots) have their own durations. Animation delays (the staggered entrances of the permission setup, the typing-dot offsets) stay in the component CSS as choreography, like spacing: they are not tokens. Playwright's screenshots stop animations.
+Quick and plain. Hover and color changes take 150ms with `ease` (`--transition-duration-fast`, `--ease-css`); fades and small moves 200 to 300ms; Ask and Listen slide down in 350ms with a small overshoot (`--ease-back-out`) and up in 300ms with `--ease-sharp`. Loops (spinners, pulses, the audio wave, typing dots) have their own durations. Animation delays (the staggered entrances of the permission setup, the typing-dot offsets) stay in the component CSS as choreography, like spacing: they are not tokens. Playwright's screenshots stop animations.
 
 | Token                           | Value   | Used for                                                    |
 | ------------------------------- | ------- | ----------------------------------------------------------- |
@@ -404,31 +404,31 @@ Quick and plain. Hover and color changes take 150ms with `ease` (`--transition-d
 | `--animation-duration-ripple`   | `2.5s`  | ripple rings (loop)                                         |
 | `--animation-duration-shine`    | `3s`    | slow loops: the shiny text, a ripple ring, the slow spinner |
 
-| Token                | Value                                    | Used for                                      |
-| -------------------- | ---------------------------------------- | --------------------------------------------- |
-| `--ease-css`         | `ease`                                   | the CSS keyword `ease`: most transitions      |
-| `--ease-css-out`     | `ease-out`                               | the CSS keyword `ease-out`: entrances         |
-| `--ease-css-in-out`  | `ease-in-out`                            | the CSS keyword `ease-in-out`: loops          |
-| `--ease-linear`      | `linear`                                 | spinners                                      |
-| `--ease-power3-out`  | `cubic-bezier(0.25, 1, 0.5, 1)`          | Ask's message slide-in (same value as Kosmos) |
-| `--ease-power4-out`  | `cubic-bezier(0.23, 1, 0.32, 1)`         | the window show and hide                      |
-| `--ease-back-out`    | `cubic-bezier(0.34, 1.56, 0.64, 1)`      | the windows' slide down (overshoots)          |
-| `--ease-back-in-out` | `cubic-bezier(0.68, -0.55, 0.265, 1.55)` | the setup logo spring                         |
-| `--ease-sharp`       | `cubic-bezier(0.4, 0, 0.6, 1)`           | the windows' slide up                         |
-| `--ease-power1-out`  | `cubic-bezier(0.25, 0.46, 0.45, 0.94)`   | the setup step slide-in                       |
-| `--ease-power1-in`   | `cubic-bezier(0.55, 0.06, 0.68, 0.19)`   | the setup step slide-out                      |
+| Token                | Value                                    | Used for                                       |
+| -------------------- | ---------------------------------------- | ---------------------------------------------- |
+| `--ease-css`         | `ease`                                   | the CSS keyword `ease`: most transitions       |
+| `--ease-css-out`     | `ease-out`                               | the CSS keyword `ease-out`: entrances          |
+| `--ease-css-in-out`  | `ease-in-out`                            | the CSS keyword `ease-in-out`: loops           |
+| `--ease-linear`      | `linear`                                 | spinners                                       |
+| `--ease-power3-out`  | `cubic-bezier(0.25, 1, 0.5, 1)`          | Ask's message slide-in (same value as Kosmos)  |
+| `--ease-power4-out`  | `cubic-bezier(0.23, 1, 0.32, 1)`         | the window show and hide                       |
+| `--ease-back-out`    | `cubic-bezier(0.34, 1.56, 0.64, 1)`      | the windows' slide down (overshoots)           |
+| `--ease-back-in-out` | `cubic-bezier(0.68, -0.55, 0.265, 1.55)` | the setup logo spring                          |
+| `--ease-sharp`       | `cubic-bezier(0.4, 0, 0.6, 1)`           | the windows' slide up                          |
+| `--ease-power1-out`  | `cubic-bezier(0.25, 0.46, 0.45, 0.94)`   | the setup step slide-in                        |
+| `--ease-power1-in`   | `cubic-bezier(0.55, 0.06, 0.68, 0.19)`   | unused: the Lit setup's slide-out never showed |
 
 ## Components
 
 The windows, Lit components except where marked React:
 
-- **Header bar:** `--gray-11-a66` glass with a `--white-a40` edge, `--radius-capsule`, `--shadow-header`; buttons inside are transparent pills that fill with `--white-a15` or `--white-a20` on hover. Text `--text-small` in `--font-sans`.
+- **Header bar (React):** `--gray-11-a66` glass with a `--white-a40` edge, `--radius-capsule`, `--shadow-header`; buttons inside are transparent pills that fill with `--white-a15` or `--white-a20` on hover. Text `--text-small` in `--font-sans`.
 - **Ask:** `--background` glass, `--radius-md`; the user's question sits in a `--white-a5` bubble with a `--white-a15` edge; answers in `--text-reading`; code blocks on `--black-a40` with the `syntax-*` colors.
 - **Listen:** `--gray-11-a66` glass, `--radius-xl`; the transcript and summary use `--font-helvetica`; the preset select is `--gray-11-a80`.
-- **Settings:** `--black-a80` glass, `--radius-lg`; destructive buttons use the `system-red-*` tints; selection uses `system-blue-*` and `blue-500-*`.
-- **Plan menu:** `--black-a90` glass, `--white-a25` edge, `--radius-panel`, `--shadow-popover`.
-- **Screenshot view:** `--background` glass, `--radius-lg`, the image lifted by `--shadow-screenshot`.
-- **Permission setup:** a navy gradient (`navy-*`), glass buttons (`--background`, hover `--gray-11-a66`/`--gray-11-a75`), `--success` for granted steps, staged entrances.
+- **Settings (React):** `--black-a80` glass, `--radius-lg`; destructive buttons use the `system-red-*` tints; selection uses `system-blue-*` and `blue-500-*`.
+- **Plan menu (React):** `--black-a90` glass, `--white-a25` edge, `--radius-panel`, `--shadow-popover`.
+- **Screenshot view (React):** `--background` glass, `--radius-lg`, the image lifted by `--shadow-screenshot`.
+- **Permission setup (React):** a navy gradient (`navy-*`), glass buttons (`--background`, hover `--gray-11-a66`/`--gray-11-a75`), `--success` for granted steps, staged entrances.
 - **Recovery toast (React):** `--gray-18-a85` glass, `--white-a25` edge, `--radius-panel`, `--shadow-toast`, a `--warning` dot.
 
 ## Do's and Don'ts

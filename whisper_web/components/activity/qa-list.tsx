@@ -9,10 +9,10 @@ const Markdown = dynamic(() => import("@/components/activity/markdown"), {
   ssr: false,
 });
 
-interface CopyButtonProps {
+type CopyButtonProps = {
   copied: boolean;
   onCopy: () => void;
-}
+};
 
 function CopyButton({ copied, onCopy }: CopyButtonProps) {
   return (
@@ -27,11 +27,11 @@ function CopyButton({ copied, onCopy }: CopyButtonProps) {
   );
 }
 
-interface QaListProps {
+type QaListProps = {
   messages: AiMessage[];
   copiedMessages: Set<string>;
   onCopy: (args: { text: string; messageId: string }) => void;
-}
+};
 
 export function QaList({ messages, copiedMessages, onCopy }: QaListProps) {
   return (

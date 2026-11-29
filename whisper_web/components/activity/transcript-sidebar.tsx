@@ -19,17 +19,17 @@ import {
 import { MessageBubble } from "./message-bubble";
 import { type Transcript, type AiMessage } from "@/lib/api/types";
 
-interface UsageEntry {
+type UsageEntry = {
   question: AiMessage;
   answer?: AiMessage | undefined;
-}
+};
 
-interface TranscriptSidebarProps {
+type TranscriptSidebarProps = {
   isOpen: boolean;
   onClose: () => void;
   transcripts: Transcript[];
   aiMessages: AiMessage[];
-}
+};
 
 export function TranscriptSidebar({
   isOpen,

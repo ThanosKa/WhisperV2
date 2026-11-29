@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useCallback } from "react";
 
-export interface ConfirmDialogProps {
+export type ConfirmDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -21,7 +21,7 @@ export interface ConfirmDialogProps {
   variant?: "default" | "destructive";
   loading?: boolean;
   onConfirm: () => void;
-}
+};
 
 export function ConfirmDialog({
   open,

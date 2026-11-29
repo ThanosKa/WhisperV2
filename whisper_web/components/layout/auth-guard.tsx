@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { isServedByDesktop } from "@/lib/api/auth";
 import { useAuth } from "@/lib/auth";
 
-interface AuthGuardProps {
+type AuthGuardProps = {
   children: React.ReactNode;
   requireAuth?: boolean;
   redirectTo?: string;
-}
+};
 
 export default function AuthGuard({
   children,

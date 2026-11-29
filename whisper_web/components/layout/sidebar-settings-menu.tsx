@@ -11,13 +11,13 @@ import {
 import { SidebarIcon } from "./sidebar-icon";
 import { ANIMATION_DURATION } from "./use-sidebar-animation";
 
-interface SubmenuItem {
+type SubmenuItem = {
   name: string;
   href: string;
   icon: string;
   ariaLabel?: string | undefined;
   matchStrategy?: MatchStrategy | undefined;
-}
+};
 
 const ICON_BY_ID: Record<string, string> = {
   profile: "/user.svg",
@@ -29,11 +29,11 @@ const ARIA_BY_ID: Record<string, string> = {
   privacy: "Data and privacy settings",
 };
 
-interface SidebarSettingsMenuProps {
+type SidebarSettingsMenuProps = {
   normalizedPath: string;
   isAuthenticatedUser: boolean;
   style: React.CSSProperties;
-}
+};
 
 /** The settings pages under the Settings item, plus a login link for a guest. `style` animates its height. */
 export function SidebarSettingsMenu({

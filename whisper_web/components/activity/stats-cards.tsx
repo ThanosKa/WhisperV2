@@ -27,11 +27,11 @@ function StatCard({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-interface StatsCardsProps {
+type StatsCardsProps = {
   isLoading: boolean;
   totalMeetingSeconds: number;
   totalQuestions: number;
-}
+};
 
 export function StatsCards({
   isLoading,

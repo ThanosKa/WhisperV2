@@ -16,10 +16,10 @@ import { Button } from "@/components/ui/button";
 import { SearchResults } from "./search-results";
 import { SearchShortcutHint, useActiveShortcut } from "./search-shortcut-hint";
 
-interface SearchPopupProps {
+type SearchPopupProps = {
   isOpen: boolean;
   onClose: () => void;
-}
+};
 
 /** A query starting with '#' searches the summaries too; anything else searches the titles. */
 const parseQuery = (rawQuery: string) => {

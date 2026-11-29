@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type Session } from "@/lib/api/types";
 
-interface SessionHeaderProps {
+type SessionHeaderProps = {
   session: Session;
   editingTitle: boolean;
   savingTitle: boolean;
@@ -18,7 +18,7 @@ interface SessionHeaderProps {
   onSaveTitle: () => void;
   onCancelEdit: () => void;
   onDelete: () => void;
-}
+};
 
 export function SessionHeader({
   session,

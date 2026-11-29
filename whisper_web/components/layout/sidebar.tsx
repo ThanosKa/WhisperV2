@@ -16,11 +16,11 @@ import {
   useSidebarAnimation,
 } from "./use-sidebar-animation";
 
-interface SidebarProps {
+type SidebarProps = {
   isCollapsed: boolean;
   onToggle: (collapsed: boolean) => void;
   onSearchClick?: () => void;
-}
+};
 
 const SidebarComponent = ({
   isCollapsed,

@@ -52,7 +52,7 @@ const stateClasses = (isActive: boolean) =>
     ? "bg-[#f2f2f2] text-[#282828]"
     : "text-[#282828] hover:text-[#282828] hover:bg-[#f7f7f7]";
 
-interface SidebarNavItemProps {
+type SidebarNavItemProps = {
   item: NavigationItem;
   normalizedPath: string;
   isCollapsed: boolean;
@@ -60,7 +60,7 @@ interface SidebarNavItemProps {
   isSettingsExpanded: boolean;
   isAuthenticatedUser: boolean;
   onToggleSettings: () => void;
-}
+};
 
 export function SidebarNavItem({
   item,

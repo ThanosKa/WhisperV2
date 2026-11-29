@@ -5,13 +5,13 @@ import { Copy, Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Markdown from "@/components/activity/markdown";
 
-interface MessageBubbleProps {
+type MessageBubbleProps = {
   content: string | null;
   role?: string | null;
   speaker?: string | null | undefined;
   timestamp?: number | null;
   isTranscript?: boolean;
-}
+};
 
 export function MessageBubble({
   content,

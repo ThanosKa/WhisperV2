@@ -4,11 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "lucide-react";
 
-interface TranscriptViewerProps {
+type TranscriptViewerProps = {
   onClick: () => void;
   transcriptCount?: number;
   messageCount?: number;
-}
+};
 
 export function TranscriptViewer({
   onClick,

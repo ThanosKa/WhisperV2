@@ -9,12 +9,12 @@ import { updateSessionTitle } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
 
-interface SessionCardProps {
+type SessionCardProps = {
   session: Session;
   onDelete: (id: string) => void;
   deletingId: string | null;
   onTitleUpdate?: () => void;
-}
+};
 
 /** A button inside the card's link: it must not follow the link. */
 const withoutNavigation = (action: () => void) => (e: React.MouseEvent) => {

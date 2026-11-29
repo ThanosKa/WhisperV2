@@ -33,7 +33,7 @@ function EmptyState({ type }: { type: ActivityTab }) {
   );
 }
 
-interface SessionListProps {
+type SessionListProps = {
   type: ActivityTab;
   sessions: Session[];
   isLoadingMore: boolean;
@@ -42,7 +42,7 @@ interface SessionListProps {
   deletingId: string | null;
   onDelete: (id: string) => void;
   onTitleUpdate: () => void;
-}
+};
 
 export function SessionList({
   type,

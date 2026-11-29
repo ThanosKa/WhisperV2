@@ -44,7 +44,7 @@ function SearchResultRow({
   );
 }
 
-interface SearchResultsProps {
+type SearchResultsProps = {
   searchQuery: string;
   results: Session[];
   isLoading: boolean;
@@ -52,7 +52,7 @@ interface SearchResultsProps {
   hasMore: boolean;
   setSentinel: (node: HTMLDivElement | null) => void;
   onSelect: (sessionId: string) => void;
-}
+};
 
 /** What the popup shows under the input: the help text, a spinner, the results or an empty message. */
 export function SearchResults({

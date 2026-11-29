@@ -6,11 +6,11 @@ import { type SessionDetails } from "@/lib/api/types";
 
 const stringList = z.array(z.string());
 
-interface BulletListProps {
+type BulletListProps = {
   heading: string;
   items: string[];
   spaced: boolean;
-}
+};
 
 function BulletList({ heading, items, spaced }: BulletListProps) {
   return (
@@ -69,11 +69,11 @@ function FinishedSummary({
   );
 }
 
-interface SessionSummaryProps {
+type SessionSummaryProps = {
   isActiveSession: boolean;
   insights: SessionDetails["insights"];
   summary: SessionDetails["summary"];
-}
+};
 
 export function SessionSummary({
   isActiveSession,

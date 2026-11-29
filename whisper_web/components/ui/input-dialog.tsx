@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-export interface InputDialogProps {
+export type InputDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -24,7 +24,7 @@ export interface InputDialogProps {
   loading?: boolean;
   onConfirm: (value: string) => void;
   onCancel?: () => void;
-}
+};
 
 export function InputDialog({
   open,

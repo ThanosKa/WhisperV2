@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { queryDatabase } from './database';
 import { FAKE_TRANSCRIPT, type FakeServer } from './fakeServer';
 import { expect, findWindow, test, type RunningApp } from './fixtures';
-import { askAQuestion, listenButton, listenUntilTranscript, QUESTION } from './flows';
+import { askAQuestion, headerButton, listenUntilTranscript, QUESTION } from './flows';
 
 // Stop, then Done, then wait until the Listen window has finished hiding and the summary request
 // that Done sends in the background has arrived. Closing the app during the 250 ms fade-out makes
@@ -16,19 +16,20 @@ async function finishListening({
     listenWindow: Page;
     fakeServer: FakeServer;
 }) {
-    await listenButton({ headerWindow }).click();
-    await expect(listenButton({ headerWindow })).toHaveClass(/paused/);
-    await headerWindow.locator('main-header .listen-button.done').click();
-    await expect(listenButton({ headerWindow })).not.toHaveClass(/paused|active/);
+    await headerButton({ headerWindow, name: 'Stop' }).click();
+    await expect(headerButton({ headerWindow, name: 'Resume' })).toBeVisible();
+    await headerButton({ headerWindow, name: 'Done' }).click();
+    await expect(headerButton({ headerWindow, name: 'Resume' })).toHaveCount(0);
+    await expect(headerButton({ headerWindow, name: 'Stop' })).toHaveCount(0);
     const listenBrowserWindow = await electronApp.browserWindow(listenWindow);
     await expect.poll(() => listenBrowserWindow.evaluate(win => win.isVisible())).toBe(false);
     await expect.poll(() => fakeServer.llmRequests.some(({ route }) => route === 'chat')).toBe(true);
 }
 
 test('the app opens on the main header', async ({ headerWindow }) => {
-    await expect(headerWindow.locator('main-header')).toBeVisible();
-    await expect(headerWindow.locator('auth-header')).toHaveCount(0);
-    await expect(headerWindow.locator('permission-setup')).toHaveCount(0);
+    await expect(headerButton({ headerWindow, name: 'Listen' })).toBeVisible();
+    await expect(headerWindow.getByRole('button', { name: 'Open browser to login' })).toHaveCount(0);
+    await expect(headerWindow.getByRole('heading', { name: 'Permissions' })).toHaveCount(0);
 });
 
 test('Ask streams the answer to a typed question', async ({ electronApp, headerWindow, fakeServer }) => {
@@ -58,7 +59,7 @@ test('the analysis preset chosen in Listen is still chosen after a restart', asy
     const firstRun = await launchApp();
     const firstHeader = await findWindow({ electronApp: firstRun, view: 'header' });
     const firstListen = await listenUntilTranscript({ electronApp: firstRun, headerWindow: firstHeader });
-    const firstPreset = firstListen.locator('.preset-select');
+    const firstPreset = firstListen.getByRole('combobox');
     await expect(firstPreset).toHaveValue('meetings');
     await firstPreset.selectOption('recruiting');
     await finishListening({ electronApp: firstRun, headerWindow: firstHeader, listenWindow: firstListen, fakeServer });
@@ -66,6 +67,6 @@ test('the analysis preset chosen in Listen is still chosen after a restart', asy
 
     const secondRun = await launchApp();
     const secondHeader = await findWindow({ electronApp: secondRun, view: 'header' });
-    const secondPreset = (await listenUntilTranscript({ electronApp: secondRun, headerWindow: secondHeader })).locator('.preset-select');
+    const secondPreset = (await listenUntilTranscript({ electronApp: secondRun, headerWindow: secondHeader })).getByRole('combobox');
     await expect(secondPreset).toHaveValue('recruiting');
 });

@@ -604,6 +604,7 @@ export class MainHeader extends LitElement {
                     class="listen-button ${Object.keys(buttonClasses)
                         .filter(k => buttonClasses[k])
                         .join(' ')}"
+                    aria-label=${listenButtonText}
                     @click=${this._handleListenClick}
                     ?disabled=${this.isTogglingSession || this.sttQuotaExceeded}
                 >
@@ -784,6 +785,7 @@ export class MainHeader extends LitElement {
 
                 <button
                     class="settings-button"
+                    aria-label="Settings"
                     @mouseenter=${e => this.showSettingsWindow(e.currentTarget)}
                     @mouseleave=${() => this.hideSettingsWindow()}
                 >

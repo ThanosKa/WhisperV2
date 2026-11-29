@@ -15,7 +15,7 @@
 - [ ] The remaining responses and the upgrade link show and act as today; the window makes no network call
 - [ ] Its Lit code and its view-named preload group (when no Lit code uses it) are deleted
 - [ ] Its screenshot passes at today's tolerance with no re-baseline
-- [ ] - [ ] At the end, the screenshots spec and the smoke spec run once (the spec's exception for window tickets); results recorded in the comments. A failing test may be rerun alone once
+- [ ] The Electron suite is not run in this ticket (no windows on the owner's screen); it runs once at the end of the spec, in ticket 16 (owner, 2026-11-29)
 - [ ] `pnpm type-check` and `pnpm test` pass, and `pnpm run build:all` builds. The test counts are recorded in this ticket's comments. `pnpm lint` is skipped (no config until the oxlint effort), and no lint rule is added or silenced
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 

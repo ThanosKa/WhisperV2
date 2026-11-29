@@ -16,7 +16,7 @@
 - [ ] Every screenshot (the six and ticket 02's) passes at today's tolerance with no re-baseline. A merge that fails a screenshot is undone, and the two colors stay separate tokens
 - [ ] The comments record every merge (old value to token) and the final token count
 - [ ] `src/renderer/DESIGN.md` follows `DESIGN.skeleton.md` in the workspace's parent folder, written like `DESIGN.example-paws-and-paths.md`: colors, typography, spacing (Tailwind's scale, no arbitrary pixel values), radius, elevation, motion, and component tokens; it says the theme file is the one place for values
-- [ ] The screenshots spec and the smoke spec run once at the end and pass
+- [ ] The Electron suite is not run in this ticket (no windows on the owner's screen); it runs once at the end of the spec, in ticket 16 (owner, 2026-11-29)
 - [ ] `pnpm type-check` and `pnpm test` pass, and `pnpm run build:all` builds. The test counts are recorded in this ticket's comments. `pnpm lint` is skipped (no config until the oxlint effort), and no lint rule is added or silenced
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 

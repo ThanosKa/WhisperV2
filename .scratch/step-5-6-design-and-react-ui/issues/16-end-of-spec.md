@@ -12,6 +12,7 @@
 
 - [ ] The code-review fixes are applied; each finding is recorded as fixed or skipped with its reason
 - [ ] The full Electron suite passes in dev and on the packaged build (`pnpm run package:e2e`, `WHISPER_E2E_APP=packaged`); a failing test may be rerun alone once; counts recorded
+- [ ] No earlier ticket ran the Electron suite (owner, 2026-11-29), so every window that drifts from its screenshot or fails a smoke test is fixed here, in the window, not the baseline; each fix is recorded
 - [ ] The dashboard screenshot script and pixel diff run once against the current images; results recorded
 - [ ] The code review confirmed no component writes a color, shadow or radius of its own (the lint rule waits for the oxlint effort)
 - [ ] The spec's Further Notes lists every behaviour change kept on purpose; the spec is set to `Status: resolved` with a results line

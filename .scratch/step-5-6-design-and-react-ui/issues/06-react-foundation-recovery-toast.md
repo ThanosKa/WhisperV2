@@ -18,7 +18,7 @@
 - [ ] `useIpcEvent` subscribes to a channel from main and unsubscribes on unmount; components listen to main only through it
 - [ ] `windowManager` has one window-to-page map; the recovery toast points at its React entry in dev (dev server) and in the packaged app (built files)
 - [ ] The recovery toast's Lit code is deleted; its look and behaviour match, and its screenshot from ticket 02 passes at today's tolerance with no re-baseline
-- [ ] - [ ] At the end, the screenshots spec and the smoke spec run once (the spec's exception for window tickets); results recorded in the comments. A failing test may be rerun alone once
+- [ ] The Electron suite is not run in this ticket (no windows on the owner's screen); it runs once at the end of the spec, in ticket 16 (owner, 2026-11-29)
 - [ ] `pnpm type-check` and `pnpm test` pass, and `pnpm run build:all` builds. The test counts are recorded in this ticket's comments. `pnpm lint` is skipped (no config until the oxlint effort), and no lint rule is added or silenced
 - [ ] Work on its own branch from `step-5-6`; the integration branch tip is merged in and `pnpm install` re-run before it reports done
 

@@ -16,14 +16,13 @@ export class PlanView extends LitElement {
     this.sttUsage = null;
     this.isLoading = true;
 
-
     console.log("[PlanView] Component created");
   }
 
   connectedCallback() {
     super.connectedCallback();
     console.log("[PlanView] Component connected");
-    this._loadUserData();
+    void this._loadUserData();
 
     try {
       if (window.api?.headerController?.onUserStateChanged) {
@@ -141,7 +140,9 @@ export class PlanView extends LitElement {
       if (this._onQuotaUpdate && window.api?.quota?.removeOnUpdate) {
         window.api.quota.removeOnUpdate(this._onQuotaUpdate);
       }
-    } catch {}
+    } catch (error) {
+      console.error("[PlanView] Failed to unsubscribe from updates:", error);
+    }
     super.disconnectedCallback();
   }
 

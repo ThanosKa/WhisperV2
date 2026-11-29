@@ -88,20 +88,25 @@ export class PermissionHeader extends LitElement {
 
     await this.checkPermissions();
 
-    this.permissionCheckInterval = setInterval(async () => {
-      if (window.api) {
-        try {
-          const userState = await window.api.common.getCurrentUser();
-          this.userMode = userState.mode;
-          this.isLoggedIn = !!(userState && userState.isLoggedIn);
-        } catch {
-          this.userMode = "local";
-          this.isLoggedIn = false;
-        }
-      }
-      this.checkPermissions();
-    }, 1000);
+    this.permissionCheckInterval = setInterval(
+      () => void this.refreshUserAndPermissions(),
+      1000,
+    );
   }
+
+  refreshUserAndPermissions = async () => {
+    if (window.api) {
+      try {
+        const userState = await window.api.common.getCurrentUser();
+        this.userMode = userState.mode;
+        this.isLoggedIn = !!(userState && userState.isLoggedIn);
+      } catch {
+        this.userMode = "local";
+        this.isLoggedIn = false;
+      }
+    }
+    void this.checkPermissions();
+  };
 
   disconnectedCallback() {
     super.disconnectedCallback();
@@ -295,7 +300,7 @@ export class PermissionHeader extends LitElement {
     }
 
     if (allGranted) {
-      this.handleContinue();
+      void this.handleContinue();
     } else {
       this.currentStep = 0;
       this.requestUpdate();

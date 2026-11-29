@@ -42,7 +42,7 @@ export class SettingsView extends LitElement {
     this.isWindows = window.api?.platform?.isWindows || false;
     this.isDownloading = false;
     this.updateReady = false;
-    this.loadInitialData();
+    void this.loadInitialData();
   }
 
   async loadAutoUpdateSetting() {
@@ -141,10 +141,10 @@ export class SettingsView extends LitElement {
     this.setupIpcListeners();
     this.setupUpdateListeners();
     this.setupWindowResize();
-    this.loadAutoUpdateSetting();
-    this.loadAppVersion();
-    this.loadDisplays();
-    setTimeout(() => this.checkForUpdates(), 100);
+    void this.loadAutoUpdateSetting();
+    void this.loadAppVersion();
+    void this.loadDisplays();
+    setTimeout(() => void this.checkForUpdates(), 100);
     setTimeout(() => this.updateScrollHeight(), 0);
   }
 
@@ -177,8 +177,8 @@ export class SettingsView extends LitElement {
         this.user = null;
       }
       this.isLoggingOut = false;
-      this.loadAutoUpdateSetting();
-      this.loadInitialData();
+      void this.loadAutoUpdateSetting();
+      void this.loadInitialData();
     };
 
     this._settingsUpdatedListener = (event, settings) => {
@@ -334,7 +334,7 @@ export class SettingsView extends LitElement {
   handleMouseEnter = () => {
     window.api.settingsView.cancelHideSettingsWindow();
     this.updateScrollHeight();
-    this.loadDisplays();
+    void this.loadDisplays();
   };
 
   handleMouseLeave = () => {

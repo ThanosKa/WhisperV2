@@ -94,7 +94,7 @@ export class AskView extends LitElement {
 
     this.analyzeTimeout = null;
 
-    this.loadLibraries();
+    void this.loadLibraries();
 
     this.isThrottled = false;
 
@@ -143,7 +143,7 @@ export class AskView extends LitElement {
 
     this.handleQuestionFromAssistant = (event, question) => {
       console.log("AskView: Received question from ListenView:", question);
-      this.handleSendText(null, question);
+      void this.handleSendText(null, question);
     };
 
     if (window.api) {
@@ -179,7 +179,6 @@ export class AskView extends LitElement {
           if (!this.searchQueries.includes(this.searchQuery)) {
             this.searchQueries.push(this.searchQuery);
           }
-        } else if (!this.isSearching && !this.searchQuery) {
         }
 
         this.citations = newState.citations || [];
@@ -401,7 +400,7 @@ export class AskView extends LitElement {
     if (e.key === "Escape") {
       e.preventDefault();
       if (this.isStreaming || this.isAnimating) {
-        this.handleInterrupt();
+        void this.handleInterrupt();
       } else {
         this.handleCloseIfNoContent();
       }
@@ -727,9 +726,9 @@ export class AskView extends LitElement {
     responseContainer.appendChild(msg);
 
     requestAnimationFrame(() => {
-      try {
+      if (responseContainer) {
         responseContainer.scrollTop = responseContainer.scrollHeight;
-      } catch {}
+      }
     });
 
     return inner;
@@ -784,9 +783,9 @@ export class AskView extends LitElement {
     lastAssistantMsg.appendChild(container);
 
     requestAnimationFrame(() => {
-      try {
+      if (responseContainer) {
         responseContainer.scrollTop = responseContainer.scrollHeight;
-      } catch {}
+      }
     });
 
     return container;
@@ -857,9 +856,9 @@ export class AskView extends LitElement {
 
             if (this._autoScroll) {
               requestAnimationFrame(() => {
-                try {
+                if (responseContainer) {
                   responseContainer.scrollTop = responseContainer.scrollHeight;
-                } catch {}
+                }
               });
             }
           }
@@ -922,7 +921,10 @@ export class AskView extends LitElement {
                 <path d="M20 6L9 17l-5-5" />
             </svg>
         `;
-    copyButton.addEventListener("click", () => this.handleMessageCopy(inner));
+    copyButton.addEventListener(
+      "click",
+      () => void this.handleMessageCopy(inner),
+    );
 
     msg.appendChild(inner);
     msg.appendChild(copyButton);
@@ -956,16 +958,19 @@ export class AskView extends LitElement {
                 <path d="M20 6L9 17l-5-5" />
             </svg>
         `;
-    copyButton.addEventListener("click", () => this.handleMessageCopy(inner));
+    copyButton.addEventListener(
+      "click",
+      () => void this.handleMessageCopy(inner),
+    );
 
     msg.appendChild(inner);
     msg.appendChild(copyButton);
     responseContainer.appendChild(msg);
 
     requestAnimationFrame(() => {
-      try {
+      if (responseContainer) {
         responseContainer.scrollTop = responseContainer.scrollHeight;
-      } catch {}
+      }
     });
 
     return inner;
@@ -1000,16 +1005,19 @@ export class AskView extends LitElement {
                 <path d="M20 6L9 17l-5-5" />
             </svg>
         `;
-    copyButton.addEventListener("click", () => this.handleMessageCopy(inner));
+    copyButton.addEventListener(
+      "click",
+      () => void this.handleMessageCopy(inner),
+    );
 
     msg.appendChild(inner);
     msg.appendChild(copyButton);
     responseContainer.appendChild(msg);
 
     requestAnimationFrame(() => {
-      try {
+      if (responseContainer) {
         responseContainer.scrollTop = responseContainer.scrollHeight;
-      } catch {}
+      }
     });
 
     return inner;
@@ -1039,7 +1047,10 @@ export class AskView extends LitElement {
                 <path d="M20 6L9 17l-5-5" />
             </svg>
         `;
-    copyButton.addEventListener("click", () => this.handleMessageCopy(inner));
+    copyButton.addEventListener(
+      "click",
+      () => void this.handleMessageCopy(inner),
+    );
 
     msg.appendChild(wrapper);
     msg.appendChild(copyButton);
@@ -1074,9 +1085,9 @@ export class AskView extends LitElement {
     responseContainer.appendChild(msg);
 
     requestAnimationFrame(() => {
-      try {
+      if (responseContainer) {
         responseContainer.scrollTop = responseContainer.scrollHeight;
-      } catch {}
+      }
     });
     this.adjustWindowHeightThrottled();
   }
@@ -1661,7 +1672,7 @@ export class AskView extends LitElement {
 
     if (isPlainEnter || isModifierEnter) {
       e.preventDefault();
-      this.handleSendText();
+      void this.handleSendText();
     }
   }
 

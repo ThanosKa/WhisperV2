@@ -9,6 +9,12 @@ const DEV_HEADER_OVERRIDE = null;
 const APP_CONTENT_WIDTH = 950;
 const APP_CONTENT_HEIGHT = 750;
 
+const logFailure =
+  ({ action }) =>
+  (error) => {
+    console.error(`[HeaderController] ${action} failed:`, error);
+  };
+
 class HeaderTransitionManager {
   constructor() {
     this.headerContainer = document.getElementById("header-container");
@@ -19,7 +25,9 @@ class HeaderTransitionManager {
     this.handlePermissionLoginRequest = () => {
       console.log("[HeaderController] Permission header requested auth flow");
       this.disableDevOverride();
-      this.transitionToAuthHeader({ startLogin: true });
+      this.transitionToAuthHeader({ startLogin: true }).catch(
+        logFailure({ action: "transitionToAuthHeader" }),
+      );
     };
 
     this.ensureHeader = (type) => {
@@ -60,7 +68,9 @@ class HeaderTransitionManager {
       } else if (type === "permission") {
         this.permissionHeader = document.createElement("permission-setup");
         this.permissionHeader.addEventListener("request-resize", (e) => {
-          this._resizeForPermissionHeader(e.detail.height);
+          this._resizeForPermissionHeader(e.detail.height).catch(
+            logFailure({ action: "_resizeForPermissionHeader" }),
+          );
         });
         this.permissionHeader.addEventListener(
           "request-auth",
@@ -88,7 +98,9 @@ class HeaderTransitionManager {
             );
             return;
           }
-          this.transitionToMainHeader();
+          this.transitionToMainHeader().catch(
+            logFailure({ action: "transitionToMainHeader" }),
+          );
         };
         this.headerContainer.appendChild(this.permissionHeader);
       } else {
@@ -107,9 +119,9 @@ class HeaderTransitionManager {
     console.log("[HeaderController] Manager initialized");
 
     if (this.devOverride) {
-      this.applyDevOverride();
+      this.applyDevOverride().catch(logFailure({ action: "applyDevOverride" }));
     } else {
-      this._bootstrap();
+      this._bootstrap().catch(logFailure({ action: "_bootstrap" }));
     }
 
     if (window.api) {
@@ -119,7 +131,9 @@ class HeaderTransitionManager {
           userState,
         );
         if (this.devOverride && userState?.isLoggedIn) return;
-        this.handleStateUpdate(userState);
+        this.handleStateUpdate(userState).catch(
+          logFailure({ action: "handleStateUpdate" }),
+        );
       });
 
       window.api.headerController.onAuthFailed((event, { message }) => {
@@ -140,7 +154,9 @@ class HeaderTransitionManager {
         console.log(
           "[HeaderController] Received force-show-permission command",
         );
-        this.forceShowPermissionHeader();
+        this.forceShowPermissionHeader().catch(
+          logFailure({ action: "forceShowPermissionHeader" }),
+        );
       });
     }
   }
@@ -184,11 +200,15 @@ class HeaderTransitionManager {
         userState,
       );
       if (!this.devOverride) {
-        this.handleStateUpdate(userState);
+        this.handleStateUpdate(userState).catch(
+          logFailure({ action: "handleStateUpdate" }),
+        );
       }
     } else {
       if (this.devOverride) {
-        this.applyDevOverride();
+        this.applyDevOverride().catch(
+          logFailure({ action: "applyDevOverride" }),
+        );
       } else {
         this.ensureHeader("auth");
       }
@@ -204,9 +224,13 @@ class HeaderTransitionManager {
 
     const permissionResult = await this.checkPermissions();
     if (permissionResult.success) {
-      this.transitionToMainHeader();
+      this.transitionToMainHeader().catch(
+        logFailure({ action: "transitionToMainHeader" }),
+      );
     } else {
-      this.transitionToPermissionHeader();
+      this.transitionToPermissionHeader().catch(
+        logFailure({ action: "transitionToPermissionHeader" }),
+      );
     }
   }
 
@@ -297,7 +321,7 @@ class HeaderTransitionManager {
     console.log("[HeaderController] _resizeForMain: Resizing window to 600x50");
     return window.api.headerController
       .resizeHeaderWindow({ width: 600, height: 50 })
-      .catch(() => {});
+      .catch(logFailure({ action: "resize the window for main" }));
   }
 
   async _resizeForAuth(height = 50) {
@@ -307,7 +331,7 @@ class HeaderTransitionManager {
     );
     return window.api.headerController
       .resizeHeaderWindow({ width: 260, height })
-      .catch(() => {});
+      .catch(logFailure({ action: "resize the window for auth" }));
   }
 
   async _resizeForPermissionHeader(height) {
@@ -315,7 +339,7 @@ class HeaderTransitionManager {
     const finalHeight = height || APP_CONTENT_HEIGHT;
     return window.api.headerController
       .resizeHeaderWindow({ width: APP_CONTENT_WIDTH, height: finalHeight })
-      .catch(() => {});
+      .catch(logFailure({ action: "resize the window for permission setup" }));
   }
 
   async checkPermissions() {

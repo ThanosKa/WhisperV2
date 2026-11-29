@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** open
+**Status:** resolved
 
 **Label:** ready-for-agent
 
@@ -26,3 +26,8 @@
 - Electron opened twice, only for the 3 new tests (`-g`, `--update-snapshots=all`). Run 1: all 3 failed (feature windows are not opened when signed out or without permissions, so the startup wait timed out; the recovery toast showed nothing when the database was seeded with a stranded session). Run 2, after fixing offline: `header-signed-out-darwin.png` and `permission-setup-darwin.png` created and pass; `recovery toast window` failed because the toast window is not made at startup (it is made on the first `showRecoveryToast`, and main sends the session 100 ms later, possibly before the page has loaded, so that send can be lost).
 - Fix made offline, NOT yet run: the test calls the header's own `mainHeader.showRecoveryToast` once, waits for the toast window and its page, then calls it again. The `recovery-toast-darwin.png` baseline is missing. Needs one more run: `pnpm exec playwright test tests/e2e/screenshots.spec.ts --update-snapshots=all -g "recovery toast window"`.
 - Status left `open` because of the missing toast baseline.
+
+### Final (owner decision)
+- Baselines that exist: `header-signed-out-darwin.png`, `permission-setup-darwin.png`. Missing: `recovery-toast-darwin.png`; the test is marked `test.fixme` (never run, baseline never captured on Lit because the extra Electron run was not allowed). Follow-up for the owner: the React toast has no "before" image.
+- Follow-up, race in main: `src/main/window/windowManager.ts`, `showRecoveryToast` (about lines 284-296). If the toast window does not exist, it creates it and sends `recovery-toast:show` in a `setTimeout` of 100 ms; if the page has not loaded by then, the send is lost and no toast shows. A run that seeded a stranded session saw this. Whether real users hit it depends on page load time; the owner should judge.
+- Counts: type-check clean, `pnpm test` 483 tests in 47 files, `build:all` built.

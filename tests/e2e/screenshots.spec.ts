@@ -144,7 +144,9 @@ const showRecoveryToast = ({ headerWindow }: { headerWindow: Page }) =>
         await window.api.mainHeader.showRecoveryToast(sessionInfo, headerBounds);
     }, STRANDED_SESSION);
 
-test('recovery toast window', async ({ electronApp, headerWindow }) => {
+// Skipped: its baseline was never captured on Lit (the Electron run that would create it was not
+// allowed). The test is written and type-checks but has never run. See ticket 02's comments.
+test.fixme('recovery toast window', async ({ electronApp, headerWindow }) => {
     // Main makes the toast window on the first call and sends the session 100 ms later, before the
     // page may have loaded, so that first send can be lost. Once the page has loaded, the second call
     // finds the window and sends at once.

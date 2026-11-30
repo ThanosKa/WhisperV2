@@ -92,9 +92,8 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
       setSearchResults([]);
       setHasMore(false);
       setNextOffset(0);
-    } finally {
-      setIsLoading(false);
     }
+    setIsLoading(false);
   };
 
   const loadMore = useCallback(async () => {
@@ -103,21 +102,21 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     if (!trimmed) return;
 
     setIsLoadingMore(true);
-    try {
-      const page = await searchConversationsPage({
-        query: q,
-        scope,
-        offset: nextOffset || 0,
-        limit: 10,
-      });
+    const page = await searchConversationsPage({
+      query: q,
+      scope,
+      offset: nextOffset || 0,
+      limit: 10,
+    }).catch((error: unknown) => {
+      reportError({ context: "Failed to load more search results", error });
+      return null;
+    });
+    if (page) {
       setSearchResults((prev) => [...prev, ...page.items]);
       setHasMore(page.nextOffset !== null);
       setNextOffset(page.nextOffset);
-    } catch (error) {
-      reportError({ context: "Failed to load more search results", error });
-    } finally {
-      setIsLoadingMore(false);
     }
+    setIsLoadingMore(false);
   }, [isLoadingMore, hasMore, nextOffset, searchQuery]);
 
   const updateQuery = (query: string) => {

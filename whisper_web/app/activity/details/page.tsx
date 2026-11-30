@@ -76,15 +76,17 @@ function SessionDetailsContent() {
     if (userInfo && sessionId) {
       const fetchDetails = async () => {
         setIsLoading(true);
-        try {
-          const details = await getSessionDetails(sessionId);
+        const details = await getSessionDetails(sessionId).catch(
+          (error: unknown) => {
+            reportError({ context: "Failed to load session details", error });
+            return null;
+          },
+        );
+        if (details) {
           setSessionDetails(details);
           setNewTitle(details.session.title || "");
-        } catch (error) {
-          reportError({ context: "Failed to load session details", error });
-        } finally {
-          setIsLoading(false);
         }
+        setIsLoading(false);
       };
       void fetchDetails();
     }
@@ -130,9 +132,8 @@ function SessionDetailsContent() {
       toast({ title: "Title updated" });
     } catch {
       toast({ title: "Error", variant: "destructive" });
-    } finally {
-      setSavingTitle(false);
     }
+    setSavingTitle(false);
   };
 
   const handleCancelEdit = () => {

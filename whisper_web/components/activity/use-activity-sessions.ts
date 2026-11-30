@@ -37,11 +37,15 @@ export function useActivitySessions() {
   const { toast } = useToast();
 
   const fetchSessions = useCallback(async () => {
-    try {
-      const [meetingsPage, questionsPage] = await Promise.all([
-        getMeetingsPage({ offset: 0, limit: PAGE_SIZE }),
-        getQuestionsPage({ offset: 0, limit: PAGE_SIZE }),
-      ]);
+    const pages = await Promise.all([
+      getMeetingsPage({ offset: 0, limit: PAGE_SIZE }),
+      getQuestionsPage({ offset: 0, limit: PAGE_SIZE }),
+    ]).catch((error: unknown) => {
+      reportError({ context: "Failed to fetch conversations", error });
+      return null;
+    });
+    if (pages) {
+      const [meetingsPage, questionsPage] = pages;
       setMeetings(meetingsPage.items);
       setQuestions(questionsPage.items);
       setMeetingsOffset(meetingsPage.nextOffset ?? meetingsPage.items.length);
@@ -50,23 +54,20 @@ export function useActivitySessions() {
       );
       setHasMoreMeetings(meetingsPage.nextOffset !== null);
       setHasMoreQuestions(questionsPage.nextOffset !== null);
-    } catch (error) {
-      reportError({ context: "Failed to fetch conversations", error });
-    } finally {
-      setIsLoading(false);
     }
+    setIsLoading(false);
   }, []);
 
   const fetchStats = useCallback(async () => {
-    try {
-      const stats = await getConversationStats();
+    const stats = await getConversationStats().catch((error: unknown) => {
+      reportError({ context: "Failed to fetch stats", error });
+      return null;
+    });
+    if (stats) {
       setTotalMeetingSeconds(stats.totalMeetingSeconds || 0);
       setTotalQuestions(stats.totalQuestions || 0);
-    } catch (error) {
-      reportError({ context: "Failed to fetch stats", error });
-    } finally {
-      setIsStatsLoading(false);
     }
+    setIsStatsLoading(false);
   }, []);
 
   useEffect(() => {
@@ -91,39 +92,39 @@ export function useActivitySessions() {
   const loadMoreMeetings = useCallback(async () => {
     if (isLoadingMoreMeetings || !hasMoreMeetings) return;
     setIsLoadingMoreMeetings(true);
-    try {
-      const page = await getMeetingsPage({
-        offset: meetingsOffset,
-        limit: PAGE_SIZE,
-      });
+    const page = await getMeetingsPage({
+      offset: meetingsOffset,
+      limit: PAGE_SIZE,
+    }).catch((error: unknown) => {
+      reportError({ context: "Failed to load more meetings", error });
+      return null;
+    });
+    if (page) {
       setMeetings((prev) => [...prev, ...page.items]);
       setMeetingsOffset(page.nextOffset ?? meetingsOffset + page.items.length);
       setHasMoreMeetings(page.nextOffset !== null);
-    } catch (error) {
-      reportError({ context: "Failed to load more meetings", error });
-    } finally {
-      setIsLoadingMoreMeetings(false);
     }
+    setIsLoadingMoreMeetings(false);
   }, [isLoadingMoreMeetings, hasMoreMeetings, meetingsOffset]);
 
   const loadMoreQuestions = useCallback(async () => {
     if (isLoadingMoreQuestions || !hasMoreQuestions) return;
     setIsLoadingMoreQuestions(true);
-    try {
-      const page = await getQuestionsPage({
-        offset: questionsOffset,
-        limit: PAGE_SIZE,
-      });
+    const page = await getQuestionsPage({
+      offset: questionsOffset,
+      limit: PAGE_SIZE,
+    }).catch((error: unknown) => {
+      reportError({ context: "Failed to load more questions", error });
+      return null;
+    });
+    if (page) {
       setQuestions((prev) => [...prev, ...page.items]);
       setQuestionsOffset(
         page.nextOffset ?? questionsOffset + page.items.length,
       );
       setHasMoreQuestions(page.nextOffset !== null);
-    } catch (error) {
-      reportError({ context: "Failed to load more questions", error });
-    } finally {
-      setIsLoadingMoreQuestions(false);
     }
+    setIsLoadingMoreQuestions(false);
   }, [isLoadingMoreQuestions, hasMoreQuestions, questionsOffset]);
 
   useEffect(() => {
@@ -161,10 +162,9 @@ export function useActivitySessions() {
       toast({ title: "Activity deleted" });
     } catch {
       toast({ title: "Error", variant: "destructive" });
-    } finally {
-      setDeletingId(null);
-      setDeleteConfirmId(null);
     }
+    setDeletingId(null);
+    setDeleteConfirmId(null);
   };
 
   return {

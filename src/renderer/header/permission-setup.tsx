@@ -75,9 +75,8 @@ export function PermissionSetup({
       });
     } catch (error) {
       console.warn("[PermissionSetup] Failed to check the permissions:", error);
-    } finally {
-      checking.current = false;
     }
+    checking.current = false;
   };
 
   const resize = () =>

@@ -50,9 +50,8 @@ export default function SyncPage() {
       setErrorMessage(
         "Unable to connect to desktop app. Please ensure the desktop app is running.",
       );
-    } finally {
-      setIsSyncing(false);
     }
+    setIsSyncing(false);
   }, [router]);
 
   useEffect(() => {

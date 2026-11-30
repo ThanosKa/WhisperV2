@@ -37,7 +37,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   relay.connections.length = 0;
-  w = buildListen({ relayUrl: relay.url });
+  w = buildListen({ sonioxUrl: relay.url });
   registerListenIpc({
     listenService: w.listenService,
     settingsService: w.settingsService,
@@ -67,7 +67,7 @@ describe("registerListenIpc", () => {
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
 
-  test("the Listen button starts a session, and the audio reaches the relay", async () => {
+  test("the Listen button starts a session, and the audio reaches Soniox", async () => {
     await expect(invoke("listen:isSessionActive")).resolves.toBe(false);
 
     await expect(invoke("listen:changeSession", "Listen")).resolves.toEqual({
@@ -89,14 +89,13 @@ describe("registerListenIpc", () => {
     ).resolves.toEqual({ success: true });
     await vi.waitFor(() =>
       expect(
-        relay
-          .latest()
-          .received.filter((message) => message.type === "AUDIO")
-          .map((message) => [message.stream, message.data]),
-      ).toEqual([
-        ["me", "AAAA"],
-        ["them", "BBBB"],
-      ]),
+        (["me", "them"] as const).map((stream) =>
+          relay
+            .latestOf(stream)
+            .received.filter((message) => message.kind === "audio")
+            .map((message) => message.bytes.toString("base64")),
+        ),
+      ).toEqual([["AAAA"], ["BBBB"]]),
     );
     expect(
       w.windows.argsSentTo({ window: "listen", channel: "system-audio-data" }),

@@ -14,6 +14,9 @@ import {
   type SttServiceDependencies,
 } from "@/main/listen/stt/stt-service";
 import type { CurrentUser } from "@/main/db/current-user";
+import { createLeaseClient } from "@/main/listen/stt/lease-client";
+import { productionSttTiming } from "@/main/listen/stt/stt-timing";
+import { createFakeWhisperApp } from "@/tests/support/fake-whisper-app";
 import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   createWindowsRecorder,
@@ -27,17 +30,23 @@ const signedIn: CurrentUser = {
 };
 
 let relay: FakeRelay;
+const whisperApp = createFakeWhisperApp();
 let windows: WindowsRecorder;
 let service: SttService;
 let utterances: { speaker: string; text: string }[];
 
 const build = (overrides: Partial<SttServiceDependencies> = {}) => {
   service = createSttService({
-    relayUrl: relay.url,
+    leaseClient: createLeaseClient({
+      apiBaseUrl: whisperApp.baseUrl,
+      fetch: whisperApp.fetch,
+      currentUser: () => signedIn,
+    }),
+    sonioxUrl: relay.url,
+    timing: productionSttTiming,
     maxUtteranceChars: 50,
     languageOverride: undefined,
     systemAudioPath: () => "/no/SystemAudioDump",
-    currentUser: () => signedIn,
     windows,
     ...overrides,
   });
@@ -82,7 +91,7 @@ describe("long partials", () => {
     const longText =
       "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(5);
 
-    relay.latest().send({ type: "PARTIAL", stream: "me", text: longText });
+    relay.partial({ stream: "me", text: longText });
 
     await vi.waitFor(() => expect(partials()).toHaveLength(1));
     expect(utterances.length).toBeGreaterThan(1);
@@ -103,9 +112,7 @@ describe("long partials", () => {
   test("250 characters without a break become four finals of 50 and a partial of 50", async () => {
     await build().initializeSttSessions({ language: "en" });
 
-    relay
-      .latest()
-      .send({ type: "PARTIAL", stream: "them", text: "x".repeat(250) });
+    relay.partial({ stream: "them", text: "x".repeat(250) });
 
     await vi.waitFor(() => expect(partials()).toHaveLength(1));
     expect(utterances).toEqual(
@@ -125,9 +132,7 @@ describe("long partials", () => {
       language: "en",
     });
 
-    relay
-      .latest()
-      .send({ type: "PARTIAL", stream: "me", text: "x".repeat(250) });
+    relay.partial({ stream: "me", text: "x".repeat(250) });
 
     await vi.waitFor(() => expect(partials()).toHaveLength(1));
     expect(utterances).toEqual([]);
@@ -138,15 +143,11 @@ describe("short partials", () => {
   test("a partial under the limit stays partial until the turn ends, then is final once", async () => {
     await build().initializeSttSessions({ language: "en" });
 
-    relay.latest().send({
-      type: "PARTIAL",
-      stream: "me",
-      text: "Short message stays partial",
-    });
+    relay.partial({ stream: "me", text: "Short message stays partial" });
     await vi.waitFor(() => expect(partials()).toHaveLength(1));
     expect(utterances).toEqual([]);
 
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "me" });
+    relay.endTurn({ stream: "me" });
     await vi.waitFor(() =>
       expect(utterances).toEqual([
         { speaker: "Me", text: "Short message stays partial" },
@@ -163,7 +164,7 @@ describe("short partials", () => {
   test("a one-character partial is shown as partial and not handed on", async () => {
     await build().initializeSttSessions({ language: "en" });
 
-    relay.latest().send({ type: "PARTIAL", stream: "them", text: "a" });
+    relay.partial({ stream: "them", text: "a" });
 
     await vi.waitFor(() =>
       expect(partials()).toEqual([
@@ -177,9 +178,7 @@ describe("short partials", () => {
     await build().initializeSttSessions({ language: "en" });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-    relay
-      .latest()
-      .send({ type: "PARTIAL", stream: "me", text: "We paused here" });
+    relay.partial({ stream: "me", text: "We paused here" });
     await vi.waitFor(() => expect(partials()).toHaveLength(1));
     vi.advanceTimersByTime(3000);
 
@@ -188,16 +187,16 @@ describe("short partials", () => {
   });
 });
 
-describe("the relay connection", () => {
+describe("the Soniox connection", () => {
   test("a late close from the previous socket leaves the new session working", async () => {
     build();
     await service.initializeSttSessions({ language: "en" });
-    const old = relay.latest();
+    const old = relay.latestOf("me");
     old.holdIncoming();
 
     await service.closeSessions();
     await service.initializeSttSessions({ language: "en" });
-    const fresh = relay.latest();
+    const fresh = relay.latestOf("me");
     old.releaseIncoming();
     await old.closed;
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -205,21 +204,28 @@ describe("the relay connection", () => {
     expect(service.isSessionActive()).toBe(true);
     await service.sendMicAudioContent({ data: "AAAA", mimeType: undefined });
     await vi.waitFor(() =>
-      expect(fresh.received).toContainEqual(
-        expect.objectContaining({ type: "AUDIO", stream: "me", data: "AAAA" }),
-      ),
+      expect(fresh.received).toContainEqual({
+        kind: "audio",
+        bytes: Buffer.from("AAAA", "base64"),
+      }),
     );
-    expect(old.received.filter((message) => message.type === "AUDIO")).toEqual(
+    expect(old.received.filter((message) => message.kind === "audio")).toEqual(
       [],
     );
   });
 
-  test("a signed-out user gets no relay connection", async () => {
-    build({ currentUser: () => ({ kind: "signedOut" }) });
+  test("a signed-out user gets no Soniox connection", async () => {
+    build({
+      leaseClient: createLeaseClient({
+        apiBaseUrl: whisperApp.baseUrl,
+        fetch: whisperApp.fetch,
+        currentUser: () => ({ kind: "signedOut" }),
+      }),
+    });
 
     await expect(
       service.initializeSttSessions({ language: "en" }),
-    ).rejects.toThrow("missing authenticated session");
+    ).rejects.toThrow("STT lease refused: missing or expired session");
     expect(relay.connections).toHaveLength(0);
     expect(service.isSessionActive()).toBe(false);
   });

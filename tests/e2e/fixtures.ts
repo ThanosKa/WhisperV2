@@ -222,7 +222,7 @@ export const test = base.extend<Fixtures & Options>({
           WHISPER_E2E_FAKE_SCREEN: FAKE_SCREEN_JPEG,
           WHISPER_E2E_MEDIA_ACCESS: macPermissions,
           API_BASE_URL: fakeServer.url,
-          STT_RELAY_URL: fakeServer.wsUrl,
+          SONIOX_WS_URL: fakeServer.sonioxUrl,
         },
       });
       launched.push(electronApp);

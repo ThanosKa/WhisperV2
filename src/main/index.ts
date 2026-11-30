@@ -34,11 +34,14 @@ import {
   handleDisplayMediaRequests,
   systemAudioPath,
 } from "./listen/audio-sources";
+import { createLeaseClient } from "./listen/stt/lease-client";
 import { createSttService } from "./listen/stt/stt-service";
+import { productionSttTiming } from "./listen/stt/stt-timing";
 import { createSummaryService } from "./listen/summary/summary-service";
 import { logger } from "./logger/logger";
 import { registerIpc } from "./register-ipc";
 import { startDashboard } from "./webStack/start-dashboard";
+import { whisperAppFetch } from "./whisper-app/whisper-app-fetch";
 
 const log = logger.child({ module: "Main" });
 const shutdownLog = logger.child({ module: "Shutdown" });
@@ -76,16 +79,24 @@ void app.whenReady().then(async () => {
     log.info("Database initialized");
 
     const repositories = createRepositories({ db: sqliteClient.getDb() });
+    const fetchWhisperApp = whisperAppFetch({
+      fetch: (input, init) => fetch(input, init),
+      versions: {
+        appVersion: app.getVersion(),
+        osVersion: process.getSystemVersion(),
+      },
+    });
     const auth = await startAuth({
       store: new Store<Record<string, unknown>>({ name: "auth-session" }),
       apiBaseUrl: env.API_BASE_URL,
-      fetch: (input, init) => fetch(input, init),
+      fetch: fetchWhisperApp,
       openBrowser: (url) => shell.openExternal(url),
       users: repositories.user,
       sessions: repositories.session,
     });
     const llm = createLlmClient({
       apiBaseUrl: env.API_BASE_URL,
+      fetch: fetchWhisperApp,
       currentUser: auth.currentUser,
     });
 
@@ -100,11 +111,16 @@ void app.whenReady().then(async () => {
     });
     const listen = createListenService({
       sttService: createSttService({
-        relayUrl: env.STT_RELAY_URL ?? config.get("sttRelayUrl"),
+        leaseClient: createLeaseClient({
+          apiBaseUrl: env.API_BASE_URL,
+          fetch: fetchWhisperApp,
+          currentUser: auth.currentUser,
+        }),
+        sonioxUrl: env.SONIOX_WS_URL ?? config.get("sonioxWsUrl"),
+        timing: productionSttTiming,
         maxUtteranceChars: Math.max(0, config.get("maxUtteranceChars")),
         languageOverride: env.OPENAI_TRANSCRIBE_LANG,
         systemAudioPath,
-        currentUser: auth.currentUser,
         windows,
       }),
       summaryService: createSummaryService({

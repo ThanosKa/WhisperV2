@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { settingsFromUserConfig } from "@/main/config/config";
 
 const defaults = {
-  sttRelayUrl: "wss://websocket-production-395f.up.railway.app",
+  sonioxWsUrl: "wss://stt-rt.soniox.com/transcribe-websocket",
   analysisStep: 1,
   utteranceSilenceMs: 800,
   maxUtteranceChars: 200,

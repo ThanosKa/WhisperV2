@@ -11,6 +11,7 @@ import type { createUserRepository } from "@/main/db/repositories/user";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { SignInStart } from "@/shared/ipc-types";
+import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
 
 const log = logger.child({ module: "Auth" });
 
@@ -26,8 +27,6 @@ const SessionStatusDataSchema = z.object({ status: z.string() });
 
 /** The user fields a sign-in deep link carries. */
 export type DeepLinkUser = { uid: string; email: string; displayName: string };
-
-type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export type AuthDependencies = {
   store: Pick<Store<Record<string, unknown>>, "get" | "set" | "clear">;

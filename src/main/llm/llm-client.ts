@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ReadCurrentUser } from "@/main/db/current-user";
+import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
 
 export type LlmPayload = {
   profile: string;
@@ -35,6 +36,7 @@ function validatePayload(payload: LlmPayload): void {
 
 export type LlmClientDependencies = {
   apiBaseUrl: string;
+  fetch: Fetch;
   currentUser: ReadCurrentUser;
 };
 
@@ -43,6 +45,7 @@ export type LlmClient = ReturnType<typeof createLlmClient>;
 /** WhisperAPP's `/api/llm` routes, for the signed-in user. */
 export function createLlmClient({
   apiBaseUrl,
+  fetch,
   currentUser,
 }: LlmClientDependencies) {
   function requireSession(): string {

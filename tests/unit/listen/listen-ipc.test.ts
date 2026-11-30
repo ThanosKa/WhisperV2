@@ -37,7 +37,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   relay.connections.length = 0;
-  w = buildListen({ relayUrl: relay.url });
+  w = buildListen({ sonioxUrl: relay.url });
   registerListenIpc({
     listenService: w.listenService,
     settingsService: w.settingsService,

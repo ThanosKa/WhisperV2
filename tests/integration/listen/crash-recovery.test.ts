@@ -114,7 +114,7 @@ beforeEach(() => {
       provider: "soniox",
       sessionId: "relay-session",
     });
-  w = buildListen({ relayUrl: relay.url });
+  w = buildListen({ sonioxUrl: relay.url });
 });
 
 afterEach(async () => {

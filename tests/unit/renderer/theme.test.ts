@@ -171,7 +171,7 @@ describe("the React windows", () => {
 
   test("the Tailwind entry imports the theme file and gives Tailwind every token, and only those, by reference", () => {
     const entry = read(TAILWIND_ENTRY);
-    expect(entry).toContain(`@import './theme.css';`);
+    expect(entry).toMatch(/@import ["']\.\/theme\.css["'];/);
     const block =
       /@theme inline reference \{([^}]*)\}/.exec(
         entry.replace(/\/\*[\s\S]*?\*\//g, ""),
@@ -211,7 +211,9 @@ describe("the React windows", () => {
       const windowCss = reactCss().filter((file) => path.dirname(file) === dir);
       expect(windowCss).not.toEqual([]);
       for (const file of windowCss)
-        expect(read(file)).toContain(`@import '../styles/tailwind.css';`);
+        expect(read(file)).toMatch(
+          /@import ["']\.\.\/styles\/tailwind\.css["'];/,
+        );
     },
   );
 });

@@ -94,7 +94,7 @@ describe("dashboard theme file", () => {
 
   it("is the one place the values live: globals.css defines none of them", () => {
     const globals = readCss("globals.css");
-    expect(globals).toContain("@import './theme.css'");
+    expect(globals).toMatch(/@import ["']\.\/theme\.css["']/);
     expect(globals).not.toMatch(/hsl\(var\(/);
     expect(globals).not.toMatch(
       /--(background|foreground|primary|border|chart-1|radius):/,

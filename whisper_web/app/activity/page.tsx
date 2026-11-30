@@ -34,10 +34,10 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
 
   if (!userInfo) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
+          <p className="mt-4 text-ink-muted">Loading...</p>
         </div>
       </div>
     );
@@ -46,10 +46,10 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
   const list = activity[activeTab];
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-canvas">
       <div className="max-w-4xl mx-auto px-8 py-12">
         <div className="text-center mb-12">
-          <h1 className="text-2xl text-gray-600">
+          <h1 className="text-2xl text-ink-muted">
             {getGreeting()}, {userInfo.display_name}
           </h1>
         </div>
@@ -59,20 +59,20 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
           totalQuestions={activity.totalQuestions}
         />
         <div>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-8 text-center">
+          <h2 className="text-2xl font-semibold text-ink mb-8 text-center">
             Your Past Activity
           </h2>
 
           <div className="flex justify-center mb-8">
-            <div className="bg-gray-100 p-1 rounded-lg">
+            <div className="bg-well p-1 rounded-lg">
               {TABS.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => activity.setActiveTab(tab.id)}
                   className={`px-6 py-2 rounded-md font-medium transition-colors ${
                     activeTab === tab.id
-                      ? "bg-white text-gray-900 shadow-xs"
-                      : "text-gray-600 hover:text-gray-900"
+                      ? "bg-surface text-ink shadow-xs"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {tab.label}
@@ -83,8 +83,8 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
 
           {activity.isLoading ? (
             <div className="flex flex-col items-center justify-center py-16">
-              <Loader2 className="h-8 w-8 text-gray-400 animate-spin mb-4" />
-              <p className="text-gray-600">Loading your activity...</p>
+              <Loader2 className="h-8 w-8 text-ink-faint animate-spin mb-4" />
+              <p className="text-ink-muted">Loading your activity...</p>
             </div>
           ) : (
             <div>

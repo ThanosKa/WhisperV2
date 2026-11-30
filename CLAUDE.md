@@ -8,7 +8,7 @@ do not stop tasks early due to token budget concerns.
 
 ## Checks
 
-Run before you call a task done: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`. Lint is Oxlint, format is oxfmt (`pnpm lint:fix`, `pnpm format`). Open PRs into `dev`; `dev` to `main` is the user's job.
+Run before you call a task done: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`. Lint is Oxlint, format is oxfmt (`pnpm lint:fix`, `pnpm format`). Do not run the Electron suite (`pnpm test:e2e`, `pnpm run package:e2e`): it opens windows on the owner's screen. It runs once, at the end of the cleanup; see "When the Electron suite runs" in the map. Open PRs into `dev`; `dev` to `main` is the user's job.
 
 ## Agent skills
 

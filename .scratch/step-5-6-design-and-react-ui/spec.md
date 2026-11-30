@@ -1,7 +1,9 @@
 # Spec: Steps 5 and 6, DESIGN.md and the React UI
 
-Status: open
+Status: resolved
 Label: ready-for-agent
+
+Results (2026-11-30): the Electron UI is React 19 + TypeScript + Tailwind 4 in seven window folders, Lit and the vendored libraries are gone, and both apps read every color, shadow and radius from one theme file with a DESIGN.md beside it. Checks: lint 0, format clean, typecheck passes, 59 files and 785 Vitest tests, `build:all` builds. Electron: 16 of 17 in the first full runs (ticket 16), then the permission setup made stable (5 of 5 in dev, 10 of 10 packaged, the test alone) and a main crash on close fixed; the full suite on the final code is deferred to step 9 by the owner's rule of 2026-11-30. Dashboard screenshots: 0 differing pixels after its tokens moved into the theme. See [ticket 16](issues/16-end-of-spec.md).
 
 Steps 5 and 6 of [Order of the work](../whisper-cleanup/issues/07-work-order.md), from the [Whisper cleanup map](../whisper-cleanup/map.md), run as one spec (owner, 2026-11-29). They share one spec because step 5 alone changes nothing the React UI can be checked against: its theme files are only useful once something reads them. Step 5's tickets still come first, and no window is rewritten before they are done.
 
@@ -228,6 +230,7 @@ The same tests, unchanged in what they check, then decide whether each React win
   - During tickets, only `typecheck`, the Vitest suites and the build run, with no windows opened.
   - No ticket runs the Electron suite, window tickets included (owner, 2026-11-29). A window that drifts from its screenshot is found and fixed in the end-of-spec ticket.
   - The full suite runs once at the end, in dev and on the packaged build. A failing test may be rerun alone once.
+  - Amended by the owner, 2026-11-30: the full suite now runs once at the end of the whole cleanup (step 9), not at the end of each spec; before that, a ticket may run one Electron test alone, a few times at most, to prove a fix (map, "When the Electron suite runs").
 - **Audio capture.** It is checked by the Listen smoke test and the fake server, as today. No new tests. Its move is behaviour-preserving and runs before the listen window flips.
 - **Dashboard.** The page tests (Vitest, MSW and Testing Library) run in every dashboard ticket. The screenshot script and pixel diff run after the theme file and after the Kosmos swap, against the current images.
 - **Prior art:**
@@ -270,4 +273,11 @@ The same tests, unchanged in what they check, then decide whether each React win
   - Audio capture uses an AudioWorklet in place of the deprecated `ScriptProcessorNode` (ticket 17, for dev's lint rules), with the same 100 ms chunks; the Listen smoke test checks the chunk size and format the relay receives (ticket 16).
   - The listen page's content security policy allows WebAssembly only (`'wasm-unsafe-eval'`), where Lit's page allowed all of `'unsafe-eval'`. The echo canceller needs it (ticket 16).
   - The recovery toast's screenshot is a first baseline taken from the React toast: no Lit image existed (ticket 16).
-- **Open at ticket 16, for the owner:** the Ask and permission setup screenshots fail by sub-pixel text placement, so the spec stays open. See ticket 16's Comments.
+  - The recovery toast (ticket 06): a show during its 300 ms fade-out now keeps the new session (the Lit timer cleared it, a Lit glitch); main sends the toast its session once the page has loaded, not 100 ms after creating the window (the send could be lost and the toast not show); its page's content security policy drops `'unsafe-eval'`, which React and Vite do not need.
+  - The plan window (ticket 09) no longer fetches the user's profile by session (`/api/auth/user-by-session/...`): it read a field main's user state never had, so nothing changes for the user.
+  - Empty `catch` blocks in the renderer now log with `console.warn` (ticket 17, dev's rules).
+  - The Ask screenshot was re-baselined by the owner (commit 94d1dd0): React renders the answer as one text node where `smd` made one per word, which moves a few glyphs by a fraction of a pixel (ticket 16).
+  - The permission setup's step, title, subtitle and rows rise in by `top` instead of `transform`, the rows' animation keeps nothing once it ends, and each row carries a no-op `filter: opacity(1)` to stay the backdrop root of its blurred button. Same motion and look; it makes the window draw the same on every launch. Its screenshot was re-baselined once (2,626 px of glyph edges off the Lit-era image, which was one sample of the old unstable render) (ticket 16).
+  - Showing or hiding all windows while the app closes no longer throws in main when the header window is already destroyed (ticket 16).
+  - The dashboard's pages read their colors, shadows and radii from theme tokens with the same values; `tailwind-v3-colors.css` is gone. No visible change (ticket 16).
+- **Closed at ticket 16:** the Ask screenshot was re-baselined by the owner and the permission setup was made stable in the window (ticket 16's Comments). The full Electron suite on the final code runs at step 9.

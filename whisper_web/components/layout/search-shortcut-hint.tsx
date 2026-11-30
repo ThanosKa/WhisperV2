@@ -66,7 +66,7 @@ function ShortcutKey({
 }) {
   return (
     <span
-      className={`mx-2 px-1.5 py-0.5 rounded text-xs font-mono transition-all duration-200 ${
+      className={`mx-2 px-1.5 py-0.5 rounded-sm text-xs font-mono transition-all duration-200 ${
         activeShortcut === shortcut
           ? "bg-primary text-primary-foreground border-primary shadow-md"
           : "bg-background border"

@@ -156,3 +156,42 @@ describe("dashboard theme file and the Kosmos components", () => {
     expect(theme).not.toMatch(/--text-[a-z]+--letter-spacing/);
   });
 });
+
+const TAILWIND_PALETTE =
+  "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+const OWN_VALUE = new RegExp(
+  String.raw`(?<![\w-])(?:bg|text|border|ring|outline|divide|fill|stroke|from|via|to|decoration|placeholder|caret|accent)-(?:(?:${TAILWIND_PALETTE})-\d+|black|white)(?![\w-])` +
+    String.raw`|(?<![\w-])(?:bg|text|border|ring|outline|fill|stroke|shadow|from|via|to)-\[(?:#|rgb|hsl|oklch|color)` +
+    String.raw`|(?<![\w-])shadow-\[[^\]]*\d` +
+    String.raw`|(?<![\w-])rounded(?:-[a-z]{1,2})?-\[\d` +
+    String.raw`|(?<![\w-])rounded(?=["'\x60\s])` +
+    String.raw`|#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(`,
+  "g",
+);
+
+function sourceFiles({ dir }: { dir: string }): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory())
+      return full === uiDir ? [] : sourceFiles({ dir: full });
+    return /\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")
+      ? [full]
+      : [];
+  });
+}
+
+describe("pages and dashboard components", () => {
+  it("write no color, shadow or radius of their own: each reads a theme token", () => {
+    const files = [
+      ...sourceFiles({ dir: appDir }),
+      ...sourceFiles({ dir: path.resolve(__dirname, "../components") }),
+    ];
+    expect(files.length).toBeGreaterThan(10);
+    const hits = files.flatMap((file) =>
+      [...readFileSync(file, "utf8").matchAll(OWN_VALUE)].map(
+        ([match]) => `${path.relative(appDir, file)}: ${match}`,
+      ),
+    );
+    expect(hits).toEqual([]);
+  });
+});

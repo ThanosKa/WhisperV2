@@ -150,25 +150,25 @@ export default function PersonalizePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
+          <p className="mt-4 text-ink-muted">Loading...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-gray-50">
-      <div className="bg-white border-b border-gray-200 px-8 pt-8 pb-6">
+    <div className="flex flex-col h-full bg-canvas">
+      <div className="bg-surface border-b border-line px-8 pt-8 pb-6">
         <div className="flex justify-between items-start">
           <div>
-            <p className="text-sm text-gray-500 mb-2">Presets</p>
-            <h1 className="text-3xl font-bold text-gray-900">
+            <p className="text-sm text-ink-subtle mb-2">Presets</p>
+            <h1 className="text-3xl font-bold text-ink">
               {selectedPreset ? selectedPreset.title : "Personalize"}
             </h1>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-ink-subtle mt-1">
               {selectedPreset
                 ? "Customize your instructions"
                 : "Select a preset to customize"}
@@ -176,7 +176,7 @@ export default function PersonalizePage() {
           </div>
           <div className="flex gap-2 items-center">
             <div
-              className={`text-sm px-2 py-1 rounded-full ${isOverLimit ? "bg-red-50 text-red-600" : "bg-blue-50 text-blue-600"}`}
+              className={`text-sm px-2 py-1 rounded-full ${isOverLimit ? "bg-negative-wash text-negative" : "bg-info-wash text-info"}`}
             >
               {fullContent.length}/{MAX_CHARS}
             </div>
@@ -200,7 +200,7 @@ export default function PersonalizePage() {
       </div>
 
       <div
-        className={`bg-white border-b border-gray-200 transition-all duration-300 ${showPresets ? "pb-6" : ""}`}
+        className={`bg-surface border-b border-line transition-all duration-300 ${showPresets ? "pb-6" : ""}`}
       >
         <div className="px-8 py-6">
           <div className="flex justify-between items-center mb-4">
@@ -208,7 +208,7 @@ export default function PersonalizePage() {
               onClick={() => setShowPresets(!showPresets)}
               variant="ghost"
               size="sm"
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+              className="flex items-center gap-2 text-ink-muted hover:text-ink-body"
             >
               <ChevronDown
                 className={`h-4 w-4 transition-transform duration-200 ${showPresets ? "rotate-180" : ""}`}
@@ -220,7 +220,7 @@ export default function PersonalizePage() {
           {showPresets && (
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
               {allPresets.length === 0 ? (
-                <div className="col-span-full text-center py-8 text-gray-500">
+                <div className="col-span-full text-center py-8 text-ink-subtle">
                   No presets found
                 </div>
               ) : (
@@ -231,24 +231,24 @@ export default function PersonalizePage() {
                     onClick={() => selectPreset(preset)}
                     className={`
                                             w-full text-left
-                                            p-4 rounded-lg cursor-pointer transition-all duration-200 bg-white
+                                            p-4 rounded-lg cursor-pointer transition-all duration-200 bg-surface
                                             h-48 flex flex-col shadow-xs hover:shadow-md relative
                                             ${
                                               selectedPreset?.id === preset.id
-                                                ? "border-2 border-blue-500 shadow-md"
-                                                : "border border-gray-200 hover:border-gray-300"
+                                                ? "border-2 border-info-accent shadow-md"
+                                                : "border border-line hover:border-line-strong"
                                             }
                                         `}
                   >
                     {preset.is_default === 1 && (
-                      <div className="absolute top-2 right-2 bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">
+                      <div className="absolute top-2 right-2 bg-caution-tint text-caution-ink text-xs px-2 py-1 rounded-full">
                         Default
                       </div>
                     )}
-                    <h3 className="font-semibold text-gray-900 mb-3 text-center text-sm truncate">
+                    <h3 className="font-semibold text-ink mb-3 text-center text-sm truncate">
                       {preset.title}
                     </h3>
-                    <p className="text-xs text-gray-600 leading-relaxed flex-1 overflow-hidden line-clamp-3">
+                    <p className="text-xs text-ink-muted leading-relaxed flex-1 overflow-hidden line-clamp-3">
                       {preset.prompt.substring(0, 100) +
                         (preset.prompt.length > 100 ? "..." : "")}
                     </p>
@@ -260,14 +260,14 @@ export default function PersonalizePage() {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col bg-white">
-        <div className="px-8 py-6 border-b border-gray-200">
-          <div className="mb-2 text-sm text-gray-600">Role</div>
+      <div className="flex-1 flex flex-col bg-surface">
+        <div className="px-8 py-6 border-b border-line">
+          <div className="mb-2 text-sm text-ink-muted">Role</div>
         </div>
         <div className="flex-1 px-8 pb-6 overflow-hidden">
-          <div className="h-full rounded-lg border border-gray-200 shadow-xs overflow-hidden flex flex-col">
-            <div className="bg-gray-50 p-6 border-b border-gray-200 min-h-[40%] max-h-[60%] overflow-y-auto">
-              <div className="text-gray-700 leading-relaxed whitespace-pre-wrap font-mono text-sm">
+          <div className="h-full rounded-lg border border-line shadow-xs overflow-hidden flex flex-col">
+            <div className="bg-canvas p-6 border-b border-line min-h-[40%] max-h-[60%] overflow-y-auto">
+              <div className="text-ink-secondary leading-relaxed whitespace-pre-wrap font-mono text-sm">
                 {savedContent || "No content yet"}
               </div>
             </div>
@@ -276,8 +276,8 @@ export default function PersonalizePage() {
               <textarea
                 value={newContent}
                 onChange={(e) => setNewContent(e.target.value)}
-                className={`w-full h-full p-6 text-sm text-gray-900 border-0 resize-none focus:outline-hidden focus:ring-1 focus:ring-gray-300 focus:border-transparent bg-white font-mono leading-relaxed ${
-                  isOverLimit ? "text-red-900" : ""
+                className={`w-full h-full p-6 text-sm text-ink border-0 resize-none focus:outline-hidden focus:ring-1 focus:ring-line-strong focus:border-transparent bg-surface font-mono leading-relaxed ${
+                  isOverLimit ? "text-negative-ink" : ""
                 }`}
                 placeholder="Add your custom instructions here..."
               />

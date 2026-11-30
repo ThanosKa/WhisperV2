@@ -46,3 +46,5 @@ The agent runs the automated suite after every step.
 **Steps 2 and 3 done 2026-11-28:** [Spec: Steps 2 and 3](../../step-2-3-safety-net-upgrades/spec.md). The Electron suite (4 smoke tests, 6 screenshots, offline against a fake server) runs in dev and on a packaged build; pnpm, Node 26, Electron 45, Next 16, React 19 and Tailwind 4 are in; CI runs on Node 26 + pnpm; the macOS 13 floor is in the update feed. Merged into `dev` through PRs #6-#8 and #10-#13 plus one closing PR. Next: step 4, with 4a-1 and 4b-1 in parallel.
 
 **Amended 2026-11-29 with the owner:** steps 5 and 6 also run as one spec ([Spec: Steps 5 and 6](../../step-5-6-design-and-react-ui/spec.md)). Step 5's tickets still come first; no window is rewritten before they are done.
+
+**Steps 5 and 6 done 2026-11-30:** [Spec: Steps 5 and 6](../../step-5-6-design-and-react-ui/spec.md). The Electron UI is React, TypeScript and Tailwind in one folder per window, Lit is gone, and each app has one theme file and a DESIGN.md. The full Electron suite on the final code is deferred to step 9 (owner, 2026-11-30: it now runs once, at the end of the whole cleanup).

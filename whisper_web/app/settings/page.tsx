@@ -19,10 +19,10 @@ export default function SettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
+          <p className="mt-4 text-ink-muted">Loading...</p>
         </div>
       </div>
     );
@@ -90,13 +90,11 @@ export default function SettingsPage() {
     ];
 
   return (
-    <div className="bg-stone-50 min-h-screen">
+    <div className="bg-settings-canvas min-h-screen">
       <div className="px-8 py-8">
         <div className="mb-6">
-          <p className="text-xs text-gray-500 mb-1">Settings</p>
-          <h1 className="text-3xl font-bold text-gray-900">
-            Personal Settings
-          </h1>
+          <p className="text-xs text-ink-subtle mb-1">Settings</p>
+          <h1 className="text-3xl font-bold text-ink">Personal Settings</h1>
         </div>
 
         <SettingsTabs className="mb-8" />
@@ -106,7 +104,7 @@ export default function SettingsPage() {
             <CardHeader className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
                 <Avatar className="h-16 w-16 border border-border">
-                  <AvatarFallback className="bg-avatar-fallback text-lg font-semibold uppercase text-white">
+                  <AvatarFallback className="bg-avatar-fallback text-lg font-semibold uppercase text-on-solid">
                     {profileInitials}
                   </AvatarFallback>
                 </Avatar>

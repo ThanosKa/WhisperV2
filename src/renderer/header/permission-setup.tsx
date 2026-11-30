@@ -42,9 +42,9 @@ const CTA_BUTTON = `${BUTTON_BASE} enabled:hover:bg-gray-11-a66 enabled:hover:[t
 const NAV_BUTTON = `${BUTTON_BASE} pointer-events-auto animate-permission-nav-in enabled:hover:border-white-a40 enabled:hover:bg-gray-11-a75 enabled:hover:shadow-lift enabled:hover:[transform:translateY(-2px)_scale(1.04)] enabled:active:[transform:scale(0.98)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40`;
 
 const TITLE =
-  "m-0 mb-2 text-center text-hero font-bold tracking-[-0.5px] text-shadow-glow permission-title-gradient animate-permission-title-in";
+  "relative m-0 mb-2 text-center text-hero font-bold tracking-[-0.5px] text-shadow-glow permission-title-gradient animate-permission-title-in";
 const SUBTITLE =
-  "m-0 mb-10 text-center text-lead leading-[1.4] font-normal text-white-a80 animate-permission-subtitle-in";
+  "relative m-0 mb-10 text-center text-lead leading-[1.4] font-normal text-white-a80 animate-permission-subtitle-in";
 const ROW_TITLE = "text-heading leading-[1.2] font-semibold text-foreground";
 const ROW_DESCRIPTION = "text-title leading-[1.3] text-muted-foreground";
 
@@ -256,7 +256,7 @@ function PermissionsStep({
         <div className={SUBTITLE}>
           All permissions have been granted successfully.
         </div>
-        <div className="flex w-full animate-permission-rows-in flex-col gap-4">
+        <div className="relative flex w-full animate-permission-rows-in flex-col gap-4">
           <PermissionRow
             icon={<MicrophoneIcon />}
             title="Microphone"
@@ -284,7 +284,7 @@ function PermissionsStep({
       <div className={SUBTITLE}>
         Give Whisper access to see and hear your screen for the best experience.
       </div>
-      <div className="flex w-full animate-permission-rows-in flex-col gap-4">
+      <div className="relative flex w-full animate-permission-rows-in flex-col gap-4">
         <PermissionRow
           icon={<MicrophoneIcon />}
           title="Microphone"
@@ -338,7 +338,7 @@ function PermissionRow({
   button: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 rounded-xl border border-border bg-white-a5 px-6 py-5">
+    <div className="flex items-center justify-between gap-6 rounded-xl border border-border bg-white-a5 px-6 py-5 [filter:opacity(1)]">
       <div className="flex min-w-0 items-center gap-4">
         {icon}
         <div className="flex flex-col gap-1">
@@ -373,7 +373,7 @@ function CommandsStep() {
       <div className={SUBTITLE}>
         Whisper works with these easy to remember commands.
       </div>
-      <div className="flex w-full animate-permission-rows-in flex-col gap-5">
+      <div className="relative flex w-full animate-permission-rows-in flex-col gap-5">
         {COMMANDS.map((command, index) => (
           <div
             key={command.title}

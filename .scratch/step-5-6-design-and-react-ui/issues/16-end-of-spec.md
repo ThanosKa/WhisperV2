@@ -16,7 +16,7 @@
 - [ ] A grep confirms no component writes a color, shadow or radius of its own outside the theme files; any hit is fixed
 - [ ] The spec's Further Notes lists every behaviour change kept on purpose; the spec is set to `Status: resolved` with a results line
 - [ ] The map's line for this spec changes from open to done, with the results
-- [ ] `pnpm lint`, `pnpm type-check`, `pnpm test` and `pnpm run build:all` pass; counts recorded
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm run build:all` pass; counts recorded
 - [ ] Work on the integration branch `step-5-6`
 
 ## Comments

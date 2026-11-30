@@ -91,7 +91,7 @@ The same tests, unchanged in what they check, then decide whether each React win
 34. As the owner, I want the UI to make no network calls of its own, so that every request to WhisperAPP goes through main.
 35. As the owner, I want markdown rendered by `react-markdown` with no raw HTML, so that `DOMPurify`, `marked` and `smd` can go.
 36. As the owner, I want audio capture as plain TypeScript outside React, so that it can be read and changed without the UI.
-37. As the owner, I want the whole renderer in strict TypeScript, checked by the repo's type-check, so that the last JavaScript in the app is gone.
+37. As the owner, I want the whole renderer in strict TypeScript, checked by the repo's `typecheck`, so that the last JavaScript in the app is gone.
 38. As the owner, I want the vendored Lit, `marked`, `DOMPurify`, `highlight.js` and `smd` files deleted, so that every library is a real dependency that gets updates.
 39. As the owner, I want the esbuild renderer script and its electron-vite plugin deleted at the end, so that electron-vite builds the whole app.
 40. As the owner, I want preload's view-named groups replaced by feature-named groups, so that one feature has one name in every window.
@@ -103,7 +103,7 @@ The same tests, unchanged in what they check, then decide whether each React win
 46. As the owner, I want a screenshot re-baselined only with a recorded reason and the diff image, so that no visible change slips through.
 47. As the owner, I want the dashboard checked with its page tests and the screenshot script and pixel diff after the Kosmos swap, so that its pages stay the same.
 48. As the owner, I want the Electron suite run once at the end, in dev and on the packaged build, so that it opens windows on my screen no more often than agreed.
-49. As the owner, I want each ticket to keep type-check, the Vitest suites and the build green, so that `dev` always works.
+49. As the owner, I want each ticket to keep `typecheck`, the Vitest suites and the build green, so that `dev` always works.
 50. As the owner, I want the map and the work order updated when the spec closes, so that the plan says where the work stands.
 51. As an agent working on this repo later, I want DESIGN.md to say which variable to use for which purpose, so that I pick the right token without reading the CSS.
 52. As an agent working on this repo later, I want the window folders named after the windows, so that I find a window's code by its name.
@@ -149,12 +149,12 @@ The same tests, unchanged in what they check, then decide whether each React win
 - **Build.**
   - electron-vite's renderer build replaces the esbuild script, with one HTML entry per window: header, ask, listen, settings, plan, screenshot, recovery-toast.
   - Each window has its own folder under the renderer. Shared components and hooks have one shared folder, with Kosmos components under its `ui` folder. Audio capture has its own folder, plain TypeScript with no React.
-  - In dev, windows load from electron-vite's dev server. In the packaged app, they load from the built files, through the same window-to-page map in `windowManager`.
+  - In dev, windows load from electron-vite's dev server. In the packaged app, they load from the built files, through the same window-to-page map in `window-manager`.
 - **Side by side.**
-  - Until the contract ticket, `windowManager` has one map from window to page. Each window points at either its old Lit page (with its `?view=`) or its new React entry.
+  - Until the contract ticket, `window-manager` has one map from window to page. Each window points at either its old Lit page (with its `?view=`) or its new React entry.
   - A window ticket flips one entry in that map and deletes that window's Lit code.
   - The esbuild script keeps building whatever Lit remains.
-- **TypeScript.** The renderer is strict TypeScript under the repo's type-check, with the same compiler settings as main. The renderer imports only from `src/shared` and its own folders, never from main.
+- **TypeScript.** The renderer is strict TypeScript under the repo's `typecheck`, with the same compiler settings as main. The renderer imports only from `src/shared` and its own folders, never from main.
 - **Calling main.**
   - Preload adds feature-named groups (`window.api.ask`, `window.api.listen`, `window.api.settings`, ...), typed from the shared IPC list. A React window uses only those.
   - A view-named group is deleted when its last Lit user is gone.
@@ -204,7 +204,7 @@ The same tests, unchanged in what they check, then decide whether each React win
   - the esbuild renderer script and the electron-vite plugin that runs it;
   - the vendored Lit, `marked`, `DOMPurify`, `highlight.js` (with its theme file) and `smd`;
   - preload's view-named groups;
-  - the `?view=` handling in `windowManager`.
+  - the `?view=` handling in `window-manager`.
 - **Stays.** The vendored echo-cancellation module, the system-audio helper binary, and the icons and images the windows use.
 - **Build.** `pnpm run build:all` builds the whole app through electron-vite and the dashboard build only.
 
@@ -225,7 +225,7 @@ The same tests, unchanged in what they check, then decide whether each React win
   - A baseline changes only with a reason recorded in the ticket and the diff image saved in the spec's assets, as earlier specs did for the activity page.
   - Font smoothing or Tailwind's base styles are not reasons on their own. The window is fixed instead.
 - **When the Electron suite runs.**
-  - During tickets, only type-check, the Vitest suites and the build run, with no windows opened.
+  - During tickets, only `typecheck`, the Vitest suites and the build run, with no windows opened.
   - No ticket runs the Electron suite, window tickets included (owner, 2026-11-29). A window that drifts from its screenshot is found and fixed in the end-of-spec ticket.
   - The full suite runs once at the end, in dev and on the packaged build. A failing test may be rerun alone once.
 - **Audio capture.** It is checked by the Listen smoke test and the fake server, as today. No new tests. Its move is behaviour-preserving and runs before the listen window flips.
@@ -245,7 +245,7 @@ The same tests, unchanged in what they check, then decide whether each React win
 - **New colors or a new look.** The palette merge must change nothing visible. Restyling is a separate effort after the cleanup.
 - **A light theme for the Electron UI.**
 - **React component tests, Storybook, or a visual-regression service.**
-- **Changes to main's services or IPC channels**, beyond preload's new feature groups and `windowManager`'s window-to-page map.
+- **Changes to main's services or IPC channels**, beyond preload's new feature groups and `window-manager`'s window-to-page map.
 - **Direct-to-Soniox** (step 7), the CLAUDE.md files and README (step 8), and the error reporting effort.
 - **Kebab-case file names.** A later effort. New React files follow the naming the shadcn CLI and Kosmos use.
 - **Merging Kosmos's `card` and `sheet` PR, and deploying Kosmos.** Both are the owner's.

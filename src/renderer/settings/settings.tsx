@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffectEvent, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { DisplayList, Keybinds } from "@/shared/ipc-types";
 import {
   accountLabel,
@@ -99,9 +100,7 @@ export function Settings() {
     window.api.settings.checkForUpdates().catch(() => undefined);
   });
 
-  useEffect(() => {
-    loadOnMount();
-  }, []);
+  useMountEffect(() => loadOnMount());
 
   const toggleStealthMode = () => {
     window.api.settings

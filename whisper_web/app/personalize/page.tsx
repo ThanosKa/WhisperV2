@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useMountEffect } from "@/hooks/use-mount-effect";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -36,7 +37,7 @@ export default function PersonalizePage() {
     setNewContent("");
   };
 
-  useEffect(() => {
+  useMountEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
@@ -52,7 +53,7 @@ export default function PersonalizePage() {
       setLoading(false);
     };
     void fetchData();
-  }, []);
+  });
 
   const handleSave = async () => {
     if (!canSave || !selectedPreset) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Mic, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,10 @@ const withoutNavigation = (action: () => void) => (e: React.MouseEvent) => {
   action();
 };
 
+const focusInput = (input: HTMLInputElement | null) => {
+  input?.focus();
+};
+
 export function SessionCard({
   session,
   onDelete,
@@ -39,7 +43,6 @@ export function SessionCard({
   const [title, setTitle] = useState(session.title || "");
   const [saving, setSaving] = useState(false);
   const [optimisticTitle, setOptimisticTitle] = useState(session.title || "");
-  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const save = async () => {
     const t = (title || "").trim();
@@ -74,12 +77,6 @@ export function SessionCard({
     setTitle(session.title || "");
   }
 
-  useEffect(() => {
-    if (isEditing && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [isEditing]);
-
   return (
     <Link
       href={`/activity/details?sessionId=${session.id}`}
@@ -91,7 +88,7 @@ export function SessionCard({
             <div className="flex-1 min-w-0">
               {isEditing ? (
                 <Input
-                  ref={inputRef}
+                  ref={focusInput}
                   className="w-full bg-transparent border border-transparent p-0 h-auto text-lg font-medium text-ink hover:underline truncate block focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden md:text-lg"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}

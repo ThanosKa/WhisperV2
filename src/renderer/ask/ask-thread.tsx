@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { ScreenshotData } from "@/shared/ipc-types";
 import { Markdown } from "@/renderer/shared/markdown/markdown";
+import { ResetAfter } from "@/renderer/shared/reset-after";
 import { ThinkingDots } from "./ask-header";
 import { CheckIcon, CopyIcon, GlobeIcon } from "./ask-icons";
 import type { Citation, SearchStatus } from "./ask-state";
@@ -33,12 +34,6 @@ function MessageCopyButton({
 }) {
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
   const copy = () => {
     const copyText = messageCopyText({ text: text(), sources });
     if (copyText === null) return;
@@ -49,22 +44,27 @@ function MessageCopyButton({
   };
 
   return (
-    <button
-      type="button"
-      className={`${COPY_BUTTON} ${visible ? "flex" : "hidden"}`}
-      onClick={copy}
-    >
-      <CopyIcon
-        className={`${COPY_ICON} ${copied ? "scale-50 opacity-0" : ""}`}
-        width={12}
-        height={12}
-      />
-      <CheckIcon
-        className={`${COPY_ICON} absolute ${copied ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
-        width={12}
-        height={12}
-      />
-    </button>
+    <>
+      {copied && (
+        <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
+      )}
+      <button
+        type="button"
+        className={`${COPY_BUTTON} ${visible ? "flex" : "hidden"}`}
+        onClick={copy}
+      >
+        <CopyIcon
+          className={`${COPY_ICON} ${copied ? "scale-50 opacity-0" : ""}`}
+          width={12}
+          height={12}
+        />
+        <CheckIcon
+          className={`${COPY_ICON} absolute ${copied ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
+          width={12}
+          height={12}
+        />
+      </button>
+    </>
   );
 }
 

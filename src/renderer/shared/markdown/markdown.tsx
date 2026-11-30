@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -9,6 +8,7 @@ import {
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import { ResetAfter } from "@/renderer/shared/reset-after";
 import {
   rehypeCitationLinks,
   rehypeHtmlAsText,
@@ -19,12 +19,13 @@ const COPIED_FOR_MS = 1200;
 
 function useCopiedLabel() {
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return { copied, markCopied: () => setCopied(true) };
+  return {
+    copied,
+    markCopied: () => setCopied(true),
+    resetTimer: copied ? (
+      <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
+    ) : null,
+  };
 }
 
 const writeClipboard = ({ text }: { text: string }) =>
@@ -32,7 +33,7 @@ const writeClipboard = ({ text }: { text: string }) =>
 
 function CodeBlock({ children }: { children?: ReactNode }) {
   const pre = useRef<HTMLPreElement>(null);
-  const { copied, markCopied } = useCopiedLabel();
+  const { copied, markCopied, resetTimer } = useCopiedLabel();
   const copy = () => {
     writeClipboard({
       text: pre.current?.querySelector("code")?.textContent ?? "",
@@ -41,6 +42,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   };
   return (
     <div className="code-chrome">
+      {resetTimer}
       <div className="code-bar">
         <span className="code-lang" />
         <button type="button" className="code-copy" onClick={copy}>
@@ -63,7 +65,7 @@ const tableText = ({ table }: { table: HTMLTableElement }): string =>
 
 function Table({ children }: { children?: ReactNode }) {
   const table = useRef<HTMLTableElement>(null);
-  const { copied, markCopied } = useCopiedLabel();
+  const { copied, markCopied, resetTimer } = useCopiedLabel();
   const copy = () => {
     if (table.current === null) return;
     writeClipboard({ text: tableText({ table: table.current }) });
@@ -71,6 +73,7 @@ function Table({ children }: { children?: ReactNode }) {
   };
   return (
     <div className="table-wrapper">
+      {resetTimer}
       <button type="button" className="table-copy" onClick={copy}>
         {copied ? "Copied" : "Copy Table"}
       </button>

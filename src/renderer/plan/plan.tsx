@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import {
   applyCurrentUser,
   applyQuotaUpdate,
@@ -29,7 +30,7 @@ export function Plan() {
       setState((current) => applyQuotaUpdate({ state: current, update })),
   });
 
-  useEffect(() => {
+  useMountEffect(() => {
     let cancelled = false;
     void window.api.common.getCurrentUser().then((userState) => {
       if (cancelled) return;
@@ -38,7 +39,7 @@ export function Plan() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  });
 
   const texts = planTexts({ state });
 

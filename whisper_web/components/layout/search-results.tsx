@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadMoreSentinel } from "@/components/ui/load-more-sentinel";
 import { Search, MessageSquare, HelpCircle } from "lucide-react";
 import { type Session } from "@/lib/api/types";
 
@@ -51,7 +52,7 @@ type SearchResultsProps = {
   isLoading: boolean;
   isLoadingMore: boolean;
   hasMore: boolean;
-  setSentinel: (node: HTMLDivElement | null) => void;
+  onReachEnd: () => void;
   onSelect: (sessionId: string) => void;
 };
 
@@ -62,7 +63,7 @@ export function SearchResults({
   isLoading,
   isLoadingMore,
   hasMore,
-  setSentinel,
+  onReachEnd,
   onSelect,
 }: SearchResultsProps) {
   return (
@@ -96,7 +97,7 @@ export function SearchResults({
             </div>
           )}
           {hasMore ? (
-            <div ref={setSentinel} />
+            <LoadMoreSentinel onVisible={onReachEnd} />
           ) : (
             <div className="text-center py-4 text-muted-foreground text-xs">
               End.

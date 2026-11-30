@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { HEADER_WINDOW_SIZES } from "./header-state";
 import {
   allGranted,
@@ -98,7 +99,7 @@ export function PermissionSetup({
     }
   };
 
-  useEffect(() => {
+  useMountEffect(() => {
     void resize();
     let stopped = false;
     let poll: ReturnType<typeof setInterval> | undefined;
@@ -112,7 +113,7 @@ export function PermissionSetup({
       stopped = true;
       clearInterval(poll);
     };
-  }, []);
+  });
 
   const granted = allGranted(grants);
 

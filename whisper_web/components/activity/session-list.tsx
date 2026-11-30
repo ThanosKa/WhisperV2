@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject } from "react";
+import { LoadMoreSentinel } from "@/components/ui/load-more-sentinel";
 import { Loader2 } from "lucide-react";
 import { type Session } from "@/lib/api/types";
 import { SessionCard } from "./session-card";
@@ -36,7 +36,7 @@ type SessionListProps = {
   sessions: Session[];
   isLoadingMore: boolean;
   hasMore: boolean;
-  sentinelRef: RefObject<HTMLDivElement | null>;
+  onReachEnd: () => void;
   deletingId: string | null;
   onDelete: (id: string) => void;
   onTitleUpdate: () => void;
@@ -47,7 +47,7 @@ export function SessionList({
   sessions,
   isLoadingMore,
   hasMore,
-  sentinelRef,
+  onReachEnd,
   deletingId,
   onDelete,
   onTitleUpdate,
@@ -71,7 +71,7 @@ export function SessionList({
         </div>
       )}
       {hasMore ? (
-        <div data-testid={`${type}-sentinel`} ref={sentinelRef} />
+        <LoadMoreSentinel testId={`${type}-sentinel`} onVisible={onReachEnd} />
       ) : (
         <div className="text-center py-8 text-ink-subtle text-sm">End.</div>
       )}

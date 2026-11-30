@@ -1,6 +1,9 @@
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { useReducer, useRef, useState } from "react";
 import type { ResolvedPreset } from "@/shared/preset";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
+import { ResetAfter } from "@/renderer/shared/reset-after";
+import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import {
   barTitle,
   formatElapsed,
@@ -97,7 +100,7 @@ export function ListenWindow() {
 
   useAudioCapture();
 
-  const adjustHeight = useEffectEvent(() => {
+  const adjustHeight = () => {
     const bar = topBar.current;
     const content = shownView.current;
     if (bar === null || content === null) return;
@@ -106,18 +109,18 @@ export function ListenWindow() {
       contentHeight: content.scrollHeight,
     });
     window.api.listen.adjustWindowHeight({ height }).catch(() => undefined);
-  });
+  };
 
-  const adjustHeightThrottled = useEffectEvent(() => {
+  const adjustHeightThrottled = () => {
     if (heightThrottled.current) return;
     adjustHeight();
     heightThrottled.current = true;
     setTimeout(() => {
       heightThrottled.current = false;
     }, HEIGHT_THROTTLE_MS);
-  });
+  };
 
-  useEffect(() => {
+  useMountEffect(() => {
     const first = setTimeout(() => adjustHeight(), FIRST_HEIGHT_DELAY_MS);
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -135,18 +138,9 @@ export function ListenWindow() {
       clearTimeout(first);
       observer.disconnect();
     };
-  }, []);
+  });
 
-  useEffect(() => {
-    adjustHeight();
-  }, [viewMode]);
-
-  useEffect(() => {
-    if (hasCompletedRecording) adjustHeight();
-  }, [hasCompletedRecording]);
-
-  useEffect(() => {
-    if (transcript.updates === 0) return;
+  const followTranscript = () => {
     adjustHeightThrottled();
     if (!followsTranscript.current) return;
     followsTranscript.current = false;
@@ -155,7 +149,7 @@ export function ListenWindow() {
       if (container !== null) container.scrollTop = container.scrollHeight;
     });
     return () => clearTimeout(scroll);
-  }, [transcript.updates]);
+  };
 
   useIpcEvent({
     channel: "force-height-recalc",
@@ -191,8 +185,7 @@ export function ListenWindow() {
     },
   });
 
-  useEffect(() => {
-    if (!isSessionActive) return;
+  const tickElapsed = () => {
     const startedAt = Date.now();
     const timer = setInterval(
       () =>
@@ -204,9 +197,9 @@ export function ListenWindow() {
       1000,
     );
     return () => clearInterval(timer);
-  }, [isSessionActive]);
+  };
 
-  const scrollToFollowUps = useEffectEvent(() => {
+  const scrollToFollowUps = () => {
     const container = insightsContainer.current;
     const title = container?.querySelector('[data-section="followups"]');
     if (!container || !title || summary.allFollowUps.length === 0) return;
@@ -220,16 +213,7 @@ export function ListenWindow() {
       ),
       behavior: "smooth",
     });
-  });
-
-  useEffect(() => {
-    if (!hasCompletedRecording) return;
-    const timer = setTimeout(
-      () => scrollToFollowUps(),
-      FOLLOW_UPS_SCROLL_DELAY_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [hasCompletedRecording]);
+  };
 
   useIpcEvent({
     channel: "stt-update",
@@ -257,15 +241,6 @@ export function ListenWindow() {
       dispatchSummary({ kind: "history-synced", length: history.length }),
   });
 
-  useEffect(() => {
-    if (summary.awaiting === 0) return;
-    const timer = setTimeout(
-      () => dispatchSummary({ kind: "placeholder-elapsed" }),
-      PLACEHOLDER_DELAY_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [summary.awaiting]);
-
   const askAbout = ({ text }: { text: string }) => {
     window.api.listen.sendQuestionFromSummary({ text }).catch(() => undefined);
   };
@@ -273,7 +248,7 @@ export function ListenWindow() {
   const loadPresets = () =>
     window.api.listen.listAnalysisPresets().then(setPresets, () => undefined);
 
-  useEffect(() => {
+  useMountEffect(() => {
     let cancelled = false;
     void Promise.all([
       window.api.listen.getAnalysisPreset(),
@@ -289,7 +264,7 @@ export function ListenWindow() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  });
 
   useIpcEvent({
     channel: "presets-updated",
@@ -308,20 +283,10 @@ export function ListenWindow() {
     setViewMode(viewMode === "insights" ? "transcript" : "insights");
   };
 
-  useEffect(() => {
-    if (viewMode !== "transcript") return;
-    const restore = setTimeout(() => {
-      if (transcriptContainer.current !== null)
-        transcriptContainer.current.scrollTop = transcriptScrollTop.current;
-    }, TRANSCRIPT_SCROLL_RESTORE_DELAY_MS);
-    return () => clearTimeout(restore);
-  }, [viewMode]);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const restoreTranscriptScroll = () => {
+    if (transcriptContainer.current !== null)
+      transcriptContainer.current.scrollTop = transcriptScrollTop.current;
+  };
 
   const copy = () => {
     if (copied) return;
@@ -340,6 +305,34 @@ export function ListenWindow() {
 
   return (
     <div className="box-border block max-h-125 min-h-62.5 w-100 max-w-100 min-w-100 cursor-default font-helvetica-system select-none">
+      <RunOnMount key={viewMode} run={() => adjustHeight()} />
+      {viewMode === "transcript" && (
+        <ResetAfter
+          ms={TRANSCRIPT_SCROLL_RESTORE_DELAY_MS}
+          onElapsed={restoreTranscriptScroll}
+        />
+      )}
+      {hasCompletedRecording && <RunOnMount run={() => adjustHeight()} />}
+      {hasCompletedRecording && (
+        <ResetAfter
+          ms={FOLLOW_UPS_SCROLL_DELAY_MS}
+          onElapsed={scrollToFollowUps}
+        />
+      )}
+      {transcript.updates !== 0 && (
+        <RunOnMount key={transcript.updates} run={followTranscript} />
+      )}
+      {isSessionActive && <RunOnMount run={tickElapsed} />}
+      {summary.awaiting !== 0 && (
+        <ResetAfter
+          key={summary.awaiting}
+          ms={PLACEHOLDER_DELAY_MS}
+          onElapsed={() => dispatchSummary({ kind: "placeholder-elapsed" })}
+        />
+      )}
+      {copied && (
+        <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
+      )}
       <div ref={panel} className={PANEL}>
         <div ref={topBar} className={BAR}>
           <div className="relative max-w-50 min-w-0 flex-1 overflow-hidden font-helvetica text-small font-medium whitespace-nowrap text-foreground">

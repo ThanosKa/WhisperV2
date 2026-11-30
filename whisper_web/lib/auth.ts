@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMountEffect } from "@/hooks/use-mount-effect";
 import { isServedByDesktop } from "./api/auth";
 import { getUserProfile } from "./api/user";
 import { getUserInfo, setUserInfo } from "./api/user-info";
@@ -37,13 +38,18 @@ async function readStoredAuth(): Promise<UserProfile | null> {
   }
 }
 
-export const useAuth = (): AuthState => {
+const useAuthState = ({
+  redirectWhenSignedOut,
+}: {
+  redirectWhenSignedOut: boolean;
+}): AuthState => {
+  const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [mode, setMode] = useState<AuthState["mode"]>(null);
   const lastSyncTimeRef = useRef(0);
 
-  useEffect(() => {
+  useMountEffect(() => {
     const checkStoredAuth = async () => {
       const profile = await readStoredAuth();
       if (profile) {
@@ -53,6 +59,7 @@ export const useAuth = (): AuthState => {
         setMode(null);
         setUser(null);
         setUserInfo({ userInfo: null });
+        if (redirectWhenSignedOut) router.push("/login");
       }
       setIsLoading(false);
     };
@@ -81,20 +88,13 @@ export const useAuth = (): AuthState => {
       window.removeEventListener("storage", handleStorageChange);
       window.removeEventListener("userInfoChanged", handleUserInfoChanged);
     };
-  }, []);
+  });
 
   return { user, isLoading, mode };
 };
 
-export const useRedirectIfNotAuth = () => {
-  const { user, isLoading } = useAuth();
-  const router = useRouter();
+export const useAuth = (): AuthState =>
+  useAuthState({ redirectWhenSignedOut: false });
 
-  useEffect(() => {
-    if (!isLoading && (!user || !user.uid)) {
-      router.push("/login");
-    }
-  }, [user, isLoading, router]);
-
-  return user;
-};
+export const useRedirectIfNotAuth = () =>
+  useAuthState({ redirectWhenSignedOut: true }).user;

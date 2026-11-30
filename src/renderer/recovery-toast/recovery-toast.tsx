@@ -1,12 +1,8 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useReducer,
-  useState,
-  type MouseEvent,
-} from "react";
+import { useEffectEvent, useReducer, useState, type MouseEvent } from "react";
 import type { EventArgs } from "@/shared/ipc";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
+import { ResetAfter } from "@/renderer/shared/reset-after";
 
 type StrandedSession = EventArgs["recovery-toast:show"][0];
 
@@ -53,10 +49,10 @@ function Ripple({
   onDone: (id: number) => void;
 }) {
   const done = useEffectEvent(() => onDone(spot.id));
-  useEffect(() => {
+  useMountEffect(() => {
     const timer = setTimeout(done, RIPPLE_MS);
     return () => clearTimeout(timer);
-  }, []);
+  });
   return (
     <span
       className="pointer-events-none absolute block animate-ripple rounded-circle bg-white-a50"
@@ -97,12 +93,6 @@ export function RecoveryToast() {
     listener: () => dispatch({ kind: "fadeOut" }),
   });
 
-  useEffect(() => {
-    if (state.kind !== "fadingOut") return;
-    const timer = setTimeout(() => dispatch({ kind: "fadedOut" }), FADE_OUT_MS);
-    return () => clearTimeout(timer);
-  }, [state.kind]);
-
   if (state.kind === "hidden") return null;
 
   const fadingOut = state.kind === "fadingOut";
@@ -141,6 +131,12 @@ export function RecoveryToast() {
     <div
       className={`box-border flex h-full w-full flex-col justify-between rounded-panel border border-white-a25 bg-gray-18-a85 p-4 font-sans shadow-toast backdrop-blur-[10px] ${fadingOut ? "animate-toast-out" : "animate-toast-in"}`}
     >
+      {fadingOut && (
+        <ResetAfter
+          ms={FADE_OUT_MS}
+          onElapsed={() => dispatch({ kind: "fadedOut" })}
+        />
+      )}
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 flex-1 items-center">
           <div className="mr-2.5 h-2 w-2 shrink-0 animate-status-pulse rounded-circle bg-warning" />

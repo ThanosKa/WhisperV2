@@ -93,7 +93,7 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
                 sessions={list.sessions}
                 isLoadingMore={list.isLoadingMore}
                 hasMore={list.hasMore}
-                sentinelRef={list.sentinelRef}
+                onReachEnd={() => void list.loadMore()}
                 deletingId={deletingId}
                 onDelete={activity.setDeleteConfirmId}
                 onTitleUpdate={() => void activity.fetchSessions()}

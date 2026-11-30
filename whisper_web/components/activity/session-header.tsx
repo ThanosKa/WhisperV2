@@ -1,6 +1,5 @@
 "use client";
 
-import { type RefObject } from "react";
 import { Calendar, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,12 +11,18 @@ type SessionHeaderProps = {
   savingTitle: boolean;
   deleting: boolean;
   newTitle: string;
-  titleInputRef: RefObject<HTMLInputElement | null>;
   onTitleChange: (title: string) => void;
   onStartEdit: () => void;
   onSaveTitle: () => void;
   onCancelEdit: () => void;
   onDelete: () => void;
+};
+
+const focusAtEnd = (input: HTMLInputElement | null) => {
+  if (input === null) return;
+  input.focus();
+  const length = input.value.length;
+  input.setSelectionRange(length, length);
 };
 
 export function SessionHeader({
@@ -26,7 +31,6 @@ export function SessionHeader({
   savingTitle,
   deleting,
   newTitle,
-  titleInputRef,
   onTitleChange,
   onStartEdit,
   onSaveTitle,
@@ -39,7 +43,7 @@ export function SessionHeader({
         <div>
           {editingTitle ? (
             <Input
-              ref={titleInputRef}
+              ref={focusAtEnd}
               className="w-full border border-transparent bg-transparent p-0 text-3xl! font-semibold text-session-ink focus-visible:outline-hidden focus-visible:ring-0"
               value={newTitle}
               onChange={(event) => onTitleChange(event.target.value)}

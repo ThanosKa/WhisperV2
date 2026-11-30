@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { UserState } from "@/shared/ipc-types";
 import { AuthHeader } from "./auth-header";
 import {
@@ -20,6 +21,7 @@ export function HeaderWindow() {
     if (shownKind.current === next.kind) return;
     shownKind.current = next.kind;
     setView(next);
+    window.api.header.notifyState({ state: next.kind });
   };
 
   const resize = (kind: HeaderKind) =>
@@ -77,18 +79,12 @@ export function HeaderWindow() {
     listener: () => void showPermission({ force: true }),
   });
 
-  useEffect(() => {
+  useMountEffect(() => {
     window.api.common
       .getCurrentUser()
       .then(showFor)
       .catch(() => undefined);
-  }, []);
-
-  const viewKind = view?.kind;
-  useEffect(() => {
-    if (viewKind !== undefined)
-      window.api.header.notifyState({ state: viewKind });
-  }, [viewKind]);
+  });
 
   return (
     <div className="flex items-center gap-2 font-sans outline-none">

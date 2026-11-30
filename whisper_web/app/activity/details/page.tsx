@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
+import { useState, Suspense } from "react";
+import { useMountEffect } from "@/hooks/use-mount-effect";
 import { useRedirectIfNotAuth } from "@/lib/auth";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -53,6 +54,31 @@ function SessionNotFound() {
   );
 }
 
+function SessionDetailsLoader({
+  sessionId,
+  onLoading,
+  onLoaded,
+}: {
+  sessionId: string;
+  onLoading: () => void;
+  onLoaded: (details: SessionDetails | null) => void;
+}) {
+  useMountEffect(() => {
+    const fetchDetails = async () => {
+      onLoading();
+      const details = await getSessionDetails(sessionId).catch(
+        (error: unknown) => {
+          reportError({ context: "Failed to load session details", error });
+          return null;
+        },
+      );
+      onLoaded(details);
+    };
+    void fetchDetails();
+  });
+  return null;
+}
+
 function SessionDetailsContent() {
   const userInfo = useRedirectIfNotAuth();
   const [sessionDetails, setSessionDetails] = useState<SessionDetails | null>(
@@ -69,37 +95,15 @@ function SessionDetailsContent() {
   const [newTitle, setNewTitle] = useState("");
   const [copiedMessages, setCopiedMessages] = useState<Set<string>>(new Set());
   const [showTranscriptSidebar, setShowTranscriptSidebar] = useState(false);
-  const titleInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (userInfo && sessionId) {
-      const fetchDetails = async () => {
-        setIsLoading(true);
-        const details = await getSessionDetails(sessionId).catch(
-          (error: unknown) => {
-            reportError({ context: "Failed to load session details", error });
-            return null;
-          },
-        );
-        if (details) {
-          setSessionDetails(details);
-          setNewTitle(details.session.title || "");
-        }
-        setIsLoading(false);
-      };
-      void fetchDetails();
+  const showLoadedDetails = (details: SessionDetails | null) => {
+    if (details) {
+      setSessionDetails(details);
+      setNewTitle(details.session.title || "");
     }
-  }, [userInfo, sessionId]);
-
-  useEffect(() => {
-    if (editingTitle && titleInputRef.current) {
-      titleInputRef.current.focus();
-      const input = titleInputRef.current;
-      const len = input.value.length;
-      input.setSelectionRange(len, len);
-    }
-  }, [editingTitle]);
+    setIsLoading(false);
+  };
 
   const handleDelete = async () => {
     if (!sessionId) return;
@@ -172,12 +176,32 @@ function SessionDetailsContent() {
     (message) => message.role === "user",
   );
 
+  const loader =
+    userInfo && sessionId ? (
+      <SessionDetailsLoader
+        key={`${userInfo.uid}|${sessionId}`}
+        sessionId={sessionId}
+        onLoading={() => setIsLoading(true)}
+        onLoaded={showLoadedDetails}
+      />
+    ) : null;
+
   if (!userInfo || isLoading) {
-    return <LoadingScreen background="bg-canvas" />;
+    return (
+      <>
+        {loader}
+        <LoadingScreen background="bg-canvas" />
+      </>
+    );
   }
 
   if (!sessionDetails) {
-    return <SessionNotFound />;
+    return (
+      <>
+        {loader}
+        <SessionNotFound />
+      </>
+    );
   }
 
   const isMeeting = sessionDetails.session.session_type === "listen";
@@ -185,6 +209,7 @@ function SessionDetailsContent() {
 
   return (
     <>
+      {loader}
       <div className="min-h-screen bg-linear-to-br from-session-canvas via-info-wash/30 to-session-well text-session-ink">
         <div className="mx-auto flex max-w-4xl flex-col gap-10 px-6 pb-16 pt-8">
           <section className="rounded-lg border border-session-line bg-surface px-6 py-6">
@@ -195,7 +220,6 @@ function SessionDetailsContent() {
                 savingTitle={savingTitle}
                 deleting={deleting}
                 newTitle={newTitle}
-                titleInputRef={titleInputRef}
                 onTitleChange={setNewTitle}
                 onStartEdit={() => setEditingTitle(true)}
                 onSaveTitle={() => void handleSaveTitle()}

@@ -1,10 +1,7 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
+import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { objectKey } from "@/renderer/shared/object-key";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type {
   Keybinds,
   StrandedSessionInfo,
@@ -51,11 +48,12 @@ const SOUND_BAR_DELAYS_S = [-0.2, -0.4, -0.6, -0.8, -1, -1.2];
 
 export function MainHeader() {
   const [shortcuts, setShortcuts] = useState<Partial<Keybinds>>({});
-  const [status, setStatus] = useState<ListenStatus>("beforeSession");
+  const [status, setStatusState] = useState<ListenStatus>("beforeSession");
   const statusRef = useRef(status);
-  useEffect(() => {
-    statusRef.current = status;
-  }, [status]);
+  const setStatus = (value: ListenStatus) => {
+    statusRef.current = value;
+    setStatusState(value);
+  };
   const [toggling, setTogglingState] = useState(false);
   const togglingRef = useRef(false);
   const setToggling = (value: boolean) => {
@@ -123,7 +121,7 @@ export function MainHeader() {
     listener: ({ resetAt }) => updateSttQuota({ kind: "exceeded", resetAt }),
   });
 
-  useEffect(() => {
+  useMountEffect(() => {
     window.api.settings
       .getCurrentShortcuts()
       .then(setShortcuts)
@@ -142,24 +140,7 @@ export function MainHeader() {
       .isWindowVisible()
       .then((visible) => setListenWindowVisible(visible))
       .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    if (sttQuota.kind !== "exceeded") return;
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    const msUntilReset =
-      sttQuota.resetAt === null
-        ? 0
-        : new Date(sttQuota.resetAt).getTime() - Date.now();
-    const reset =
-      msUntilReset > 0
-        ? setTimeout(() => updateSttQuota({ kind: "available" }), msUntilReset)
-        : undefined;
-    return () => {
-      clearInterval(tick);
-      clearTimeout(reset);
-    };
-  }, [sttQuota]);
+  });
 
   const buttonText = listenButtonText({ status });
   const inSession = status === "inSession";
@@ -208,6 +189,14 @@ export function MainHeader() {
 
   return (
     <div className="flex p-0.5">
+      {sttQuota.kind === "exceeded" && (
+        <QuotaCountdown
+          key={objectKey({ object: sttQuota })}
+          resetAt={sttQuota.resetAt}
+          onTick={() => setNow(Date.now())}
+          onReset={() => updateSttQuota({ kind: "available" })}
+        />
+      )}
       <div className={CAPSULE}>
         <button
           className="mr-2 flex h-7 cursor-pointer items-center justify-center rounded-label border-none bg-blue-500-a50 px-4 py-0 font-sans text-small font-semibold whitespace-nowrap text-foreground opacity-100 [-webkit-app-region:no-drag]"
@@ -345,6 +334,29 @@ export function MainHeader() {
       </div>
     </div>
   );
+}
+
+function QuotaCountdown({
+  resetAt,
+  onTick,
+  onReset,
+}: {
+  resetAt: string | null;
+  onTick: () => void;
+  onReset: () => void;
+}) {
+  useMountEffect(() => {
+    const tick = setInterval(onTick, 1000);
+    const msUntilReset =
+      resetAt === null ? 0 : new Date(resetAt).getTime() - Date.now();
+    const reset =
+      msUntilReset > 0 ? setTimeout(onReset, msUntilReset) : undefined;
+    return () => {
+      clearInterval(tick);
+      clearTimeout(reset);
+    };
+  });
+  return null;
 }
 
 function ListenIcon({

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { AudioContent, Speaker, SttService } from "./stt/stt-service";
+import {
+  SttQuotaExceededError,
+  type AudioContent,
+  type Speaker,
+  type SttService,
+} from "./stt/stt-service";
 import type {
   AnalysisContext,
   SummaryService,
@@ -311,6 +316,7 @@ export function createListenService({
           { err, attempt, sessionId: currentSessionId },
           "STT connection attempt failed",
         );
+        if (err instanceof SttQuotaExceededError) break;
         if (attempt < STT_MAX_RETRY) {
           await sleep(STT_RETRY_DELAY_MS);
         }

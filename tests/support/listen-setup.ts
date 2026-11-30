@@ -40,6 +40,7 @@ export type ListenWorld = {
   windows: WindowsRecorder;
   chat: ReturnType<typeof vi.fn<LlmClient["chat"]>>;
   user: { current: CurrentUser };
+  whisperApp: ReturnType<typeof createFakeWhisperApp>;
   restart: () => ListenService;
 };
 
@@ -101,6 +102,7 @@ export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
     windows,
     chat,
     user,
+    whisperApp,
     restart: build,
   };
 }

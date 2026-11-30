@@ -25,7 +25,16 @@ export type FakeWhisperApp = {
   }) => void;
   expire: ({ sessionUuid }: { sessionUuid: string }) => void;
   answerOnceWith: ({ path, body }: { path: string; body: unknown }) => void;
+  refuseLeasesWith: ({
+    status,
+    body,
+  }: {
+    status: number;
+    body: unknown;
+  }) => void;
 };
+
+export const FAKE_LEASE_KEYS = { me: "key-me", them: "key-them" } as const;
 
 const json = ({ status, body }: { status: number; body: unknown }) =>
   new Response(JSON.stringify(body), {
@@ -39,6 +48,8 @@ export function createFakeWhisperApp(): FakeWhisperApp {
   const overrides = new Map<string, unknown>();
   const requests: string[] = [];
   let created = 0;
+  let leases = 0;
+  let leaseRefusal: { status: number; body: unknown } | null = null;
 
   const sessionOr404 = (sessionUuid: string) =>
     sessions.get(sessionUuid) ?? null;
@@ -95,6 +106,30 @@ export function createFakeWhisperApp(): FakeWhisperApp {
       });
     }
 
+    if (method === "POST" && path === "/api/stt/lease") {
+      if (leaseRefusal) return json(leaseRefusal);
+      leases += 1;
+      return json({
+        status: 200,
+        body: {
+          leaseId: `lease-${leases}`,
+          leaseSeconds: 300,
+          expiresAt: new Date(Date.now() + 300_000).toISOString(),
+          keys: FAKE_LEASE_KEYS,
+          quotaStatus: {
+            audioSecondsUsed: 0,
+            audioSecondsRemaining: 180,
+            audioSecondsLimit: 180,
+            resetAt: new Date(Date.now() + 86_400_000).toISOString(),
+          },
+        },
+      });
+    }
+
+    if (method === "POST" && /^\/api\/stt\/lease\/[^/]+\/end$/.test(path)) {
+      return json({ status: 200, body: { success: true } });
+    }
+
     return json({ status: 404, body: { success: false, error: "Not found" } });
   };
 
@@ -118,6 +153,9 @@ export function createFakeWhisperApp(): FakeWhisperApp {
     },
     answerOnceWith: ({ path, body }) => {
       overrides.set(path, body);
+    },
+    refuseLeasesWith: (refusal) => {
+      leaseRefusal = refusal;
     },
   };
 }

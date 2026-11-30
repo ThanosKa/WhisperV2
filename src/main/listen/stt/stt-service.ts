@@ -149,6 +149,14 @@ function killExistingSystemAudioDump(): Promise<void> {
  * Before a lease ends it takes the next one and moves both audio streams to it at a pause (an `<end>` token),
  * or hard just before the end; the old streams finish on their own and their last text lands before the new text.
  */
+/** The lease was refused for the audio quota; asking again will not help until `resetAt`. */
+export class SttQuotaExceededError extends Error {
+  constructor({ resetAt }: { resetAt: string }) {
+    super(`STT audio quota exceeded until ${resetAt}`);
+    this.name = "SttQuotaExceededError";
+  }
+}
+
 export function createSttService({
   leaseClient,
   sonioxUrl,
@@ -398,7 +406,7 @@ export function createSttService({
   const refusalError = ({ refusal }: { refusal: Refusal }): Error => {
     switch (refusal.kind) {
       case "quotaExceeded":
-        return new Error(`STT audio quota exceeded until ${refusal.resetAt}`);
+        return new SttQuotaExceededError({ resetAt: refusal.resetAt });
       case "leaseLimit":
         return new Error("STT lease refused: too many open leases");
       case "signedOut":

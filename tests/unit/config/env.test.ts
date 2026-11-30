@@ -16,14 +16,14 @@ describe("parseEnv", () => {
     expect(
       parseEnv({
         API_BASE_URL: "http://127.0.0.1:4010",
-        STT_RELAY_URL: "ws://localhost:8080",
+        SONIOX_WS_URL: "wss://stt.example.com/ws",
         NODE_ENV: "development",
         OPENAI_TRANSCRIBE_LANG: "el",
         PATH: "/usr/bin",
       }),
     ).toEqual({
       API_BASE_URL: "http://127.0.0.1:4010",
-      STT_RELAY_URL: "ws://localhost:8080",
+      SONIOX_WS_URL: "wss://stt.example.com/ws",
       NODE_ENV: "development",
       OPENAI_TRANSCRIBE_LANG: "el",
     });
@@ -33,7 +33,7 @@ describe("parseEnv", () => {
     expect(
       parseEnv({
         API_BASE_URL: "",
-        STT_RELAY_URL: "",
+        SONIOX_WS_URL: "",
         OPENAI_TRANSCRIBE_LANG: "",
       }),
     ).toEqual({
@@ -45,7 +45,9 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ API_BASE_URL: "not a url" })).toThrow(
       /API_BASE_URL/,
     );
-    expect(() => parseEnv({ STT_RELAY_URL: "relay" })).toThrow(/STT_RELAY_URL/);
+    expect(() => parseEnv({ SONIOX_WS_URL: "soniox" })).toThrow(
+      /SONIOX_WS_URL/,
+    );
     expect(() => parseEnv({ NODE_ENV: "staging" })).toThrow(/NODE_ENV/);
   });
 });

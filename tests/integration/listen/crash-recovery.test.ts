@@ -89,8 +89,8 @@ const say = async ({
   text: string;
   count: number;
 }) => {
-  relay.latest().send({ type: "PARTIAL", stream: "me", text });
-  relay.latest().send({ type: "TURN_COMPLETE", stream: "me" });
+  relay.partial({ stream: "me", text });
+  relay.endTurn({ stream: "me" });
   await vi.waitFor(() =>
     expect(
       w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
@@ -108,12 +108,6 @@ afterAll(async () => {
 
 beforeEach(() => {
   relay.connections.length = 0;
-  relay.onOpen = (connection) =>
-    connection.send({
-      type: "CONNECTED",
-      provider: "soniox",
-      sessionId: "relay-session",
-    });
   w = buildListen({ sonioxUrl: relay.url });
 });
 
@@ -354,7 +348,7 @@ describe("resume", () => {
     ]);
   });
 
-  test("continues the same session: its transcript, its latest analysis, and the relay", async () => {
+  test("continues the same session: its transcript, its latest analysis, and Soniox", async () => {
     const sessionId = leaveSessionOpen({
       insights: [
         insight({ summary: ["Old"] }),
@@ -381,7 +375,9 @@ describe("resume", () => {
     });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     expect(w.listenService.isSessionActive()).toBe(true);
-    expect(relay.latest().received[0]).toMatchObject({ type: "OPEN" });
+    expect(relay.latestOf("me").received[0]).toMatchObject({
+      kind: "config",
+    });
   });
 
   test("what is said next is saved in the resumed session", async () => {
@@ -450,13 +446,8 @@ describe("resume", () => {
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
   });
 
-  test("when the relay cannot be reached, it reports the failure", async () => {
-    relay.onOpen = (connection) =>
-      connection.send({
-        type: "ERROR",
-        code: "UPSTREAM_UNAVAILABLE",
-        message: "Soniox down",
-      });
+  test("when no lease can be had, it reports the failure", async () => {
+    w.whisperApp.refuseLeasesWith({ status: 503, body: {} });
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
 
@@ -469,7 +460,7 @@ describe("resume", () => {
       success: false,
       error: "STT resume failed after retries",
     });
-    expect(relay.connections).toHaveLength(10);
+    expect(relay.connections).toHaveLength(0);
     expect(
       sentTo({ window: "header", channel: "listen:changeSessionResult" }),
     ).toEqual([]);

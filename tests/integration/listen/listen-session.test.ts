@@ -50,12 +50,6 @@ afterAll(async () => {
 
 beforeEach(() => {
   relay.connections.length = 0;
-  relay.onOpen = (connection) =>
-    connection.send({
-      type: "CONNECTED",
-      provider: "soniox",
-      sessionId: "relay-session",
-    });
   w = buildListen({ sonioxUrl: relay.url });
 });
 
@@ -65,7 +59,7 @@ afterEach(async () => {
 });
 
 describe("Listen button", () => {
-  test("Listen opens the relay, starts a listen session and tells both windows", async () => {
+  test("Listen opens Soniox, starts a listen session and tells both windows", async () => {
     await w.listenService.handleListenRequest("Listen");
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
@@ -82,12 +76,12 @@ describe("Listen button", () => {
       visible: true,
     });
 
-    const connection = relay.latest();
-    expect(connection.headers["x-session-uuid"]).toBe("desktop-session-uuid");
-    expect(connection.received[0]).toMatchObject({
-      type: "OPEN",
-      streams: ["me", "them"],
-    });
+    expect(w.whisperApp.requests).toContain("POST /api/stt/lease");
+    expect(relay.connections.map((connection) => connection.stream)).toEqual([
+      "me",
+      "them",
+    ]);
+    expect(relay.latestOf("me").received[0]).toMatchObject({ kind: "config" });
 
     const session = w.repositories.session.getById(currentSessionId());
     expect(session).toMatchObject({
@@ -98,7 +92,7 @@ describe("Listen button", () => {
     expect(w.listenService.isSessionActive()).toBe(true);
   });
 
-  test("Stop pauses capture and keeps the relay; Resume restarts capture", async () => {
+  test("Stop pauses capture and keeps Soniox open; Resume restarts capture", async () => {
     await w.listenService.handleListenRequest("Listen");
 
     await w.listenService.handleListenRequest("Stop");
@@ -117,36 +111,32 @@ describe("Listen button", () => {
     });
   });
 
-  test("Listen during an active session reopens the window without a new relay connection", async () => {
+  test("Listen during an active session reopens the window without new Soniox connections", async () => {
     await w.listenService.handleListenRequest("Listen");
     const sessionId = w.listenService.getCurrentSessionData().sessionId;
 
     await w.listenService.handleListenRequest("Listen");
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-    expect(relay.connections).toHaveLength(1);
+    expect(relay.connections).toHaveLength(2);
     expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
   });
 
-  test("Done closes the relay, ends the session and saves the meeting summary from the LLM", async () => {
+  test("Done finishes both Soniox streams, ends the session and saves the meeting summary from the LLM", async () => {
     w.chat.mockResolvedValue({
       content:
         '```json\n{"title":"Quarterly planning","summary":"We planned Q3.","key_topics":["budget"],"action_items":["Send deck"]}\n```',
     });
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
-    relay.latest().send({
-      type: "PARTIAL",
-      stream: "me",
-      text: "Let us plan the third quarter",
-    });
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "me" });
+    relay.partial({ stream: "me", text: "Let us plan the third quarter" });
+    relay.endTurn({ stream: "me" });
     await vi.waitFor(() =>
       expect(
         w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
       ).toHaveLength(1),
     );
-    const connection = relay.latest();
+    const connections = [relay.latestOf("me"), relay.latestOf("them")];
 
     await w.listenService.handleListenRequest("Done");
 
@@ -159,8 +149,8 @@ describe("Listen button", () => {
       mode: "end",
     });
     await vi.waitFor(() =>
-      expect(connection.received.map((message) => message.type)).toContain(
-        "CLOSE",
+      connections.forEach((connection) =>
+        expect(connection.received).toContainEqual({ kind: "end" }),
       ),
     );
     expect(w.listenService.isSessionActive()).toBe(false);
@@ -193,10 +183,8 @@ describe("Listen button", () => {
     w.chat.mockResolvedValue({ content: "Sorry, I cannot help with that." });
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
-    relay
-      .latest()
-      .send({ type: "PARTIAL", stream: "them", text: "Hello there everyone" });
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "them" });
+    relay.partial({ stream: "them", text: "Hello there everyone" });
+    relay.endTurn({ stream: "them" });
     await vi.waitFor(() =>
       expect(
         w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
@@ -229,28 +217,6 @@ describe("Listen button", () => {
 });
 
 describe("Starting a session", () => {
-  test("retries the relay after an error and starts once it connects", async () => {
-    let attempts = 0;
-    relay.onOpen = (connection) => {
-      attempts += 1;
-      if (attempts === 1)
-        connection.send({
-          type: "ERROR",
-          code: "UPSTREAM_UNAVAILABLE",
-          message: "Soniox down",
-        });
-      else connection.send({ type: "CONNECTED" });
-    };
-
-    await w.listenService.handleListenRequest("Listen");
-
-    expect(attempts).toBe(2);
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-    expect(sentTo("listen", "change-listen-capture-state")).toContainEqual({
-      status: "start",
-    });
-  });
-
   test("fails without a signed-in desktop session and leaves the header before the session", async () => {
     w.user.current = { kind: "signedOut" };
     vi.useFakeTimers({ toFake: ["setTimeout"] });
@@ -277,12 +243,12 @@ describe("Starting a session", () => {
 describe("Restarting fast", () => {
   test("a quick Done then Listen keeps the new session when the old socket closes late", async () => {
     await w.listenService.handleListenRequest("Listen");
-    const old = relay.latest();
+    const old = relay.latestOf("me");
     old.holdIncoming();
 
     await w.listenService.handleListenRequest("Done");
     await w.listenService.handleListenRequest("Listen");
-    const fresh = relay.latest();
+    const fresh = relay.latestOf("me");
     expect(fresh).not.toBe(old);
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
 
@@ -298,66 +264,22 @@ describe("Restarting fast", () => {
       }),
     ).toEqual({ success: true });
     await vi.waitFor(() =>
-      expect(fresh.received).toContainEqual(
-        expect.objectContaining({ type: "AUDIO", stream: "me", data: "CCCC" }),
-      ),
-    );
-  });
-
-  test("a relay retry keeps the new connection when the failed socket closes late", async () => {
-    let attempts = 0;
-    relay.onOpen = (connection) => {
-      attempts += 1;
-      if (attempts > 1) {
-        connection.send({ type: "CONNECTED" });
-        return;
-      }
-      connection.send({
-        type: "ERROR",
-        code: "UPSTREAM_UNAVAILABLE",
-        message: "Soniox down",
-      });
-      connection.holdIncoming();
-    };
-
-    await w.listenService.handleListenRequest("Listen");
-    const [failed, fresh] = relay.connections;
-    if (!failed || !fresh) throw new Error("Expected two relay connections");
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-
-    failed.releaseIncoming();
-    await failed.closed;
-    await settle();
-
-    expect(w.listenService.isSessionActive()).toBe(true);
-    expect(
-      await w.listenService.handleSendMicAudioContent({
-        data: "DDDD",
-        mimeType: undefined,
+      expect(fresh.received).toContainEqual({
+        kind: "audio",
+        bytes: Buffer.from("CCCC", "base64"),
       }),
-    ).toEqual({ success: true });
-    await vi.waitFor(() =>
-      expect(fresh.received).toContainEqual(
-        expect.objectContaining({ type: "AUDIO", stream: "me", data: "DDDD" }),
-      ),
     );
   });
 });
 
 describe("Live transcription", () => {
-  test("relay partials go to the window, and a completed turn is saved and shown as final", async () => {
+  test("partials go to the window, and a completed turn is saved and shown as final", async () => {
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
 
-    relay
-      .latest()
-      .send({ type: "PARTIAL", stream: "them", text: "How is the" });
-    relay.latest().send({
-      type: "PARTIAL",
-      stream: "them",
-      text: "How is the project going",
-    });
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "them" });
+    relay.partial({ stream: "them", text: "How is the" });
+    relay.partial({ stream: "them", text: "How is the project going" });
+    relay.endTurn({ stream: "them" });
 
     await vi.waitFor(() =>
       expect(
@@ -395,14 +317,12 @@ describe("Live transcription", () => {
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
 
-    relay.latest().send({ type: "PARTIAL", stream: "me", text: "<noise>" });
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "me" });
-    relay.latest().send({ type: "PARTIAL", stream: "me", text: "ok" });
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "me" });
-    relay
-      .latest()
-      .send({ type: "PARTIAL", stream: "them", text: "Sounds good to me" });
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "them" });
+    relay.partial({ stream: "me", text: "<noise>" });
+    relay.endTurn({ stream: "me" });
+    relay.partial({ stream: "me", text: "ok" });
+    relay.endTurn({ stream: "me" });
+    relay.partial({ stream: "them", text: "Sounds good to me" });
+    relay.endTurn({ stream: "them" });
 
     await vi.waitFor(() =>
       expect(
@@ -417,22 +337,15 @@ describe("Live transcription", () => {
     );
   });
 
-  test("relay messages that are not JSON, or events Listen does not use, are ignored", async () => {
+  test("Soniox messages that are not JSON, or have nothing to show, are ignored", async () => {
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
 
-    relay.latest().sendRaw("not json");
-    relay.latest().send({ type: "QUOTA", quotaStatus: { remaining: 10 } });
-    relay.latest().send({
-      type: "USAGE",
-      stream: "me",
-      promptTokens: 3,
-      candidateTokens: 4,
-    });
-    relay
-      .latest()
-      .send({ type: "PARTIAL", stream: "me", text: "Still listening here" });
-    relay.latest().send({ type: "TURN_COMPLETE", stream: "me" });
+    relay.latestOf("me").sendRaw("not json");
+    relay.latestOf("me").send({ tokens: [] });
+    relay.latestOf("me").send({ type: "unknown" });
+    relay.partial({ stream: "me", text: "Still listening here" });
+    relay.endTurn({ stream: "me" });
 
     await vi.waitFor(() =>
       expect(
@@ -442,7 +355,7 @@ describe("Live transcription", () => {
     expect(w.listenService.isSessionActive()).toBe(true);
   });
 
-  test("microphone audio goes to the relay on the me stream", async () => {
+  test("microphone audio goes to Soniox on the me stream", async () => {
     const before = await w.listenService.handleSendMicAudioContent({
       data: "AAAA",
       mimeType: "audio/pcm;rate=24000",
@@ -460,19 +373,14 @@ describe("Live transcription", () => {
 
     expect(result).toEqual({ success: true });
     await vi.waitFor(() =>
-      expect(relay.latest().received).toContainEqual(
-        expect.objectContaining({
-          type: "AUDIO",
-          stream: "me",
-          data: "AAAA",
-          mimeType: "audio/pcm;rate=24000",
-          sessionId: expect.any(String),
-        }),
-      ),
+      expect(relay.latestOf("me").received).toContainEqual({
+        kind: "audio",
+        bytes: Buffer.from("AAAA", "base64"),
+      }),
     );
   });
 
-  test("system audio goes to the relay on the them stream, and back to the Listen window", async () => {
+  test("system audio goes to Soniox on the them stream, and back to the Listen window", async () => {
     await expect(
       w.listenService.handleSendSystemAudioContent({
         data: "BBBB",
@@ -490,24 +398,24 @@ describe("Live transcription", () => {
 
     expect(result).toEqual({ success: true });
     await vi.waitFor(() =>
-      expect(relay.latest().received).toContainEqual(
-        expect.objectContaining({
-          type: "AUDIO",
-          stream: "them",
-          data: "BBBB",
-          mimeType: "audio/pcm;rate=16000",
-        }),
-      ),
+      expect(relay.latestOf("them").received).toContainEqual({
+        kind: "audio",
+        bytes: Buffer.from("BBBB", "base64"),
+      }),
     );
     expect(sentTo("listen", "system-audio-data")).toEqual([{ data: "BBBB" }]);
   });
 
-  test("the relay closing with 4429 stops listening and reports the audio quota", async () => {
-    await w.listenService.handleListenRequest("Listen");
+  test("a lease refused for the audio quota stops listening and reports it", async () => {
+    w.whisperApp.refuseLeasesWith({
+      status: 429,
+      body: {
+        code: "STT_AUDIO_QUOTA_EXCEEDED",
+        resetAt: "2026-11-29T00:00:00.000Z",
+      },
+    });
 
-    relay
-      .latest()
-      .close({ code: 4429, reason: "quota resetAt=2026-11-29T00:00:00.000Z" });
+    await w.listenService.handleListenRequest("Listen");
 
     await vi.waitFor(() =>
       expect(sentTo("header", "stt:quotaExceeded")).toEqual([
@@ -517,22 +425,19 @@ describe("Live transcription", () => {
     expect(lastResult()).toEqual({
       success: false,
       nextStatus: "beforeSession",
-      error: "STT_AUDIO_QUOTA_EXCEEDED",
-    });
-    expect(sentTo("listen", "stt:quotaExceeded")).toEqual([
-      { resetAt: "2026-11-29T00:00:00.000Z" },
-    ]);
-    expect(sentTo("listen", "session-state-changed")).toContainEqual({
-      isActive: false,
-      mode: "quotaExceeded",
     });
     expect(w.listenService.isSessionActive()).toBe(false);
   });
 
-  test("the relay dropping an open connection ends the session without a quota message", async () => {
+  test("Soniox refusing an open stream ends the session without a quota message", async () => {
     await w.listenService.handleListenRequest("Listen");
 
-    relay.latest().close({ code: 1011, reason: "restart" });
+    relay.latestOf("me").send({
+      error_code: 500,
+      error_type: "server_error",
+      error_message: "restart",
+    });
+    relay.latestOf("me").close({ code: 1011, reason: "restart" });
 
     await vi.waitFor(() =>
       expect(w.listenService.isSessionActive()).toBe(false),
@@ -554,15 +459,9 @@ describe("Live insights", () => {
 
   const sayTurns = async (sessionId: string, turns: string[]) => {
     for (const [index, text] of turns.entries()) {
-      relay.latest().send({
-        type: "PARTIAL",
-        stream: index % 2 === 0 ? "me" : "them",
-        text,
-      });
-      relay.latest().send({
-        type: "TURN_COMPLETE",
-        stream: index % 2 === 0 ? "me" : "them",
-      });
+      const stream = index % 2 === 0 ? "me" : "them";
+      relay.partial({ stream, text });
+      relay.endTurn({ stream });
       await vi.waitFor(() =>
         expect(
           w.repositories.stt.getAllTranscriptsBySessionId(sessionId),

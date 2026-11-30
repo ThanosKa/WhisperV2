@@ -1,7 +1,14 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "@/tests/*": ["./tests/*"],
+      "@/scripts/*": ["./scripts/*"],
+      "@/*": ["./src/*"],
+      // For the shadcn CLI, which reads components.json's aliases through this file.
+      "@renderer/*": ["./src/renderer/*"]
+    }
   },
   "include": [
     "vitest.config.mts",
@@ -12,5 +19,7 @@
     "tests/setup/**/*.ts",
     "tests/support/**/*.ts",
     "tests/mocks/**/*.ts"
-  ]
+  ],
+  // The React renderer has its own tsconfig (DOM, JSX): src/renderer/tsconfig.json.
+  "exclude": ["src/renderer"]
 }

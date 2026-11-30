@@ -1,5 +1,7 @@
 "use client";
 
+import type * as React from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,8 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { useCallback } from "react";
 
 export type ConfirmDialogProps = {
   open: boolean;
@@ -23,6 +23,7 @@ export type ConfirmDialogProps = {
   onConfirm: () => void;
 };
 
+/** A yes/no question on the Kosmos dialog. Escape, the close button and a click outside answer "no". */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -34,28 +35,21 @@ export function ConfirmDialog({
   loading = false,
   onConfirm,
 }: ConfirmDialogProps) {
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Escape") onOpenChange(false);
-    },
-    [onOpenChange],
-  );
-
   const handleConfirm = () => {
     if (loading) return;
     onConfirm();
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]" onKeyDown={handleKeyDown}>
+    <Dialog open={open} onOpenChange={(nextOpen) => onOpenChange(nextOpen)}>
+      <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? (
             <DialogDescription>{description}</DialogDescription>
           ) : null}
         </DialogHeader>
-        <DialogFooter className="gap-2">
+        <DialogFooter>
           <Button
             type="button"
             variant="outline"

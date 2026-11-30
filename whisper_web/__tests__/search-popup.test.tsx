@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchPopup } from "@/components/layout/search-popup";
@@ -22,6 +22,16 @@ describe("SearchPopup", () => {
       makeMeeting({ id: "meeting-2", title: "Product Review" }),
       makeQuestion({ id: "question-1", title: "Sync question" }),
     ];
+  });
+
+  it("puts the cursor in the search box when it opens", async () => {
+    const { rerender } = render(
+      <SearchPopup isOpen={false} onClose={vi.fn()} />,
+    );
+    rerender(<SearchPopup isOpen onClose={vi.fn()} />);
+
+    const box = await screen.findByPlaceholderText(PLACEHOLDER);
+    await waitFor(() => expect(box).toHaveFocus());
   });
 
   it("lists the sessions whose title matches what the user types", async () => {

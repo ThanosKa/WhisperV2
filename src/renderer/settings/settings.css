@@ -1,0 +1,66 @@
+@import "../styles/tailwind.css";
+
+/* The page, as content.html set it for the Lit window, and the component's `* { font-family: var(--font-sans) }` */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* The Lit `whisper-app` host: a block as wide as the window that clips what paints outside it (the blurred shadow layer), as its `contain` did */
+#root {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  contain: layout style paint;
+}
+
+/* The loading spinner's turn, the logout dots' pulse and slide, as the Lit CSS had them */
+@theme {
+  --animate-settings-spin: settings-spin var(--animation-duration-spin)
+    var(--ease-linear) infinite;
+  --animate-thinking-pulse: thinking-pulse var(--animation-duration-bounce)
+    var(--ease-css-in-out) infinite;
+  --animate-slide-in-right: slide-in-from-right var(--transition-duration-slow)
+    var(--ease-css-out);
+
+  @keyframes settings-spin {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes thinking-pulse {
+    0%,
+    80%,
+    100% {
+      transform: scale(0.8);
+      opacity: 0.5;
+    }
+    40% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-in-from-right {
+    0% {
+      transform: translateX(10px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+}

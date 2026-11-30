@@ -2,10 +2,12 @@ import type { Page } from "@playwright/test";
 import type { BrowserWindow } from "electron";
 import { queryDatabase } from "./database";
 import { FAKE_TRANSCRIPT, type FakeServer } from "./fake-server";
+
+const MIC_CHUNK = { bytes: 3200, mimeType: "audio/pcm;rate=16000" };
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import {
   askAQuestion,
-  listenButton,
+  headerButton,
   listenUntilTranscript,
   QUESTION,
 } from "./flows";
@@ -19,10 +21,11 @@ async function finishListening({
   listenWindow: Page;
   fakeServer: FakeServer;
 }) {
-  await listenButton({ headerWindow }).click();
-  await expect(listenButton({ headerWindow })).toHaveClass(/paused/);
-  await headerWindow.locator("main-header .listen-button.done").click();
-  await expect(listenButton({ headerWindow })).not.toHaveClass(/paused|active/);
+  await headerButton({ headerWindow, name: "Stop" }).click();
+  await expect(headerButton({ headerWindow, name: "Resume" })).toBeVisible();
+  await headerButton({ headerWindow, name: "Done" }).click();
+  await expect(headerButton({ headerWindow, name: "Resume" })).toHaveCount(0);
+  await expect(headerButton({ headerWindow, name: "Stop" })).toHaveCount(0);
   const listenBrowserWindow = await electronApp.browserWindow(listenWindow);
   await expect
     .poll(() =>
@@ -35,9 +38,13 @@ async function finishListening({
 }
 
 test("the app opens on the main header", async ({ headerWindow }) => {
-  await expect(headerWindow.locator("main-header")).toBeVisible();
-  await expect(headerWindow.locator("auth-header")).toHaveCount(0);
-  await expect(headerWindow.locator("permission-setup")).toHaveCount(0);
+  await expect(headerButton({ headerWindow, name: "Listen" })).toBeVisible();
+  await expect(
+    headerWindow.getByRole("button", { name: "Open browser to login" }),
+  ).toHaveCount(0);
+  await expect(
+    headerWindow.getByRole("heading", { name: "Permissions" }),
+  ).toHaveCount(0);
 });
 
 test("Ask streams the answer to a typed question", async ({
@@ -61,6 +68,14 @@ test("Listen shows the transcript and saves the session", async ({
     electronApp,
     headerWindow,
   });
+  expect(fakeServer.micChunks.length).toBeGreaterThan(0);
+  expect(
+    fakeServer.micChunks.filter(
+      ({ bytes, mimeType }) =>
+        bytes !== MIC_CHUNK.bytes || mimeType !== MIC_CHUNK.mimeType,
+    ),
+    "microphone chunks that are not 100 ms of 16 kHz 16-bit PCM",
+  ).toEqual([]);
   await finishListening({
     electronApp,
     headerWindow,
@@ -94,7 +109,7 @@ test("the analysis preset chosen in Listen is still chosen after a restart", asy
     electronApp: firstRun,
     headerWindow: firstHeader,
   });
-  const firstPreset = firstListen.locator(".preset-select");
+  const firstPreset = firstListen.getByRole("combobox");
   await expect(firstPreset).toHaveValue("meetings");
   await firstPreset.selectOption("recruiting");
   await finishListening({
@@ -115,6 +130,6 @@ test("the analysis preset chosen in Listen is still chosen after a restart", asy
       electronApp: secondRun,
       headerWindow: secondHeader,
     })
-  ).locator(".preset-select");
+  ).getByRole("combobox");
   await expect(secondPreset).toHaveValue("recruiting");
 });

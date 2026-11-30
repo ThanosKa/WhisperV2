@@ -10,6 +10,7 @@ const EnvSchema = z.object({
   STT_RELAY_URL: z.url().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
   OPENAI_TRANSCRIBE_LANG: z.string().optional(),
+  ELECTRON_RENDERER_URL: z.url().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

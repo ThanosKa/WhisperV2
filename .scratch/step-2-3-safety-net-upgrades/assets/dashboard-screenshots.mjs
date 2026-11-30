@@ -25,9 +25,15 @@ const VIEWPORT = { width: 1440, height: 900 };
 const FIXED_TIME = new Date('2026-01-15T12:00:00Z');
 
 // The fixture is TypeScript that Node runs by stripping the types. Its imports have no file extension, as tsc wants them,
-// so a relative import that does not resolve is tried again with `.ts`.
+// so a relative import that does not resolve is tried again with `.ts`. `@desktop/*` is whisper_web's tsconfig alias
+// for the desktop app's `src/*`.
+const DESKTOP_ALIAS = '@desktop/';
 registerHooks({
     resolve(specifier, context, nextResolve) {
+        if (specifier.startsWith(DESKTOP_ALIAS)) {
+            const file = path.resolve(webDir, '../src', specifier.slice(DESKTOP_ALIAS.length));
+            return nextResolve(pathToFileURL(path.extname(file) ? file : `${file}.ts`).href, context);
+        }
         try {
             return nextResolve(specifier, context);
         } catch (error) {

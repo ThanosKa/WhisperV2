@@ -22,11 +22,15 @@ process.on("uncaughtException", (error) => {
   );
 });
 
+const mediaAccess =
+  process.env.WHISPER_E2E_MEDIA_ACCESS === "not-determined"
+    ? "not-determined"
+    : "granted";
 const realGetMediaAccessStatus =
   systemPreferences.getMediaAccessStatus.bind(systemPreferences);
 systemPreferences.getMediaAccessStatus = (mediaType) =>
   mediaType === "microphone" || mediaType === "screen"
-    ? "granted"
+    ? mediaAccess
     : realGetMediaAccessStatus(mediaType);
 
 app.commandLine.appendSwitch("use-fake-device-for-media-stream");

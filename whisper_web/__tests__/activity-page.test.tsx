@@ -165,6 +165,25 @@ describe("ActivityPage", () => {
     ).toEqual([]);
   });
 
+  it("keeps the session when the user closes the delete question with Escape", async () => {
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Delete" }),
+    );
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("Team Sync")).toBeInTheDocument();
+    expect(
+      sentRequests.filter((request) => request.startsWith("DELETE")),
+    ).toEqual([]);
+  });
+
   it("renames a session", async () => {
     const user = userEvent.setup();
     render(<ActivityPage />);

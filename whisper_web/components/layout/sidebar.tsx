@@ -215,19 +215,19 @@ const SidebarComponent = ({
           aria-label="User profile"
         >
           <Avatar
-            asChild
+            render={
+              <button
+                type="button"
+                title={userDisplayName}
+                aria-label={`User: ${userDisplayName}`}
+                onClick={openProfile}
+              />
+            }
             className="h-[30px] w-[30px] cursor-pointer hover:bg-muted transition-colors"
           >
-            <button
-              type="button"
-              title={userDisplayName}
-              aria-label={`User: ${userDisplayName}`}
-              onClick={openProfile}
-            >
-              <AvatarFallback className="text-xs text-white">
-                {userInitial}
-              </AvatarFallback>
-            </button>
+            <AvatarFallback className="bg-avatar-fallback text-xs text-white">
+              {userInitial}
+            </AvatarFallback>
           </Avatar>
 
           <div className="ml-0 overflow-hidden" style={getTextContainerStyle()}>

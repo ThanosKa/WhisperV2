@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "paths": { "@/*": ["../*"], "@renderer/*": ["./*"] }
+  },
+  // The React windows, src/shared, and `window.api`'s type from preload (../preload/window-api.d.ts).
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../shared/**/*.ts",
+    "../preload/window-api.d.ts"
+  ]
+}

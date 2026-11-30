@@ -96,7 +96,13 @@ export type AppView =
   | "listen"
   | "settings"
   | "plan"
-  | "screenshot";
+  | "screenshot"
+  | "recoveryToast";
+
+type Options = {
+  signedIn: boolean;
+  macPermissions: "granted" | "not-determined";
+};
 
 type Fixtures = {
   fakeServer: FakeServer;
@@ -120,12 +126,21 @@ const seedLoggedInSession = async ({
   );
 };
 
-const isView = ({ page, view }: { page: Page; view: AppView }) => {
-  const url = new URL(page.url());
-  return view === "header"
-    ? url.pathname.endsWith("/header.html")
-    : url.searchParams.get("view") === view;
-};
+const REACT_PAGES = {
+  header: "/header/index.html",
+  recoveryToast: "/recovery-toast/index.html",
+  settings: "/settings/index.html",
+  plan: "/plan/index.html",
+  screenshot: "/screenshot/index.html",
+  listen: "/listen/index.html",
+  ask: "/ask/index.html",
+} as const satisfies Record<AppView, string>;
+
+const isViewUrl = ({ url, view }: { url: string; view: AppView }) =>
+  new URL(url).pathname.endsWith(REACT_PAGES[view]);
+
+const isView = ({ page, view }: { page: Page; view: AppView }) =>
+  isViewUrl({ url: page.url(), view });
 
 export async function findWindow({
   electronApp,
@@ -143,31 +158,38 @@ export async function findWindow({
 
 const STARTUP_VIEWS = ["listen", "ask", "settings", "plan"] satisfies AppView[];
 
+const HEADER_ONLY_VIEWS = ["header"] satisfies AppView[];
+
 async function waitForStartupWindows({
   electronApp,
+  views,
 }: {
   electronApp: ElectronApplication;
+  views: AppView[];
 }) {
   await expect
     .poll(
-      () =>
-        electronApp.evaluate(({ BrowserWindow }, views) => {
-          const loaded = BrowserWindow.getAllWindows()
+      async () => {
+        const loaded = await electronApp.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()
             .filter(
               (win) =>
                 !win.webContents.isLoading() && win.webContents.getURL() !== "",
             )
-            .map((win) =>
-              new URL(win.webContents.getURL()).searchParams.get("view"),
-            );
-          return views.every((view) => loaded.includes(view));
-        }, STARTUP_VIEWS),
+            .map((win) => win.webContents.getURL()),
+        );
+        return views.every((view) =>
+          loaded.some((url) => isViewUrl({ url, view })),
+        );
+      },
       { message: "the startup windows finished loading", timeout: 20_000 },
     )
     .toBe(true);
 }
 
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Fixtures & Options>({
+  signedIn: [true, { option: true }],
+  macPermissions: ["granted", { option: true }],
   // oxlint-disable-next-line no-empty-pattern -- Playwright reads the first parameter's destructuring to know which fixtures this one needs, and it needs none
   fakeServer: async ({}, use) => {
     const fakeServer = await startFakeServer();
@@ -178,14 +200,18 @@ export const test = base.extend<Fixtures>({
       "requests the fake server does not know",
     ).toEqual([]);
   },
-  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the first parameter's destructuring to know which fixtures this one needs, and it needs none
-  userDataDir: async ({}, use) => {
+  userDataDir: async ({ signedIn }, use) => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "whisper-e2e-"));
-    await seedLoggedInSession({ userDataDir: dir });
+    if (signedIn) {
+      await seedLoggedInSession({ userDataDir: dir });
+    }
     await use(dir);
     await fs.rm(dir, { recursive: true, force: true });
   },
-  launchApp: async ({ fakeServer, userDataDir }, use) => {
+  launchApp: async (
+    { fakeServer, userDataDir, signedIn, macPermissions },
+    use,
+  ) => {
     const launched: ElectronApplication[] = [];
     await use(async () => {
       const electronApp = await electron.launch({
@@ -194,12 +220,19 @@ export const test = base.extend<Fixtures>({
           ...process.env,
           WHISPER_E2E_USER_DATA: userDataDir,
           WHISPER_E2E_FAKE_SCREEN: FAKE_SCREEN_JPEG,
+          WHISPER_E2E_MEDIA_ACCESS: macPermissions,
           API_BASE_URL: fakeServer.url,
           STT_RELAY_URL: fakeServer.wsUrl,
         },
       });
       launched.push(electronApp);
-      await waitForStartupWindows({ electronApp });
+      await waitForStartupWindows({
+        electronApp,
+        views:
+          signedIn && macPermissions === "granted"
+            ? STARTUP_VIEWS
+            : HEADER_ONLY_VIEWS,
+      });
       return electronApp;
     });
     for (const electronApp of launched) {

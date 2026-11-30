@@ -1,0 +1,68 @@
+{
+  "merges": [
+    {
+      "from": "rgba(255, 255, 255, 0.08)",
+      "token": "border"
+    },
+    {
+      "from": "rgba(255, 255, 255, 0.12)",
+      "token": "border"
+    },
+    {
+      "from": "rgba(255, 255, 255, 0.07)",
+      "token": "white-a5"
+    },
+    {
+      "from": "rgba(255, 255, 255, 0.18)",
+      "token": "white-a20"
+    },
+    {
+      "from": "rgba(255, 255, 255, 0.17)",
+      "token": "white-a15"
+    },
+    {
+      "from": "rgba(255, 255, 255, 0.14)",
+      "token": "white-a15"
+    },
+    {
+      "from": "rgba(11, 11, 11, 0.65)",
+      "token": "gray-11-a66"
+    },
+    {
+      "from": "rgba(255, 255, 255, 0.02)",
+      "token": "white-a0"
+    },
+    {
+      "from": "rgba(11, 11, 11, 0.95)",
+      "token": "black-a90"
+    },
+    {
+      "from": "#7BC5FF",
+      "token": "blue-74c0fc"
+    },
+    {
+      "from": "rgba(255, 59, 48, 0.1)",
+      "token": "red-500-a10"
+    },
+    {
+      "from": "#ff6b6b",
+      "token": "red-400"
+    },
+    {
+      "from": "rgba(96, 165, 250, 0.1)",
+      "token": "blue-4a9eff-a10"
+    },
+    {
+      "from": "#5AAFFF",
+      "token": "blue-4dabf7"
+    },
+    {
+      "from": "rgba(59, 130, 246, 0)",
+      "token": "white-a0"
+    },
+    {
+      "from": "rgba(0, 0, 0, 0)",
+      "token": "white-a0"
+    }
+  ]
+}

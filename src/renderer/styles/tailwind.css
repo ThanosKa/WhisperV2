@@ -1,0 +1,238 @@
+/*
+ * The shared Tailwind entry of the React windows. Each window's CSS file starts with
+ * `@import '../styles/tailwind.css';`, then adds its page styles and its own animations.
+ *
+ * Values: theme.css is the one source. Tailwind's own colors, radii, type, shadows, easings and
+ * animations are cleared below, so `bg-red-500` or `rounded-md` from Tailwind's defaults builds
+ * nothing; the `@theme inline reference` block names every theme token for Tailwind, so a class
+ * reads it by name (`bg-gray-18-a85`, `rounded-panel`, `text-small`, `shadow-toast`). `inline`
+ * makes the class read `var(--token)` from theme.css; `reference` keeps Tailwind from writing
+ * these names into :root, where `--radius-md: var(--radius-md)` would replace the theme's value
+ * with a cycle. Durations have no Tailwind namespace: `duration-(--transition-duration-fast)`.
+ * Spacing, weights, line heights and letter spacing are Tailwind's (DESIGN.md, Layout).
+ * tests/unit/renderer/theme.test.ts checks that every theme token is named here.
+ * A Kosmos component restyles only through these names: its `bg-background`, `rounded-lg`,
+ * `text-muted-foreground` read the same tokens (DESIGN.md, Components).
+ *
+ * Base styles: Tailwind's preflight is not imported. The Lit components render in shadow roots,
+ * where the page's styles never reached, so they were drawn on the browser's own defaults (button
+ * borders and fonts, `content-box` sizing, margins). Leaving preflight out keeps those defaults,
+ * so a React window draws like its Lit window. A window sets what its Lit component set itself:
+ * `box-border` on the root, the button resets (`border-none`, `p-0`, `font-sans`), and its page
+ * styles (the Lit page's `html, body` rules) in its own CSS file. Do not add a global reset here:
+ * it would move pixels in every window.
+ */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./theme.css";
+
+/* Classes are read from the React files only, not from the Lit files or the rest of the repo. */
+@source '../**/*.tsx';
+@source '../**/*.ts';
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+  --shadow-*: initial;
+  --text-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+  /* A bare `transition` class takes these: the theme's fast duration and plain `ease`. */
+  --default-transition-duration: var(--transition-duration-fast);
+  --default-transition-timing-function: var(--ease-css);
+}
+
+@theme inline reference {
+  /* Colors: `bg-warning`, `text-white-a95`, `border-white-a25` */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-white-a0: var(--white-a0);
+  --color-white-a5: var(--white-a5);
+  --color-white-a15: var(--white-a15);
+  --color-white-a20: var(--white-a20);
+  --color-white-a25: var(--white-a25);
+  --color-white-a30: var(--white-a30);
+  --color-white-a40: var(--white-a40);
+  --color-white-a50: var(--white-a50);
+  --color-white-a70: var(--white-a70);
+  --color-white-a80: var(--white-a80);
+  --color-white-a90: var(--white-a90);
+  --color-white-a95: var(--white-a95);
+  --color-black-a10: var(--black-a10);
+  --color-black-a15: var(--black-a15);
+  --color-black-a40: var(--black-a40);
+  --color-black-a60: var(--black-a60);
+  --color-black-a80: var(--black-a80);
+  --color-black-a90: var(--black-a90);
+  --color-black: var(--black);
+  --color-gray-11-a66: var(--gray-11-a66);
+  --color-gray-11-a75: var(--gray-11-a75);
+  --color-gray-11-a80: var(--gray-11-a80);
+  --color-gray-11-a90: var(--gray-11-a90);
+  --color-gray-18-a85: var(--gray-18-a85);
+  --color-navy-00010b-a90: var(--navy-00010b-a90);
+  --color-navy-0a0f2c-a85: var(--navy-0a0f2c-a85);
+  --color-navy-11163a-a80: var(--navy-11163a-a80);
+  --color-gray-102-a30: var(--gray-102-a30);
+  --color-gray-102-a40: var(--gray-102-a40);
+  --color-gray-102: var(--gray-102);
+  --color-gray-119: var(--gray-119);
+  --color-gray-128-a20: var(--gray-128-a20);
+  --color-gray-128-a30: var(--gray-128-a30);
+  --color-gray-128-a40: var(--gray-128-a40);
+  --color-gray-180-a80: var(--gray-180-a80);
+  --color-gray-204: var(--gray-204);
+  --color-gray-221: var(--gray-221);
+  --color-gray-500: var(--gray-500);
+  --color-zinc-400: var(--zinc-400);
+  --color-blue-200: var(--blue-200);
+  --color-blue-300: var(--blue-300);
+  --color-blue-400-a20: var(--blue-400-a20);
+  --color-blue-400: var(--blue-400);
+  --color-blue-4a9eff-a10: var(--blue-4a9eff-a10);
+  --color-blue-4a9eff-a15: var(--blue-4a9eff-a15);
+  --color-blue-4a9eff: var(--blue-4a9eff);
+  --color-blue-4dabf7: var(--blue-4dabf7);
+  --color-blue-500-a15: var(--blue-500-a15);
+  --color-blue-500-a50: var(--blue-500-a50);
+  --color-blue-500-a60: var(--blue-500-a60);
+  --color-blue-500-a65: var(--blue-500-a65);
+  --color-blue-500-a75: var(--blue-500-a75);
+  --color-blue-500: var(--blue-500);
+  --color-blue-6bb6ff: var(--blue-6bb6ff);
+  --color-blue-74c0fc: var(--blue-74c0fc);
+  --color-indigo-100: var(--indigo-100);
+  --color-indigo-200: var(--indigo-200);
+  --color-system-blue-a25: var(--system-blue-a25);
+  --color-system-blue-a60: var(--system-blue-a60);
+  --color-system-blue-a80: var(--system-blue-a80);
+  --color-system-blue-a90: var(--system-blue-a90);
+  --color-system-blue: var(--system-blue);
+  --color-green-28a745-a30: var(--green-28a745-a30);
+  --color-green-500-a85: var(--green-500-a85);
+  --color-red-400: var(--red-400);
+  --color-red-500-a10: var(--red-500-a10);
+  --color-red-500-a20: var(--red-500-a20);
+  --color-red-500-a30: var(--red-500-a30);
+  --color-system-red-a15: var(--system-red-a15);
+  --color-system-red-a30: var(--system-red-a30);
+  --color-system-red-a40: var(--system-red-a40);
+  --color-system-red-a90: var(--system-red-a90);
+  --color-syntax-comment: var(--syntax-comment);
+  --color-syntax-cyan: var(--syntax-cyan);
+  --color-syntax-foreground: var(--syntax-foreground);
+  --color-syntax-gold: var(--syntax-gold);
+  --color-syntax-green: var(--syntax-green);
+  --color-syntax-orange: var(--syntax-orange);
+  --color-syntax-pink: var(--syntax-pink);
+  --color-syntax-purple: var(--syntax-purple);
+  --color-syntax-yellow: var(--syntax-yellow);
+
+  /* Radii: `rounded-panel` */
+  --radius-2xs: var(--radius-2xs);
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-control: var(--radius-control);
+  --radius-md: var(--radius-md);
+  --radius-window: var(--radius-window);
+  --radius-lg: var(--radius-lg);
+  --radius-panel: var(--radius-panel);
+  --radius-xl: var(--radius-xl);
+  --radius-label: var(--radius-label);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-pill: var(--radius-pill);
+  --radius-capsule: var(--radius-capsule);
+  --radius-full: var(--radius-full);
+  --radius-circle: var(--radius-circle);
+  --radius-quarter: var(--radius-quarter);
+  --radius-icon: var(--radius-icon);
+
+  /* Font sizes: `text-small` (the size only; line heights stay in the component) */
+  --text-micro: var(--text-micro);
+  --text-tiny: var(--text-tiny);
+  --text-label: var(--text-label);
+  --text-caption: var(--text-caption);
+  --text-small: var(--text-small);
+  --text-body: var(--text-body);
+  --text-reading: var(--text-reading);
+  --text-title: var(--text-title);
+  --text-subheading: var(--text-subheading);
+  --text-lead: var(--text-lead);
+  --text-heading: var(--text-heading);
+  --text-display: var(--text-display);
+  --text-hero: var(--text-hero);
+  --text-code: var(--text-code);
+
+  /* Font families: `font-sans` */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-mono-mac: var(--font-mono-mac);
+  --font-helvetica: var(--font-helvetica);
+  --font-helvetica-system: var(--font-helvetica-system);
+  --font-system: var(--font-system);
+  --font-inter: var(--font-inter);
+
+  /* Shadows: `shadow-toast`, and the text-shadow as `text-shadow-glow` */
+  --shadow-control: var(--shadow-control);
+  --shadow-card: var(--shadow-card);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-header: var(--shadow-header);
+  --shadow-toast: var(--shadow-toast);
+  --shadow-screenshot: var(--shadow-screenshot);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-focus: var(--shadow-focus);
+  --shadow-outline: var(--shadow-outline);
+  --shadow-glow: var(--shadow-glow);
+  --shadow-glow-strong: var(--shadow-glow-strong);
+  --text-shadow-glow: var(--shadow-text-glow);
+
+  /* Easings: `ease-css-out` */
+  --ease-css: var(--ease-css);
+  --ease-css-out: var(--ease-css-out);
+  --ease-css-in-out: var(--ease-css-in-out);
+  --ease-linear: var(--ease-linear);
+  --ease-power3-out: var(--ease-power3-out);
+  --ease-power4-out: var(--ease-power4-out);
+  --ease-back-out: var(--ease-back-out);
+  --ease-back-in-out: var(--ease-back-in-out);
+  --ease-sharp: var(--ease-sharp);
+  --ease-power1-out: var(--ease-power1-out);
+  --ease-power1-in: var(--ease-power1-in);
+}
+
+/*
+ * `plain-button`: a <button> that draws as the <div> or link it replaced (clickable divs became
+ * buttons for the a11y lint rules). The browser's button look, border, padding, font and centred
+ * text are dropped, and the element inherits what a div inherits. It sits in the base layer, so any
+ * utility on the same element (`flex`, `px-1`, `border-l-2`, `bg-white-a5`) still wins.
+ */
+@layer base {
+  .plain-button {
+    display: block;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    word-spacing: inherit;
+    text-align: inherit;
+    text-indent: inherit;
+    text-transform: inherit;
+    cursor: inherit;
+  }
+}

@@ -1,0 +1,225 @@
+@import "../styles/tailwind.css";
+
+/* The page, as header.html set it for the Lit header */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+/*
+ * What the Lit CSS drew that Tailwind's classes cannot say plainly: the Listen button's gradient
+ * ring, and the permission setup's backdrop, glow, title gradient and button motion. Each reads
+ * only theme variables.
+ */
+
+/* The Listen button's 1px gradient ring: a padded gradient with its content box masked out */
+@utility listen-ring {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-capsule);
+    padding: --spacing(0.25);
+    background: linear-gradient(
+      169deg,
+      var(--white-a15) 0%,
+      var(--border) 50%,
+      var(--white-a15) 100%
+    );
+    -webkit-mask:
+      linear-gradient(var(--foreground) 0 0) content-box,
+      linear-gradient(var(--foreground) 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* The permission setup's panel: the navy gradient, and the radial glow that grows in at its center */
+@utility permission-backdrop {
+  background: linear-gradient(
+    180deg,
+    var(--navy-00010b-a90) 0%,
+    var(--navy-0a0f2c-a85) 50%,
+    var(--navy-11163a-a80) 100%
+  );
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: --spacing(150);
+    height: --spacing(150);
+    transform: translate(-50%, -50%) scale(0);
+    background: radial-gradient(
+      circle,
+      var(--blue-500-a15) 0%,
+      var(--white-a0) 60%
+    );
+    pointer-events: none;
+    border-radius: var(--radius-circle);
+    opacity: 0.15;
+    animation: permission-glow-in var(--transition-duration-enter)
+      var(--ease-css-out) 0.05s forwards;
+  }
+}
+
+/* The permission setup's title: a white-to-indigo gradient clipped to the text */
+@utility permission-title-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--foreground),
+    var(--indigo-100),
+    var(--indigo-200)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The permission setup's buttons: transform and background on press, opacity on disable */
+@utility permission-button-motion {
+  transition:
+    transform var(--transition-duration-press) var(--ease-css),
+    background var(--transition-duration-press) var(--ease-css),
+    opacity var(--transition-duration-fast) var(--ease-css);
+}
+
+/* The header's own motion, as the Lit CSS had it: `animate-audio-wave`, `animate-listen-ripple`, ... */
+@theme {
+  /* Main header: the Listen button's sound bars in a session, and its ripple while a change is pending */
+  --animate-audio-wave: audio-wave var(--animation-duration-wave)
+    var(--ease-css-in-out) infinite;
+  --animate-listen-ripple: listen-ripple var(--animation-duration-ripple)
+    infinite var(--ease-css-out);
+  /* Sign-in: the three dots while the browser sign-in is pending */
+  --animate-login-pulse: login-pulse var(--animation-duration-bounce) infinite
+    var(--ease-css-in-out) both;
+  /* Permission setup: each part comes in after the one before it */
+  --animate-permission-step-in: permission-step-in
+    var(--transition-duration-fast) var(--ease-power1-out) forwards;
+  --animate-permission-close-in: permission-drop-in
+    var(--transition-duration-enter) var(--ease-css-out) 0.2s both;
+  --animate-permission-logo-in: permission-logo-in
+    var(--transition-duration-enter) var(--ease-back-in-out) 0.15s forwards;
+  --animate-permission-title-in: permission-rise-in
+    var(--transition-duration-reveal) var(--ease-css-out) 0.3s both;
+  --animate-permission-subtitle-in: permission-rise-in
+    var(--transition-duration-reveal) var(--ease-css-out) 0.4s both;
+  --animate-permission-rows-in: permission-rise-in
+    var(--transition-duration-reveal) var(--ease-css-out) 0.5s both;
+  --animate-permission-command-in: permission-slide-in
+    var(--transition-duration-enter) var(--ease-css-out) both;
+  --animate-permission-nav-in: permission-rise-in
+    var(--transition-duration-enter) var(--ease-css-out) 0.7s both;
+
+  @keyframes audio-wave {
+    0% {
+      transform: scaleY(0.4);
+    }
+    25% {
+      transform: scaleY(1);
+    }
+    50% {
+      transform: scaleY(0.6);
+    }
+    75% {
+      transform: scaleY(0.8);
+    }
+    100% {
+      transform: scaleY(0.4);
+    }
+  }
+
+  @keyframes listen-ripple {
+    0% {
+      width: --spacing(1);
+      height: --spacing(1);
+      opacity: 1;
+      border-width: 1.5px;
+    }
+    70% {
+      width: --spacing(6);
+      height: --spacing(6);
+      opacity: 0.6;
+      border-width: 1px;
+    }
+    100% {
+      width: --spacing(9);
+      height: --spacing(9);
+      opacity: 0;
+      border-width: 0.5px;
+    }
+  }
+
+  @keyframes login-pulse {
+    0%,
+    80%,
+    100% {
+      opacity: 0.2;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes permission-glow-in {
+    to {
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  @keyframes permission-step-in {
+    from {
+      opacity: 0;
+      transform: translateY(50px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes permission-drop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes permission-logo-in {
+    to {
+      transform: rotate(0deg) scale(1);
+    }
+  }
+
+  @keyframes permission-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes permission-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}

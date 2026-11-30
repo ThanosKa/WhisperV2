@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -10,7 +12,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 
 export type InputDialogProps = {
   open: boolean;
@@ -26,6 +27,7 @@ export type InputDialogProps = {
   onCancel?: () => void;
 };
 
+/** Asks for one line of text on the Kosmos dialog. Escape and the Cancel button also call `onCancel`. */
 export function InputDialog({
   open,
   onOpenChange,
@@ -40,6 +42,7 @@ export function InputDialog({
   onCancel,
 }: InputDialogProps) {
   const [value, setValue] = useState(defaultValue);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const [seen, setSeen] = useState({ open, defaultValue });
   if (seen.open !== open || seen.defaultValue !== defaultValue) {
@@ -47,18 +50,8 @@ export function InputDialog({
     if (open) setValue(defaultValue);
   }
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onOpenChange(false);
-        onCancel?.();
-      }
-    },
-    [onOpenChange, onCancel],
-  );
-
-  const submit = (e?: React.SyntheticEvent<HTMLFormElement>) => {
-    if (e) e.preventDefault();
+  const submit = (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
     const trimmed = value.trim();
     if (!trimmed) return;
     onConfirm(trimmed);
@@ -72,26 +65,33 @@ export function InputDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]" onKeyDown={handleKeyDown}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen, { reason }) => {
+        onOpenChange(nextOpen);
+        if (!nextOpen && reason === "escape-key") onCancel?.();
+      }}
+    >
+      <DialogContent className="sm:max-w-[425px]" initialFocus={inputRef}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? (
             <DialogDescription>{description}</DialogDescription>
           ) : null}
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
-          <Input
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder={placeholder}
-            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens on the user's own action and its only field is the one they came to fill
-            autoFocus
-            disabled={loading}
-            className="w-full"
-            maxLength={100}
-          />
-          <DialogFooter className="gap-2">
+        <form onSubmit={submit} className="flex min-h-0 flex-col">
+          <DialogBody>
+            <Input
+              ref={inputRef}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={placeholder}
+              disabled={loading}
+              className="w-full"
+              maxLength={100}
+            />
+          </DialogBody>
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"

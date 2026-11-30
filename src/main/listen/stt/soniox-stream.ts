@@ -26,6 +26,11 @@ const TokenSchema = z.object({
 });
 
 const SonioxMessageSchema = z.object({
+  type: z.string().optional(),
+  seq: z.number().optional(),
+  reconnect_token: z.string().optional(),
+  reconnect_url: z.string().optional(),
+  last_request: z.number().optional(),
   tokens: z.array(TokenSchema).optional(),
   finished: z.boolean().optional(),
   error_code: z.number().optional(),
@@ -112,10 +117,27 @@ function createTranscript({
   };
 }
 
+type ReconnectInfo = { token: string; url: string };
+
+type ReconnectAttempt = {
+  socket: WebSocket;
+  succeed: (lastRequest: number) => void;
+  fail: (err: Error) => void;
+};
+
+type Reconnecting = { startedAt: number; timer: NodeJS.Timeout | null };
+
+type SentMessage = string | Buffer;
+
 /**
  * Opens one Soniox stream with a temporary key, sends the relay's config plus `enable_reconnect`,
  * and resolves once the config is sent. The key goes on the upgrade request:
  * https://soniox.com/docs/authentication/migrate-websocket-authentication
+ *
+ * After a drop it reconnects to the `reconnect_url` Soniox sent, with the same key, retrying every
+ * `reconnectRetryMs` inside `reconnectWindowMs`, then resends the audio Soniox had not received
+ * (everything after its `last_request`). Audio sent during the drop is kept and resent too.
+ * Only when the window passes does it report `dropped`.
  */
 export function openSonioxStream({
   url,
@@ -129,14 +151,19 @@ export function openSonioxStream({
   label: string;
   timing: Pick<
     SttTiming,
-    "pingIntervalMs" | "handshakeTimeoutMs" | "finishTimeoutMs"
+    | "pingIntervalMs"
+    | "handshakeTimeoutMs"
+    | "finishTimeoutMs"
+    | "reconnectRetryMs"
+    | "reconnectWindowMs"
   >;
   events: SonioxStreamEvents;
 }): Promise<SonioxStream> {
   return new Promise((resolve, reject) => {
-    const socket = new WebSocket(url, {
+    const headers = { Authorization: `Bearer ${apiKey}` };
+    let socket = new WebSocket(url, {
       handshakeTimeout: timing.handshakeTimeoutMs,
-      headers: { Authorization: `Bearer ${apiKey}` },
+      headers,
     });
     const onTokens = createTranscript(events);
     let opened = false;
@@ -145,6 +172,15 @@ export function openSonioxStream({
     let lastAudioAt = 0;
     let ending: StreamEnding | null = null;
     let keepalive: NodeJS.Timeout | null = null;
+    let concluded = false;
+    let closing = false;
+    let finishing = false;
+    let reconnectInfo: ReconnectInfo | null = null;
+    let reconnecting: Reconnecting | null = null;
+    let attempt: ReconnectAttempt | null = null;
+    let lastSeq = 0;
+    let sentBase = 0;
+    const sent: SentMessage[] = [];
     const closeWaiters: (() => void)[] = [];
 
     const stopKeepalive = () => {
@@ -152,9 +188,10 @@ export function openSonioxStream({
       keepalive = null;
     };
 
-    const isOpen = () => socket.readyState === WebSocket.OPEN;
+    const isOpen = () =>
+      !concluded && !reconnecting && socket.readyState === WebSocket.OPEN;
 
-    const send = (data: string | Buffer) => {
+    const send = (data: SentMessage) => {
       if (!isOpen()) return;
       try {
         socket.send(data);
@@ -163,7 +200,154 @@ export function openSonioxStream({
       }
     };
 
-    const onMessage = (raw: WebSocket.RawData) => {
+    const conclude = (final: StreamEnding) => {
+      if (concluded) return;
+      concluded = true;
+      stopKeepalive();
+      if (reconnecting?.timer) clearTimeout(reconnecting.timer);
+      reconnecting = null;
+      attempt?.socket.terminate();
+      attempt = null;
+      closedAt = Date.now();
+      log.info({ label, ending: final.kind }, "Soniox stream closed");
+      closeWaiters.splice(0).forEach((waiter) => waiter());
+      events.onEnded(final);
+    };
+
+    const resume = ({ lastRequest }: { lastRequest: number }) => {
+      reconnecting = null;
+      const acked = Math.min(Math.max(lastRequest - sentBase, 0), sent.length);
+      const missed = sent.slice(acked);
+      sent.splice(0, acked);
+      sentBase += acked;
+      lastAudioAt = Date.now();
+      missed.forEach((message) => send(message));
+      log.info(
+        { label, lastRequest, resent: missed.length },
+        "Soniox stream reconnected",
+      );
+    };
+
+    const reconnectOnce = ({
+      info,
+      timeoutMs,
+    }: {
+      info: ReconnectInfo;
+      timeoutMs: number;
+    }) =>
+      new Promise<number>((done, failed) => {
+        const candidate = new WebSocket(info.url, {
+          handshakeTimeout: timing.handshakeTimeoutMs,
+          headers,
+        });
+        let timer: NodeJS.Timeout | null = null;
+        const clear = () => {
+          if (timer) clearTimeout(timer);
+          timer = null;
+        };
+        const fail = (err: Error) => {
+          clear();
+          if (attempt?.socket === candidate) attempt = null;
+          candidate.terminate();
+          failed(err);
+        };
+        attempt = {
+          socket: candidate,
+          succeed: (lastRequest) => {
+            clear();
+            attempt = null;
+            socket = candidate;
+            done(lastRequest);
+          },
+          fail,
+        };
+        timer = setTimeout(
+          () => fail(new Error("Soniox did not confirm the reconnect")),
+          timeoutMs,
+        );
+        candidate.on("open", () => {
+          candidate.send(
+            JSON.stringify({
+              type: "reconnect",
+              reconnect_token: info.token,
+              last_seq: lastSeq,
+            }),
+          );
+        });
+        watch(candidate);
+      });
+
+    const keepTrying = async ({
+      startedAt,
+      dropped,
+    }: {
+      startedAt: number;
+      dropped: StreamEnding;
+    }): Promise<void> => {
+      const info = reconnectInfo;
+      if (!reconnecting || concluded || !info) return;
+      const left = timing.reconnectWindowMs - (Date.now() - startedAt);
+      try {
+        const lastRequest = await reconnectOnce({
+          info,
+          timeoutMs: Math.max(1, Math.min(timing.handshakeTimeoutMs, left)),
+        });
+        if (concluded) return;
+        resume({ lastRequest });
+      } catch (err) {
+        if (!reconnecting || concluded) return;
+        log.warn({ err, label }, "Soniox reconnect attempt failed");
+        const nextAt = Date.now() + timing.reconnectRetryMs;
+        if (nextAt - startedAt >= timing.reconnectWindowMs) {
+          conclude(dropped);
+          return;
+        }
+        reconnecting.timer = setTimeout(
+          () => void keepTrying({ startedAt, dropped }),
+          timing.reconnectRetryMs,
+        );
+      }
+    };
+
+    const onSocketClosed = ({
+      code,
+      reason,
+    }: {
+      code: number;
+      reason: string;
+    }) => {
+      if (concluded) return;
+      if (!opened) {
+        concluded = true;
+        closedAt = Date.now();
+        reject(new Error(`Soniox stream closed before it opened (${code})`));
+        return;
+      }
+      const dropped: StreamEnding = ending ?? {
+        kind: "dropped",
+        closeCode: code,
+        reason,
+      };
+      if (ending || closing || finishing || !reconnectInfo) {
+        conclude(dropped);
+        return;
+      }
+      const startedAt = Date.now();
+      reconnecting = { startedAt, timer: null };
+      log.warn(
+        { label, code, reason },
+        "Soniox stream dropped; trying to reconnect",
+      );
+      void keepTrying({ startedAt, dropped });
+    };
+
+    const onMessage = ({
+      raw,
+      from,
+    }: {
+      raw: WebSocket.RawData;
+      from: WebSocket;
+    }) => {
       let json: unknown;
       try {
         json = JSON.parse(rawDataText({ raw }));
@@ -180,8 +364,25 @@ export function openSonioxStream({
         return;
       }
       const message = parsed.data;
+      const candidateAttempt = attempt?.socket === from ? attempt : null;
+      if (message.type === "reconnect") {
+        if (message.reconnect_token && message.reconnect_url) {
+          reconnectInfo = {
+            token: message.reconnect_token,
+            url: message.reconnect_url,
+          };
+        }
+        return;
+      }
+      if (message.type === "reconnected") {
+        if (message.reconnect_token && reconnectInfo) {
+          reconnectInfo = { ...reconnectInfo, token: message.reconnect_token };
+        }
+        candidateAttempt?.succeed(message.last_request ?? sentBase);
+        return;
+      }
       if (message.error_code !== undefined) {
-        ending = endingOfError({
+        const errorEnding = endingOfError({
           errorCode: message.error_code,
           errorType: message.error_type,
           errorMessage: message.error_message,
@@ -195,24 +396,62 @@ export function openSonioxStream({
           },
           "Soniox ended the stream with an error",
         );
+        if (candidateAttempt) {
+          if (errorEnding.kind === "leaseExpired") {
+            ending = errorEnding;
+            conclude(errorEnding);
+          } else {
+            candidateAttempt.fail(
+              new Error(`Soniox refused the reconnect (${message.error_code})`),
+            );
+          }
+          return;
+        }
+        if (from === socket) ending = errorEnding;
         return;
+      }
+      if (from !== socket) return;
+      if (message.seq !== undefined) {
+        if (message.seq <= lastSeq) return;
+        lastSeq = message.seq;
       }
       if (message.tokens?.length) onTokens(message.tokens);
       if (message.finished === true) ending ??= { kind: "finished" };
     };
 
+    function watch(watched: WebSocket) {
+      watched.on("message", (raw: WebSocket.RawData) =>
+        onMessage({ raw, from: watched }),
+      );
+      watched.on("error", (err: Error) => {
+        log.warn({ err, label, opened }, "Soniox socket error");
+        if (attempt?.socket === watched) attempt.fail(err);
+        else if (!opened) reject(err);
+      });
+      watched.on("close", (code: number, reason: Buffer) => {
+        if (attempt?.socket === watched) {
+          attempt.fail(new Error(`Soniox closed the reconnect (${code})`));
+          return;
+        }
+        if (watched !== socket) return;
+        onSocketClosed({ code, reason: reason.toString() });
+      });
+    }
+
     const stream: SonioxStream = {
       sendAudio: (audio) => {
-        if (audio.length === 0) return;
+        if (audio.length === 0 || concluded) return;
         lastAudioAt = Date.now();
+        sent.push(audio);
         send(audio);
       },
       finish: () =>
         new Promise<void>((done) => {
-          if (socket.readyState === WebSocket.CLOSED) {
+          if (concluded) {
             done();
             return;
           }
+          finishing = true;
           stopKeepalive();
           const timer = setTimeout(() => {
             log.warn({ label }, "Soniox did not finish in time; closing");
@@ -222,11 +461,21 @@ export function openSonioxStream({
             clearTimeout(timer);
             done();
           });
+          if (reconnecting) {
+            conclude({
+              kind: "dropped",
+              closeCode: 1006,
+              reason: "stopped while reconnecting",
+            });
+            return;
+          }
+          sent.push("");
           send("");
         }),
       close: () => {
-        stopKeepalive();
-        if (socket.readyState !== WebSocket.CLOSED) socket.terminate();
+        closing = true;
+        conclude({ kind: "dropped", closeCode: 1000, reason: "closed" });
+        socket.terminate();
       },
       isOpen,
       secondsOpen: () =>
@@ -253,28 +502,6 @@ export function openSonioxStream({
       resolve(stream);
     });
 
-    socket.on("message", onMessage);
-
-    socket.on("error", (err: Error) => {
-      log.warn({ err, label, opened }, "Soniox socket error");
-      if (!opened) reject(err);
-    });
-
-    socket.on("close", (code: number, reason: Buffer) => {
-      stopKeepalive();
-      closedAt = Date.now();
-      const final: StreamEnding = ending ?? {
-        kind: "dropped",
-        closeCode: code,
-        reason: reason.toString(),
-      };
-      log.info({ label, code, ending: final.kind }, "Soniox stream closed");
-      if (!opened) {
-        reject(new Error(`Soniox stream closed before it opened (${code})`));
-        return;
-      }
-      closeWaiters.splice(0).forEach((waiter) => waiter());
-      events.onEnded(final);
-    });
+    watch(socket);
   });
 }

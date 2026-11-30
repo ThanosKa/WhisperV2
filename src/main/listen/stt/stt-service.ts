@@ -697,14 +697,29 @@ export function createSttService({
     callbacks?.onQuotaExceeded(resetAt);
   };
 
-  const restartOnNewLease = async ({ s }: { s: Session }): Promise<void> => {
+  const restartOnNewLease = async ({
+    s,
+    reason,
+    endOld,
+  }: {
+    s: Session;
+    reason: string;
+    endOld: boolean;
+  }): Promise<void> => {
     const started = generation;
-    endSession({ s, reason: "lease ran out" });
+    endSession({ s, reason });
     log.warn(
-      { leaseId: s.current.lease.leaseId, next: s.next.kind },
-      "Lease ran out before the next one was ready; restarting on a new lease",
+      { leaseId: s.current.lease.leaseId, next: s.next.kind, reason },
+      "Restarting both audio streams on a new lease",
     );
     await finishAll({ live: s.current });
+    if (endOld) {
+      endLease({
+        lease: s.current.lease,
+        seconds: secondsUsed(s.current),
+        reason,
+      });
+    }
     flushBoth();
     if (started !== generation) return;
 
@@ -751,7 +766,11 @@ export function createSttService({
       case "leased":
       case "opening":
       case "unavailable":
-        await restartOnNewLease({ s });
+        await restartOnNewLease({
+          s,
+          reason: "lease ran out",
+          endOld: false,
+        });
         return;
     }
   };
@@ -839,9 +858,10 @@ export function createSttService({
         });
         return;
       case "dropped":
-        disconnect({
+        void restartOnNewLease({
           s,
-          reason: `${stream} dropped: ${ending.closeCode} ${ending.reason}`,
+          reason: `${stream} dropped and did not come back: ${ending.closeCode} ${ending.reason}`,
+          endOld: true,
         });
         return;
     }

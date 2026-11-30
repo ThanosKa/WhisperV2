@@ -49,8 +49,8 @@ export function SettingsTabs({ className }: { className?: string }) {
             className={cn(
               "pb-4 px-2 border-b-2 font-medium text-sm transition-colors",
               isActive
-                ? "border-gray-900 text-gray-900"
-                : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300",
+                ? "border-ink text-ink"
+                : "border-transparent text-ink-subtle hover:text-ink-secondary hover:border-line-strong",
             )}
             aria-current={isActive ? "page" : undefined}
           >

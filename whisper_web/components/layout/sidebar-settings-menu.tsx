@@ -72,7 +72,7 @@ export function SidebarSettingsMenu({
                 className={`
                                   group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
                       focus:outline-hidden
-                                  ${isSubItemActive ? "bg-[#f2f2f2] text-[#282828]" : "text-[#282828] hover:text-[#282828] hover:bg-[#f7f7f7]"}
+                                  ${isSubItemActive ? "bg-sidebar-accent text-sidebar-foreground" : "text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-hover"}
                       transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
                                 `}
                 style={{ willChange: "background-color, color" }}
@@ -96,7 +96,7 @@ export function SidebarSettingsMenu({
               href="/login"
               className={`
                                 group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
-                                text-[#282828] hover:text-[#282828] hover:bg-[#f7f7f7] w-full
+                                text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-hover w-full
                                 transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
                                 focus:outline-hidden
                             `}

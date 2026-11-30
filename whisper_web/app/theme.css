@@ -7,6 +7,11 @@
   --color-subtle-bg, --color-subtle-active-bg and --default-ring-color. The radius ladder keeps the dashboard's own steps
   (Kosmos's differ).
 
+  The pages' own look is here too, in the last @theme block: the colors the pages used to write as Tailwind 3 palette
+  classes or hex values (surface, canvas, the ink ladder, the session, sidebar, bubble and status colors), the radius
+  and shadow steps above the --radius ladder at Tailwind's values, and two one-off values (the sidebar toggle's radius,
+  the "Session not found" card's shadow). Light only, as the pages have always been.
+
   The Kosmos components in components/ui also read Kosmos's shadow, type, motion, scrim and status tokens. Where the
   dashboard had a look for the part (shadcn's border plus shadow, text-sm, the bg-black/80 overlay), the token carries
   that look; a border becomes a 1px ring in the shadow, since Kosmos draws edges as shadows. Tokens the dashboard never
@@ -110,6 +115,98 @@
 
   /* Tailwind 3's ring color for ring-* without a color class (Tailwind 4 uses the text color). */
   --default-ring-color: rgb(59 130 246 / 0.5);
+
+  /*
+    The pages' own colors, light only, as the pages have always drawn them (Tailwind 3's gray, slate, stone, blue,
+    green, red, purple and yellow, and a few hex values). Each is a role; two roles may share a value.
+  */
+  /* Page neutrals (Tailwind 3 gray): fills, edges and the text ladder from ink (strongest) to ink-faint. */
+  --color-surface: #ffffff;
+  --color-canvas: #f9fafb;
+  --color-well: #f3f4f6;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-ink: #111827;
+  --color-ink-body: #1f2937;
+  --color-ink-secondary: #374151;
+  --color-ink-muted: #4b5563;
+  --color-ink-subtle: #6b7280;
+  --color-ink-faint: #9ca3af;
+  --color-on-solid: #ffffff;
+  /* Code blocks in answers and summaries. */
+  --color-code: #111827;
+  --color-code-foreground: #f3f4f6;
+
+  /* The session pages (Tailwind 3 slate, and the session view's own hex values). */
+  --color-session-ink: #0f172a;
+  --color-session-ink-secondary: #334155;
+  --color-session-ink-muted: #475569;
+  --color-session-ink-subtle: #64748b;
+  --color-session-ink-faint: #94a3b8;
+  --color-session-line: #e2e8f0;
+  --color-session-canvas: #f8fafc;
+  --color-session-well: #f1f5f9;
+  --color-session-chip: #f2f2f2;
+  --color-session-backdrop: #f4f5fa;
+  --color-session-loading: #fdfcf9;
+  --color-session-link: #3146ff;
+  --color-session-link-hover: #1f2cf3;
+
+  /* The settings pages' background (Tailwind 3 stone-50). */
+  --color-settings-canvas: #fafaf9;
+
+  /* The sidebar, in Kosmos's sidebar names. */
+  --color-sidebar: #ffffff;
+  --color-sidebar-foreground: #282828;
+  --color-sidebar-accent: #f2f2f2;
+  --color-sidebar-hover: #f7f7f7;
+  --color-sidebar-border: #e5e5e5;
+  --color-sidebar-separator: #d9d9d9;
+  --color-sidebar-logo: #000000;
+
+  /* Transcript bubbles: the user's and everyone else's. */
+  --color-bubble-user: #007aff;
+  --color-bubble-other: #e5e5ea;
+
+  /* Status and accent families (Tailwind 3 blue, green, red, purple, yellow). */
+  --color-info-wash: #eff6ff;
+  --color-info-tint: #dbeafe;
+  --color-info-border: #93c5fd;
+  --color-info-accent: #3b82f6;
+  --color-info: #2563eb;
+  --color-info-strong: #1d4ed8;
+  --color-info-ink: #1e40af;
+  --color-positive-wash: #f0fdf4;
+  --color-positive-tint: #dcfce7;
+  --color-positive-border: #86efac;
+  --color-positive: #16a34a;
+  --color-positive-strong: #15803d;
+  --color-positive-ink: #166534;
+  --color-plan-check: #22c55e;
+  --color-plan-check-custom: #4ade80;
+  --color-negative-wash: #fef2f2;
+  --color-negative-border-soft: #fecaca;
+  --color-negative-border: #fca5a5;
+  --color-negative: #dc2626;
+  --color-negative-strong: #b91c1c;
+  --color-negative-ink: #7f1d1d;
+  --color-violet: #9333ea;
+  --color-violet-strong: #7e22ce;
+  --color-caution-tint: #fef9c3;
+  --color-caution-ink: #854d0e;
+
+  /* Radius steps above the --radius ladder, at Tailwind's values; the sidebar's round toggle. */
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-sidebar-toggle: 20px;
+
+  /* Page shadows, at Tailwind's values; the "Session not found" card's long soft shadow. */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg:
+    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-session-notice: 0 30px 90px -50px rgba(15, 23, 42, 0.45);
 }
 
 @layer base {

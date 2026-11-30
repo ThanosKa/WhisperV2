@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./tailwind-v3-colors.css";
 @import "./theme.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -19,18 +18,18 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-line, currentcolor);
   }
 }
 
 /*
   Two more Tailwind 3 defaults that Tailwind 4 changed, kept as its upgrade guide suggests:
-  placeholders were gray-400 (now the text color at 50%), and buttons showed a pointer cursor (now the default arrow).
+  placeholders were gray-400, the theme's Ink faint (now the text color at 50%), and buttons showed a pointer cursor (now the default arrow).
 */
 @layer base {
   input::placeholder,
   textarea::placeholder {
-    color: var(--color-gray-400);
+    color: var(--color-ink-faint);
   }
 
   button:not(:disabled),
@@ -105,20 +104,6 @@
 }
 
 @layer utilities {
-  :root {
-    --foreground-rgb: 0, 0, 0;
-    --background-start-rgb: 214, 219, 220;
-    --background-end-rgb: 255, 255, 255;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --foreground-rgb: 255, 255, 255;
-      --background-start-rgb: 0, 0, 0;
-      --background-end-rgb: 0, 0, 0;
-    }
-  }
-
   body {
     letter-spacing: -0.03em;
   }

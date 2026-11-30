@@ -25,8 +25,8 @@ function LoadingScreen({ background }: { background: string }) {
       className={`min-h-screen ${background} flex items-center justify-center`}
     >
       <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto"></div>
-        <p className="mt-4 text-gray-600">Loading...</p>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
+        <p className="mt-4 text-ink-muted">Loading...</p>
       </div>
     </div>
   );
@@ -34,17 +34,17 @@ function LoadingScreen({ background }: { background: string }) {
 
 function SessionNotFound() {
   return (
-    <div className="min-h-screen bg-[#F4F5FA] flex items-center justify-center">
-      <div className="max-w-xl rounded-3xl border border-slate-200/60 bg-white/90 px-8 py-10 text-center shadow-[0_30px_90px_-50px_rgba(15,23,42,0.45)] backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <h2 className="text-xl font-semibold text-slate-900">
+    <div className="min-h-screen bg-session-backdrop flex items-center justify-center">
+      <div className="max-w-xl rounded-3xl border border-session-line/60 bg-surface/90 px-8 py-10 text-center shadow-session-notice backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <h2 className="text-xl font-semibold text-session-ink">
           Session not found
         </h2>
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-3 text-sm text-session-ink-subtle">
           We couldn’t locate that session, it may have been removed.
         </p>
         <Link
           href="/activity"
-          className="mt-6 inline-block text-sm font-medium text-[#3146FF] hover:text-[#1F2CF3]"
+          className="mt-6 inline-block text-sm font-medium text-session-link hover:text-session-link-hover"
         >
           Return to activity
         </Link>
@@ -173,7 +173,7 @@ function SessionDetailsContent() {
   );
 
   if (!userInfo || isLoading) {
-    return <LoadingScreen background="bg-gray-50" />;
+    return <LoadingScreen background="bg-canvas" />;
   }
 
   if (!sessionDetails) {
@@ -185,9 +185,9 @@ function SessionDetailsContent() {
 
   return (
     <>
-      <div className="min-h-screen bg-linear-to-br from-slate-50 via-blue-50/30 to-slate-100 text-slate-900">
+      <div className="min-h-screen bg-linear-to-br from-session-canvas via-info-wash/30 to-session-well text-session-ink">
         <div className="mx-auto flex max-w-4xl flex-col gap-10 px-6 pb-16 pt-8">
-          <section className="rounded-lg border border-slate-200 bg-white px-6 py-6">
+          <section className="rounded-lg border border-session-line bg-surface px-6 py-6">
             <div className="space-y-8">
               <SessionHeader
                 session={sessionDetails.session}
@@ -261,7 +261,7 @@ function SessionDetailsContent() {
 
 export default function SessionDetailsPage() {
   return (
-    <Suspense fallback={<LoadingScreen background="bg-[#FDFCF9]" />}>
+    <Suspense fallback={<LoadingScreen background="bg-session-loading" />}>
       <SessionDetailsContent />
     </Suspense>
   );

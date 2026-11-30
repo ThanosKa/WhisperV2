@@ -78,12 +78,12 @@ export function TranscriptSidebar({
   return (
     <Drawer open={isOpen} onOpenChange={onClose} swipeDirection="right">
       <DrawerContent className="w-full sm:w-[600px] flex flex-col gap-0 p-0">
-        <DrawerHeader className="border-b border-slate-200 px-6 py-4">
+        <DrawerHeader className="border-b border-session-line px-6 py-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-medium uppercase tracking-wider text-session-ink-subtle">
               Session
             </p>
-            <DrawerTitle className="text-base font-semibold text-slate-900 mt-1">
+            <DrawerTitle className="text-base font-semibold text-session-ink mt-1">
               Activity Timeline
             </DrawerTitle>
           </div>
@@ -93,17 +93,17 @@ export function TranscriptSidebar({
           defaultValue="transcript"
           className="flex flex-col flex-1 gap-0 overflow-hidden"
         >
-          <div className="border-b border-slate-200 px-6 flex items-center justify-between gap-4">
+          <div className="border-b border-session-line px-6 flex items-center justify-between gap-4">
             <TabsList className="bg-transparent rounded-none border-0 data-[orientation=horizontal]:border-b-0 p-0 h-auto gap-0">
               <TabsTrigger
                 value="transcript"
-                className="rounded-none px-0 py-3 text-sm font-medium text-slate-600 data-active:text-slate-900 mr-6"
+                className="rounded-none px-0 py-3 text-sm font-medium text-session-ink-muted data-active:text-session-ink mr-6"
               >
                 Transcript ({transcripts.length})
               </TabsTrigger>
               <TabsTrigger
                 value="usage"
-                className="rounded-none px-0 py-3 text-sm font-medium text-slate-600 data-active:text-slate-900"
+                className="rounded-none px-0 py-3 text-sm font-medium text-session-ink-muted data-active:text-session-ink"
               >
                 Usage ({usageEntries.length})
               </TabsTrigger>
@@ -116,7 +116,7 @@ export function TranscriptSidebar({
                   value={speakerFilter}
                   onValueChange={(value) => setSpeakerFilter(value ?? "all")}
                 >
-                  <SelectTrigger className="w-[140px] h-8 text-xs border-slate-200">
+                  <SelectTrigger className="w-[140px] h-8 text-xs border-session-line">
                     <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
                     <SelectValue />
                   </SelectTrigger>
@@ -149,7 +149,7 @@ export function TranscriptSidebar({
                   />
                 ))
               ) : (
-                <p className="text-center text-sm text-slate-400 py-8">
+                <p className="text-center text-sm text-session-ink-faint py-8">
                   No transcript entries for this selection.
                 </p>
               )}
@@ -174,7 +174,7 @@ export function TranscriptSidebar({
                   </div>
                 ))
               ) : (
-                <p className="text-center text-sm text-slate-400 py-8">
+                <p className="text-center text-sm text-session-ink-faint py-8">
                   No usage events recorded.
                 </p>
               )}

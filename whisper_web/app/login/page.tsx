@@ -73,24 +73,24 @@ export default function SyncPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">
+    <div className="min-h-screen bg-canvas flex flex-col items-center justify-center">
       <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Welcome to Whisper</h1>
+        <h1 className="text-3xl font-bold text-ink">Welcome to Whisper</h1>
         {isElectronMode ? (
           <>
-            <p className="text-gray-600 mt-2">
+            <p className="text-ink-muted mt-2">
               Sync with your authenticated desktop app account.
             </p>
-            <p className="text-sm text-blue-600 mt-1 font-medium">
+            <p className="text-sm text-info mt-1 font-medium">
               🖥️ Desktop app detected
             </p>
           </>
         ) : (
           <>
-            <p className="text-gray-600 mt-2">
+            <p className="text-ink-muted mt-2">
               Sign in with your account to sync your data across all devices.
             </p>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-ink-subtle mt-1">
               Local mode will run if you don&apos;t sign in.
             </p>
           </>
@@ -98,7 +98,7 @@ export default function SyncPage() {
       </div>
 
       <div className="w-full max-w-sm">
-        <div className="bg-white p-8 rounded-lg shadow-md border border-gray-200">
+        <div className="bg-surface p-8 rounded-lg shadow-md border border-line">
           {isElectronMode ? (
             <>
               <button
@@ -106,10 +106,10 @@ export default function SyncPage() {
                 disabled={isSyncing}
                 className={`w-full flex items-center justify-center gap-3 py-3 px-4 border rounded-md shadow-xs text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                   syncStatus === "success"
-                    ? "border-green-300 text-green-700 bg-green-50"
+                    ? "border-positive-border text-positive-strong bg-positive-wash"
                     : syncStatus === "error"
-                      ? "border-red-300 text-red-700 bg-red-50"
-                      : "border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 focus:ring-blue-500"
+                      ? "border-negative-border text-negative-strong bg-negative-wash"
+                      : "border-info-border text-info-strong bg-info-wash hover:bg-info-tint focus:ring-info-accent"
                 }`}
               >
                 {syncStatus === "syncing" ? (
@@ -131,8 +131,8 @@ export default function SyncPage() {
               </button>
 
               {syncStatus === "error" && (
-                <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-md">
-                  <p className="text-sm text-red-700">{errorMessage}</p>
+                <div className="mt-3 p-3 bg-negative-wash border border-negative-border-soft rounded-md">
+                  <p className="text-sm text-negative-strong">{errorMessage}</p>
                 </div>
               )}
             </>
@@ -147,7 +147,7 @@ export default function SyncPage() {
                 window.location.href = signInUrl.toString();
               }}
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-gray-300 rounded-md shadow-xs text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-line-strong rounded-md shadow-xs text-sm font-medium text-ink-secondary bg-surface hover:bg-canvas focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-info-accent disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <User className="h-5 w-5" />
               <span>
@@ -156,12 +156,12 @@ export default function SyncPage() {
             </button>
           )}
 
-          <div className="mt-4 text-center text-sm text-gray-500">
+          <div className="mt-4 text-center text-sm text-ink-subtle">
             Desktop app required for access. Please sync your session.
           </div>
         </div>
 
-        <p className="text-center text-xs text-gray-500 mt-6">
+        <p className="text-center text-xs text-ink-subtle mt-6">
           By using this app, you agree to our Terms of Service and Privacy
           Policy.
         </p>

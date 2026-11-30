@@ -32,6 +32,68 @@ colors:
   subtle-active-bg: "#e7e5e4"
   avatar-fallback: "#aa47bd"
   scrim: "rgb(0 0 0 / 0.8)"
+  surface: "#ffffff"
+  canvas: "#f9fafb"
+  well: "#f3f4f6"
+  line: "#e5e7eb"
+  line-strong: "#d1d5db"
+  ink: "#111827"
+  ink-body: "#1f2937"
+  ink-secondary: "#374151"
+  ink-muted: "#4b5563"
+  ink-subtle: "#6b7280"
+  ink-faint: "#9ca3af"
+  on-solid: "#ffffff"
+  code: "#111827"
+  code-foreground: "#f3f4f6"
+  session-ink: "#0f172a"
+  session-ink-secondary: "#334155"
+  session-ink-muted: "#475569"
+  session-ink-subtle: "#64748b"
+  session-ink-faint: "#94a3b8"
+  session-line: "#e2e8f0"
+  session-canvas: "#f8fafc"
+  session-well: "#f1f5f9"
+  session-chip: "#f2f2f2"
+  session-backdrop: "#f4f5fa"
+  session-loading: "#fdfcf9"
+  session-link: "#3146ff"
+  session-link-hover: "#1f2cf3"
+  settings-canvas: "#fafaf9"
+  sidebar: "#ffffff"
+  sidebar-foreground: "#282828"
+  sidebar-accent: "#f2f2f2"
+  sidebar-hover: "#f7f7f7"
+  sidebar-border: "#e5e5e5"
+  sidebar-separator: "#d9d9d9"
+  sidebar-logo: "#000000"
+  bubble-user: "#007aff"
+  bubble-other: "#e5e5ea"
+  info-wash: "#eff6ff"
+  info-tint: "#dbeafe"
+  info-border: "#93c5fd"
+  info-accent: "#3b82f6"
+  info: "#2563eb"
+  info-strong: "#1d4ed8"
+  info-ink: "#1e40af"
+  positive-wash: "#f0fdf4"
+  positive-tint: "#dcfce7"
+  positive-border: "#86efac"
+  positive: "#16a34a"
+  positive-strong: "#15803d"
+  positive-ink: "#166534"
+  plan-check: "#22c55e"
+  plan-check-custom: "#4ade80"
+  negative-wash: "#fef2f2"
+  negative-border-soft: "#fecaca"
+  negative-border: "#fca5a5"
+  negative: "#dc2626"
+  negative-strong: "#b91c1c"
+  negative-ink: "#7f1d1d"
+  violet: "#9333ea"
+  violet-strong: "#7e22ce"
+  caution-tint: "#fef9c3"
+  caution-ink: "#854d0e"
 
 typography:
   heading-page:
@@ -77,6 +139,8 @@ rounded:
   lg: 8px
   xl: 12px
   2xl: 16px
+  3xl: 24px
+  sidebar-toggle: 20px
   full: 9999px
 
 spacing:
@@ -133,7 +197,7 @@ components:
 
 The look of the web dashboard in `whisper_web`: activity, settings, personalize, help and download pages. The values below are today's; this file records them and does not change them.
 
-**The theme file is the one place for values.** Every color, radius and Tailwind default listed here lives in `app/theme.css`, under the variable names of Kosmos's `tokens` item (`--background`, `--primary`, `--border`, `--ring`, ...). Components never write a color, radius or shadow value themselves: they use Tailwind classes that read the theme (`bg-card`, `text-muted-foreground`, `rounded-lg`). To change a look, change the theme file, then this file in the same change.
+**The theme file is the one place for values.** Every color, radius, shadow and Tailwind default listed here lives in `app/theme.css`, under the variable names of Kosmos's `tokens` item (`--background`, `--primary`, `--border`, `--ring`, ...). Components never write a color, radius or shadow value themselves: they use Tailwind classes that read the theme (`bg-card`, `text-muted-foreground`, `rounded-lg`). To change a look, change the theme file, then this file in the same change.
 
 ## Overview
 
@@ -156,6 +220,18 @@ Light values; the dark values follow in the table. All names come from Kosmos. N
 - **Avatar fallback (#aa47bd):** the fill behind a user's initials (`bg-avatar-fallback`). Whisper's own name; the shadcn avatar used to write it inline.
 - **Primary hover:** Primary at 90%, as shadcn's `hover:bg-primary/90`. **Scrim:** black at 80%, the backdrop behind dialogs and the drawer.
 - **Success, Warning, the six tints (gray, blue, green, amber, red, violet) and the scrollbar thumb:** Kosmos's own values, light and dark. The dashboard had none; Kosmos's toast, alert and badge variants read them.
+
+### Page colors
+
+The pages (activity, session details, settings, personalize, help, download, login) and the sidebar have their own look, older than the shadcn tokens: Tailwind 3's gray, slate and stone, a few colored families and some hex values. Each is a named token in the theme's last `@theme` block, with its value unchanged; a page reads it by name (`bg-canvas`, `text-ink-subtle`, `border-session-line`). Two roles may share a value (Surface and On solid are both white). These are light only, as the pages have always been: they have no `.dark` partner.
+
+- **Page neutrals:** Surface (#ffffff, cards and the main area), Canvas (#f9fafb, page backgrounds, table heads, row hover), Well (#f3f4f6, skeletons, inline code, quiet chips), Line (#e5e7eb, card edges and dividers, and the default border color in `globals.css`), Line strong (#d1d5db, field edges and hover edges). Text steps down from Ink (#111827, titles and values) through Ink body (#1f2937), Ink secondary (#374151), Ink muted (#4b5563, also the page spinners) and Ink subtle (#6b7280) to Ink faint (#9ca3af, also the input placeholder). On solid (#ffffff) is text on a colored fill.
+- **Code blocks:** Code (#111827) with Code foreground (#f3f4f6).
+- **Session pages:** the session ink ladder (#0f172a, #334155, #475569, #64748b, #94a3b8), Session line (#e2e8f0), Session canvas and Session well (#f8fafc, #f1f5f9; also the details page's gradient), Session chip (#f2f2f2, the header's chips), Session backdrop (#f4f5fa) and Session link (#3146ff, hover #1f2cf3) on "Session not found", Session loading (#fdfcf9).
+- **Settings canvas (#fafaf9):** the settings pages' background.
+- **Sidebar (Kosmos's sidebar names):** Sidebar (#ffffff), Sidebar foreground (#282828), Sidebar accent (#f2f2f2, the current item), Sidebar hover (#f7f7f7), Sidebar border (#e5e5e5), Sidebar separator (#d9d9d9), Sidebar logo (#000000).
+- **Bubbles:** Bubble user (#007aff) and Bubble other (#e5e5ea) in transcripts.
+- **Status and accents:** Info (#2563eb, links and the desktop download button) with Info wash, tint, border, accent, strong and ink (#eff6ff, #dbeafe, #93c5fd, #3b82f6, #1d4ed8, #1e40af); Positive (#16a34a) with wash, tint, border, strong and ink (#f0fdf4, #dcfce7, #86efac, #15803d, #166534); Plan check (#22c55e) and Plan check custom (#4ade80) on the billing page; Negative (#dc2626) with wash, soft border, border, strong and ink (#fef2f2, #fecaca, #fca5a5, #b91c1c, #7f1d1d); Violet (#9333ea, hover #7e22ce); Caution tint and ink (#fef9c3, #854d0e).
 
 Dark values:
 
@@ -183,11 +259,11 @@ Spacing is Tailwind 4's scale, a 4px unit, with quarter steps allowed. Cards (Ko
 
 ## Elevation & Depth
 
-Almost flat. Hierarchy comes from 1px borders in Border and from small shadows. Kosmos draws a part's edge as a 1px ring inside its shadow token, so each token is the old shadcn border plus Tailwind's default shadow: `--shadow-control` and `--shadow-field` (Input ring, `shadow-xs`) on secondary buttons, badges, fields and selects; `--shadow-primary` (`shadow-sm`, no ring) on primary buttons; `--shadow-card` (Border ring, `shadow-sm`) on cards and the neutral alert; `--shadow-popover` (Border ring, `shadow-md`) on select menus and toasts; `--shadow-modal` (Border ring, `shadow-lg`) on dialogs and the drawer. Page code still uses Tailwind's `shadow-*` classes.
+Almost flat. Hierarchy comes from 1px borders in Border and from small shadows. Kosmos draws a part's edge as a 1px ring inside its shadow token, so each token is the old shadcn border plus Tailwind's default shadow: `--shadow-control` and `--shadow-field` (Input ring, `shadow-xs`) on secondary buttons, badges, fields and selects; `--shadow-primary` (`shadow-sm`, no ring) on primary buttons; `--shadow-card` (Border ring, `shadow-sm`) on cards and the neutral alert; `--shadow-popover` (Border ring, `shadow-md`) on select menus and toasts; `--shadow-modal` (Border ring, `shadow-lg`) on dialogs and the drawer. Page code uses `shadow-xs`, `shadow-md` and `shadow-lg`, declared in the theme at Tailwind's values, and `shadow-session-notice` (`0 30px 90px -50px rgba(15, 23, 42, 0.45)`) on the "Session not found" card.
 
 ## Shapes
 
-Soft but not round. **Cards:** `rounded-2xl` (16px). **Dialogs, the drawer, toasts and alerts:** `rounded-xl` (12px). **Buttons, inputs, selects, tabs:** `rounded-lg` (8px, the theme's `--radius`). Page code also uses `rounded-md` (6px). **Small chips and indicators:** `rounded-sm` (4px). **Avatars and pills:** `rounded-full`. The ladder is derived from one `--radius` (0.5rem): lg is the radius, md is 2px less, sm is 4px less.
+Soft but not round. **Cards:** `rounded-2xl` (16px). **Dialogs, the drawer, toasts and alerts:** `rounded-xl` (12px). **Buttons, inputs, selects, tabs:** `rounded-lg` (8px, the theme's `--radius`). Page code also uses `rounded-md` (6px). **Small chips and indicators:** `rounded-sm` (4px). **Avatars and pills:** `rounded-full`. The ladder is derived from one `--radius` (0.5rem): lg is the radius, md is 2px less, sm is 4px less. Above it, `rounded-xl` (12px), `rounded-2xl` (16px) and `rounded-3xl` (24px, the drawer's docked edge and "Session not found") are declared in the theme at Tailwind's values, and `rounded-sidebar-toggle` (20px) rounds the collapsed sidebar's open button.
 
 ## Motion
 
@@ -208,8 +284,8 @@ Only the components the dashboard uses (`components/ui`), installed from Kosmos 
 
 - Do read every value from `app/theme.css` through Tailwind classes.
 - Do add a new variable to the theme file (in Kosmos's naming style) when a value has no Kosmos name, and record it here.
-- Do keep light and dark in step: every color in `:root` has a partner in `.dark`.
-- Don't write a hex, `hsl()`, or pixel radius in a component.
+- Do keep light and dark in step: every color in `:root` has a partner in `.dark`. The page colors are light only and live in `@theme`, not `:root`.
+- Don't write a hex, `hsl()`, a Tailwind palette class (`text-gray-500`), an arbitrary shadow or a pixel radius in a page or component; `__tests__/theme.test.ts` fails on them. The Kosmos parts in `components/ui` are Kosmos's source and keep its classes (the avatar's `outline-black/10` edge is Kosmos's own).
 - Don't add shadows heavier than `shadow-lg` or colors outside the chart set.
 - Don't change a Kosmos component's classes; change the theme value it reads.
 - Don't change a theme value without checking the dashboard screenshots.

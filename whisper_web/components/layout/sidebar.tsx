@@ -103,7 +103,7 @@ export const Sidebar = ({
 
   return (
     <nav
-      className={`flex h-full flex-col bg-white border-r py-3 px-2 border-[#e5e5e5] relative ${isCollapsed ? "w-[60px]" : "w-[220px]"}`}
+      className={`flex h-full flex-col bg-sidebar border-r py-3 px-2 border-sidebar-border relative ${isCollapsed ? "w-[60px]" : "w-[220px]"}`}
       style={sidebarContainerStyle}
       aria-label="main navigation"
     >
@@ -112,13 +112,13 @@ export const Sidebar = ({
       >
         {isCollapsed ? (
           <div className="flex w-full items-center justify-center">
-            <span className="font-semibold text-black">W</span>
+            <span className="font-semibold text-sidebar-logo">W</span>
             <button
               onClick={toggleSidebar}
               onKeyDown={(event) =>
                 handleActivationKey({ event, action: toggleSidebar })
               }
-              className="absolute inset-0 flex items-center justify-center rounded-md text-gray-500 opacity-0 scale-90 transition-all duration-300 ease-out hover:text-gray-800 group-hover:opacity-100 group-hover:scale-100 focus:outline-hidden"
+              className="absolute inset-0 flex items-center justify-center rounded-md text-ink-subtle opacity-0 scale-90 transition-all duration-300 ease-out hover:text-ink-body group-hover:opacity-100 group-hover:scale-100 focus:outline-hidden"
               aria-label="Open sidebar"
             >
               <Image
@@ -132,13 +132,15 @@ export const Sidebar = ({
           </div>
         ) : (
           <>
-            <span className="text-lg font-semibold text-black">Whisper</span>
+            <span className="text-lg font-semibold text-sidebar-logo">
+              Whisper
+            </span>
             <button
               onClick={toggleSidebar}
               onKeyDown={(event) =>
                 handleActivationKey({ event, action: toggleSidebar })
               }
-              className="h-6 w-6 rounded-[4px] p-1 text-gray-500 transition-colors hover:bg-[#f7f7f7] hover:text-gray-800 focus:outline-hidden"
+              className="h-6 w-6 rounded-sm p-1 text-ink-subtle transition-colors hover:bg-sidebar-hover hover:text-ink-body focus:outline-hidden"
               aria-label="Close sidebar"
             >
               <Image
@@ -182,10 +184,10 @@ export const Sidebar = ({
           }
           className={`${
             isCollapsed ? "" : "opacity-0"
-          } "absolute inset-0 flex items-center justify-center w-full h-[36px] mb-[8px] rounded-[20px] flex justify-center items-center text-gray-500 hover:text-gray-800 rounded-md scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 ease-out focus:outline-hidden`}
+          } "absolute inset-0 flex items-center justify-center w-full h-[36px] mb-[8px] flex justify-center items-center text-ink-subtle hover:text-ink-body rounded-md scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 ease-out focus:outline-hidden`}
           aria-label="Open sidebar"
         >
-          <div className="w-[36px] h-[36px] flex items-center justify-center bg-[#f7f7f7] rounded-[20px]">
+          <div className="w-[36px] h-[36px] flex items-center justify-center bg-sidebar-hover rounded-sidebar-toggle">
             <Image
               src="/unfold.svg"
               alt="Open"
@@ -199,7 +201,7 @@ export const Sidebar = ({
         <nav className="mt-auto space-y-0" aria-label="Additional links" />
 
         <div className="mt-0 flex items-center w-full h-px px-[4px] mt-[8px] mb-[8px]">
-          <div className="w-full h-px bg-[#d9d9d9]"></div>
+          <div className="w-full h-px bg-sidebar-separator"></div>
         </div>
 
         <section
@@ -222,14 +224,14 @@ export const Sidebar = ({
             }
             className="h-[30px] w-[30px] cursor-pointer hover:bg-muted transition-colors"
           >
-            <AvatarFallback className="bg-avatar-fallback text-xs text-white">
+            <AvatarFallback className="bg-avatar-fallback text-xs text-on-solid">
               {userInitial}
             </AvatarFallback>
           </Avatar>
 
           <div className="ml-0 overflow-hidden" style={getTextContainerStyle()}>
             <span
-              className="block text-[13px] leading-6 text-[#282828]"
+              className="block text-[13px] leading-6 text-sidebar-foreground"
               style={getUniformTextStyle()}
             >
               {userDisplayName}

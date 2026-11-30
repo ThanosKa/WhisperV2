@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** resolved
 
 **Label:** ready-for-agent
 
@@ -26,3 +26,4 @@
 - Not checked in a browser.
 
 - 2026-11-29, owner: `sheet` dropped. Kosmos already had `drawer` (Base UI Drawer, docks to any edge, same parts), so `sheet` was a duplicate; the dashboard uses `drawer` instead. The Kosmos branch is now `feature/card` (8094bd4 card, aeef353 changelog), still not pushed; the old branch is kept as `backup/card-and-sheet` until the owner says to delete it.
+- 2026-11-30: `card` merged into Kosmos `dev` as https://github.com/ThanosKa/kosmos-ui/pull/121 (squash), CI green. Resolved.

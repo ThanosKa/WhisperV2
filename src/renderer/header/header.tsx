@@ -72,12 +72,13 @@ export function HeaderWindow() {
             .catch(() => undefined);
     }, []);
 
+    const viewKind = view?.kind;
     useEffect(() => {
-        if (view !== null) window.api.header.notifyState({ state: view.kind });
-    }, [view?.kind]);
+        if (viewKind !== undefined) window.api.header.notifyState({ state: viewKind });
+    }, [viewKind]);
 
     return (
-        <div tabIndex={0} className="flex items-center gap-2 font-sans outline-none">
+        <div className="flex items-center gap-2 font-sans outline-none">
             {view !== null && <ShownHeader view={view} onContinue={continueFromPermission} onLogin={() => void showAuth({ startLogin: true })} />}
         </div>
     );

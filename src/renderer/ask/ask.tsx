@@ -31,7 +31,7 @@ const COPIED_FOR_MS = 1500;
 const FIRST_HEIGHT_DELAY_MS = 300;
 const BOTTOM_TOLERANCE = 24;
 
-const reduce = (state: AskView, action: AskAction) => askReducer({ state, action });
+const askViewReducer = (state: AskView, action: AskAction) => askReducer({ state, action });
 
 const scrollMarks = ({ state }: { state: AskView }) => {
     const indicators = askIndicators({ state });
@@ -46,7 +46,7 @@ const scrollMarks = ({ state }: { state: AskView }) => {
 };
 
 export function AskWindow() {
-    const [state, dispatch] = useReducer(reduce, emptyAsk);
+    const [state, dispatch] = useReducer(askViewReducer, emptyAsk);
     const [useScreenCapture, setUseScreenCapture] = useState(true);
     const [webSearchEnabled, setWebSearchEnabled] = useState(false);
     const [copied, setCopied] = useState(false);

@@ -18,7 +18,7 @@ export function parseCssColor(text: string): Rgba | undefined {
     if (named) return named;
     const hex = HEX.exec(value)?.[1];
     if (hex) {
-        const full = hex.length <= 4 ? [...hex].map(digit => digit + digit).join('') : hex;
+        const full = hex.length <= 4 ? hex.replace(/./g, digit => digit + digit) : hex;
         const channel = (index: number) => parseInt(full.slice(index * 2, index * 2 + 2), 16);
         return { r: channel(0), g: channel(1), b: channel(2), alpha: full.length === 8 ? channel(3) / 255 : 1 };
     }

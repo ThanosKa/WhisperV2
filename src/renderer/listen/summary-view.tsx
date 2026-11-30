@@ -14,10 +14,10 @@ const ACTIONS_LIST = 'mb-4 max-h-30 overflow-y-auto pr-1 listen-scrollbar-thin';
 const ITEM = 'my-1 rounded-sm bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground';
 
 const CLICKABLE =
-    'cursor-pointer transition-all hover:translate-x-0.5 hover:bg-border';
+    'block w-[-webkit-fill-available] cursor-pointer text-left transition-all hover:translate-x-0.5 hover:bg-border';
 
 const SUGGESTED =
-    'mx-1 my-0.5 animate-listen-fade-in cursor-pointer rounded-sm border-l-2 border-l-white-a20 bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground opacity-0 transition-all hover:translate-x-0.5 hover:border-l-white-a50 hover:bg-border';
+    'mx-1 my-0.5 block w-[-webkit-fill-available] text-left animate-listen-fade-in cursor-pointer rounded-sm border-l-2 border-l-white-a20 bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground opacity-0 transition-all hover:translate-x-0.5 hover:border-l-white-a50 hover:bg-border';
 
 export function SummaryView({
     state,
@@ -59,18 +59,18 @@ export function SummaryView({
             {scrollable.length > 0 && (
                 <div className={ACTIONS_LIST}>
                     {scrollable.map(action => (
-                        <div key={action} className={SUGGESTED} onClick={() => onAsk({ text: action })}>
+                        <button type="button" key={action} className={SUGGESTED} onClick={() => onAsk({ text: action })}>
                             {displayAction({ action })}
-                        </div>
+                        </button>
                     ))}
                 </div>
             )}
             {state.hasReceivedFirstText && (
                 <div>
                     {fixed.map(action => (
-                        <div key={action} className={`${ITEM} ${CLICKABLE}`} onClick={() => onAsk({ text: action })}>
+                        <button type="button" key={action} className={`${ITEM} ${CLICKABLE}`} onClick={() => onAsk({ text: action })}>
                             {action}
-                        </div>
+                        </button>
                     ))}
                 </div>
             )}
@@ -81,9 +81,9 @@ export function SummaryView({
                         Follow-Ups
                     </div>
                     {state.allFollowUps.map(followUp => (
-                        <div key={followUp} className={`${ITEM} ${CLICKABLE}`} onClick={() => onAsk({ text: followUp })}>
+                        <button type="button" key={followUp} className={`${ITEM} ${CLICKABLE}`} onClick={() => onAsk({ text: followUp })}>
                             {followUp}
-                        </div>
+                        </button>
                     ))}
                 </>
             )}

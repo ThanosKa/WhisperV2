@@ -39,15 +39,23 @@ function on<C extends EventChannel>({
   channel: C;
   listener: (...args: EventArgs[C]) => void;
 }): () => void {
-  const registered = (_event: IpcRendererEvent, ...args: EventArgs[C]) =>
-    listener(...args);
+  const registered: (event: IpcRendererEvent, ...args: EventArgs[C]) => void = (
+    _event,
+    ...args
+  ) => listener(...args);
   ipcRenderer.on(channel, registered);
   return () => {
     ipcRenderer.removeListener(channel, registered);
   };
 }
 
-const adjustWindowHeight = (winName: string, height: number) =>
+const adjustWindowHeight = ({
+  winName,
+  height,
+}: {
+  winName: string;
+  height: number;
+}) =>
   invoke({ channel: "adjust-window-height", args: [{ winName, height }] });
 
 const api = {
@@ -209,7 +217,7 @@ const api = {
     getStrandedSession: () =>
       invoke({ channel: "listen:getStrandedSession", args: [] }),
     adjustWindowHeight: ({ height }: { height: number }) =>
-      adjustWindowHeight("listen", height),
+      adjustWindowHeight({ winName: "listen", height }),
     listAnalysisPresets: () =>
       invoke({ channel: "listen:listAnalysisPresets", args: [] }),
     getAnalysisPreset: () =>
@@ -227,7 +235,7 @@ const api = {
     toggle: () => invoke({ channel: "ask:toggleAskButton", args: [] }),
     close: () => invoke({ channel: "ask:closeAskWindow", args: [] }),
     adjustWindowHeight: ({ height }: { height: number }) =>
-      adjustWindowHeight("ask", height),
+      adjustWindowHeight({ winName: "ask", height }),
     sendQuestion: ({
       text,
       useScreenCapture,

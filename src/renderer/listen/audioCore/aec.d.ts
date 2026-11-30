@@ -1,5 +1,5 @@
 
-export interface AecModule {
+export type AecModule = {
     readonly HEAPU8: Uint8Array;
     readonly HEAP16?: Int16Array;
     _malloc(bytes: number): number;
@@ -14,7 +14,7 @@ export interface AecModule {
         returnType: null,
         argTypes: ['number', 'number', 'number', 'number', 'number']
     ): (aec: number, mic: number, echo: number, out: number, frameSize: number) => void;
-}
+};
 
 declare function createAecModule(moduleArg?: Record<string, unknown>): Promise<AecModule>;
 

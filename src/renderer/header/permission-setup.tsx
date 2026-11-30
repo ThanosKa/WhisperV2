@@ -37,7 +37,8 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
         try {
             const permissions = await window.api.permissions.check();
             setGrants({ microphone: permissions.microphone, screen: permissions.screen });
-        } catch {
+        } catch (error) {
+            console.warn('[PermissionSetup] Failed to check the permissions:', error);
         } finally {
             checking.current = false;
         }
@@ -88,7 +89,8 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
             if (!needsRequest({ status: permissions.microphone })) return;
             const result = await window.api.permissions.requestMicrophone();
             if (microphoneGranted({ result })) setGrants(current => ({ ...current, microphone: 'granted' }));
-        } catch {
+        } catch (error) {
+            console.warn('[PermissionSetup] Failed to request the microphone:', error);
         }
     };
 
@@ -101,7 +103,8 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
                 return;
             }
             if (needsRequest({ status: permissions.screen })) await window.api.permissions.openSystemPreferences({ pane: 'screen-recording' });
-        } catch {
+        } catch (error) {
+            console.warn('[PermissionSetup] Failed to open the screen recording settings:', error);
         }
     };
 
@@ -133,8 +136,9 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
             <div className="permission-backdrop relative flex h-187.5 w-237.5 flex-col items-center justify-center overflow-hidden rounded-none border-none p-10 backdrop-blur-[20px] [-webkit-app-region:no-drag]">
                 <button
                     className="absolute top-10 right-10 z-10 flex size-8 animate-permission-close-in cursor-pointer items-center justify-center border-none bg-transparent p-0 text-lead leading-none text-white-a70 transition-[transform,color] duration-(--transition-duration-instant) ease-css [-webkit-app-region:no-drag] hover:text-foreground hover:[transform:scale(1.1)] active:[transform:scale(0.9)]"
-                    onClick={() => window.api.common.quitApplication().catch(() => undefined)}
+                    onClick={() => void window.api.common.quitApplication().catch(() => undefined)}
                     title="Close application"
+                    aria-label="Close application"
                 >
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                         <path d="M2 2L14 14M14 2L2 14" stroke="currentColor" strokeWidth="1.5" />
@@ -146,8 +150,8 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
                         <PermissionsStep
                             key={granted ? 'ready' : 'request'}
                             grants={grants}
-                            onMicrophone={requestMicrophone}
-                            onScreen={openScreenRecording}
+                            onMicrophone={() => void requestMicrophone()}
+                            onScreen={() => void openScreenRecording()}
                         />
                     ) : (
                         <CommandsStep />

@@ -50,7 +50,7 @@ export function InputDialog({
     if (open) setValue(defaultValue);
   }
 
-  const submit = (e: React.FormEvent) => {
+  const submit = (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = value.trim();
     if (!trimmed) return;

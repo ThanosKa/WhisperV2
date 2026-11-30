@@ -37,7 +37,9 @@ export function MainHeader() {
     const [shortcuts, setShortcuts] = useState<Partial<Keybinds>>({});
     const [status, setStatus] = useState<ListenStatus>('beforeSession');
     const statusRef = useRef(status);
-    statusRef.current = status;
+    useEffect(() => {
+        statusRef.current = status;
+    }, [status]);
     const [toggling, setTogglingState] = useState(false);
     const togglingRef = useRef(false);
     const setToggling = (value: boolean) => {
@@ -48,14 +50,18 @@ export function MainHeader() {
     const [apiQuota, setApiQuota] = useState<NonNullable<UserState['currentUser']>['apiQuota']>(null);
     const [sttQuota, setSttQuota] = useState<SttQuota>({ kind: 'available' });
     const [listenWindowVisible, setListenWindowVisible] = useState(false);
-    const [, setCountdownTick] = useState(0);
+    const [now, setNow] = useState(() => Date.now());
+    const updateSttQuota = (quota: SttQuota) => {
+        setNow(Date.now());
+        setSttQuota(quota);
+    };
 
     const showUser = (user: UserState['currentUser']) => {
         if (user === null) return;
         setPlan(planOf({ user }));
         setApiQuota(user.apiQuota || null);
         const quota = sttQuotaOf({ sttQuota: user.sttQuota });
-        if (quota !== undefined) setSttQuota(quota);
+        if (quota !== undefined) updateSttQuota(quota);
     };
 
     const offerRecovery = async (sessionInfo: StrandedSessionInfo) => {
@@ -63,7 +69,8 @@ export function MainHeader() {
         try {
             const headerBounds = await window.api.header.getPosition();
             await window.api.recovery.showToast({ sessionInfo, headerBounds });
-        } catch {
+        } catch (error) {
+            console.warn('[MainHeader] Failed to offer the recovery toast:', error);
         }
     };
 
@@ -83,12 +90,12 @@ export function MainHeader() {
             }
             setPlan('free');
             setApiQuota(null);
-            setSttQuota({ kind: 'available' });
+            updateSttQuota({ kind: 'available' });
         },
     });
     useIpcEvent({ channel: 'listen:stranded-session-detected', listener: sessionInfo => void offerRecovery(sessionInfo) });
     useIpcEvent({ channel: 'listen-window-visibility', listener: visible => setListenWindowVisible(visible) });
-    useIpcEvent({ channel: 'stt:quotaExceeded', listener: ({ resetAt }) => setSttQuota({ kind: 'exceeded', resetAt }) });
+    useIpcEvent({ channel: 'stt:quotaExceeded', listener: ({ resetAt }) => updateSttQuota({ kind: 'exceeded', resetAt }) });
 
     useEffect(() => {
         window.api.settings
@@ -111,9 +118,9 @@ export function MainHeader() {
 
     useEffect(() => {
         if (sttQuota.kind !== 'exceeded') return;
-        const tick = setInterval(() => setCountdownTick(count => count + 1), 1000);
+        const tick = setInterval(() => setNow(Date.now()), 1000);
         const msUntilReset = sttQuota.resetAt === null ? 0 : new Date(sttQuota.resetAt).getTime() - Date.now();
-        const reset = msUntilReset > 0 ? setTimeout(() => setSttQuota({ kind: 'available' }), msUntilReset) : undefined;
+        const reset = msUntilReset > 0 ? setTimeout(() => updateSttQuota({ kind: 'available' }), msUntilReset) : undefined;
         return () => {
             clearInterval(tick);
             clearTimeout(reset);
@@ -139,9 +146,13 @@ export function MainHeader() {
             const visible = await window.api.listen.isWindowVisible();
             await window.api.listen.setWindowVisibility({ visible: !visible });
             setListenWindowVisible(!visible);
-        } catch {
+        } catch (error) {
+            console.warn('[MainHeader] Failed to toggle the listen window:', error);
         }
     };
+
+    const toggleAllWindows = () => void window.api.shortcuts.toggleAllWindowsVisibility().catch(() => undefined);
+    const toggleAsk = () => void window.api.ask.toggle().catch(() => undefined);
 
     const openPricing = () => {
         const url = pricingUrl({ plan, apiBaseUrl: window.api.env.API_BASE_URL });
@@ -173,7 +184,7 @@ export function MainHeader() {
                     {!iconOnly && (
                         <div className={ACTION_TEXT}>
                             <div className={ACTION_TEXT_CONTENT}>
-                                {quotaExceeded ? countdownText({ resetAt: sttQuota.resetAt, now: Date.now() }) : buttonText}
+                                {quotaExceeded ? countdownText({ resetAt: sttQuota.resetAt, now }) : buttonText}
                             </div>
                         </div>
                     )}
@@ -185,7 +196,12 @@ export function MainHeader() {
                 </button>
 
                 {iconOnly && (
-                    <div onClick={() => void toggleListenWindow()} title={listenWindowVisible ? 'Hide listen window' : 'Show listen window'}>
+                    <button
+                        type="button"
+                        onClick={() => void toggleListenWindow()}
+                        title={listenWindowVisible ? 'Hide listen window' : 'Show listen window'}
+                        aria-label={listenWindowVisible ? 'Hide listen window' : 'Show listen window'}
+                    >
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             width="14"
@@ -200,7 +216,7 @@ export function MainHeader() {
                         >
                             <path d={listenWindowVisible ? 'm18 15-6-6-6 6' : 'm6 9 6 6 6-6'} />
                         </svg>
-                    </div>
+                    </button>
                 )}
 
                 {paused && (
@@ -218,19 +234,19 @@ export function MainHeader() {
                     </button>
                 )}
 
-                <div className={`${HEADER_ACTION} ml-2`} onClick={() => window.api.shortcuts.toggleAllWindowsVisibility().catch(() => undefined)}>
+                <button type="button" className={`${HEADER_ACTION} ml-2`} onClick={toggleAllWindows}>
                     <div className={ACTION_TEXT}>
                         <div className={ACTION_TEXT_CONTENT}>Show / Hide</div>
                     </div>
                     <ShortcutKeys accelerator={shortcuts.toggleVisibility} />
-                </div>
+                </button>
 
-                <div className={`${HEADER_ACTION} ml-1`} onClick={() => window.api.ask.toggle().catch(() => undefined)}>
+                <button type="button" className={`${HEADER_ACTION} ml-1`} onClick={toggleAsk}>
                     <div className={ACTION_TEXT}>
                         <div className={ACTION_TEXT_CONTENT}>Ask</div>
                     </div>
                     <ShortcutKeys accelerator={shortcuts.nextStep} />
-                </div>
+                </button>
 
                 <button
                     className="flex cursor-pointer items-center gap-1.5 rounded-circle border-none bg-transparent p-1.25 font-sans text-foreground transition-[background] duration-(--transition-duration-fast) ease-css [-webkit-app-region:no-drag] hover:bg-gray-128-a20"
@@ -392,6 +408,7 @@ export function DragHandle() {
         <div className="flex items-center justify-center">
             <button
                 className={`${ROUND_BUTTON} cursor-move [-webkit-app-region:drag]`}
+                aria-label="Move the header"
                 onMouseDown={event => void startDrag(event).catch(() => undefined)}
             >
                 <svg

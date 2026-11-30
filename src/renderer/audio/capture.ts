@@ -2,6 +2,7 @@ import type { InvokeArgs } from '@/shared/ipc';
 import { loadEchoCanceller } from './echo-cancellation';
 import { log } from './log';
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from './pcm';
+import pcmCollectorUrl from './pcm-collector.worklet.js?url&no-inline';
 
 
 export type AudioChunk = InvokeArgs['listen:sendMicAudio'][0];
@@ -14,7 +15,7 @@ export type AudioCapture = {
 
 const SAMPLE_RATE = 16000;
 const SAMPLES_PER_CHUNK = SAMPLE_RATE * 0.1;
-const BUFFER_SIZE = 4096;
+const PCM_COLLECTOR = 'pcm-collector';
 const PCM_MIME_TYPE = 'audio/pcm;rate=16000';
 
 const MIC_CONSTRAINTS = {
@@ -33,11 +34,31 @@ const toChunk = (samples: ArrayLike<number>): AudioChunk => ({ data: arrayBuffer
 type Resources = {
     micStream: MediaStream | null;
     micContext: AudioContext | null;
-    micProcessor: ScriptProcessorNode | null;
+    micProcessor: AudioWorkletNode | null;
     displayStream: MediaStream | null;
     systemContext: AudioContext | null;
-    systemProcessor: ScriptProcessorNode | null;
+    systemProcessor: AudioWorkletNode | null;
 };
+
+async function collectPcm({
+    context,
+    stream,
+    onSamples,
+}: {
+    context: AudioContext;
+    stream: MediaStream;
+    onSamples: (samples: Float32Array) => unknown;
+}): Promise<AudioWorkletNode> {
+    await context.audioWorklet.addModule(pcmCollectorUrl);
+    const source = context.createMediaStreamSource(stream);
+    const collector = new AudioWorkletNode(context, PCM_COLLECTOR, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+    collector.port.onmessage = (event: MessageEvent<unknown>) => {
+        if (event.data instanceof Float32Array) void onSamples(event.data);
+    };
+    source.connect(collector);
+    collector.connect(context.destination);
+    return collector;
+}
 
 const noResources = (): Resources => ({
     micStream: null,
@@ -64,71 +85,63 @@ export function createAudioCapture(): AudioCapture {
         const canceller = await loadEchoCanceller();
         const context = new AudioContext({ sampleRate: SAMPLE_RATE });
         await context.resume();
-        const source = context.createMediaStreamSource(micStream);
-        const processor = context.createScriptProcessor(BUFFER_SIZE, 1, 1);
+        held.micContext = context;
 
         const pending: number[] = [];
-        processor.onaudioprocess = event => {
-            pending.push(...event.inputBuffer.getChannelData(0));
-            while (pending.length >= SAMPLES_PER_CHUNK) {
+        held.micProcessor = await collectPcm({
+            context,
+            stream: micStream,
+            onSamples: samples => {
+                pending.push(...samples);
+                while (pending.length >= SAMPLES_PER_CHUNK) {
                 let chunk: Float32Array = new Float32Array(pending.splice(0, SAMPLES_PER_CHUNK));
                 if (latestSystemAudio !== null) {
                     chunk = canceller.cancel({ mic: chunk, reference: base64ToFloat32(latestSystemAudio) });
                 } else {
                     log.info({ message: 'No system audio for the echo canceller yet' });
                 }
-                void window.api.audio.sendMicAudio(toChunk(chunk));
-            }
-        };
-
-        source.connect(processor);
-        processor.connect(context.destination);
-        held.micContext = context;
-        held.micProcessor = processor;
-    }
-
-    function processLinuxMic(micStream: MediaStream): void {
-        const context = new AudioContext({ sampleRate: SAMPLE_RATE });
-        const source = context.createMediaStreamSource(micStream);
-        const processor = context.createScriptProcessor(BUFFER_SIZE, 1, 1);
-
-        const pending: number[] = [];
-        processor.onaudioprocess = async event => {
-            pending.push(...event.inputBuffer.getChannelData(0));
-            while (pending.length >= SAMPLES_PER_CHUNK) {
-                await window.api.audio.sendMicAudio(toChunk(pending.splice(0, SAMPLES_PER_CHUNK)));
-            }
-        };
-
-        source.connect(processor);
-        processor.connect(context.destination);
-        held.micProcessor = processor;
-    }
-
-    function processSystemAudio(systemStream: MediaStream): void {
-        const context = new AudioContext({ sampleRate: SAMPLE_RATE });
-        const source = context.createMediaStreamSource(systemStream);
-        const processor = context.createScriptProcessor(BUFFER_SIZE, 1, 1);
-
-        const pending: number[] = [];
-        processor.onaudioprocess = async event => {
-            const input = event.inputBuffer.getChannelData(0);
-            if (input.length === 0) return;
-            pending.push(...input);
-            while (pending.length >= SAMPLES_PER_CHUNK) {
-                const chunk = toChunk(pending.splice(0, SAMPLES_PER_CHUNK));
-                try {
-                    await window.api.audio.sendSystemAudio(chunk);
-                } catch (error) {
-                    log.error({ message: 'Failed to send system audio', context: { error } });
+                    void window.api.audio.sendMicAudio(toChunk(chunk));
                 }
-            }
-        };
+            },
+        });
+    }
 
-        source.connect(processor);
-        processor.connect(context.destination);
+    async function processLinuxMic(micStream: MediaStream): Promise<void> {
+        const context = new AudioContext({ sampleRate: SAMPLE_RATE });
+
+        const pending: number[] = [];
+        held.micProcessor = await collectPcm({
+            context,
+            stream: micStream,
+            onSamples: async samples => {
+                pending.push(...samples);
+                while (pending.length >= SAMPLES_PER_CHUNK) {
+                    await window.api.audio.sendMicAudio(toChunk(pending.splice(0, SAMPLES_PER_CHUNK)));
+                }
+            },
+        });
+    }
+
+    async function processSystemAudio(systemStream: MediaStream): Promise<void> {
+        const context = new AudioContext({ sampleRate: SAMPLE_RATE });
         held.systemContext = context;
-        held.systemProcessor = processor;
+
+        const pending: number[] = [];
+        held.systemProcessor = await collectPcm({
+            context,
+            stream: systemStream,
+            onSamples: async samples => {
+                pending.push(...samples);
+                while (pending.length >= SAMPLES_PER_CHUNK) {
+                    const chunk = toChunk(pending.splice(0, SAMPLES_PER_CHUNK));
+                    try {
+                        await window.api.audio.sendSystemAudio(chunk);
+                    } catch (error) {
+                        log.error({ message: 'Failed to send system audio', context: { error } });
+                    }
+                }
+            },
+        });
     }
 
     async function requireActiveSession(): Promise<void> {
@@ -170,7 +183,7 @@ export function createAudioCapture(): AudioCapture {
         try {
             const micStream = await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
             log.info({ message: 'Linux microphone capture started' });
-            processLinuxMic(micStream);
+            await processLinuxMic(micStream);
         } catch (error) {
             log.warn({ message: 'Failed to get microphone access on Linux', context: { error } });
         }
@@ -191,7 +204,7 @@ export function createAudioCapture(): AudioCapture {
             held.displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
             if (held.displayStream.getAudioTracks().length === 0) throw new Error('No audio track in native loopback stream');
             log.info({ message: 'Windows native loopback audio capture started' });
-            processSystemAudio(held.displayStream);
+            await processSystemAudio(held.displayStream);
         } catch (error) {
             log.error({ message: 'Failed to start Windows native loopback audio', context: { error } });
         }

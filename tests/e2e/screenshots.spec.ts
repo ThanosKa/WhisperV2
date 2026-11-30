@@ -114,20 +114,18 @@ test("Plan window", async ({ electronApp, headerWindow }) => {
 
 type StrandedSessionInfo = { id: string; title: string; started_at: number };
 declare global {
-  interface Window {
-    api: {
-      header: { getPosition: () => Promise<unknown> };
-      recovery: {
-        showToast: ({
-          sessionInfo,
-          headerBounds,
-        }: {
-          sessionInfo: StrandedSessionInfo;
-          headerBounds: unknown;
-        }) => Promise<unknown>;
-      };
+  var api: {
+    header: { getPosition: () => Promise<unknown> };
+    recovery: {
+      showToast: ({
+        sessionInfo,
+        headerBounds,
+      }: {
+        sessionInfo: StrandedSessionInfo;
+        headerBounds: unknown;
+      }) => Promise<unknown>;
     };
-  }
+  };
 }
 
 const STRANDED_SESSION: StrandedSessionInfo = {

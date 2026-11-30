@@ -38,6 +38,7 @@ function MessageCopyButton({ text }: { text: string }) {
         <button
             type="button"
             title="Copy message"
+            aria-label="Copy message"
             className="pointer-events-none absolute top-2 right-2 z-10 flex h-6 w-6 cursor-pointer! items-center justify-center rounded-sm border border-white-a30 bg-black-a80 p-1 font-helvetica-system opacity-0 transition-[opacity,background-color] duration-(--transition-duration-base) ease-css select-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-black-a90"
             onClick={copy}
         >
@@ -80,9 +81,9 @@ function QuotaNotice() {
             <div className="mb-2 text-body font-semibold text-red-400">Daily audio limit reached</div>
             <div className="mb-3 text-caption text-muted-foreground">You've used your daily listening budget.</div>
             <div className="text-caption text-muted-foreground">
-                <a href="#" className="cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc" onClick={upgrade}>
+                <button type="button" className="cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc" onClick={upgrade}>
                     Upgrade plan
-                </a>{' '}
+                </button>{' '}
                 for more listening time.
             </div>
         </div>

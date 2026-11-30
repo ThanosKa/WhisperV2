@@ -16,7 +16,9 @@ export function Screenshot() {
             {screenshotData === null || screenshotData === '' ? (
                 <div className="flex items-center justify-center p-5 text-caption text-white-a70">Loading screenshot...</div>
             ) : (
-                <img src={`data:image/jpeg;base64,${screenshotData}`} alt="Screenshot" className="max-h-full max-w-full cursor-default select-none rounded-md object-contain shadow-screenshot" />
+                <picture className="contents">
+                    <img src={`data:image/jpeg;base64,${screenshotData}`} alt="Screenshot" className="max-h-full max-w-full cursor-default select-none rounded-md object-contain shadow-screenshot" />
+                </picture>
             )}
         </div>
     );

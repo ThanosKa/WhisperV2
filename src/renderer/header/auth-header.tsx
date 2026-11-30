@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState, useRef } from 'react';
 import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import { CAPSULE, ROUND_BUTTON } from './header-styles';
 
@@ -53,12 +53,13 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
     useIpcEvent({ channel: 'auth-started', listener: () => setRefreshShown(true) });
 
     const startedOnMount = useRef(false);
-    useEffect(() => {
+    const startLoginOnMount = useEffectEvent(() => {
         if (!startLogin || startedOnMount.current) return;
         startedOnMount.current = true;
         void login();
         setRefreshShown(true);
-    }, []);
+    });
+    useEffect(() => startLoginOnMount(), []);
 
     return (
         <>
@@ -90,7 +91,7 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
             </div>
             <div className="flex items-center justify-center">
                 {refreshShown && (
-                    <button className={`${ROUND_BUTTON} cursor-pointer [-webkit-app-region:no-drag]`} onClick={reset}>
+                    <button className={`${ROUND_BUTTON} cursor-pointer [-webkit-app-region:no-drag]`} aria-label="Reset login" onClick={reset}>
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             width="24"

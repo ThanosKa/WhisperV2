@@ -50,8 +50,8 @@ const FOLLOW_UPS_SCROLL_DELAY_MS = 200;
 const TRANSCRIPT_SCROLL_RESTORE_DELAY_MS = 10;
 const BOTTOM_TOLERANCE = 10;
 
-const reduceTranscript = (state: TranscriptState, action: TranscriptAction) => transcriptReducer({ state, action });
-const reduceSummary = (state: SummaryState, action: SummaryAction) => summaryReducer({ state, action });
+const listenTranscriptReducer = (state: TranscriptState, action: TranscriptAction) => transcriptReducer({ state, action });
+const listenSummaryReducer = (state: SummaryState, action: SummaryAction) => summaryReducer({ state, action });
 
 export function ListenWindow() {
     const [viewMode, setViewMode] = useState<ViewMode>('insights');
@@ -62,8 +62,8 @@ export function ListenWindow() {
     const [copied, setCopied] = useState(false);
     const [presets, setPresets] = useState<ResolvedPreset[]>([]);
     const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
-    const [transcript, dispatchTranscript] = useReducer(reduceTranscript, emptyTranscript);
-    const [summary, dispatchSummary] = useReducer(reduceSummary, emptySummary);
+    const [transcript, dispatchTranscript] = useReducer(listenTranscriptReducer, emptyTranscript);
+    const [summary, dispatchSummary] = useReducer(listenSummaryReducer, emptySummary);
 
     const panel = useRef<HTMLDivElement>(null);
     const topBar = useRef<HTMLDivElement>(null);
@@ -294,6 +294,7 @@ export function ListenWindow() {
                         <button
                             type="button"
                             className={COPY_BUTTON}
+                            aria-label="Copy"
                             onClick={copy}
                             onMouseEnter={() => setIsHovering(true)}
                             onMouseLeave={() => setIsHovering(false)}

@@ -36,37 +36,41 @@ export function Settings() {
     const [updateReady, setUpdateReady] = useState(false);
     const [appVersion, setAppVersion] = useState<string | null>(null);
 
-    const loadDisplays = useCallback(async () => {
-        try {
-            const result = await window.api.settings.getDisplays();
-            if (Array.isArray(result.displays)) setDisplayList(result);
-        } catch {
-        }
-    }, []);
+    const loadDisplays = useCallback(
+        () =>
+            window.api.settings
+                .getDisplays()
+                .then(result => {
+                    if (Array.isArray(result.displays)) setDisplayList(result);
+                })
+                .catch((error: unknown) => console.warn('[Settings] Failed to load the displays:', error)),
+        []
+    );
 
-    const loadData = useCallback(async () => {
-        setLoading(true);
-        try {
-            const [userState, protection, keybinds] = await Promise.all([
+    const loadData = useCallback(
+        () =>
+            Promise.all([
                 window.api.common.getCurrentUser(),
                 window.api.settings.getContentProtectionStatus(),
                 window.api.settings.getCurrentShortcuts(),
-            ]);
-            if (userState.isLoggedIn) setAccount(accountOf({ userState }));
-            setContentProtection(protection);
-            setShortcuts(keybinds);
-            await loadDisplays();
-        } catch {
-        } finally {
-            setLoading(false);
-        }
-    }, [loadDisplays]);
+            ])
+                .then(async ([userState, protection, keybinds]) => {
+                    if (userState.isLoggedIn) setAccount(accountOf({ userState }));
+                    setContentProtection(protection);
+                    setShortcuts(keybinds);
+                    await loadDisplays();
+                })
+                .catch((error: unknown) => console.warn('[Settings] Failed to load the settings:', error))
+                .finally(() => setLoading(false)),
+        [loadDisplays]
+    );
 
     useIpcEvent({
         channel: 'user-state-changed',
         listener: userState => {
             setAccount(accountOf({ userState }));
             setLoggingOut(false);
+            setLoading(true);
             void loadData();
         },
     });
@@ -79,7 +83,7 @@ export function Settings() {
         void loadDisplays();
         window.api.settings
             .getAppVersion()
-            .then(setAppVersion)
+            .then(version => setAppVersion(version))
             .catch(() => setAppVersion('Unknown'));
         window.api.settings.checkForUpdates().catch(() => undefined);
     }, [loadData, loadDisplays]);
@@ -149,14 +153,18 @@ export function Settings() {
                     </svg>
                 </div>
                 <span className="flex-1 text-caption font-medium text-foreground">Stealth Mode</span>
-                <div
-                    className={`relative h-4 w-8 shrink-0 cursor-pointer rounded-full transition-all duration-(--transition-duration-base) ${contentProtection ? 'bg-blue-500' : 'bg-white-a20'}`}
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={contentProtection}
+                    aria-label="Stealth Mode"
+                    className={`relative block h-4 w-8 shrink-0 cursor-pointer rounded-full transition-all duration-(--transition-duration-base) ${contentProtection ? 'bg-blue-500' : 'bg-white-a20'}`}
                     onClick={toggleStealthMode}
                 >
-                    <div
+                    <span
                         className={`absolute top-0.5 left-0.5 size-3 rounded-circle bg-foreground shadow-control transition-transform duration-(--transition-duration-base) ${contentProtection ? 'translate-x-4' : ''}`}
                     />
-                </div>
+                </button>
             </div>
 
             <div className="relative z-1 flex flex-col gap-0.5 py-1">
@@ -188,16 +196,18 @@ export function Settings() {
                         {displayList.displays.map(display => {
                             const selected = displayList.currentDisplayId === display.id;
                             return (
-                                <div
+                                <button
+                                    type="button"
                                     key={display.id}
-                                    className={`flex cursor-pointer items-center justify-between rounded-xs border px-1.5 py-1 text-label transition-all ${selected ? 'border-system-blue-a60 bg-system-blue-a25 shadow-focus' : 'border-white-a0 bg-white-a5 hover:border-border hover:bg-border'}`}
+                                    aria-pressed={selected}
+                                    className={`flex cursor-pointer items-center text-left justify-between rounded-xs border px-1.5 py-1 text-label transition-all ${selected ? 'border-system-blue-a60 bg-system-blue-a25 shadow-focus' : 'border-white-a0 bg-white-a5 hover:border-border hover:bg-border'}`}
                                     onClick={() => selectDisplay(display.id)}
                                 >
                                     <span className={`flex-1 truncate text-foreground ${selected ? 'font-medium' : 'font-light'}`}>
                                         {display.name}
                                     </span>
                                     {selected && <span className="ml-1.5 text-micro font-medium text-system-blue-a80">Current</span>}
-                                </div>
+                                </button>
                             );
                         })}
                     </div>
@@ -205,20 +215,20 @@ export function Settings() {
             )}
 
             <div className="relative z-1 flex flex-1 flex-col gap-1 border-t border-border pt-1.5">
-                <button className={`${BUTTON_PLAIN} w-full`} onClick={() => window.api.settings.openPersonalizePage().catch(() => undefined)}>
+                <button className={`${BUTTON_PLAIN} w-full`} onClick={() => void window.api.settings.openPersonalizePage().catch(() => undefined)}>
                     <span>Personalize / Meeting Notes</span>
                 </button>
 
                 <div className="flex gap-1">
                     <button
                         className={`${BUTTON_PLAIN} flex-1`}
-                        onClick={() => window.api.settings.moveWindowStep({ direction: 'left' }).catch(() => undefined)}
+                        onClick={() => void window.api.settings.moveWindowStep({ direction: 'left' }).catch(() => undefined)}
                     >
                         <span>← Move</span>
                     </button>
                     <button
                         className={`${BUTTON_PLAIN} flex-1`}
-                        onClick={() => window.api.settings.moveWindowStep({ direction: 'right' }).catch(() => undefined)}
+                        onClick={() => void window.api.settings.moveWindowStep({ direction: 'right' }).catch(() => undefined)}
                     >
                         <span>Move →</span>
                     </button>
@@ -241,11 +251,11 @@ export function Settings() {
                             )}
                         </button>
                     ) : (
-                        <button className={`${BUTTON_PLAIN} flex-1`} onClick={() => window.api.common.startWebappAuth().catch(() => undefined)}>
+                        <button className={`${BUTTON_PLAIN} flex-1`} onClick={() => void window.api.common.startWebappAuth().catch(() => undefined)}>
                             <span>Login</span>
                         </button>
                     )}
-                    <button className={`${BUTTON_PLAIN} flex-1`} onClick={() => window.api.common.quitApplication().catch(() => undefined)}>
+                    <button className={`${BUTTON_PLAIN} flex-1`} onClick={() => void window.api.common.quitApplication().catch(() => undefined)}>
                         <span>Quit</span>
                     </button>
                 </div>
@@ -253,14 +263,14 @@ export function Settings() {
                 <div className="flex gap-1">
                     <button
                         className={`${BUTTON_PLAIN} w-full`}
-                        onClick={() => window.api.settings.showPermissionOnboarding().catch(() => undefined)}
+                        onClick={() => void window.api.settings.showPermissionOnboarding().catch(() => undefined)}
                     >
                         <span>View Onboarding</span>
                     </button>
                 </div>
 
                 <div className="flex gap-1">
-                    <button className={`${BUTTON_PLAIN} w-full`} onClick={() => window.api.settings.openDbPath().catch(() => undefined)}>
+                    <button className={`${BUTTON_PLAIN} w-full`} onClick={() => void window.api.settings.openDbPath().catch(() => undefined)}>
                         <span>Open Whisper Storage</span>
                     </button>
                 </div>

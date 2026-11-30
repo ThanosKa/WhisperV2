@@ -66,21 +66,25 @@ function Sources({ sources }: { sources: Citation[] }) {
                 {sources.map(citation => {
                     const hostname = new URL(citation.url).hostname;
                     return (
-                        <div
+                        <button
+                            type="button"
                             key={citation.url}
-                            className="flex max-w-50 flex-none cursor-pointer items-center gap-2 rounded-lg border border-border bg-white-a5 px-2.5 py-1.5 transition-all duration-(--transition-duration-base) ease-css hover:border-white-a20 hover:bg-border"
+                            aria-label={`${citation.title}, ${hostname}`}
+                            className="flex max-w-50 flex-none cursor-pointer items-center gap-2 text-left rounded-lg border border-border bg-white-a5 px-2.5 py-1.5 transition-all duration-(--transition-duration-base) ease-css hover:border-white-a20 hover:bg-border"
                             onClick={event => {
                                 event.preventDefault();
                                 event.stopPropagation();
                                 void open({ url: citation.url });
                             }}
                         >
-                            <img src={`https://www.google.com/s2/favicons?domain=${hostname}&sz=32`} alt="" className="size-4 shrink-0 rounded-sm" />
+                            <picture className="contents">
+                                <img src={`https://www.google.com/s2/favicons?domain=${hostname}&sz=32`} alt="" className="size-4 shrink-0 rounded-sm" />
+                            </picture>
                             <div className="flex min-w-0 flex-col">
                                 <div className="truncate text-caption font-medium text-white-a90">{citation.title}</div>
                                 <div className="truncate text-tiny text-zinc-400">{hostname}</div>
                             </div>
-                        </div>
+                        </button>
                     );
                 })}
             </div>

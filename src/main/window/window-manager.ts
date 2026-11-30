@@ -581,7 +581,7 @@ function changeAllWindowsVisibility({
   targetVisibility: boolean;
 }) {
   const header = windowPool.get("header");
-  if (!header) return;
+  if (!header || header.isDestroyed()) return;
 
   if (
     typeof targetVisibility === "boolean" &&

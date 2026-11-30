@@ -105,6 +105,17 @@ describe("windowManager", () => {
       expect(() => vi.advanceTimersByTime(400)).not.toThrow();
     });
 
+    test("showing or hiding all windows after the header is destroyed does not throw", () => {
+      header().destroy();
+
+      expect(() =>
+        windowManager.windows.toggleAllVisibility({ visible: false }),
+      ).not.toThrow();
+      expect(() =>
+        windowManager.windows.toggleAllVisibility({ visible: true }),
+      ).not.toThrow();
+    });
+
     test("a window that stays open still hides when its fade-out ends", () => {
       const listen = windowWithView("listen");
       windowManager.windows.setVisibility({ window: "listen", visible: true });

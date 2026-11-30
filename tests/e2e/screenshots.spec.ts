@@ -10,8 +10,7 @@ const SCREENSHOT_LABEL = /^Screenshot •/;
 const STABLE_LOOK = `
     * { pointer-events: none !important; }
     .screenshot-indicator,
-    .bar-left-text-content,
-    .version-info { visibility: hidden !important; }
+    .bar-left-text-content { visibility: hidden !important; }
 `;
 
 async function applyStableLook({ page }: { page: Page }) {
@@ -139,7 +138,7 @@ const showRecoveryToast = ({ headerWindow }: { headerWindow: Page }) =>
     await window.api.recovery.showToast({ sessionInfo, headerBounds });
   }, STRANDED_SESSION);
 
-test.fixme("recovery toast window", async ({ electronApp, headerWindow }) => {
+test("recovery toast window", async ({ electronApp, headerWindow }) => {
   await showRecoveryToast({ headerWindow });
   const toastWindow = await findWindow({ electronApp, view: "recoveryToast" });
   await toastWindow.waitForLoadState("load");

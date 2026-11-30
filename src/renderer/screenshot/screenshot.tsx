@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 
 // The preview of a screenshot Ask captured, shown while the pointer is over its label. Main sends the
 // image as base64 JPEG (`screenshot:data`); while the pointer is over the window main keeps it open,

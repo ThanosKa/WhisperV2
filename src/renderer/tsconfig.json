@@ -4,8 +4,8 @@
         "lib": ["ES2024", "DOM", "DOM.Iterable"],
         "jsx": "react-jsx",
         "types": ["vite/client"],
-        "paths": { "@renderer/*": ["./*"] }
+        "paths": { "@/*": ["../*"], "@renderer/*": ["./*"] }
     },
-    // The React windows, src/shared, and `window.api`'s type from preload (../preload/windowApi.d.ts).
-    "include": ["**/*.ts", "**/*.tsx", "../shared/**/*.ts", "../preload/windowApi.d.ts"]
+    // The React windows, src/shared, and `window.api`'s type from preload (../preload/window-api.d.ts).
+    "include": ["**/*.ts", "**/*.tsx", "../shared/**/*.ts", "../preload/window-api.d.ts"]
 }

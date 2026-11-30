@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
-import type { Keybinds, StrandedSessionInfo, UserState } from '../../shared/ipcTypes';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
+import type { Keybinds, StrandedSessionInfo, UserState } from '@/shared/ipc-types';
 import {
     countdownText,
     headerShortcutKeys,

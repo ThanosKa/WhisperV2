@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { UserState } from '../../../src/shared/ipcTypes';
+import type { UserState } from '@/shared/ipc-types';
 import {
     applyCurrentUser,
     applyQuotaUpdate,
@@ -8,7 +8,7 @@ import {
     loadingPlanState,
     planTexts,
     type PlanState,
-} from '../../../src/renderer/plan/plan-usage';
+} from '@/renderer/plan/plan-usage';
 
 // What the plan window says about the signed-in user's quota, as the Lit PlanView said it.
 

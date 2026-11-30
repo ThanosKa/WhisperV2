@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react';
-import type { EventArgs, EventChannel } from '../../../shared/ipc';
+import type { EventArgs, EventChannel } from '@/shared/ipc';
 
 /**
  * Listens to an event from main while the component is mounted: subscribes on mount, unsubscribes

@@ -1,4 +1,4 @@
-import type { EventArgs } from '../../shared/ipc';
+import type { EventArgs } from '@/shared/ipc';
 
 // The live insights: what the Lit SummaryView kept, as a reducer. Each analysis main sends
 // (`summary-update`) is added to the session's history; the lists shown are the whole history

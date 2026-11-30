@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import { applyCurrentUser, applyQuotaUpdate, applyUserState, loadingPlanState, planTexts, type PlanState } from './plan-usage';
 
 // The plan tooltip: how many AI responses the user has left today and how much meeting time. Main

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import { CAPSULE, ROUND_BUTTON } from './header-styles';
 
 // The sign-in header: "Open browser to login" starts the browser sign-in; while it is pending the

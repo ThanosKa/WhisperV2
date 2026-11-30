@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { UserState } from '../../../src/shared/ipcTypes';
-import { accountLabel, accountOf, shortcutKeys } from '../../../src/renderer/settings/settings-state';
+import type { UserState } from '@/shared/ipc-types';
+import { accountLabel, accountOf, shortcutKeys } from '@/renderer/settings/settings-state';
 
 // What the settings window says about the user and the shortcuts, as the Lit SettingsView said it.
 

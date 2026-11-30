@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ciede2000, colorDifferenceOver, parseCssColor, srgbToLab } from '../../support/colorDifference';
+import { ciede2000, colorDifferenceOver, parseCssColor, srgbToLab } from '@/tests/support/color-difference';
 
 // Expected values from Sharma, Wu and Dalal (2005), "The CIEDE2000 Color-Difference Formula:
 // Implementation Notes, Supplementary Test Data, and Mathematical Observations", table 1.

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { EventArgs } from '../../shared/ipc';
-import type { UserState } from '../../shared/ipcTypes';
+import type { EventArgs } from '@/shared/ipc';
+import type { UserState } from '@/shared/ipc-types';
 
 // What the plan window shows: the signed-in user's response quota and meeting-time quota, from
 // `get-current-user`, `user-state-changed` and `quota:update`. The window makes no network call.

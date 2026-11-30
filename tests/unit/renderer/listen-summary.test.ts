@@ -9,7 +9,7 @@ import {
     summaryText,
     type SummaryAction,
     type SummaryState,
-} from '../../../src/renderer/listen/summary-state';
+} from '@/renderer/listen/summary-state';
 
 // What the listen window's insights show, as the Lit SummaryView showed them: every analysis the
 // session produced added together, newest first, with the two fixed questions always offered.

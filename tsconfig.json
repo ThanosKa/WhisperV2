@@ -2,8 +2,13 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
-    // Only for the shadcn CLI, which reads components.json's aliases through this file.
-    "paths": { "@renderer/*": ["./src/renderer/*"] }
+    "paths": {
+      "@/tests/*": ["./tests/*"],
+      "@/scripts/*": ["./scripts/*"],
+      "@/*": ["./src/*"],
+      // For the shadcn CLI, which reads components.json's aliases through this file.
+      "@renderer/*": ["./src/renderer/*"]
+    }
   },
   "include": [
     "vitest.config.mts",

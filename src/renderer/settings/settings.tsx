@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
-import type { DisplayList, Keybinds } from '../../shared/ipcTypes';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
+import type { DisplayList, Keybinds } from '@/shared/ipc-types';
 import { accountLabel, accountOf, shortcutKeys, type Account } from './settings-state';
 
 // The settings window: the account, the Stealth Mode switch, two shortcuts, the monitor list (only

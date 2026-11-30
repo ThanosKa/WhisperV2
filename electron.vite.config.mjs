@@ -21,11 +21,14 @@ export default defineConfig({
   },
   // The windows: one HTML entry per window, built into out/renderer/<entry>/index.html and served
   // by the dev server in `pnpm dev`. windowManager's window-to-page map
-  // (src/main/window/windowPages.ts) points each window at its entry.
+  // (src/main/window/window-pages.ts) points each window at its entry.
   renderer: {
     root: "src/renderer",
     resolve: {
-      alias: { "@renderer": resolve(import.meta.dirname, "src/renderer") },
+      alias: {
+        "@": resolve(import.meta.dirname, "src"),
+        "@renderer": resolve(import.meta.dirname, "src/renderer"),
+      },
     },
     plugins: [react(), tailwindcss()],
     build: {

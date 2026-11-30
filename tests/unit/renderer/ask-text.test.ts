@@ -6,7 +6,7 @@ import {
     messageCopyText,
     screenshotLabel,
     truncatedQuestion,
-} from '../../../src/renderer/ask/ask-text';
+} from '@/renderer/ask/ask-text';
 
 // The texts and sizes the Ask window works out, as the Lit AskView did.
 

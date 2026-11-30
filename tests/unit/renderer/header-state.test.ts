@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { SystemPermissions, UserState } from '../../../src/shared/ipcTypes';
-import { HEADER_WINDOW_SIZES, headerKindFor } from '../../../src/renderer/header/header-state';
+import type { SystemPermissions, UserState } from '@/shared/ipc-types';
+import { HEADER_WINDOW_SIZES, headerKindFor } from '@/renderer/header/header-state';
 import {
     countdownText,
     headerShortcutKeys,
@@ -11,8 +11,8 @@ import {
     planTooltip,
     pricingUrl,
     sttQuotaOf,
-} from '../../../src/renderer/header/main-header-state';
-import { allGranted, microphoneGranted, needsRequest, primaryButton } from '../../../src/renderer/header/permission-state';
+} from '@/renderer/header/main-header-state';
+import { allGranted, microphoneGranted, needsRequest, primaryButton } from '@/renderer/header/permission-state';
 
 // Which of its three states the header shows, and the window size of each, as the Lit
 // HeaderController chose them.

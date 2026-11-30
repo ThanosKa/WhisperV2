@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { EventArgs } from '../../shared/ipc';
-import type { UserState } from '../../shared/ipcTypes';
+import type { EventArgs } from '@/shared/ipc';
+import type { UserState } from '@/shared/ipc-types';
 
 // What the main header shows, apart from the view: the Listen button, the plan label, the STT quota
 // countdown and the shortcut keys. The Lit MainHeader drew the same.

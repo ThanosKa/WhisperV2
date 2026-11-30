@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { AskState } from '../../../src/shared/ipcTypes';
-import { answerCitations, askHeader, askIndicators, askReducer, closesOnEscape, emptyAsk, hasResponse, interruptsOnEscape, isTypingDue, parseCitations, streamErrorText, shownAnswers, typewriterDelay, wordsDue, type AskAction, type AskView } from '../../../src/renderer/ask/ask-state';
+import type { AskState } from '@/shared/ipc-types';
+import { answerCitations, askHeader, askIndicators, askReducer, closesOnEscape, emptyAsk, hasResponse, interruptsOnEscape, isTypingDue, parseCitations, streamErrorText, shownAnswers, typewriterDelay, wordsDue, type AskAction, type AskView } from '@/renderer/ask/ask-state';
 
 // What the Ask window shows, as the Lit AskView showed it: a thread of questions and answers that
 // grows from main's `ask:stateUpdate` events and the window's own sends, with the answer typed out

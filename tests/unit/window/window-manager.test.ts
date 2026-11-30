@@ -313,7 +313,7 @@ describe("windowManager with the renderer dev server", () => {
 
   test("every window loads its React page from the dev server", async () => {
     const windowManager =
-      await import("../../../src/main/window/windowManager");
+      await import("@/main/window/window-manager");
     windowManager.createWindows({
       shortcuts: { registerShortcuts: () => undefined },
       ask: { closeIfEmpty: () => undefined },

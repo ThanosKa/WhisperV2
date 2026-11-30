@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import type { ScreenshotData } from '../../shared/ipcTypes';
+import type { ScreenshotData } from '@/shared/ipc-types';
 import { screenshotLabel } from './ask-text';
 
 // The label under a question asked with a screenshot. While the pointer is over it, the screenshot

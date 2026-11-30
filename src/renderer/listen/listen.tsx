@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
-import type { ResolvedPreset } from '../../shared/preset';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
+import type { ResolvedPreset } from '@/shared/preset';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import {
     barTitle,
     formatElapsed,

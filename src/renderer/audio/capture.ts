@@ -1,4 +1,4 @@
-import type { InvokeArgs } from '../../shared/ipc';
+import type { InvokeArgs } from '@/shared/ipc';
 import { loadEchoCanceller } from './echo-cancellation';
 import { log } from './log';
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from './pcm';

@@ -1,4 +1,4 @@
-import type { MediaAccessStatus, PermissionResult, SystemPermissions } from '../../shared/ipcTypes';
+import type { MediaAccessStatus, PermissionResult, SystemPermissions } from '@/shared/ipc-types';
 
 // The permission setup's two steps and the button that ends them, apart from the view. The Lit
 // PermissionHeader had the same.

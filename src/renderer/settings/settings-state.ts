@@ -1,4 +1,4 @@
-import type { UserState } from '../../shared/ipcTypes';
+import type { UserState } from '@/shared/ipc-types';
 
 // What the settings window shows about the account and the shortcuts, apart from the view.
 

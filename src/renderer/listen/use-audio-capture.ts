@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { createAudioCapture, type AudioCapture } from '../audio/capture';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
+import { createAudioCapture, type AudioCapture } from '@/renderer/audio/capture';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 
 /**
  * The listen window's audio capture: one capture for the window's life, started and stopped by main

@@ -1,6 +1,6 @@
 import type { Root as HastRoot } from 'hast';
 import { describe, expect, test } from 'vitest';
-import { rehypeCitationLinks, rehypeHtmlAsText } from '../../../src/renderer/shared/markdown/markdown-plugins';
+import { rehypeCitationLinks, rehypeHtmlAsText } from '@/renderer/shared/markdown/markdown-plugins';
 
 // The shared markdown's own steps, run on the tree rehype hands them.
 

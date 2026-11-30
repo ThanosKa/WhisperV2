@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { colorDifferenceOver, parseCssColor, type Rgba } from '../../support/colorDifference';
-import { findLiterals, varReferences } from '../../support/themeCss';
+import { colorDifferenceOver, parseCssColor, type Rgba } from '@/tests/support/color-difference';
+import { findLiterals, varReferences } from '@/tests/support/theme-css';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const RENDERER = path.join(ROOT, 'src/renderer');

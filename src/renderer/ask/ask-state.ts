@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AskState, ScreenshotData } from '../../shared/ipcTypes';
+import type { AskState, ScreenshotData } from '@/shared/ipc-types';
 
 // The Ask window's state, as the Lit AskView kept it. Main sends its state (`ask:stateUpdate`) on
 // every change; the window mirrors those fields, overrides a few itself (a send, a stream error, the

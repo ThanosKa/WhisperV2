@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
-import type { UserState } from '../../shared/ipcTypes';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
+import type { UserState } from '@/shared/ipc-types';
 import { AuthHeader } from './auth-header';
 import { HEADER_WINDOW_SIZES, headerKindFor, type HeaderKind, type HeaderView, type PermissionCheck } from './header-state';
 import { DragHandle, MainHeader } from './main-header';

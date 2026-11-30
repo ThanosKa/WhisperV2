@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import type { ScreenshotData } from '../../shared/ipcTypes';
-import { Markdown } from '../shared/markdown/markdown';
+import type { ScreenshotData } from '@/shared/ipc-types';
+import { Markdown } from '@/renderer/shared/markdown/markdown';
 import { ThinkingDots } from './ask-header';
 import { CheckIcon, CopyIcon, GlobeIcon } from './ask-icons';
 import type { Citation, SearchStatus } from './ask-state';

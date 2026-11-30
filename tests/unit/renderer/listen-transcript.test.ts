@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { EventArgs } from '../../../src/shared/ipc';
+import type { EventArgs } from '@/shared/ipc';
 import {
     emptyTranscript,
     speakerSide,
@@ -7,7 +7,7 @@ import {
     transcriptText,
     type TranscriptAction,
     type TranscriptState,
-} from '../../../src/renderer/listen/transcript-state';
+} from '@/renderer/listen/transcript-state';
 
 // What the listen window's transcript shows, as the Lit SttView showed it: partial lines that grow
 // into final ones, one open line per speaker, and the filtered Soniox markers.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import { AskHeader } from './ask-header';
 import { AskInput } from './ask-input';
 import {

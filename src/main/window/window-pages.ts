@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { BrowserWindow } from 'electron';
-import type { WindowName } from './windowManager';
+import type { WindowName } from './window-manager';
 
 // The one map from window to page: each window's React entry (src/renderer/<entry>/index.html, one
 // electron-vite entry per window).

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useReducer, useState, type MouseEvent } from 'react';
-import type { EventArgs } from '../../shared/ipc';
-import { useIpcEvent } from '../shared/hooks/use-ipc-event';
+import type { EventArgs } from '@/shared/ipc';
+import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 
 // The toast that offers to resume or finalize a session the app quit during. Main sends the session
 // (`recovery-toast:show`); the header asks main to show the toast at startup.

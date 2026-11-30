@@ -1,4 +1,4 @@
-import type { EventArgs } from '../../shared/ipc';
+import type { EventArgs } from '@/shared/ipc';
 
 // The live transcript: what the Lit SttView kept, as a reducer. Main sends partial lines that grow
 // (`stt-update`); a speaker has one open partial line, which the next update from them replaces and

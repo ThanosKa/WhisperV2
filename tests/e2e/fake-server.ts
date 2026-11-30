@@ -18,26 +18,43 @@ export const FAKE_ANSWER_CHUNKS = [
 ] as const;
 export const FAKE_ANSWER = FAKE_ANSWER_CHUNKS.join("");
 
-export const FAKE_TRANSCRIPT = "This is the fake transcript from the relay.";
+export const FAKE_TRANSCRIPT = "This is the fake transcript from Soniox.";
+
+export const FAKE_LEASE_KEYS = {
+  me: "e2e-soniox-key-me",
+  them: "e2e-soniox-key-them",
+} as const;
+
+export const FAKE_LEASE_SECONDS = 300;
+
+const SONIOX_PATH = "/soniox";
 
 export type LlmRequest = { route: "chat" | "stream"; body: unknown };
 
-export type RelayAudio = { me: number; them: number };
+export type AudioStream = keyof typeof FAKE_LEASE_KEYS;
 
-export type MicChunk = { bytes: number; mimeType: string };
+export type SonioxAudio = Record<AudioStream, number>;
+
+export type MicChunk = { bytes: number };
+
+export type LeaseRequest = { headers: http.IncomingHttpHeaders };
+
+export type LeaseEnd = { leaseId: string; body: unknown };
 
 export type UnknownRequest =
   | { kind: "http"; method: string; url: string }
   | { kind: "websocket"; url: string }
-  | { kind: "relay"; message: string }
+  | { kind: "soniox"; message: string }
   | { kind: "failed"; method: string; url: string; error: string };
 
 export type FakeServer = {
   url: string;
-  wsUrl: string;
+  sonioxUrl: string;
   unknownRequests: UnknownRequest[];
   llmRequests: LlmRequest[];
-  relayAudio: RelayAudio;
+  leaseRequests: LeaseRequest[];
+  leaseEnds: LeaseEnd[];
+  sonioxAudio: SonioxAudio;
   micChunks: MicChunk[];
   close: () => Promise<void>;
 };
@@ -56,6 +73,7 @@ type Route = {
   method: "GET" | "POST";
   pattern: RegExp;
   llm?: LlmRequest["route"];
+  lease?: "request" | "end";
   reply: (request: RouteRequest) => Reply;
 };
 
@@ -129,6 +147,40 @@ const ROUTES: Route[] = [
           })
         : unauthorized,
   },
+  {
+    method: "POST",
+    pattern: /^\/api\/stt\/lease$/,
+    lease: "request",
+    reply: ({ headers }) =>
+      isFakeSession({ headers })
+        ? json({
+            status: 200,
+            body: {
+              leaseId: "e2e-lease-1",
+              leaseSeconds: FAKE_LEASE_SECONDS,
+              expiresAt: new Date(
+                Date.now() + FAKE_LEASE_SECONDS * 1000,
+              ).toISOString(),
+              keys: FAKE_LEASE_KEYS,
+              quotaStatus: {
+                audioSecondsUsed: 0,
+                audioSecondsRemaining: 180,
+                audioSecondsLimit: 180,
+                resetAt: new Date(Date.now() + 86_400_000).toISOString(),
+              },
+            },
+          })
+        : unauthorized,
+  },
+  {
+    method: "POST",
+    pattern: /^\/api\/stt\/lease\/([^/]+)\/end$/,
+    lease: "end",
+    reply: ({ headers }) =>
+      isFakeSession({ headers })
+        ? json({ status: 200, body: { success: true } })
+        : unauthorized,
+  },
 ];
 
 const findRoute = ({
@@ -194,118 +246,88 @@ const sendReply = async ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-type RelayStream = keyof RelayAudio;
-
-type RelayMessage =
-  | { type: "OPEN"; sessionId: string }
-  | { type: "AUDIO"; stream: RelayStream; data: string; mimeType: string }
-  | { type: "CLOSE" };
-
-const isRelayStream = (value: unknown): value is RelayStream =>
+const isAudioStream = (value: string): value is AudioStream =>
   value === "me" || value === "them";
 
-const parseRelayMessage = ({
-  text,
+const streamOfKey = ({
+  headers,
 }: {
-  text: string;
-}): RelayMessage | undefined => {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  if (!isRecord(parsed)) return undefined;
-  switch (parsed.type) {
-    case "OPEN":
-      return typeof parsed.sessionId === "string"
-        ? { type: "OPEN", sessionId: parsed.sessionId }
-        : undefined;
-    case "AUDIO":
-      return isRelayStream(parsed.stream)
-        ? {
-            type: "AUDIO",
-            stream: parsed.stream,
-            data: typeof parsed.data === "string" ? parsed.data : "",
-            mimeType:
-              typeof parsed.mimeType === "string" ? parsed.mimeType : "",
-          }
-        : undefined;
-    case "CLOSE":
-      return { type: "CLOSE" };
-    default:
-      return undefined;
-  }
+  headers: http.IncomingHttpHeaders;
+}): AudioStream | undefined => {
+  const stream = Object.entries(FAKE_LEASE_KEYS).find(
+    ([, key]) => headers.authorization === `Bearer ${key}`,
+  )?.[0];
+  return stream !== undefined && isAudioStream(stream) ? stream : undefined;
 };
 
-const serveRelay = ({
+const rawDataBuffer = ({ raw }: { raw: RawData }): Buffer =>
+  Buffer.isBuffer(raw)
+    ? raw
+    : Array.isArray(raw)
+      ? Buffer.concat(raw)
+      : Buffer.from(raw);
+
+const serveSoniox = ({
   socket,
-  relayAudio,
+  stream,
+  sonioxAudio,
   micChunks,
   unknownRequests,
 }: {
   socket: WebSocket;
-  relayAudio: RelayAudio;
+  stream: AudioStream;
+  sonioxAudio: SonioxAudio;
   micChunks: MicChunk[];
   unknownRequests: UnknownRequest[];
 }) => {
-  let sessionId: string | null = null;
+  let configured = false;
   let transcriptSent = false;
   const send = (message: Record<string, unknown>) =>
-    socket.send(JSON.stringify({ sessionId, ...message }));
+    socket.send(JSON.stringify(message));
 
-  socket.on("message", (raw: RawData) => {
-    const text = Buffer.isBuffer(raw)
-      ? raw.toString()
-      : Array.isArray(raw)
-        ? Buffer.concat(raw).toString()
-        : Buffer.from(raw).toString();
-    const message = parseRelayMessage({ text });
-    if (message === undefined) {
-      unknownRequests.push({ kind: "relay", message: text.slice(0, 80) });
+  socket.on("message", (raw: RawData, isBinary: boolean) => {
+    const data = rawDataBuffer({ raw });
+    if (isBinary) {
+      sonioxAudio[stream] += 1;
+      if (stream === "me") micChunks.push({ bytes: data.length });
+      if (stream === "me" && !transcriptSent) {
+        transcriptSent = true;
+        send({
+          tokens: [
+            { text: FAKE_TRANSCRIPT, is_final: true },
+            { text: "<end>", is_final: true },
+          ],
+        });
+      }
       return;
     }
-    switch (message.type) {
-      case "OPEN":
-        sessionId = message.sessionId;
-        send({
-          type: "CONNECTED",
-          provider: "soniox",
-          sessionUuid: FAKE_SESSION_UUID,
-        });
-        return;
-      case "AUDIO": {
-        const { stream } = message;
-        relayAudio[stream] += 1;
-        if (stream === "me") {
-          micChunks.push({
-            bytes: Buffer.from(message.data, "base64").length,
-            mimeType: message.mimeType,
-          });
-        }
-        if (stream === "me" && !transcriptSent) {
-          transcriptSent = true;
-          send({
-            type: "PARTIAL",
-            stream: "me",
-            text: FAKE_TRANSCRIPT,
-            timestamp: 0,
-          });
-          send({ type: "TURN_COMPLETE", stream: "me" });
-        }
-        return;
-      }
-      case "CLOSE":
-        send({ type: "CLOSED" });
-        return;
+    const text = data.toString();
+    if (text === "") {
+      send({ tokens: [], finished: true });
+      socket.close(1000);
+      return;
     }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = undefined;
+    }
+    if (isRecord(parsed) && !configured && typeof parsed.model === "string") {
+      configured = true;
+      return;
+    }
+    if (isRecord(parsed) && parsed.type === "keepalive") return;
+    unknownRequests.push({ kind: "soniox", message: text.slice(0, 80) });
   });
 };
 
 export async function startFakeServer(): Promise<FakeServer> {
   const unknownRequests: UnknownRequest[] = [];
   const llmRequests: LlmRequest[] = [];
-  const relayAudio: RelayAudio = { me: 0, them: 0 };
+  const leaseRequests: LeaseRequest[] = [];
+  const leaseEnds: LeaseEnd[] = [];
+  const sonioxAudio: SonioxAudio = { me: 0, them: 0 };
   const micChunks: MicChunk[] = [];
 
   const handle = async (
@@ -328,6 +350,16 @@ export async function startFakeServer(): Promise<FakeServer> {
     }
     const body = await readJsonBody({ req });
     if (found.route.llm) llmRequests.push({ route: found.route.llm, body });
+    switch (found.route.lease) {
+      case "request":
+        leaseRequests.push({ headers: req.headers });
+        break;
+      case "end":
+        leaseEnds.push({ leaseId: found.match[1] ?? "", body });
+        break;
+      case undefined:
+        break;
+    }
     const reply = found.route.reply({
       match: found.match,
       headers: req.headers,
@@ -348,15 +380,22 @@ export async function startFakeServer(): Promise<FakeServer> {
     });
   });
 
-  const relay = new WebSocketServer({ noServer: true });
+  const soniox = new WebSocketServer({ noServer: true });
   server.on("upgrade", (req, socket, head) => {
-    if (req.url !== "/" || !isFakeSession({ headers: req.headers })) {
+    const stream = streamOfKey({ headers: req.headers });
+    if (req.url !== SONIOX_PATH || stream === undefined) {
       unknownRequests.push({ kind: "websocket", url: req.url ?? "" });
       socket.destroy();
       return;
     }
-    relay.handleUpgrade(req, socket, head, (ws: WebSocket) =>
-      serveRelay({ socket: ws, relayAudio, micChunks, unknownRequests }),
+    soniox.handleUpgrade(req, socket, head, (ws: WebSocket) =>
+      serveSoniox({
+        socket: ws,
+        stream,
+        sonioxAudio,
+        micChunks,
+        unknownRequests,
+      }),
     );
   });
 
@@ -372,15 +411,17 @@ export async function startFakeServer(): Promise<FakeServer> {
 
   return {
     url: `http://127.0.0.1:${port}`,
-    wsUrl: `ws://127.0.0.1:${port}`,
+    sonioxUrl: `ws://127.0.0.1:${port}${SONIOX_PATH}`,
     unknownRequests,
     llmRequests,
-    relayAudio,
+    leaseRequests,
+    leaseEnds,
+    sonioxAudio,
     micChunks,
     close: () =>
       new Promise<void>((resolve, reject) => {
-        for (const client of relay.clients) client.terminate();
-        relay.close();
+        for (const client of soniox.clients) client.terminate();
+        soniox.close();
         server.closeAllConnections();
         server.close((error) => (error ? reject(error) : resolve()));
       }),

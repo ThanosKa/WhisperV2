@@ -5,7 +5,7 @@ type Method = "handle" | "on";
 /** The channels registered with `ipcMain.handle` or `ipcMain.on`, in code-unit order. */
 export const channelsRegisteredWith = (method: Method): unknown[] =>
   electronMock.ipcMain[method].mock.calls
-    .map(([channel]) => channel)
+    .map(([channel]): unknown => channel)
     .sort((a, b) =>
       String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
     );
@@ -25,5 +25,5 @@ export const fromRenderer = ({
   )?.[1];
   if (typeof listener !== "function")
     throw new Error(`nothing registered on ${channel}`);
-  return listener({}, ...args);
+  return Reflect.apply(listener, undefined, [{}, ...args]);
 };

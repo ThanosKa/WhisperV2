@@ -17,7 +17,8 @@ const registered = ({
   const listener: unknown = call?.[1];
   if (typeof listener !== "function")
     throw new Error(`nothing registered on ${channel}`);
-  return (...args: unknown[]): unknown => listener(fakeEvent, ...args);
+  return (...args: unknown[]): unknown =>
+    Reflect.apply(listener, undefined, [fakeEvent, ...args]);
 };
 
 describe("handle", () => {

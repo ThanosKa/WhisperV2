@@ -16,7 +16,7 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
   const fn = api[namespace]?.[name];
   if (typeof fn !== "function")
     throw new Error(`window.api.${namespace}.${name} is not a function`);
-  return (...args: unknown[]): unknown => fn(...args);
+  return (...args: unknown[]): unknown => Reflect.apply(fn, undefined, args);
 };
 
 const expectedShape = {
@@ -356,7 +356,10 @@ describe("window.api", () => {
     if (typeof registered !== "function")
       throw new Error("no app:update-available listener");
 
-    registered({}, { version: "1.8.0", releaseDate: "2026-12-01" });
+    Reflect.apply(registered, undefined, [
+      {},
+      { version: "1.8.0", releaseDate: "2026-12-01" },
+    ]);
 
     expect(listener).toHaveBeenCalledWith({
       version: "1.8.0",

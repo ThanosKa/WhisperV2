@@ -1,195 +1,195 @@
 ---
 version: alpha
 name: Whisper Desktop
-description: 'A dark, translucent overlay: smoky glass panels over the desktop, white text at a few opacities, thin white edges, small blue accents, system and Helvetica type, soft corners and quick, plain motion.'
+description: "A dark, translucent overlay: smoky glass panels over the desktop, white text at a few opacities, thin white edges, small blue accents, system and Helvetica type, soft corners and quick, plain motion."
 
 colors:
-    background: '#0b0b0b8c'
-    foreground: '#ffffff'
-    muted-foreground: '#ffffff99'
-    border: '#ffffff1a'
-    destructive: '#ef4444'
-    success: '#22c55ef2'
-    warning: '#ffaa00'
-    foreground-soft: '#e5e5e7'
-    white-a0: '#ffffff00'
-    white-a5: '#ffffff0d'
-    white-a15: '#ffffff26'
-    white-a20: '#ffffff33'
-    white-a25: '#ffffff40'
-    white-a30: '#ffffff4c'
-    white-a40: '#ffffff66'
-    white-a50: '#ffffff80'
-    white-a70: '#ffffffb2'
-    white-a80: '#ffffffcc'
-    white-a90: '#ffffffe6'
-    white-a95: '#fffffff2'
-    black-a10: '#0000001a'
-    black-a15: '#00000026'
-    black-a40: '#00000066'
-    black-a60: '#00000099'
-    black-a80: '#000000cc'
-    black-a90: '#000000e6'
-    black: '#000000'
-    gray-11-a66: '#0b0b0ba8'
-    gray-11-a75: '#0b0b0bbf'
-    gray-11-a80: '#0b0b0bcc'
-    gray-11-a90: '#0b0b0be6'
-    gray-18-a85: '#121212d9'
-    navy-00010b-a90: '#00010be6'
-    navy-0a0f2c-a85: '#0a0f2cd9'
-    navy-11163a-a80: '#11163acc'
-    gray-102-a30: '#6666664c'
-    gray-102-a40: '#66666666'
-    gray-102: '#666666'
-    gray-119: '#777777'
-    gray-128-a20: '#80808033'
-    gray-128-a30: '#8080804c'
-    gray-128-a40: '#80808066'
-    gray-180-a80: '#b4b4b4cc'
-    gray-204: '#cccccc'
-    gray-221: '#dddddd'
-    gray-500: '#6b7280'
-    zinc-400: '#a1a1aa'
-    blue-200: '#bfdbfe'
-    blue-300: '#93c5fd'
-    blue-400-a20: '#60a5fa33'
-    blue-400: '#60a5fa'
-    blue-4a9eff-a10: '#4a9eff1a'
-    blue-4a9eff-a15: '#4a9eff26'
-    blue-4a9eff: '#4a9eff'
-    blue-4dabf7: '#4dabf7'
-    blue-500-a15: '#3b82f626'
-    blue-500-a50: '#3b82f680'
-    blue-500-a60: '#3b82f699'
-    blue-500-a65: '#3b82f6a6'
-    blue-500-a75: '#3b82f6bf'
-    blue-500: '#3b82f6'
-    blue-6bb6ff: '#6bb6ff'
-    blue-74c0fc: '#74c0fc'
-    indigo-100: '#e0e7ff'
-    indigo-200: '#c7d2fe'
-    system-blue-a25: '#007aff40'
-    system-blue-a60: '#007aff99'
-    system-blue-a80: '#007affcc'
-    system-blue-a90: '#007affe6'
-    system-blue: '#007aff'
-    green-28a745-a30: '#28a7454c'
-    green-500-a85: '#22c55ed9'
-    red-400: '#f87171'
-    red-500-a10: '#ef44441a'
-    red-500-a20: '#ef444433'
-    red-500-a30: '#ef44444c'
-    system-red-a15: '#ff3b3026'
-    system-red-a30: '#ff3b304c'
-    system-red-a40: '#ff3b3066'
-    system-red-a90: '#ff3b30e6'
-    syntax-comment: '#6272a4'
-    syntax-cyan: '#8be9fd'
-    syntax-foreground: '#f8f8f2'
-    syntax-gold: '#ffd700'
-    syntax-green: '#50fa7b'
-    syntax-orange: '#ffb86c'
-    syntax-pink: '#ff79c6'
-    syntax-purple: '#bd93f9'
-    syntax-yellow: '#f1fa8c'
+  background: "#0b0b0b8c"
+  foreground: "#ffffff"
+  muted-foreground: "#ffffff99"
+  border: "#ffffff1a"
+  destructive: "#ef4444"
+  success: "#22c55ef2"
+  warning: "#ffaa00"
+  foreground-soft: "#e5e5e7"
+  white-a0: "#ffffff00"
+  white-a5: "#ffffff0d"
+  white-a15: "#ffffff26"
+  white-a20: "#ffffff33"
+  white-a25: "#ffffff40"
+  white-a30: "#ffffff4c"
+  white-a40: "#ffffff66"
+  white-a50: "#ffffff80"
+  white-a70: "#ffffffb2"
+  white-a80: "#ffffffcc"
+  white-a90: "#ffffffe6"
+  white-a95: "#fffffff2"
+  black-a10: "#0000001a"
+  black-a15: "#00000026"
+  black-a40: "#00000066"
+  black-a60: "#00000099"
+  black-a80: "#000000cc"
+  black-a90: "#000000e6"
+  black: "#000000"
+  gray-11-a66: "#0b0b0ba8"
+  gray-11-a75: "#0b0b0bbf"
+  gray-11-a80: "#0b0b0bcc"
+  gray-11-a90: "#0b0b0be6"
+  gray-18-a85: "#121212d9"
+  navy-00010b-a90: "#00010be6"
+  navy-0a0f2c-a85: "#0a0f2cd9"
+  navy-11163a-a80: "#11163acc"
+  gray-102-a30: "#6666664c"
+  gray-102-a40: "#66666666"
+  gray-102: "#666666"
+  gray-119: "#777777"
+  gray-128-a20: "#80808033"
+  gray-128-a30: "#8080804c"
+  gray-128-a40: "#80808066"
+  gray-180-a80: "#b4b4b4cc"
+  gray-204: "#cccccc"
+  gray-221: "#dddddd"
+  gray-500: "#6b7280"
+  zinc-400: "#a1a1aa"
+  blue-200: "#bfdbfe"
+  blue-300: "#93c5fd"
+  blue-400-a20: "#60a5fa33"
+  blue-400: "#60a5fa"
+  blue-4a9eff-a10: "#4a9eff1a"
+  blue-4a9eff-a15: "#4a9eff26"
+  blue-4a9eff: "#4a9eff"
+  blue-4dabf7: "#4dabf7"
+  blue-500-a15: "#3b82f626"
+  blue-500-a50: "#3b82f680"
+  blue-500-a60: "#3b82f699"
+  blue-500-a65: "#3b82f6a6"
+  blue-500-a75: "#3b82f6bf"
+  blue-500: "#3b82f6"
+  blue-6bb6ff: "#6bb6ff"
+  blue-74c0fc: "#74c0fc"
+  indigo-100: "#e0e7ff"
+  indigo-200: "#c7d2fe"
+  system-blue-a25: "#007aff40"
+  system-blue-a60: "#007aff99"
+  system-blue-a80: "#007affcc"
+  system-blue-a90: "#007affe6"
+  system-blue: "#007aff"
+  green-28a745-a30: "#28a7454c"
+  green-500-a85: "#22c55ed9"
+  red-400: "#f87171"
+  red-500-a10: "#ef44441a"
+  red-500-a20: "#ef444433"
+  red-500-a30: "#ef44444c"
+  system-red-a15: "#ff3b3026"
+  system-red-a30: "#ff3b304c"
+  system-red-a40: "#ff3b3066"
+  system-red-a90: "#ff3b30e6"
+  syntax-comment: "#6272a4"
+  syntax-cyan: "#8be9fd"
+  syntax-foreground: "#f8f8f2"
+  syntax-gold: "#ffd700"
+  syntax-green: "#50fa7b"
+  syntax-orange: "#ffb86c"
+  syntax-pink: "#ff79c6"
+  syntax-purple: "#bd93f9"
+  syntax-yellow: "#f1fa8c"
 
 typography:
-    caption:
-        fontFamily: system-ui
-        fontSize: 12px
-        fontWeight: 500
-    small:
-        fontFamily: system-ui
-        fontSize: 13px
-        fontWeight: 500
-    body:
-        fontFamily: Helvetica Neue
-        fontSize: 14px
-        fontWeight: 400
-    reading:
-        fontFamily: Helvetica Neue
-        fontSize: 15px
-        fontWeight: 400
-    label:
-        fontFamily: system-ui
-        fontSize: 11px
-        fontWeight: 500
-    heading:
-        fontFamily: Helvetica Neue
-        fontSize: 22px
-        fontWeight: 600
-    code:
-        fontFamily: Monaco
-        fontSize: 11px
-        fontWeight: 400
+  caption:
+    fontFamily: system-ui
+    fontSize: 12px
+    fontWeight: 500
+  small:
+    fontFamily: system-ui
+    fontSize: 13px
+    fontWeight: 500
+  body:
+    fontFamily: Helvetica Neue
+    fontSize: 14px
+    fontWeight: 400
+  reading:
+    fontFamily: Helvetica Neue
+    fontSize: 15px
+    fontWeight: 400
+  label:
+    fontFamily: system-ui
+    fontSize: 11px
+    fontWeight: 500
+  heading:
+    fontFamily: Helvetica Neue
+    fontSize: 22px
+    fontWeight: 600
+  code:
+    fontFamily: Monaco
+    fontSize: 11px
+    fontWeight: 400
 
 rounded:
-    2xs: 2px
-    xs: 3px
-    sm: 4px
-    control: 5px
-    md: 6px
-    window: 7px
-    lg: 8px
-    panel: 10px
-    xl: 12px
-    label: 18px
-    2xl: 20px
-    3xl: 24px
-    pill: 25px
-    capsule: 9000px
-    full: 9999px
-    circle: 50%
-    quarter: 25%
-    icon: 13%
+  2xs: 2px
+  xs: 3px
+  sm: 4px
+  control: 5px
+  md: 6px
+  window: 7px
+  lg: 8px
+  panel: 10px
+  xl: 12px
+  label: 18px
+  2xl: 20px
+  3xl: 24px
+  pill: 25px
+  capsule: 9000px
+  full: 9999px
+  circle: 50%
+  quarter: 25%
+  icon: 13%
 
 spacing:
-    unit: 4px
+  unit: 4px
 
 components:
-    header:
-        backgroundColor: '{colors.gray-11-a66}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.small}'
-        rounded: '{rounded.capsule}'
-    content-window:
-        backgroundColor: '{colors.background}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.body}'
-        rounded: '{rounded.md}'
-    listen-window:
-        backgroundColor: '{colors.gray-11-a66}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.reading}'
-        rounded: '{rounded.xl}'
-    settings-window:
-        backgroundColor: '{colors.black-a80}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.caption}'
-        rounded: '{rounded.lg}'
-    plan-menu:
-        backgroundColor: '{colors.black-a90}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.caption}'
-        rounded: '{rounded.panel}'
-    recovery-toast:
-        backgroundColor: '{colors.gray-18-a85}'
-        textColor: '{colors.white-a95}'
-        typography: '{typography.small}'
-        rounded: '{rounded.panel}'
-    button-glass:
-        backgroundColor: '{colors.background}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.body}'
-        rounded: '{rounded.lg}'
-    button-glass-hover:
-        backgroundColor: '{colors.gray-11-a75}'
-    code-block:
-        backgroundColor: '{colors.black-a40}'
-        textColor: '{colors.foreground}'
-        typography: '{typography.code}'
-        rounded: '{rounded.sm}'
+  header:
+    backgroundColor: "{colors.gray-11-a66}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.small}"
+    rounded: "{rounded.capsule}"
+  content-window:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+  listen-window:
+    backgroundColor: "{colors.gray-11-a66}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.reading}"
+    rounded: "{rounded.xl}"
+  settings-window:
+    backgroundColor: "{colors.black-a80}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.lg}"
+  plan-menu:
+    backgroundColor: "{colors.black-a90}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.panel}"
+  recovery-toast:
+    backgroundColor: "{colors.gray-18-a85}"
+    textColor: "{colors.white-a95}"
+    typography: "{typography.small}"
+    rounded: "{rounded.panel}"
+  button-glass:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.body}"
+    rounded: "{rounded.lg}"
+  button-glass-hover:
+    backgroundColor: "{colors.gray-11-a75}"
+  code-block:
+    backgroundColor: "{colors.black-a40}"
+    textColor: "{colors.foreground}"
+    typography: "{typography.code}"
+    rounded: "{rounded.sm}"
 ---
 
 # Whisper Desktop

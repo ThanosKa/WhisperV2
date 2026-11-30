@@ -1,106 +1,167 @@
-import { describe, expect, test } from 'vitest';
-import type { EventArgs } from '@/shared/ipc';
+import { describe, expect, test } from "vitest";
+import type { EventArgs } from "@/shared/ipc";
 import {
-    emptyTranscript,
-    speakerSide,
-    transcriptReducer,
-    transcriptText,
-    type TranscriptAction,
-    type TranscriptState,
-} from '@/renderer/listen/transcript-state';
+  emptyTranscript,
+  speakerSide,
+  transcriptReducer,
+  transcriptText,
+  type TranscriptAction,
+  type TranscriptState,
+} from "@/renderer/listen/transcript-state";
 
+type SttUpdate = EventArgs["stt-update"][0];
 
-type SttUpdate = EventArgs['stt-update'][0];
-
-const utterance = ({ speaker, text, kind }: { speaker: string; text: string; kind: 'partial' | 'final' }): TranscriptAction => ({
-    kind: 'update',
-    update: { speaker, text, isPartial: kind === 'partial', isFinal: kind === 'final', timestamp: 1 },
+const utterance = ({
+  speaker,
+  text,
+  kind,
+}: {
+  speaker: string;
+  text: string;
+  kind: "partial" | "final";
+}): TranscriptAction => ({
+  kind: "update",
+  update: {
+    speaker,
+    text,
+    isPartial: kind === "partial",
+    isFinal: kind === "final",
+    timestamp: 1,
+  },
 });
 
 const run = ({ actions }: { actions: TranscriptAction[] }): TranscriptState =>
-    actions.reduce((state, action) => transcriptReducer({ state, action }), emptyTranscript);
+  actions.reduce(
+    (state, action) => transcriptReducer({ state, action }),
+    emptyTranscript,
+  );
 
-describe('the transcript', () => {
-    test('a partial line is replaced by the next one from the same speaker, then closed by the final one', () => {
-        const state = run({
-            actions: [
-                utterance({ speaker: 'Them', text: 'Hel', kind: 'partial' }),
-                utterance({ speaker: 'Them', text: 'Hello the', kind: 'partial' }),
-                utterance({ speaker: 'Them', text: 'Hello there', kind: 'final' }),
-            ],
-        });
-
-        expect(state.messages).toEqual([{ id: 0, speaker: 'Them', text: 'Hello there', isPartial: false, isFinal: true }]);
+describe("the transcript", () => {
+  test("a partial line is replaced by the next one from the same speaker, then closed by the final one", () => {
+    const state = run({
+      actions: [
+        utterance({ speaker: "Them", text: "Hel", kind: "partial" }),
+        utterance({ speaker: "Them", text: "Hello the", kind: "partial" }),
+        utterance({ speaker: "Them", text: "Hello there", kind: "final" }),
+      ],
     });
 
-    test('each speaker has their own open line, and a final with no open line is a new line', () => {
-        const state = run({
-            actions: [
-                utterance({ speaker: 'Them', text: 'So', kind: 'partial' }),
-                utterance({ speaker: 'Me', text: 'Yes', kind: 'partial' }),
-                utterance({ speaker: 'Them', text: 'So we agree', kind: 'final' }),
-                utterance({ speaker: 'Them', text: 'Great', kind: 'final' }),
-            ],
-        });
+    expect(state.messages).toEqual([
+      {
+        id: 0,
+        speaker: "Them",
+        text: "Hello there",
+        isPartial: false,
+        isFinal: true,
+      },
+    ]);
+  });
 
-        expect(state.messages.map(({ id, speaker, text, isFinal }) => ({ id, speaker, text, isFinal }))).toEqual([
-            { id: 0, speaker: 'Them', text: 'So we agree', isFinal: true },
-            { id: 1, speaker: 'Me', text: 'Yes', isFinal: false },
-            { id: 2, speaker: 'Them', text: 'Great', isFinal: true },
-        ]);
+  test("each speaker has their own open line, and a final with no open line is a new line", () => {
+    const state = run({
+      actions: [
+        utterance({ speaker: "Them", text: "So", kind: "partial" }),
+        utterance({ speaker: "Me", text: "Yes", kind: "partial" }),
+        utterance({ speaker: "Them", text: "So we agree", kind: "final" }),
+        utterance({ speaker: "Them", text: "Great", kind: "final" }),
+      ],
     });
 
-    test('removes the Soniox markers, and skips a line with nothing left', () => {
-        const state = run({
-            actions: [
-                utterance({ speaker: 'Them', text: 'Hello <end>', kind: 'final' }),
-                utterance({ speaker: 'Them', text: '<noise>', kind: 'final' }),
-                utterance({ speaker: 'Them', text: '  <laughter>  ', kind: 'final' }),
-                utterance({ speaker: 'Me', text: 'a <NOISE> b', kind: 'final' }),
-            ],
-        });
+    expect(
+      state.messages.map(({ id, speaker, text, isFinal }) => ({
+        id,
+        speaker,
+        text,
+        isFinal,
+      })),
+    ).toEqual([
+      { id: 0, speaker: "Them", text: "So we agree", isFinal: true },
+      { id: 1, speaker: "Me", text: "Yes", isFinal: false },
+      { id: 2, speaker: "Them", text: "Great", isFinal: true },
+    ]);
+  });
 
-        expect(state.messages.map(message => message.text)).toEqual(['Hello', 'a  b']);
-        expect(state.updates).toBe(2);
+  test("removes the Soniox markers, and skips a line with nothing left", () => {
+    const state = run({
+      actions: [
+        utterance({ speaker: "Them", text: "Hello <end>", kind: "final" }),
+        utterance({ speaker: "Them", text: "<noise>", kind: "final" }),
+        utterance({ speaker: "Them", text: "  <laughter>  ", kind: "final" }),
+        utterance({ speaker: "Me", text: "a <NOISE> b", kind: "final" }),
+      ],
     });
 
-    test('a stored row with no text is skipped; one with no speaker is Them', () => {
-        const rows: SttUpdate[] = [
-            { speaker: 'Me', text: null, isPartial: false, isFinal: true },
-            { speaker: null, text: 'From before', isPartial: false, isFinal: true },
-        ];
-        const state = run({ actions: rows.map(update => ({ kind: 'update', update })) });
+    expect(state.messages.map((message) => message.text)).toEqual([
+      "Hello",
+      "a  b",
+    ]);
+    expect(state.updates).toBe(2);
+  });
 
-        expect(state.messages).toEqual([{ id: 0, speaker: 'Them', text: 'From before', isPartial: false, isFinal: true }]);
+  test("a stored row with no text is skipped; one with no speaker is Them", () => {
+    const rows: SttUpdate[] = [
+      { speaker: "Me", text: null, isPartial: false, isFinal: true },
+      { speaker: null, text: "From before", isPartial: false, isFinal: true },
+    ];
+    const state = run({
+      actions: rows.map((update) => ({ kind: "update", update })),
     });
 
-    test('a reset empties the lines and the quota notice, and the ids keep counting', () => {
-        const state = run({
-            actions: [utterance({ speaker: 'Me', text: 'One', kind: 'final' }), { kind: 'quota-exceeded' }, { kind: 'reset' }, utterance({ speaker: 'Me', text: 'Two', kind: 'final' })],
-        });
+    expect(state.messages).toEqual([
+      {
+        id: 0,
+        speaker: "Them",
+        text: "From before",
+        isPartial: false,
+        isFinal: true,
+      },
+    ]);
+  });
 
-        expect(state.quotaExceeded).toBe(false);
-        expect(state.messages).toEqual([{ id: 1, speaker: 'Me', text: 'Two', isPartial: false, isFinal: true }]);
+  test("a reset empties the lines and the quota notice, and the ids keep counting", () => {
+    const state = run({
+      actions: [
+        utterance({ speaker: "Me", text: "One", kind: "final" }),
+        { kind: "quota-exceeded" },
+        { kind: "reset" },
+        utterance({ speaker: "Me", text: "Two", kind: "final" }),
+      ],
     });
 
-    test('the quota notice stays until a reset', () => {
-        const state = run({ actions: [{ kind: 'quota-exceeded' }, utterance({ speaker: 'Me', text: 'One', kind: 'final' })] });
+    expect(state.quotaExceeded).toBe(false);
+    expect(state.messages).toEqual([
+      { id: 1, speaker: "Me", text: "Two", isPartial: false, isFinal: true },
+    ]);
+  });
 
-        expect(state.quotaExceeded).toBe(true);
+  test("the quota notice stays until a reset", () => {
+    const state = run({
+      actions: [
+        { kind: "quota-exceeded" },
+        utterance({ speaker: "Me", text: "One", kind: "final" }),
+      ],
     });
 
-    test('the copied transcript is one "Speaker: text" line per message', () => {
-        const state = run({
-            actions: [utterance({ speaker: 'Them', text: 'Hello', kind: 'final' }), utterance({ speaker: 'Me', text: 'Hi', kind: 'final' })],
-        });
+    expect(state.quotaExceeded).toBe(true);
+  });
 
-        expect(transcriptText({ messages: state.messages })).toBe('Them: Hello\nMe: Hi');
-        expect(transcriptText({ messages: [] })).toBe('');
+  test('the copied transcript is one "Speaker: text" line per message', () => {
+    const state = run({
+      actions: [
+        utterance({ speaker: "Them", text: "Hello", kind: "final" }),
+        utterance({ speaker: "Me", text: "Hi", kind: "final" }),
+      ],
     });
 
-    test('Me is on the right, everyone else on the left', () => {
-        expect(speakerSide({ speaker: 'Me' })).toBe('me');
-        expect(speakerSide({ speaker: 'me' })).toBe('me');
-        expect(speakerSide({ speaker: 'Them' })).toBe('them');
-    });
+    expect(transcriptText({ messages: state.messages })).toBe(
+      "Them: Hello\nMe: Hi",
+    );
+    expect(transcriptText({ messages: [] })).toBe("");
+  });
+
+  test("Me is on the right, everyone else on the left", () => {
+    expect(speakerSide({ speaker: "Me" })).toBe("me");
+    expect(speakerSide({ speaker: "me" })).toBe("me");
+    expect(speakerSide({ speaker: "Them" })).toBe("them");
+  });
 });

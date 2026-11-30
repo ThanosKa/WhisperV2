@@ -3,7 +3,6 @@ import { FAKE_USER } from "./fake-server";
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import { askAQuestion, listenUntilTranscript } from "./flows";
 
-
 const SCREENSHOT_TOLERANCE = { threshold: 0.1, maxDiffPixels: 5 };
 
 const SCREENSHOT_LABEL = /^Screenshot •/;

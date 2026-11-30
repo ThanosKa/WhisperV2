@@ -1,6 +1,6 @@
-import { StrictMode, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { StrictMode, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 
 /**
  * Renders a window's component into its page's `#root`. Main sends a new window its first state once
@@ -9,8 +9,9 @@ import { createRoot } from 'react-dom/client';
  * subscription exists before the page's module script ends, before the load event.
  */
 export function mountWindow({ app }: { app: ReactNode }): void {
-    const container = document.getElementById('root');
-    if (container === null) throw new Error('The window page has no #root element');
-    const root = createRoot(container);
-    flushSync(() => root.render(<StrictMode>{app}</StrictMode>));
+  const container = document.getElementById("root");
+  if (container === null)
+    throw new Error("The window page has no #root element");
+  const root = createRoot(container);
+  flushSync(() => root.render(<StrictMode>{app}</StrictMode>));
 }

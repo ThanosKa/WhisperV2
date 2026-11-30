@@ -17,7 +17,6 @@ import {
   type UserState,
 } from "./ipc-types";
 
-
 const result = <T>() => z.custom<T>();
 
 const none = z.tuple([]);

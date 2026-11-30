@@ -1,17 +1,23 @@
-import { z } from 'zod';
-import type { AskState, ScreenshotData } from '@/shared/ipc-types';
+import { z } from "zod";
+import type { AskState, ScreenshotData } from "@/shared/ipc-types";
 
-
-const CitationSchema = z.object({ url: z.string().refine(url => URL.canParse(url)), title: z.string() });
+const CitationSchema = z.object({
+  url: z.string().refine((url) => URL.canParse(url)),
+  title: z.string(),
+});
 export type Citation = z.infer<typeof CitationSchema>;
 
 /** Main's `citations` (unknown on the wire): the list of url and title, leaving out anything else. */
-export function parseCitations({ citations }: { citations: unknown }): Citation[] {
-    if (!Array.isArray(citations)) return [];
-    return citations.flatMap((citation: unknown) => {
-        const parsed = CitationSchema.safeParse(citation);
-        return parsed.success ? [parsed.data] : [];
-    });
+export function parseCitations({
+  citations,
+}: {
+  citations: unknown;
+}): Citation[] {
+  if (!Array.isArray(citations)) return [];
+  return citations.flatMap((citation: unknown) => {
+    const parsed = CitationSchema.safeParse(citation);
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
 /**
@@ -19,96 +25,126 @@ export function parseCitations({ citations }: { citations: unknown }): Citation[
  * `done` once the typing has ended (its copy button shows then).
  */
 export type ThreadItem =
-    | { kind: 'question'; id: number; text: string; screenshot: ScreenshotData | null }
-    | {
-          kind: 'answer';
-          id: number;
-          text: string;
-          shown: number;
-          done: boolean;
-          sources: Citation[] | null;
-          citationLinks: Citation[] | null;
-      }
-    | { kind: 'interrupted'; id: number };
+  | {
+      kind: "question";
+      id: number;
+      text: string;
+      screenshot: ScreenshotData | null;
+    }
+  | {
+      kind: "answer";
+      id: number;
+      text: string;
+      shown: number;
+      done: boolean;
+      sources: Citation[] | null;
+      citationLinks: Citation[] | null;
+    }
+  | { kind: "interrupted"; id: number };
 
-type Answer = Extract<ThreadItem, { kind: 'answer' }>;
+type Answer = Extract<ThreadItem, { kind: "answer" }>;
 
 export type AskView = {
-    thread: ThreadItem[];
-    nextId: number;
-    currentQuestion: string;
-    currentResponse: string;
-    isLoading: boolean;
-    isStreaming: boolean;
-    interrupted: boolean;
-    isSearching: boolean;
-    searchCompleted: boolean;
-    searchQuery: string | null;
-    citations: Citation[];
-    showTextInput: boolean;
-    searchQueries: string[];
-    isAnalyzing: boolean;
-    analyzeRun: number;
-    activeAnswerId: number | null;
-    hasTypedAnswer: boolean;
-    typing: boolean;
-    wordCount: number;
-    appendedCurrentQuestion: boolean;
-    lastScreenshotTimestamp: number | null;
+  thread: ThreadItem[];
+  nextId: number;
+  currentQuestion: string;
+  currentResponse: string;
+  isLoading: boolean;
+  isStreaming: boolean;
+  interrupted: boolean;
+  isSearching: boolean;
+  searchCompleted: boolean;
+  searchQuery: string | null;
+  citations: Citation[];
+  showTextInput: boolean;
+  searchQueries: string[];
+  isAnalyzing: boolean;
+  analyzeRun: number;
+  activeAnswerId: number | null;
+  hasTypedAnswer: boolean;
+  typing: boolean;
+  wordCount: number;
+  appendedCurrentQuestion: boolean;
+  lastScreenshotTimestamp: number | null;
 };
 
 export type AskAction =
-    | { kind: 'send'; text: string }
-    | { kind: 'main-state'; state: AskState }
-    | { kind: 'type-next'; words: number }
-    | { kind: 'analyze-elapsed' }
-    | { kind: 'interrupt-requested' }
-    | { kind: 'stop' }
-    | { kind: 'close' }
-    | { kind: 'stream-error'; text: string };
+  | { kind: "send"; text: string }
+  | { kind: "main-state"; state: AskState }
+  | { kind: "type-next"; words: number }
+  | { kind: "analyze-elapsed" }
+  | { kind: "interrupt-requested" }
+  | { kind: "stop" }
+  | { kind: "close" }
+  | { kind: "stream-error"; text: string };
 
 export const emptyAsk: AskView = {
-    thread: [],
-    nextId: 1,
-    currentQuestion: '',
-    currentResponse: '',
-    isLoading: false,
-    isStreaming: false,
-    interrupted: false,
-    isSearching: false,
-    searchCompleted: false,
-    searchQuery: null,
-    citations: [],
-    showTextInput: true,
-    searchQueries: [],
-    isAnalyzing: false,
-    analyzeRun: 0,
-    activeAnswerId: null,
-    hasTypedAnswer: false,
-    typing: false,
-    wordCount: 0,
-    appendedCurrentQuestion: false,
-    lastScreenshotTimestamp: null,
+  thread: [],
+  nextId: 1,
+  currentQuestion: "",
+  currentResponse: "",
+  isLoading: false,
+  isStreaming: false,
+  interrupted: false,
+  isSearching: false,
+  searchCompleted: false,
+  searchQuery: null,
+  citations: [],
+  showTextInput: true,
+  searchQueries: [],
+  isAnalyzing: false,
+  analyzeRun: 0,
+  activeAnswerId: null,
+  hasTypedAnswer: false,
+  typing: false,
+  wordCount: 0,
+  appendedCurrentQuestion: false,
+  lastScreenshotTimestamp: null,
 };
 
-const appendQuestion = ({ state, text, screenshot }: { state: AskView; text: string; screenshot: ScreenshotData | null }): AskView => ({
-    ...state,
-    thread: [...state.thread, { kind: 'question', id: state.nextId, text, screenshot }],
-    nextId: state.nextId + 1,
+const appendQuestion = ({
+  state,
+  text,
+  screenshot,
+}: {
+  state: AskView;
+  text: string;
+  screenshot: ScreenshotData | null;
+}): AskView => ({
+  ...state,
+  thread: [
+    ...state.thread,
+    { kind: "question", id: state.nextId, text, screenshot },
+  ],
+  nextId: state.nextId + 1,
 });
 
-const withScreenshotOnLastQuestion = ({ state, screenshot }: { state: AskView; screenshot: ScreenshotData }): AskView => {
-    const index = state.thread.findLastIndex(item => item.kind === 'question');
-    const last = state.thread[index];
-    if (last === undefined || last.kind !== 'question' || last.screenshot !== null) return state;
-    return { ...state, thread: state.thread.with(index, { ...last, screenshot }) };
+const withScreenshotOnLastQuestion = ({
+  state,
+  screenshot,
+}: {
+  state: AskView;
+  screenshot: ScreenshotData;
+}): AskView => {
+  const index = state.thread.findLastIndex((item) => item.kind === "question");
+  const last = state.thread[index];
+  if (
+    last === undefined ||
+    last.kind !== "question" ||
+    last.screenshot !== null
+  )
+    return state;
+  return {
+    ...state,
+    thread: state.thread.with(index, { ...last, screenshot }),
+  };
 };
 
 const BASE_DELAY_MS = 1;
 
 /** The wait before the next word: 1 ms, falling off as the answer grows, so a long answer types fast. */
 export function typewriterDelay({ wordIndex }: { wordIndex: number }): number {
-    return BASE_DELAY_MS * Math.exp(-wordIndex / 30);
+  return BASE_DELAY_MS * Math.exp(-wordIndex / 30);
 }
 
 const TYPING_INTERVAL_MS = 4;
@@ -118,212 +154,421 @@ const TYPING_INTERVAL_MS = 4;
  * a long answer that takes a while to draw is still typed at the same pace.
  */
 export function wordsDue({ elapsedMs }: { elapsedMs: number }): number {
-    return Math.max(1, Math.floor(elapsedMs / TYPING_INTERVAL_MS));
+  return Math.max(1, Math.floor(elapsedMs / TYPING_INTERVAL_MS));
 }
 
 const activeAnswer = ({ state }: { state: AskView }): Answer | undefined =>
-    state.thread.find((item): item is Answer => item.kind === 'answer' && item.id === state.activeAnswerId);
+  state.thread.find(
+    (item): item is Answer =>
+      item.kind === "answer" && item.id === state.activeAnswerId,
+  );
 
-const withActiveAnswer = ({ state, change }: { state: AskView; change: (answer: Answer) => Answer }): AskView => ({
-    ...state,
-    thread: state.thread.map(item => (item.kind === 'answer' && item.id === state.activeAnswerId ? change(item) : item)),
+const withActiveAnswer = ({
+  state,
+  change,
+}: {
+  state: AskView;
+  change: (answer: Answer) => Answer;
+}): AskView => ({
+  ...state,
+  thread: state.thread.map((item) =>
+    item.kind === "answer" && item.id === state.activeAnswerId
+      ? change(item)
+      : item,
+  ),
 });
 
 /** Whether the typewriter has a word to type now, or an ending to make: it idles while it waits for main. */
 export function isTypingDue({ state }: { state: AskView }): boolean {
-    const answer = activeAnswer({ state });
-    return state.typing && answer !== undefined && (answer.shown < answer.text.length || !state.isStreaming);
+  const answer = activeAnswer({ state });
+  return (
+    state.typing &&
+    answer !== undefined &&
+    (answer.shown < answer.text.length || !state.isStreaming)
+  );
 }
 
 /** Every answer in the thread as it shows now: the part typed out so far. */
-export function shownAnswers({ state }: { state: AskView }): { id: number; text: string; done: boolean }[] {
-    return state.thread.flatMap(item => (item.kind === 'answer' ? [{ id: item.id, text: item.text.slice(0, item.shown), done: item.done }] : []));
+export function shownAnswers({
+  state,
+}: {
+  state: AskView;
+}): { id: number; text: string; done: boolean }[] {
+  return state.thread.flatMap((item) =>
+    item.kind === "answer"
+      ? [{ id: item.id, text: item.text.slice(0, item.shown), done: item.done }]
+      : [],
+  );
 }
 
 function stopTyping({ state }: { state: AskView }): AskView {
-    const typed = withActiveAnswer({ state, change: answer => ({ ...answer, done: true }) });
-    const linked =
-        typed.citations.length === 0
-            ? typed.thread
-            : typed.thread.map(item => (item.kind === 'answer' && item.citationLinks === null ? { ...item, citationLinks: typed.citations } : item));
-    const finished: AskView = { ...typed, thread: linked, typing: false, isStreaming: false, activeAnswerId: null };
-    if (!finished.interrupted || finished.thread.some(item => item.kind === 'interrupted')) return finished;
-    return { ...finished, thread: [...finished.thread, { kind: 'interrupted', id: finished.nextId }], nextId: finished.nextId + 1 };
+  const typed = withActiveAnswer({
+    state,
+    change: (answer) => ({ ...answer, done: true }),
+  });
+  const linked =
+    typed.citations.length === 0
+      ? typed.thread
+      : typed.thread.map((item) =>
+          item.kind === "answer" && item.citationLinks === null
+            ? { ...item, citationLinks: typed.citations }
+            : item,
+        );
+  const finished: AskView = {
+    ...typed,
+    thread: linked,
+    typing: false,
+    isStreaming: false,
+    activeAnswerId: null,
+  };
+  if (
+    !finished.interrupted ||
+    finished.thread.some((item) => item.kind === "interrupted")
+  )
+    return finished;
+  return {
+    ...finished,
+    thread: [...finished.thread, { kind: "interrupted", id: finished.nextId }],
+    nextId: finished.nextId + 1,
+  };
 }
 
 function typeNextWord({ state }: { state: AskView }): AskView {
-    const answer = activeAnswer({ state });
-    if (!state.typing || answer === undefined) return state;
-    if (!state.isStreaming && answer.shown >= answer.text.length) return stopTyping({ state });
+  const answer = activeAnswer({ state });
+  if (!state.typing || answer === undefined) return state;
+  if (!state.isStreaming && answer.shown >= answer.text.length)
+    return stopTyping({ state });
 
-    const nextSpace = answer.text.indexOf(' ', answer.shown + 1);
-    const end = nextSpace === -1 ? answer.text.length : nextSpace;
-    const next =
-        end > answer.shown ? { ...withActiveAnswer({ state, change: typed => ({ ...typed, shown: end }) }), wordCount: state.wordCount + 1 } : state;
-    return end < answer.text.length || next.isStreaming ? next : stopTyping({ state: next });
+  const nextSpace = answer.text.indexOf(" ", answer.shown + 1);
+  const end = nextSpace === -1 ? answer.text.length : nextSpace;
+  const next =
+    end > answer.shown
+      ? {
+          ...withActiveAnswer({
+            state,
+            change: (typed) => ({ ...typed, shown: end }),
+          }),
+          wordCount: state.wordCount + 1,
+        }
+      : state;
+  return end < answer.text.length || next.isStreaming
+    ? next
+    : stopTyping({ state: next });
 }
 
 function renderAnswer({ state }: { state: AskView }): AskView {
-    if (state.currentResponse === '' || !(state.isStreaming || !state.hasTypedAnswer)) return state;
-    let next = state;
-    if (next.activeAnswerId === null) {
-        const answer: Answer = { kind: 'answer', id: next.nextId, text: '', shown: 0, done: false, sources: null, citationLinks: null };
-        next = { ...next, thread: [...next.thread, answer], nextId: next.nextId + 1, activeAnswerId: answer.id, hasTypedAnswer: true, wordCount: 0 };
-    }
-    const text = next.currentResponse;
-    return { ...withActiveAnswer({ state: next, change: answer => ({ ...answer, text }) }), typing: true };
+  if (
+    state.currentResponse === "" ||
+    !(state.isStreaming || !state.hasTypedAnswer)
+  )
+    return state;
+  let next = state;
+  if (next.activeAnswerId === null) {
+    const answer: Answer = {
+      kind: "answer",
+      id: next.nextId,
+      text: "",
+      shown: 0,
+      done: false,
+      sources: null,
+      citationLinks: null,
+    };
+    next = {
+      ...next,
+      thread: [...next.thread, answer],
+      nextId: next.nextId + 1,
+      activeAnswerId: answer.id,
+      hasTypedAnswer: true,
+      wordCount: 0,
+    };
+  }
+  const text = next.currentResponse;
+  return {
+    ...withActiveAnswer({
+      state: next,
+      change: (answer) => ({ ...answer, text }),
+    }),
+    typing: true,
+  };
 }
 
 function attachSources({ state }: { state: AskView }): AskView {
-    const last = state.thread.at(-1);
-    const waiting = askIndicators({ state });
-    if (state.citations.length === 0 || state.isStreaming || state.isSearching || waiting.waiting !== null) return state;
-    if (last === undefined || last.kind !== 'answer' || last.sources !== null) return state;
-    return { ...state, thread: state.thread.with(-1, { ...last, sources: state.citations }) };
+  const last = state.thread.at(-1);
+  const waiting = askIndicators({ state });
+  if (
+    state.citations.length === 0 ||
+    state.isStreaming ||
+    state.isSearching ||
+    waiting.waiting !== null
+  )
+    return state;
+  if (last === undefined || last.kind !== "answer" || last.sources !== null)
+    return state;
+  return {
+    ...state,
+    thread: state.thread.with(-1, { ...last, sources: state.citations }),
+  };
 }
 
-const render = ({ state }: { state: AskView }): AskView => attachSources({ state: renderAnswer({ state }) });
+const render = ({ state }: { state: AskView }): AskView =>
+  attachSources({ state: renderAnswer({ state }) });
 
-function applyMainState({ state, main }: { state: AskView; main: AskState }): AskView {
-    const startedLoading = main.isLoading && !state.isLoading;
-    let next: AskView = {
-        ...state,
-        currentQuestion: main.currentQuestion,
-        currentResponse: main.currentResponse,
-        isLoading: main.isLoading,
-        isStreaming: main.isStreaming,
-        interrupted: main.interrupted,
-        isSearching: main.isSearching,
-        searchCompleted: main.searchCompleted,
-        searchQuery: main.searchQuery,
-        citations: parseCitations({ citations: main.citations }),
-        showTextInput: main.showTextInput,
+function applyMainState({
+  state,
+  main,
+}: {
+  state: AskView;
+  main: AskState;
+}): AskView {
+  const startedLoading = main.isLoading && !state.isLoading;
+  let next: AskView = {
+    ...state,
+    currentQuestion: main.currentQuestion,
+    currentResponse: main.currentResponse,
+    isLoading: main.isLoading,
+    isStreaming: main.isStreaming,
+    interrupted: main.interrupted,
+    isSearching: main.isSearching,
+    searchCompleted: main.searchCompleted,
+    searchQuery: main.searchQuery,
+    citations: parseCitations({ citations: main.citations }),
+    showTextInput: main.showTextInput,
+  };
+  const query = main.searchQuery;
+  if (
+    main.isSearching &&
+    query !== null &&
+    query !== "" &&
+    !next.searchQueries.includes(query)
+  ) {
+    next = { ...next, searchQueries: [...next.searchQueries, query] };
+  }
+  if (startedLoading)
+    next = { ...next, isAnalyzing: true, analyzeRun: next.analyzeRun + 1 };
+  const screenshot =
+    main.screenshotData !== null && main.screenshotData.base64 !== ""
+      ? main.screenshotData
+      : null;
+
+  if (startedLoading && main.currentQuestion !== "") {
+    if (next.appendedCurrentQuestion) {
+      next = { ...next, appendedCurrentQuestion: false };
+      if (screenshot !== null)
+        next = {
+          ...withScreenshotOnLastQuestion({ state: next, screenshot }),
+          lastScreenshotTimestamp: screenshot.timestamp,
+        };
+    } else {
+      next = appendQuestion({
+        state: next,
+        text: main.currentQuestion,
+        screenshot,
+      });
+      if (main.screenshotData !== null)
+        next = {
+          ...next,
+          lastScreenshotTimestamp: main.screenshotData.timestamp,
+        };
+    }
+  }
+
+  if (
+    screenshot !== null &&
+    next.lastScreenshotTimestamp !== screenshot.timestamp
+  ) {
+    next = {
+      ...withScreenshotOnLastQuestion({ state: next, screenshot }),
+      lastScreenshotTimestamp: screenshot.timestamp,
     };
-    const query = main.searchQuery;
-    if (main.isSearching && query !== null && query !== '' && !next.searchQueries.includes(query)) {
-        next = { ...next, searchQueries: [...next.searchQueries, query] };
-    }
-    if (startedLoading) next = { ...next, isAnalyzing: true, analyzeRun: next.analyzeRun + 1 };
-    const screenshot = main.screenshotData !== null && main.screenshotData.base64 !== '' ? main.screenshotData : null;
-
-    if (startedLoading && main.currentQuestion !== '') {
-        if (next.appendedCurrentQuestion) {
-            next = { ...next, appendedCurrentQuestion: false };
-            if (screenshot !== null) next = { ...withScreenshotOnLastQuestion({ state: next, screenshot }), lastScreenshotTimestamp: screenshot.timestamp };
-        } else {
-            next = appendQuestion({ state: next, text: main.currentQuestion, screenshot });
-            if (main.screenshotData !== null) next = { ...next, lastScreenshotTimestamp: main.screenshotData.timestamp };
-        }
-    }
-
-    if (screenshot !== null && next.lastScreenshotTimestamp !== screenshot.timestamp) {
-        next = { ...withScreenshotOnLastQuestion({ state: next, screenshot }), lastScreenshotTimestamp: screenshot.timestamp };
-    }
-    return next;
+  }
+  return next;
 }
 
-export function askReducer({ state, action }: { state: AskView; action: AskAction }): AskView {
-    switch (action.kind) {
-        case 'send': {
-            const asked = appendQuestion({ state, text: action.text, screenshot: null });
-            return render({
-                state: {
-                    ...asked,
-                    appendedCurrentQuestion: true,
-                    isSearching: false,
-                    searchCompleted: false,
-                    searchQuery: '',
-                    searchQueries: [],
-                    citations: [],
-                    currentResponse: '',
-                },
-            });
-        }
-        case 'main-state':
-            return render({ state: applyMainState({ state, main: action.state }) });
-        case 'type-next': {
-            let next = state;
-            for (let word = 0; word < action.words && next.typing; word++) next = typeNextWord({ state: next });
-            return next;
-        }
-        case 'analyze-elapsed':
-            return render({ state: { ...state, isAnalyzing: false } });
-        case 'interrupt-requested':
-            return { ...state, interrupted: true };
-        case 'stop':
-            return stopTyping({ state });
-        case 'close':
-            return { ...emptyAsk, nextId: state.nextId, analyzeRun: state.analyzeRun };
-        case 'stream-error':
-            return render({
-                state: { ...state, isLoading: false, isStreaming: true, interrupted: false, showTextInput: false, currentResponse: action.text },
-            });
+export function askReducer({
+  state,
+  action,
+}: {
+  state: AskView;
+  action: AskAction;
+}): AskView {
+  switch (action.kind) {
+    case "send": {
+      const asked = appendQuestion({
+        state,
+        text: action.text,
+        screenshot: null,
+      });
+      return render({
+        state: {
+          ...asked,
+          appendedCurrentQuestion: true,
+          isSearching: false,
+          searchCompleted: false,
+          searchQuery: "",
+          searchQueries: [],
+          citations: [],
+          currentResponse: "",
+        },
+      });
     }
+    case "main-state":
+      return render({ state: applyMainState({ state, main: action.state }) });
+    case "type-next": {
+      let next = state;
+      for (let word = 0; word < action.words && next.typing; word++)
+        next = typeNextWord({ state: next });
+      return next;
+    }
+    case "analyze-elapsed":
+      return render({ state: { ...state, isAnalyzing: false } });
+    case "interrupt-requested":
+      return { ...state, interrupted: true };
+    case "stop":
+      return stopTyping({ state });
+    case "close":
+      return {
+        ...emptyAsk,
+        nextId: state.nextId,
+        analyzeRun: state.analyzeRun,
+      };
+    case "stream-error":
+      return render({
+        state: {
+          ...state,
+          isLoading: false,
+          isStreaming: true,
+          interrupted: false,
+          showTextInput: false,
+          currentResponse: action.text,
+        },
+      });
+  }
 }
 
-const DEFAULT_API_BASE_URL = 'https://www.app-whisper.com';
+const DEFAULT_API_BASE_URL = "https://www.app-whisper.com";
 
 /** The answer shown for a failed request: the daily limit, with a link to the pricing page, or a plain apology. */
-export function streamErrorText({ error, apiBaseUrl }: { error: string; apiBaseUrl: string }): string {
-    const isQuota = error === 'quota_exceeded' || /429|too many requests/i.test(error);
-    if (!isQuota) return 'Something went wrong.';
-    const pricingUrl = `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, '')}/pricing`;
-    return `**Daily limit reached**\n\nYou've used all your free responses for today.\n\n[Upgrade to Pro](${pricingUrl}) for unlimited responses.`;
+export function streamErrorText({
+  error,
+  apiBaseUrl,
+}: {
+  error: string;
+  apiBaseUrl: string;
+}): string {
+  const isQuota =
+    error === "quota_exceeded" || /429|too many requests/i.test(error);
+  if (!isQuota) return "Something went wrong.";
+  const pricingUrl = `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "")}/pricing`;
+  return `**Daily limit reached**\n\nYou've used all your free responses for today.\n\n[Upgrade to Pro](${pricingUrl}) for unlimited responses.`;
 }
 
 /** Escape interrupts an answer that main still streams or the window still types. */
 export function interruptsOnEscape({ state }: { state: AskView }): boolean {
-    return state.isStreaming || state.typing;
+  return state.isStreaming || state.typing;
 }
 
 /** Otherwise Escape closes the window, when it shows no request and no answer. */
 export function closesOnEscape({ state }: { state: AskView }): boolean {
-    return state.currentResponse === '' && !state.isLoading && !state.isStreaming;
+  return state.currentResponse === "" && !state.isLoading && !state.isStreaming;
 }
-
 
 /** Whether there is a request or an answer: the header and the thread show only then. */
 export function hasResponse({ state }: { state: AskView }): boolean {
-    return state.isLoading || state.currentResponse !== '' || state.isStreaming || state.isSearching;
+  return (
+    state.isLoading ||
+    state.currentResponse !== "" ||
+    state.isStreaming ||
+    state.isSearching
+  );
 }
 
-export type AskHeader = { label: 'Searching' | 'Analyze' | 'Thinking' | 'AI Response'; icon: 'globe' | 'brain' | 'sparkles'; pulsing: boolean; dots: boolean };
+export type AskHeader = {
+  label: "Searching" | "Analyze" | "Thinking" | "AI Response";
+  icon: "globe" | "brain" | "sparkles";
+  pulsing: boolean;
+  dots: boolean;
+};
 
 /** The header's label and icon: the web search, the first 800 ms (Analyze), the wait for the first text (Thinking), then the answer. */
 export function askHeader({ state }: { state: AskView }): AskHeader {
-    const waitingForText = state.isLoading || (state.isStreaming && state.currentResponse === '');
-    const label = state.isSearching && !state.searchCompleted ? 'Searching' : state.isAnalyzing ? 'Analyze' : waitingForText ? 'Thinking' : 'AI Response';
-    const icon = state.isSearching ? 'globe' : state.isAnalyzing || waitingForText ? 'brain' : 'sparkles';
-    return { label, icon, pulsing: label !== 'AI Response', dots: state.isAnalyzing || waitingForText || state.isSearching };
+  const waitingForText =
+    state.isLoading || (state.isStreaming && state.currentResponse === "");
+  const label =
+    state.isSearching && !state.searchCompleted
+      ? "Searching"
+      : state.isAnalyzing
+        ? "Analyze"
+        : waitingForText
+          ? "Thinking"
+          : "AI Response";
+  const icon = state.isSearching
+    ? "globe"
+    : state.isAnalyzing || waitingForText
+      ? "brain"
+      : "sparkles";
+  return {
+    label,
+    icon,
+    pulsing: label !== "AI Response",
+    dots: state.isAnalyzing || waitingForText || state.isSearching,
+  };
 }
 
-export type SearchStatus = { label: string; query: string; shiny: 'label' | 'query' };
+export type SearchStatus = {
+  label: string;
+  query: string;
+  shiny: "label" | "query";
+};
 
 function searchStatus({ state }: { state: AskView }): SearchStatus {
-    if (state.searchQueries.length > 0) {
-        return {
-            label: state.searchQueries.length > 1 ? 'Searching the web for multiple queries' : 'Searching the web for',
-            query: ` ${state.searchQueries.join(', ')}`,
-            shiny: 'query',
-        };
-    }
-    if (state.searchQuery === null || state.searchQuery === '') return { label: 'Searching the web...', query: '', shiny: 'label' };
-    return { label: 'Searching the web for', query: ` ${state.searchQuery}`, shiny: 'query' };
+  if (state.searchQueries.length > 0) {
+    return {
+      label:
+        state.searchQueries.length > 1
+          ? "Searching the web for multiple queries"
+          : "Searching the web for",
+      query: ` ${state.searchQueries.join(", ")}`,
+      shiny: "query",
+    };
+  }
+  if (state.searchQuery === null || state.searchQuery === "")
+    return { label: "Searching the web...", query: "", shiny: "label" };
+  return {
+    label: "Searching the web for",
+    query: ` ${state.searchQuery}`,
+    shiny: "query",
+  };
 }
 
 /**
  * What the end of the thread shows while the answer has no text yet: the search line, one pulsing
  * dot while main loads, or three dots once it streams.
  */
-export function askIndicators({ state }: { state: AskView }): { search: SearchStatus | null; waiting: 'loading' | 'streaming' | null } {
-    const noText = state.currentResponse === '' && !state.isSearching;
-    return {
-        search: state.isSearching ? searchStatus({ state }) : null,
-        waiting: state.isLoading && noText ? 'loading' : state.isStreaming && noText ? 'streaming' : null,
-    };
+export function askIndicators({ state }: { state: AskView }): {
+  search: SearchStatus | null;
+  waiting: "loading" | "streaming" | null;
+} {
+  const noText = state.currentResponse === "" && !state.isSearching;
+  return {
+    search: state.isSearching ? searchStatus({ state }) : null,
+    waiting:
+      state.isLoading && noText
+        ? "loading"
+        : state.isStreaming && noText
+          ? "streaming"
+          : null,
+  };
 }
 
 /** Each answer's Sources and the citations its markers link to (null when it has none). */
-export function answerCitations({ state }: { state: AskView }): { id: number; sources: Citation[] | null; links: Citation[] | null }[] {
-    return state.thread.flatMap(item => (item.kind === 'answer' ? [{ id: item.id, sources: item.sources, links: item.citationLinks }] : []));
+export function answerCitations({
+  state,
+}: {
+  state: AskView;
+}): { id: number; sources: Citation[] | null; links: Citation[] | null }[] {
+  return state.thread.flatMap((item) =>
+    item.kind === "answer"
+      ? [{ id: item.id, sources: item.sources, links: item.citationLinks }]
+      : [],
+  );
 }

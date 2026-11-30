@@ -55,8 +55,7 @@ const adjustWindowHeight = ({
 }: {
   winName: string;
   height: number;
-}) =>
-  invoke({ channel: "adjust-window-height", args: [{ winName, height }] });
+}) => invoke({ channel: "adjust-window-height", args: [{ winName, height }] });
 
 const api = {
   platform: {
@@ -79,7 +78,6 @@ const api = {
     openExternal: (url: string) =>
       invoke({ channel: "open-external", args: [url] }),
   },
-
 
   events: { on },
 

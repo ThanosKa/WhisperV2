@@ -149,12 +149,19 @@
 
     /* shadcn's border plus shadow of each part, the border drawn as a 1px ring (Tailwind 4 shadow-xs, sm, md, lg). */
     --shadow-control: 0 0 0 1px var(--input), 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-primary: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-primary:
+      0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
     --shadow-primary-hover: var(--shadow-primary);
     --shadow-field: 0 0 0 1px var(--input), 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-card: 0 0 0 1px var(--border), 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-    --shadow-popover: 0 0 0 1px var(--border), 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-modal: 0 0 0 1px var(--border), 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-card:
+      0 0 0 1px var(--border), 0 1px 3px 0 rgb(0 0 0 / 0.1),
+      0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-popover:
+      0 0 0 1px var(--border), 0 4px 6px -1px rgb(0 0 0 / 0.1),
+      0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-modal:
+      0 0 0 1px var(--border), 0 10px 15px -3px rgb(0 0 0 / 0.1),
+      0 4px 6px -4px rgb(0 0 0 / 0.1);
 
     --tint-gray: oklch(0.965 0 260);
     --tint-gray-hover: oklch(0.94 0 260);

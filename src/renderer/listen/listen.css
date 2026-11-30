@@ -1,17 +1,17 @@
-@import '../styles/tailwind.css';
+@import "../styles/tailwind.css";
 
 /* The page, as content.html set it for the Lit window */
 html,
 body {
-    margin: 0;
-    padding: 0;
-    min-height: 100%;
-    overflow: hidden;
-    background: transparent;
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  overflow: hidden;
+  background: transparent;
 }
 
 body {
-    font-family: var(--font-inter);
+  font-family: var(--font-inter);
 }
 
 /*
@@ -20,14 +20,14 @@ body {
  * reached this element only, not the shadow roots below it, so it is set here and not for every element.
  */
 #root {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    transform: translate3d(0, 0, 0);
-    backface-visibility: hidden;
-    perspective: 1000px;
-    transform-origin: center center;
-    contain: layout style paint;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+  transform-origin: center center;
+  contain: layout style paint;
 }
 
 /*
@@ -38,102 +38,109 @@ body {
 
 /* The panel's 1px gradient ring (a padded gradient with its content box masked out) and the glass layer behind it */
 @utility listen-panel {
-    &::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: var(--radius-xl);
-        padding: --spacing(0.25);
-        background: linear-gradient(169deg, var(--white-a15) 0%, var(--border) 50%, var(--white-a15) 100%);
-        -webkit-mask:
-            linear-gradient(var(--foreground) 0 0) content-box,
-            linear-gradient(var(--foreground) 0 0);
-        -webkit-mask-composite: destination-out;
-        mask-composite: exclude;
-        pointer-events: none;
-    }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-xl);
+    padding: --spacing(0.25);
+    background: linear-gradient(
+      169deg,
+      var(--white-a15) 0%,
+      var(--border) 50%,
+      var(--white-a15) 100%
+    );
+    -webkit-mask:
+      linear-gradient(var(--foreground) 0 0) content-box,
+      linear-gradient(var(--foreground) 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
 
-    &::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        background: var(--black-a15);
-        box-shadow: var(--shadow-card);
-        border-radius: var(--radius-xl);
-        z-index: -1;
-    }
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--black-a15);
+    box-shadow: var(--shadow-card);
+    border-radius: var(--radius-xl);
+    z-index: -1;
+  }
 }
 
 /* The transcript's and the insights' scrollbar: 8px wide */
 @utility listen-scrollbar {
-    &::-webkit-scrollbar {
-        width: --spacing(2);
-    }
-    &::-webkit-scrollbar-track {
-        background: var(--black-a10);
-        border-radius: var(--radius-sm);
-    }
-    &::-webkit-scrollbar-thumb {
-        background: var(--white-a30);
-        border-radius: var(--radius-sm);
-    }
-    &::-webkit-scrollbar-thumb:hover {
-        background: var(--white-a50);
-    }
+  &::-webkit-scrollbar {
+    width: --spacing(2);
+  }
+  &::-webkit-scrollbar-track {
+    background: var(--black-a10);
+    border-radius: var(--radius-sm);
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--white-a30);
+    border-radius: var(--radius-sm);
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--white-a50);
+  }
 }
 
 /* The scrollbar of the lists inside the insights: 6px wide */
 @utility listen-scrollbar-thin {
-    &::-webkit-scrollbar {
-        width: --spacing(1.5);
-    }
-    &::-webkit-scrollbar-track {
-        background: var(--black-a10);
-        border-radius: var(--radius-xs);
-    }
-    &::-webkit-scrollbar-thumb {
-        background: var(--white-a20);
-        border-radius: var(--radius-xs);
-    }
-    &::-webkit-scrollbar-thumb:hover {
-        background: var(--white-a40);
-    }
+  &::-webkit-scrollbar {
+    width: --spacing(1.5);
+  }
+  &::-webkit-scrollbar-track {
+    background: var(--black-a10);
+    border-radius: var(--radius-xs);
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--white-a20);
+    border-radius: var(--radius-xs);
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--white-a40);
+  }
 }
 
 /* The preset select's arrow, a 12px chevron 6px from the right edge */
 @utility listen-chevron {
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-    background-repeat: no-repeat;
-    background-position: right --spacing(1.5) center;
-    background-size: --spacing(3);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right --spacing(1.5) center;
+  background-size: --spacing(3);
 }
 
 /* The listening dots' bounce and the suggested questions' fade-in, as the Lit CSS had them */
 @theme {
-    --animate-listen-bounce: listen-bounce var(--animation-duration-bounce) var(--ease-css-in-out) infinite;
-    --animate-listen-fade-in: listen-fade-in var(--transition-duration-reveal) var(--ease-css-in-out) forwards;
+  --animate-listen-bounce: listen-bounce var(--animation-duration-bounce)
+    var(--ease-css-in-out) infinite;
+  --animate-listen-fade-in: listen-fade-in var(--transition-duration-reveal)
+    var(--ease-css-in-out) forwards;
 
-    @keyframes listen-bounce {
-        0%,
-        60%,
-        100% {
-            transform: translateY(0);
-            opacity: 0.4;
-        }
-        30% {
-            transform: translateY(-8px);
-            opacity: 1;
-        }
+  @keyframes listen-bounce {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.4;
     }
+    30% {
+      transform: translateY(-8px);
+      opacity: 1;
+    }
+  }
 
-    @keyframes listen-fade-in {
-        from {
-            opacity: 0;
-        }
-        to {
-            opacity: 1;
-        }
+  @keyframes listen-fade-in {
+    from {
+      opacity: 0;
     }
+    to {
+      opacity: 1;
+    }
+  }
 }

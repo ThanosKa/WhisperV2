@@ -1,24 +1,24 @@
-@import '../styles/tailwind.css';
+@import "../styles/tailwind.css";
 
 /* The page, as content.html set it for the Lit window, and the component's `* { font-family: var(--font-system) }` */
 html,
 body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: transparent;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
 }
 
 body {
-    font-family: var(--font-system);
+  font-family: var(--font-system);
 }
 
 /* The Lit component's host element: `:host { display: block; width: 100%; height: 100% }`, and the page's `* { box-sizing: border-box }` */
 #root {
-    display: block;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
 }

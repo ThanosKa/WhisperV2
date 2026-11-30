@@ -159,12 +159,12 @@ Light values; the dark values follow in the table. All names come from Kosmos. N
 
 Dark values:
 
-| Name | Value | Name | Value |
-| --- | --- | --- | --- |
-| background, card, popover | #0a0a0a | secondary, muted, accent, border, input | #262626 |
-| foreground, primary, card-foreground | #fafafa | muted-foreground | #a3a3a3 |
-| primary-foreground | #171717 | destructive | #7f1d1d |
-| ring | #d4d4d4 | chart 1 to 5 | #2662d9, #2eb88a, #e88c30, #af57db, #e23670 |
+| Name                                 | Value   | Name                                    | Value                                       |
+| ------------------------------------ | ------- | --------------------------------------- | ------------------------------------------- |
+| background, card, popover            | #0a0a0a | secondary, muted, accent, border, input | #262626                                     |
+| foreground, primary, card-foreground | #fafafa | muted-foreground                        | #a3a3a3                                     |
+| primary-foreground                   | #171717 | destructive                             | #7f1d1d                                     |
+| ring                                 | #d4d4d4 | chart 1 to 5                            | #2662d9, #2eb88a, #e88c30, #af57db, #e23670 |
 
 ## Typography
 

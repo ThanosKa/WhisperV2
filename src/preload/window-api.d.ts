@@ -1,7 +1,7 @@
-import type { WhisperApi } from './preload';
+import type { WhisperApi } from "./preload";
 
 declare global {
-    var api: WhisperApi;
+  var api: WhisperApi;
 }
 
 export {};

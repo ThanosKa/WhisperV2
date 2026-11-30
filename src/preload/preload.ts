@@ -1,196 +1,286 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { readApiBaseUrlArgument } from '../shared/preloadArguments';
-// Types only: the sandboxed preload cannot load zod, and main parses every payload anyway.
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import { readApiBaseUrlArgument } from "@/shared/preload-arguments";
 import type {
-    EventArgs,
-    EventChannel,
-    InvokeArgs,
-    InvokeChannel,
-    InvokeResult,
-    ListenButtonText,
-    RecoveryAction,
-    SendArgs,
-    SendChannel,
-} from '../shared/ipc';
+  EventArgs,
+  EventChannel,
+  InvokeArgs,
+  InvokeChannel,
+  InvokeResult,
+  ListenButtonText,
+  RecoveryAction,
+  SendArgs,
+  SendChannel,
+} from "@/shared/ipc";
 
-// Each wrapper takes its channel's arguments and result from the IPC list, so a renamed or
-// reshaped channel fails type-check here.
-function invoke<C extends InvokeChannel>({ channel, args }: { channel: C; args: InvokeArgs[C] }): Promise<InvokeResult[C]> {
-    return ipcRenderer.invoke(channel, ...args);
+function invoke<C extends InvokeChannel>({
+  channel,
+  args,
+}: {
+  channel: C;
+  args: InvokeArgs[C];
+}): Promise<InvokeResult[C]> {
+  return ipcRenderer.invoke(channel, ...args);
 }
 
-function send<C extends SendChannel>({ channel, args }: { channel: C; args: SendArgs[C] }): void {
-    ipcRenderer.send(channel, ...args);
+function send<C extends SendChannel>({
+  channel,
+  args,
+}: {
+  channel: C;
+  args: SendArgs[C];
+}): void {
+  ipcRenderer.send(channel, ...args);
 }
 
 // For the React windows: main's payload goes to the listener without the IPC event, and the
 // returned function removes this listener only. `useIpcEvent` (src/renderer/shared/hooks) calls it.
-function on<C extends EventChannel>({ channel, listener }: { channel: C; listener: (...args: EventArgs[C]) => void }): () => void {
-    const registered = (_event: IpcRendererEvent, ...args: EventArgs[C]) => listener(...args);
-    ipcRenderer.on(channel, registered);
-    return () => {
-        ipcRenderer.removeListener(channel, registered);
-    };
+function on<C extends EventChannel>({
+  channel,
+  listener,
+}: {
+  channel: C;
+  listener: (...args: EventArgs[C]) => void;
+}): () => void {
+  const registered = (_event: IpcRendererEvent, ...args: EventArgs[C]) =>
+    listener(...args);
+  ipcRenderer.on(channel, registered);
+  return () => {
+    ipcRenderer.removeListener(channel, registered);
+  };
 }
 
 // The Ask window and the listen window ask main for their height with this.
-const adjustWindowHeight = (winName: string, height: number) => invoke({ channel: 'adjust-window-height', args: [{ winName, height }] });
+const adjustWindowHeight = (winName: string, height: number) =>
+  invoke({ channel: "adjust-window-height", args: [{ winName, height }] });
 
 const api = {
-    // Platform information for renderer processes
-    platform: {
-        isLinux: process.platform === 'linux',
-        isMacOS: process.platform === 'darwin',
-        isWindows: process.platform === 'win32',
-        platform: process.platform,
-    },
+  platform: {
+    isLinux: process.platform === "linux",
+    isMacOS: process.platform === "darwin",
+    isWindows: process.platform === "win32",
+    platform: process.platform,
+  },
 
-    // Main's parsed API_BASE_URL, passed in the window arguments (src/shared/preloadArguments.ts)
-    env: {
-        API_BASE_URL: readApiBaseUrlArgument(process.argv) ?? '',
-    },
+  env: {
+    API_BASE_URL: readApiBaseUrlArgument(process.argv) ?? "",
+  },
 
-    // Common utilities used across multiple components
-    common: {
-        // User & Auth
-        getCurrentUser: () => invoke({ channel: 'get-current-user', args: [] }),
-        startWebappAuth: () => invoke({ channel: 'start-webapp-auth', args: [] }),
-        resetAuthState: () => invoke({ channel: 'reset-auth-state', args: [] }),
+  common: {
+    getCurrentUser: () => invoke({ channel: "get-current-user", args: [] }),
+    startWebappAuth: () => invoke({ channel: "start-webapp-auth", args: [] }),
+    resetAuthState: () => invoke({ channel: "reset-auth-state", args: [] }),
 
-        // App Control
-        quitApplication: () => invoke({ channel: 'quit-application', args: [] }),
-        openExternal: (url: string) => invoke({ channel: 'open-external', args: [url] }),
-    },
+    quitApplication: () => invoke({ channel: "quit-application", args: [] }),
+    openExternal: (url: string) =>
+      invoke({ channel: "open-external", args: [url] }),
+  },
 
-    // One group per feature, each call taking one object.
+  // One group per feature, each call taking one object.
 
-    // Every event from main: a React window listens only through `useIpcEvent`, which calls this.
-    events: { on },
+  // Every event from main: a React window listens only through `useIpcEvent`, which calls this.
+  events: { on },
 
-    // A session the app quit during (the recovery toast)
-    recovery: {
-        handleAction: ({ action, sessionId }: { action: RecoveryAction; sessionId: InvokeArgs['listen:handleRecoveryAction'][1] }) =>
-            invoke({ channel: 'listen:handleRecoveryAction', args: [action, sessionId] }),
-        // The header offers the toast for a session it was told about, placed under the header's bounds
-        showToast: ({
-            sessionInfo,
-            headerBounds,
-        }: {
-            sessionInfo: InvokeArgs['recovery-toast:show'][0];
-            headerBounds: InvokeArgs['recovery-toast:show'][1];
-        }) => invoke({ channel: 'recovery-toast:show', args: [sessionInfo, headerBounds] }),
-    },
+  // A session the app quit during (the recovery toast)
+  recovery: {
+    handleAction: ({
+      action,
+      sessionId,
+    }: {
+      action: RecoveryAction;
+      sessionId: InvokeArgs["listen:handleRecoveryAction"][1];
+    }) =>
+      invoke({
+        channel: "listen:handleRecoveryAction",
+        args: [action, sessionId],
+      }),
+    // The header offers the toast for a session it was told about, placed under the header's bounds
+    showToast: ({
+      sessionInfo,
+      headerBounds,
+    }: {
+      sessionInfo: InvokeArgs["recovery-toast:show"][0];
+      headerBounds: InvokeArgs["recovery-toast:show"][1];
+    }) =>
+      invoke({
+        channel: "recovery-toast:show",
+        args: [sessionInfo, headerBounds],
+      }),
+  },
 
-    // The plan tooltip window: keep it while the pointer is over it, hide it when the pointer leaves.
-    // The header's plan label shows it on hover and hides it (after a delay) on leave (`setVisible`).
-    plan: {
-        cancelHide: () => send({ channel: 'cancel-hide-plan-window', args: [] }),
-        hide: () => send({ channel: 'hide-plan-window', args: [] }),
-        setVisible: ({ visible }: { visible: boolean }) => send({ channel: 'window:showPlanWindow', args: [{ visible }] }),
-    },
+  // The plan tooltip window: keep it while the pointer is over it, hide it when the pointer leaves.
+  // The header's plan label shows it on hover and hides it (after a delay) on leave (`setVisible`).
+  plan: {
+    cancelHide: () => send({ channel: "cancel-hide-plan-window", args: [] }),
+    hide: () => send({ channel: "hide-plan-window", args: [] }),
+    setVisible: ({ visible }: { visible: boolean }) =>
+      send({ channel: "window:showPlanWindow", args: [{ visible }] }),
+  },
 
-    // The settings window. Sign-in, the user and quitting are `common`; updates come as events. The
-    // header's settings button shows it on hover (`show`) and hides it on leave (`hide`).
-    settings: {
-        show: () => send({ channel: 'show-settings-window', args: [] }),
-        cancelHide: () => send({ channel: 'cancel-hide-settings-window', args: [] }),
-        hide: () => send({ channel: 'hide-settings-window', args: [] }),
-        getAppVersion: () => invoke({ channel: 'settings:get-app-version', args: [] }),
-        checkForUpdates: () => invoke({ channel: 'app:check-for-updates', args: [] }),
-        installUpdate: () => invoke({ channel: 'app:install-update', args: [] }),
-        getContentProtectionStatus: () => invoke({ channel: 'get-content-protection-status', args: [] }),
-        toggleContentProtection: () => invoke({ channel: 'toggle-content-protection', args: [] }),
-        getCurrentShortcuts: () => invoke({ channel: 'settings:getCurrentShortcuts', args: [] }),
-        getDisplays: () => invoke({ channel: 'get-displays', args: [] }),
-        moveToDisplay: ({ displayId }: { displayId: number }) => invoke({ channel: 'move-to-display', args: [displayId] }),
-        moveWindowStep: ({ direction }: { direction: InvokeArgs['move-window-step'][0] }) =>
-            invoke({ channel: 'move-window-step', args: [direction] }),
-        openPersonalizePage: () => invoke({ channel: 'open-personalize-page', args: [] }),
-        openDbPath: () => invoke({ channel: 'settings:open-db-path', args: [] }),
-        showPermissionOnboarding: () => invoke({ channel: 'header:force-show-permission', args: [] }),
-        signOut: () => invoke({ channel: 'sign-out', args: [] }),
-    },
+  // The settings window. Sign-in, the user and quitting are `common`; updates come as events. The
+  // header's settings button shows it on hover (`show`) and hides it on leave (`hide`).
+  settings: {
+    show: () => send({ channel: "show-settings-window", args: [] }),
+    cancelHide: () =>
+      send({ channel: "cancel-hide-settings-window", args: [] }),
+    hide: () => send({ channel: "hide-settings-window", args: [] }),
+    getAppVersion: () =>
+      invoke({ channel: "settings:get-app-version", args: [] }),
+    checkForUpdates: () =>
+      invoke({ channel: "app:check-for-updates", args: [] }),
+    installUpdate: () => invoke({ channel: "app:install-update", args: [] }),
+    getContentProtectionStatus: () =>
+      invoke({ channel: "get-content-protection-status", args: [] }),
+    toggleContentProtection: () =>
+      invoke({ channel: "toggle-content-protection", args: [] }),
+    getCurrentShortcuts: () =>
+      invoke({ channel: "settings:getCurrentShortcuts", args: [] }),
+    getDisplays: () => invoke({ channel: "get-displays", args: [] }),
+    moveToDisplay: ({ displayId }: { displayId: number }) =>
+      invoke({ channel: "move-to-display", args: [displayId] }),
+    moveWindowStep: ({
+      direction,
+    }: {
+      direction: InvokeArgs["move-window-step"][0];
+    }) => invoke({ channel: "move-window-step", args: [direction] }),
+    openPersonalizePage: () =>
+      invoke({ channel: "open-personalize-page", args: [] }),
+    openDbPath: () => invoke({ channel: "settings:open-db-path", args: [] }),
+    showPermissionOnboarding: () =>
+      invoke({ channel: "header:force-show-permission", args: [] }),
+    signOut: () => invoke({ channel: "sign-out", args: [] }),
+  },
 
-    // The screenshot preview window: Ask's screenshot label shows it at a point on hover (`show`); it
-    // stays while the pointer is over it and hides when the pointer leaves
-    screenshot: {
-        cancelHide: () => send({ channel: 'cancel-hide-screenshot-window', args: [] }),
-        hide: () => send({ channel: 'hide-screenshot-window', args: [] }),
-        show: ({ base64Data, position }: SendArgs['show-screenshot-window'][0]) => send({ channel: 'show-screenshot-window', args: [{ base64Data, position }] }),
-    },
+  // The screenshot preview window: Ask's screenshot label shows it at a point on hover (`show`); it
+  // stays while the pointer is over it and hides when the pointer leaves
+  screenshot: {
+    cancelHide: () =>
+      send({ channel: "cancel-hide-screenshot-window", args: [] }),
+    hide: () => send({ channel: "hide-screenshot-window", args: [] }),
+    show: ({ base64Data, position }: SendArgs["show-screenshot-window"][0]) =>
+      send({
+        channel: "show-screenshot-window",
+        args: [{ base64Data, position }],
+      }),
+  },
 
-    // Audio capture (src/renderer/audio): the audio it sends main, and the macOS system-audio helper.
-    // Main's `system-audio-data` and `change-listen-capture-state` arrive through `events.on`.
-    audio: {
-        sendMicAudio: ({ data, mimeType }: InvokeArgs['listen:sendMicAudio'][0]) =>
-            invoke({ channel: 'listen:sendMicAudio', args: [{ data, mimeType }] }),
-        sendSystemAudio: ({ data, mimeType }: InvokeArgs['listen:sendSystemAudio'][0]) =>
-            invoke({ channel: 'listen:sendSystemAudio', args: [{ data, mimeType }] }),
-        startMacosSystemAudio: () => invoke({ channel: 'listen:startMacosSystemAudio', args: [] }),
-        stopMacosSystemAudio: () => invoke({ channel: 'listen:stopMacosSystemAudio', args: [] }),
-        isSessionActive: () => invoke({ channel: 'listen:isSessionActive', args: [] }),
-    },
+  // Audio capture (src/renderer/audio): the audio it sends main, and the macOS system-audio helper.
+  // Main's `system-audio-data` and `change-listen-capture-state` arrive through `events.on`.
+  audio: {
+    sendMicAudio: ({ data, mimeType }: InvokeArgs["listen:sendMicAudio"][0]) =>
+      invoke({ channel: "listen:sendMicAudio", args: [{ data, mimeType }] }),
+    sendSystemAudio: ({
+      data,
+      mimeType,
+    }: InvokeArgs["listen:sendSystemAudio"][0]) =>
+      invoke({ channel: "listen:sendSystemAudio", args: [{ data, mimeType }] }),
+    startMacosSystemAudio: () =>
+      invoke({ channel: "listen:startMacosSystemAudio", args: [] }),
+    stopMacosSystemAudio: () =>
+      invoke({ channel: "listen:stopMacosSystemAudio", args: [] }),
+    isSessionActive: () =>
+      invoke({ channel: "listen:isSessionActive", args: [] }),
+  },
 
-    // The header window: where it is, a drag, the size of each of its states, and which state it shows
-    header: {
-        getPosition: () => invoke({ channel: 'get-header-position', args: [] }),
-        moveTo: ({ x, y }: { x: number; y: number }) => invoke({ channel: 'move-header-to', args: [x, y] }),
-        resize: ({ width, height }: InvokeArgs['resize-header-window'][0]) => invoke({ channel: 'resize-header-window', args: [{ width, height }] }),
-        notifyState: ({ state }: { state: SendArgs['header-state-changed'][0] }) => send({ channel: 'header-state-changed', args: [state] }),
-    },
+  // The header window: where it is, a drag, the size of each of its states, and which state it shows
+  header: {
+    getPosition: () => invoke({ channel: "get-header-position", args: [] }),
+    moveTo: ({ x, y }: { x: number; y: number }) =>
+      invoke({ channel: "move-header-to", args: [x, y] }),
+    resize: ({ width, height }: InvokeArgs["resize-header-window"][0]) =>
+      invoke({ channel: "resize-header-window", args: [{ width, height }] }),
+    notifyState: ({ state }: { state: SendArgs["header-state-changed"][0] }) =>
+      send({ channel: "header-state-changed", args: [state] }),
+  },
 
-    // Sign-in started in this window, so every window shows it (main answers with the `auth-started` event)
-    auth: {
-        notifyStarted: () => send({ channel: 'auth-started', args: [] }),
-    },
+  // Sign-in started in this window, so every window shows it (main answers with the `auth-started` event)
+  auth: {
+    notifyStarted: () => send({ channel: "auth-started", args: [] }),
+  },
 
-    // macOS's microphone and screen-recording permissions (the header's permission setup)
-    permissions: {
-        check: () => invoke({ channel: 'check-system-permissions', args: [] }),
-        requestMicrophone: () => invoke({ channel: 'request-microphone-permission', args: [] }),
-        openSystemPreferences: ({ pane }: { pane: InvokeArgs['open-system-preferences'][0] }) =>
-            invoke({ channel: 'open-system-preferences', args: [pane] }),
-    },
+  // macOS's microphone and screen-recording permissions (the header's permission setup)
+  permissions: {
+    check: () => invoke({ channel: "check-system-permissions", args: [] }),
+    requestMicrophone: () =>
+      invoke({ channel: "request-microphone-permission", args: [] }),
+    openSystemPreferences: ({
+      pane,
+    }: {
+      pane: InvokeArgs["open-system-preferences"][0];
+    }) => invoke({ channel: "open-system-preferences", args: [pane] }),
+  },
 
-    // The model state, read again once the permissions are granted
-    model: {
-        reInitializeState: () => invoke({ channel: 'model:re-initialize-state', args: [] }),
-    },
+  // The model state, read again once the permissions are granted
+  model: {
+    reInitializeState: () =>
+      invoke({ channel: "model:re-initialize-state", args: [] }),
+  },
 
-    // The listen session: the header's Listen button, the listen window's own calls, and a session the app quit during
-    listen: {
-        changeSession: ({ buttonText }: { buttonText: ListenButtonText }) => invoke({ channel: 'listen:changeSession', args: [buttonText] }),
-        isWindowVisible: () => invoke({ channel: 'window:is-visible', args: ['listen'] }),
-        setWindowVisibility: ({ visible }: { visible: boolean }) => invoke({ channel: 'window:set-visibility', args: [{ name: 'listen', visible }] }),
-        getStrandedSession: () => invoke({ channel: 'listen:getStrandedSession', args: [] }),
-        // The listen window: its height, its analysis presets, and a question asked from an insight
-        adjustWindowHeight: ({ height }: { height: number }) => adjustWindowHeight('listen', height),
-        listAnalysisPresets: () => invoke({ channel: 'listen:listAnalysisPresets', args: [] }),
-        getAnalysisPreset: () => invoke({ channel: 'listen:getAnalysisPreset', args: [] }),
-        setAnalysisPreset: ({ presetId }: { presetId: InvokeArgs['listen:setAnalysisPreset'][0]['presetId'] }) =>
-            invoke({ channel: 'listen:setAnalysisPreset', args: [{ presetId }] }),
-        sendQuestionFromSummary: ({ text }: { text: string }) => invoke({ channel: 'ask:sendQuestionFromSummary', args: [text] }),
-    },
+  // The listen session: the header's Listen button, the listen window's own calls, and a session the app quit during
+  listen: {
+    changeSession: ({ buttonText }: { buttonText: ListenButtonText }) =>
+      invoke({ channel: "listen:changeSession", args: [buttonText] }),
+    isWindowVisible: () =>
+      invoke({ channel: "window:is-visible", args: ["listen"] }),
+    setWindowVisibility: ({ visible }: { visible: boolean }) =>
+      invoke({
+        channel: "window:set-visibility",
+        args: [{ name: "listen", visible }],
+      }),
+    getStrandedSession: () =>
+      invoke({ channel: "listen:getStrandedSession", args: [] }),
+    // The listen window: its height, its analysis presets, and a question asked from an insight
+    adjustWindowHeight: ({ height }: { height: number }) =>
+      adjustWindowHeight("listen", height),
+    listAnalysisPresets: () =>
+      invoke({ channel: "listen:listAnalysisPresets", args: [] }),
+    getAnalysisPreset: () =>
+      invoke({ channel: "listen:getAnalysisPreset", args: [] }),
+    setAnalysisPreset: ({
+      presetId,
+    }: {
+      presetId: InvokeArgs["listen:setAnalysisPreset"][0]["presetId"];
+    }) => invoke({ channel: "listen:setAnalysisPreset", args: [{ presetId }] }),
+    sendQuestionFromSummary: ({ text }: { text: string }) =>
+      invoke({ channel: "ask:sendQuestionFromSummary", args: [text] }),
+  },
 
-    // Ask: the header's Ask button opens or closes the Ask window; the Ask window sends its questions,
-    // its screen-capture choice, an interrupt and its height, and closes itself
-    ask: {
-        toggle: () => invoke({ channel: 'ask:toggleAskButton', args: [] }),
-        close: () => invoke({ channel: 'ask:closeAskWindow', args: [] }),
-        adjustWindowHeight: ({ height }: { height: number }) => adjustWindowHeight('ask', height),
-        sendQuestion: ({ text, useScreenCapture, webSearchEnabled }: { text: string; useScreenCapture: boolean; webSearchEnabled: boolean }) =>
-            invoke({ channel: 'ask:sendQuestionFromAsk', args: [text, useScreenCapture, webSearchEnabled] }),
-        setUseScreenCapture: ({ useScreenCapture }: { useScreenCapture: boolean }) => invoke({ channel: 'ask:setUseScreenCapture', args: [useScreenCapture] }),
-        interruptStream: () => invoke({ channel: 'ask:interruptStream', args: [] }),
-    },
+  // Ask: the header's Ask button opens or closes the Ask window; the Ask window sends its questions,
+  // its screen-capture choice, an interrupt and its height, and closes itself
+  ask: {
+    toggle: () => invoke({ channel: "ask:toggleAskButton", args: [] }),
+    close: () => invoke({ channel: "ask:closeAskWindow", args: [] }),
+    adjustWindowHeight: ({ height }: { height: number }) =>
+      adjustWindowHeight("ask", height),
+    sendQuestion: ({
+      text,
+      useScreenCapture,
+      webSearchEnabled,
+    }: {
+      text: string;
+      useScreenCapture: boolean;
+      webSearchEnabled: boolean;
+    }) =>
+      invoke({
+        channel: "ask:sendQuestionFromAsk",
+        args: [text, useScreenCapture, webSearchEnabled],
+      }),
+    setUseScreenCapture: ({
+      useScreenCapture,
+    }: {
+      useScreenCapture: boolean;
+    }) =>
+      invoke({ channel: "ask:setUseScreenCapture", args: [useScreenCapture] }),
+    interruptStream: () => invoke({ channel: "ask:interruptStream", args: [] }),
+  },
 
-    // The Show / Hide shortcut's action, from the header
-    shortcuts: {
-        toggleAllWindowsVisibility: () => invoke({ channel: 'shortcut:toggleAllWindowsVisibility', args: [] }),
-    },
+  // The Show / Hide shortcut's action, from the header
+  shortcuts: {
+    toggleAllWindowsVisibility: () =>
+      invoke({ channel: "shortcut:toggleAllWindowsVisibility", args: [] }),
+  },
 };
 
 // The shape of `window.api`: the React windows read it through ./windowApi.d.ts.
 export type WhisperApi = typeof api;
 
-contextBridge.exposeInMainWorld('api', api);
+contextBridge.exposeInMainWorld("api", api);

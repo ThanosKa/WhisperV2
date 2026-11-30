@@ -1,0 +1,76 @@
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import Store from "electron-store";
+import { ipcChannels } from "@/shared/ipc";
+import { startAuth } from "@/main/auth/auth";
+import { desktopCapturer, shell, systemPreferences } from "electron";
+import { createPermissionService } from "@/main/permissions/permission-service";
+import { createShortcutsService } from "@/main/shortcuts/shortcuts-service";
+import { registerIpc } from "@/main/register-ipc";
+import { sqliteClient } from "@/main/db/sqlite-client";
+import { electronMock } from "@/tests/setup/electron-mocks";
+import { channelsRegisteredWith } from "@/tests/support/from-renderer";
+import { createFakeWhisperApp } from "@/tests/support/fake-whisper-app";
+import { buildListen } from "@/tests/support/listen-setup";
+import { createWindowsRecorder } from "@/tests/support/windows-recorder";
+import { createAskSetup } from "@/tests/unit/ask/ask-setup";
+
+beforeEach(async () => {
+  const windows = createWindowsRecorder();
+  const whisperApp = createFakeWhisperApp();
+  const auth = await startAuth({
+    store: new Store(),
+    apiBaseUrl: whisperApp.baseUrl,
+    fetch: whisperApp.fetch,
+    openBrowser: async () => undefined,
+    users: { findOrCreate: () => null },
+    sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
+  });
+  const { askService } = createAskSetup();
+  const { listenService, settingsService } = buildListen({
+    relayUrl: "ws://127.0.0.1:9",
+  });
+
+  registerIpc({
+    quit: () => undefined,
+    auth,
+    windows,
+    permissionService: createPermissionService({
+      systemPreferences,
+      shell,
+      desktopCapturer,
+      platform: process.platform,
+    }),
+    updater: {
+      checkForUpdatesAndNotify: () => Promise.resolve(null),
+      quitAndInstall: () => undefined,
+    },
+    isDevelopment: false,
+    settingsService,
+    shortcutsService: createShortcutsService({
+      globalShortcut: electronMock.globalShortcut,
+      windows,
+      ask: askService,
+    }),
+    askService,
+    listenService,
+    dashboardUrl: null,
+  });
+});
+
+afterEach(() => {
+  sqliteClient.close();
+});
+
+describe("registerIpc", () => {
+  test("registers a handler for every invoke channel in the list, once, and nothing else", () => {
+    expect(channelsRegisteredWith("handle")).toEqual(
+      Object.keys(ipcChannels.invoke).sort(),
+    );
+  });
+
+  test("registers a listener for every send channel in the list, once, and nothing else", () => {
+    expect(channelsRegisteredWith("on")).toEqual(
+      Object.keys(ipcChannels.send).sort(),
+    );
+  });
+});

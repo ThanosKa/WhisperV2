@@ -1,5 +1,4 @@
-
-Cluely Alternative 
+Cluely Alternative
 
 Whisper. Meeting Copilot
 
@@ -7,17 +6,17 @@ Whisper. Meeting Copilot
 
 Whisper – Electron + Next.js monorepo for the Whisper assistant.
 
-This is the client a.k.a Desktop app. In order for this to work you need to connect it a server for the LLM and a microservice for the STT 
+This is the client a.k.a Desktop app. In order for this to work you need to connect it a server for the LLM and a microservice for the STT
 
 ## Documentation
 
-| Document | Description |
-|----------|-------------|
-| [SETUP.md](./SETUP.md) | Complete setup guide for developers |
-| [DATABASE.md](./DATABASE.md) | SQLite schema and data management |
-| [EXTERNAL_SERVICES.md](./EXTERNAL_SERVICES.md) | STT relay and external service configuration |
-| [AGENTS.md](./AGENTS.md) | AI agent documentation for codebase navigation |
-| [docs/](./docs/) | Architecture deep-dives (auth, LLM, STT pipelines) |
+| Document                                       | Description                                        |
+| ---------------------------------------------- | -------------------------------------------------- |
+| [SETUP.md](./SETUP.md)                         | Complete setup guide for developers                |
+| [DATABASE.md](./DATABASE.md)                   | SQLite schema and data management                  |
+| [EXTERNAL_SERVICES.md](./EXTERNAL_SERVICES.md) | STT relay and external service configuration       |
+| [AGENTS.md](./AGENTS.md)                       | AI agent documentation for codebase navigation     |
+| [docs/](./docs/)                               | Architecture deep-dives (auth, LLM, STT pipelines) |
 
 ## Prereqs
 
@@ -62,15 +61,15 @@ npm run setup
 
 - Vitest, desktop and dashboard: `pnpm test` (or `test:unit`, `test:integration`)
 - Desktop Playwright: `npm run test:e2e` (headed/ui/debug variants available)
-- Web lint/tests: `cd whisper_web && npm run lint && npm run test` (or `test:e2e`)
+- Lint and format (Oxlint, oxfmt): `pnpm lint`, `pnpm lint:fix`, `pnpm format`, `pnpm format:check`; types: `pnpm typecheck`
 
 ## Release automation (monorepo)
 
 - Command: `npm run release` (optional `BUMP=major|minor|patch`, defaults to patch).
 - Actions:
-    - Require clean git tree.
-    - Bump version in root + `whisper_web` package.json and both lockfiles.
-    - Commit with `Release vX.Y.Z`, tag `vX.Y.Z`, push commit + tag to origin.
+  - Require clean git tree.
+  - Bump version in root + `whisper_web` package.json and both lockfiles.
+  - Commit with `Release vX.Y.Z`, tag `vX.Y.Z`, push commit + tag to origin.
 
 ## Environment Setup
 
@@ -82,7 +81,6 @@ npm run setup
 cp .env.example .env
 # Edit .env with your values
 ```
-
 
 ## Notes
 

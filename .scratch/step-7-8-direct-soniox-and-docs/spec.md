@@ -106,6 +106,7 @@ Step 9 (the full Electron suite once, the owner's manual check, the deploy) stay
 - **WhisperAPP** works on `feat/stt-lease`, branched from its `dev` (CI runs on `dev` and `main`; `main` deploys production), with a PR into `dev`. The standing yes covers WhisperV2 only, so WhisperAPP's branch is pushed and merged only after asking the owner. Its `dev` → `main` merge is the deploy and belongs to step 9.
 - **The contract is fixed here** (below), so the desktop tickets build against a fake WhisperAPP and do not wait for WhisperAPP's code.
 - **No code review step** for this spec (owner, 2026-11-30: the product may change direction after the cleanup).
+- **Mostly Sonnet** (owner, 2026-11-30, for speed): Opus only on the lease reserve and the first Soniox path and switching; each ticket names its model.
 - **The Electron suite does not run** (map, "When the Electron suite runs"). The e2e fake server is still updated so the suite can run at step 9.
 
 ### WhisperAPP: the lease
@@ -120,7 +121,7 @@ Step 9 (the full Electron suite once, the owner's manual check, the deploy) stay
   - `client_reference_id` = `<leaseId>:me` or `<leaseId>:them`.
   - The main key comes from a new Worker secret, `SONIOX_API_KEY`, and needs Soniox's "Temporary API keys" permission.
 - **Storage.** A new migration adds a lease table next to `stt_usage_counters`. Each row records: the user, the usage day, the length, the amount charged, the state (open, ended, settled), the seconds the desktop reported, the settled seconds, and when it was created and ends.
-- **Database functions.** Reserving a lease is one database function. In one transaction it locks the user's counter row for the day, counts the user's open leases, computes the length from the limit passed in (plan limits and custom grants are still resolved in TypeScript), inserts the lease and adds the charge. Ending and settling are database functions too, and they adjust the counter of the lease's own usage day. The in-memory database fake learns these functions (ADR 0003). The owner applies the migration (WhisperAPP guardrail).
+- **Database functions.** Reserving a lease is one database function. In one transaction it locks the user's counter row for the day, counts the user's open leases, computes the length from the limit passed in (plan limits and custom grants are still resolved in TypeScript), inserts the lease and adds the charge. Ending and settling are database functions too, and they adjust the counter of the lease's own usage day. The in-memory database fake learns them when tests are written (see Testing Decisions). The owner applies the migration (WhisperAPP guardrail).
 - **Open leases.** An open lease is one not ended whose end time has not passed. A user may hold at most 2 open leases (the current one and the next).
 
 ### WhisperAPP: the routes
@@ -237,36 +238,13 @@ Both routes take the desktop session in `X-Session-UUID`, plus `X-App-Version` a
 
 ## Testing Decisions
 
-- **A good test checks what a caller sees, not how the code gets there.**
-  - Lease answers, counter values, transcript lines and quota events count.
-  - Query order, private helpers and timer counts do not.
-  - Only what cannot run locally is faked: Soniox, and WhisperAPP as seen from the desktop.
-- **Desktop seam: the listen session.** The existing Vitest integration tests drive the listen service through its public methods.
-  - They run with a fake Soniox WebSocket server and the fake WhisperAPP, which gains the lease routes. These replace the fake relay.
-  - Short timing values make lease switches and reconnects happen in a few hundred milliseconds.
-  - Cases:
-    - the transcript as today;
-    - a switch at a pause and a hard switch, with no lost or doubled text;
-    - a drop with resent audio;
-    - a reconnect window that passes, followed by a new lease;
-    - quota refused at start and at the next lease, with the real `resetAt`;
-    - signed out;
-    - Soniox 402, 429 and 503;
-    - stop, with the last words kept and the lease ended with the right count;
-    - version headers sent.
-  - Prior art: the listen session and crash recovery integration tests.
-- **Desktop unit tests** where logic is pure: tokens to text (ported from the relay's Soniox provider tests), and parsing of lease answers. Prior art: the STT service unit test.
-- **WhisperAPP seam: the route handlers.** Jest route tests call `POST` directly with the in-memory database fake (ADR 0003). Soniox's HTTP API is stubbed at `fetch`, as the OpenRouter tests do.
-  - Lease cases: length per plan and custom grant, Free's single 90 s lease, under 1 s refused, the 2-open-lease cap, rate limit, bad sessions, a database failure answering 500, a Soniox failure giving the reservation back.
-  - End cases: early end gives back unused seconds, idempotency, a lease that belongs to someone else.
-  - Settle cases: exact figure, a lease that never opened given back, an entry not yet there, settle on a quota read, a settle failure not blocking the answer, a lease from yesterday's usage day.
-  - Version headers: recorded, and written only when changed.
-  - The old internal routes: unchanged.
-  - Prior art: the internal STT usage test, the quota golden test and the session rejections test.
-- **The SQL itself** (the atomic reserve) cannot be run by the fake. It is reviewed in the migration and checked by the owner when applied (ADR 0003, consequences).
-- **A live check against real Soniox**, with no windows and no app UI. A throwaway script under `.scratch` drives the desktop's Soniox stream and STT service with real temporary keys, minted from the main key already in the git-ignored `.scratch/whisper-cleanup/.env` (as in the temporary key test), and recorded speech. It checks the transcript, one lease switch and one forced drop. Cost is about a cent.
+- **No new tests in this spec (owner, 2026-11-30: "just write code", for speed; the product may change direction after the cleanup).** No ticket writes tests first or adds test cases, and the live check against real Soniox is dropped. User stories 29 and 30 wait for a later effort.
+- **Each ticket** runs only the fast checks in the repo it changed: lint, format and typecheck (WhisperV2 `pnpm lint`, `pnpm format`, `pnpm typecheck`; WhisperAPP `npm run lint`, `npm run format`, `npm run type-check`). It does not run the test suites.
+- **The end-of-spec ticket** runs each repo's test suite and build once. Tests the change broke are updated to the new path or, where they only checked the deleted relay, deleted. Nothing else is added.
+- **The e2e fake server** is still updated, so the step-9 Electron run exercises the new path. The step-9 run, and the owner's dev build listening against production, are the first real checks of the Soniox path.
+- **The SQL** (the atomic reserve) is reviewed in the migration and checked by the owner when applied.
 - **Docs** are checked by reading: every path exists, and every claim matches the code.
-- **Every ticket ends** with lint, format check, typecheck, tests and build in the repo it changed. Never the Electron suite.
+- **For a later effort**, the seams stay as designed: the listen session's Vitest integration tests with a fake Soniox WebSocket and the fake WhisperAPP's lease routes, and WhisperAPP's Jest route tests with the in-memory database fake (ADR 0003) and Soniox stubbed at `fetch`.
 
 ## Out of Scope
 
@@ -293,3 +271,4 @@ Both routes take the desktop session in `X-Session-UUID`, plus `X-App-Version` a
   - The quota screen's countdown now shows the real reset time.
   - The download page's macOS version.
 - **Step 9's checklist** is written by this spec but not run.
+- **Tests were left out on purpose** (owner, 2026-11-30). The Soniox path is first exercised by the step-9 Electron run and the owner's dev build against production.

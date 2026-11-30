@@ -2,7 +2,7 @@ import type { InvokeArgs } from "@/shared/ipc";
 import { loadEchoCanceller } from "./echo-cancellation";
 import { log } from "./log";
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from "./pcm";
-import pcmCollectorUrl from "./pcm-collector.worklet.js?url&no-inline";
+import pcmCollectorUrl from "./worklet/pcm-collector.ts?worker&url";
 
 export type AudioChunk = InvokeArgs["listen:sendMicAudio"][0];
 

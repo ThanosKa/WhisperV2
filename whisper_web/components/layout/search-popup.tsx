@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useEffectEvent, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { searchConversationsPage } from "@/lib/api/conversations";
@@ -14,8 +14,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { ResetAfter } from "@/components/ui/reset-after";
+import { useMountEffect } from "@/hooks/use-mount-effect";
 import { SearchResults } from "./search-results";
-import { SearchShortcutHint, useActiveShortcut } from "./search-shortcut-hint";
+import {
+  ActiveShortcutListener,
+  SearchShortcutHint,
+  useActiveShortcut,
+} from "./search-shortcut-hint";
 import { reportError } from "@/lib/report-error";
 
 type SearchPopupProps = {
@@ -34,6 +40,20 @@ const parseQuery = (rawQuery: string) => {
   };
 };
 
+const SEARCH_DEBOUNCE_MS = 300;
+
+function CloseOnEscape({ onClose }: { onClose: () => void }) {
+  const close = useEffectEvent(onClose);
+  useMountEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  });
+  return null;
+}
+
 export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Session[]>([]);
@@ -41,30 +61,14 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState<boolean>(false);
   const [nextOffset, setNextOffset] = useState<number | null>(0);
-  const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const { activeShortcut, setActiveShortcut } = useActiveShortcut({
-    isOpen,
-    inputRef,
-  });
+  const { activeShortcut, setActiveShortcut } = useActiveShortcut({ isOpen });
 
-  useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
+  const focusInput = (node: HTMLInputElement | null) => {
+    inputRef.current = node;
+    node?.focus();
+  };
 
   const handleSearch = async (query: string) => {
     const { trimmed, query: q, scope } = parseQuery(query || "");
@@ -134,38 +138,26 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     updateQuery(e.target.value);
   };
 
-  useEffect(() => {
-    const trimmedQuery = searchQuery.trim();
-
-    if (!trimmedQuery || trimmedQuery === "?") {
-      return;
-    }
-
-    const id = setTimeout(() => {
-      void handleSearch(searchQuery);
-    }, 300);
-
-    return () => clearTimeout(id);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const first = entries[0];
-        if (first?.isIntersecting) {
-          void loadMore();
-        }
-      },
-      { root: null, rootMargin: "200px", threshold: 0 },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler gives loadMore a new identity only when its state inputs change; that is what makes the observer look again while the sentinel stays in view, as with useCallback
-  }, [sentinel, loadMore]);
+  const searchable = searchQuery.trim() !== "" && searchQuery.trim() !== "?";
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
+      {isOpen && (
+        <>
+          <CloseOnEscape onClose={onClose} />
+          <ActiveShortcutListener
+            inputRef={inputRef}
+            onShortcutChange={setActiveShortcut}
+          />
+        </>
+      )}
+      {searchable && (
+        <ResetAfter
+          key={searchQuery}
+          ms={SEARCH_DEBOUNCE_MS}
+          onElapsed={() => void handleSearch(searchQuery)}
+        />
+      )}
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -179,7 +171,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
             <div className="relative flex-1">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                ref={inputRef}
+                ref={focusInput}
                 type="text"
                 placeholder="Search conversations..."
                 value={searchQuery}
@@ -206,7 +198,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
               isLoading={isLoading}
               isLoadingMore={isLoadingMore}
               hasMore={hasMore}
-              setSentinel={setSentinel}
+              onReachEnd={() => void loadMore()}
               onSelect={(sessionId) => {
                 router.push(`/activity/details?sessionId=${sessionId}`);
                 onClose();

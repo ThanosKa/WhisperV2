@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, type RefObject } from "react";
+import { useState, type RefObject } from "react";
+import { useMountEffect } from "@/hooks/use-mount-effect";
 
 export type SearchShortcut = "#" | "?";
 
@@ -11,13 +12,7 @@ const toShortcut = (char: string): SearchShortcut | null => {
 };
 
 /** Which of the '#' and '?' shortcuts the first character of the input is, so the hint can light it up. */
-export function useActiveShortcut({
-  isOpen,
-  inputRef,
-}: {
-  isOpen: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
-}) {
+export function useActiveShortcut({ isOpen }: { isOpen: boolean }) {
   const [activeShortcut, setActiveShortcut] = useState<SearchShortcut | null>(
     null,
   );
@@ -26,35 +21,44 @@ export function useActiveShortcut({
     setActiveShortcut(null);
   }
 
-  useEffect(() => {
+  return { activeShortcut, setActiveShortcut };
+}
+
+/** Watches the keys typed into the open search input and reports which shortcut it starts with. Render it only while the popup is open. */
+export function ActiveShortcutListener({
+  inputRef,
+  onShortcutChange,
+}: {
+  inputRef: RefObject<HTMLInputElement | null>;
+  onShortcutChange: (shortcut: SearchShortcut | null) => void;
+}) {
+  useMountEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
       if (!inputRef.current) return;
       const isAtStart =
         inputRef.current.selectionStart === 0 &&
         inputRef.current.selectionEnd === 0;
       const pressedShortcut = toShortcut(e.key);
       if (pressedShortcut && isAtStart) {
-        setActiveShortcut(pressedShortcut);
+        onShortcutChange(pressedShortcut);
       } else if (e.key.length === 1) {
         const nextFirstChar = e.key;
         if (nextFirstChar !== "#" && nextFirstChar !== "?") {
-          setActiveShortcut(null);
+          onShortcutChange(null);
         }
       } else if (e.key === "Backspace" || e.key === "Delete") {
         setTimeout(() => {
           const val = inputRef.current?.value || "";
           const first = val.charAt(0);
-          setActiveShortcut(toShortcut(first));
+          onShortcutChange(toShortcut(first));
         }, 0);
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, inputRef]);
-
-  return { activeShortcut, setActiveShortcut };
+  });
+  return null;
 }
 
 function ShortcutKey({

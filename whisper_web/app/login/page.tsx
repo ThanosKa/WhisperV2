@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { isServedByDesktop } from "@/lib/api/auth";
 import { getUserProfile } from "@/lib/api/user";
 import { RefreshCw, User, Check } from "lucide-react";
-import { useState, useEffect, useEffectEvent } from "react";
+import { useState, useEffectEvent } from "react";
+import { useMountEffect } from "@/hooks/use-mount-effect";
 
 export default function SyncPage() {
   const router = useRouter();
@@ -58,7 +59,7 @@ export default function SyncPage() {
     void handleSyncWithDesktop();
   });
 
-  useEffect(() => {
+  useMountEffect(() => {
     const checkElectronMode = async () => {
       try {
         if (await isServedByDesktop()) {
@@ -70,7 +71,7 @@ export default function SyncPage() {
     };
 
     void checkElectronMode();
-  }, []);
+  });
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center">

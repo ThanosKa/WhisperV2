@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent, useState, useRef } from "react";
+import { useEffectEvent, useState, useRef } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { CAPSULE, ROUND_BUTTON } from "./header-styles";
 
 const LOGIN_DOT_DELAYS_S = [-0.32, -0.16, 0];
@@ -61,7 +62,7 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
     void login();
     setRefreshShown(true);
   });
-  useEffect(() => startLoginOnMount(), []);
+  useMountEffect(() => startLoginOnMount());
 
   return (
     <>

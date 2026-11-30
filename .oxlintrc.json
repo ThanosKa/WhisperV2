@@ -5,8 +5,12 @@
     "./tooling/oxlint/style.json",
     "./tooling/oxlint/bugs.json",
     "./tooling/oxlint/unsafe.json",
-    "./tooling/oxlint/react-compiler.json"
+    "./tooling/oxlint/react-compiler.json",
+    "./tooling/oxlint/no-use-effect.json"
   ],
+  "settings": {
+    "react-hooks": { "additionalEffectHooks": "useMountEffect" }
+  },
   "plugins": ["typescript", "import", "react", "nextjs", "jsx-a11y"],
   "env": {
     "builtin": true,

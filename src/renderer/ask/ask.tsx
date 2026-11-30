@@ -1,5 +1,9 @@
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { useEffectEvent, useReducer, useRef, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
+import { objectKey } from "@/renderer/shared/object-key";
+import { ResetAfter } from "@/renderer/shared/reset-after";
+import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import { AskHeader } from "./ask-header";
 import { AskInput } from "./ask-input";
 import {
@@ -81,24 +85,24 @@ export function AskWindow() {
   const indicators = askIndicators({ state });
   const showsResponse = hasResponse({ state });
 
-  const adjustHeight = useEffectEvent(() => {
+  const adjustHeight = () => {
     if (panel.current === null) return;
     const height = askWindowHeight({
       contentHeight: panel.current.scrollHeight,
     });
     window.api.ask.adjustWindowHeight({ height }).catch(() => undefined);
-  });
+  };
 
-  const adjustHeightThrottled = useEffectEvent(() => {
+  const adjustHeightThrottled = () => {
     if (heightThrottled.current) return;
     heightThrottled.current = true;
     requestAnimationFrame(() => {
       adjustHeight();
       heightThrottled.current = false;
     });
-  });
+  };
 
-  useEffect(() => {
+  useMountEffect(() => {
     const first = setTimeout(() => adjustHeight(), FIRST_HEIGHT_DELAY_MS);
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -115,23 +119,15 @@ export function AskWindow() {
       clearTimeout(first);
       observer.disconnect();
     };
-  }, []);
-
-  useEffect(() => {
-    adjustHeightThrottled();
-  }, [state]);
+  });
 
   const focusInput = () => requestAnimationFrame(() => input.current?.focus());
 
-  useEffect(() => {
+  useMountEffect(() => {
     window.api.ask
       .setUseScreenCapture({ useScreenCapture: true })
       .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    if (state.showTextInput) focusInput();
-  }, [state.showTextInput]);
+  });
 
   const send = () => {
     const field = input.current;
@@ -171,17 +167,8 @@ export function AskWindow() {
       }),
   });
 
-  useEffect(() => {
-    if (state.analyzeRun === 0) return;
-    const timer = setTimeout(
-      () => dispatch({ kind: "analyze-elapsed" }),
-      ANALYZE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [state.analyzeRun]);
-
   const typingDue = isTypingDue({ state });
-  useEffect(() => {
+  const typeNextWords = () => {
     if (!typingDue) {
       typingIdle.current = true;
       return;
@@ -202,7 +189,7 @@ export function AskWindow() {
       typewriterDelay({ wordIndex: state.wordCount }),
     );
     return () => clearTimeout(timer);
-  }, [state, typingDue]);
+  };
 
   const scrollToEnd = () =>
     requestAnimationFrame(() => {
@@ -218,7 +205,7 @@ export function AskWindow() {
       BOTTOM_TOLERANCE;
   };
 
-  useEffect(() => {
+  const followThread = () => {
     const marks = scrollMarks({ state });
     const last = lastMarks.current;
     lastMarks.current = marks;
@@ -235,10 +222,18 @@ export function AskWindow() {
       marks.sources > last.sources;
     if (added || (marks.typed > last.typed && followsThread.current))
       scrollToEnd();
-  }, [state]);
+  };
+
+  const runStateEffects = () => {
+    adjustHeightThrottled();
+    const stopTyping = typeNextWords();
+    followThread();
+    return stopTyping;
+  };
 
   const close = () => {
     dispatch({ kind: "close" });
+    if (!state.showTextInput) focusInput();
     window.api.ask.close().catch(() => undefined);
   };
 
@@ -257,11 +252,11 @@ export function AskWindow() {
     else if (closesOnEscape({ state })) close();
   });
 
-  useEffect(() => {
+  useMountEffect(() => {
     const listener = (event: KeyboardEvent) => onKeyDown(event);
     document.addEventListener("keydown", listener);
     return () => document.removeEventListener("keydown", listener);
-  }, []);
+  });
 
   const registerAnswer = ({
     id,
@@ -273,12 +268,6 @@ export function AskWindow() {
     if (element === null) answerContents.current.delete(id);
     else answerContents.current.set(id, element);
   };
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), COPIED_FOR_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
   const copyConversation = () => {
     if (copied) return;
@@ -313,6 +302,17 @@ export function AskWindow() {
 
   return (
     <div className="block h-full w-full cursor-default font-system text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
+      <RunOnMount key={objectKey({ object: state })} run={runStateEffects} />
+      {state.analyzeRun !== 0 && (
+        <ResetAfter
+          key={state.analyzeRun}
+          ms={ANALYZE_MS}
+          onElapsed={() => dispatch({ kind: "analyze-elapsed" })}
+        />
+      )}
+      {copied && (
+        <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
+      )}
       <div ref={panel} className={PANEL}>
         <AskHeader
           visible={showsResponse}

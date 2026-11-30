@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { isServedByDesktop } from "@/lib/api/auth";
+import { useMountEffect } from "@/hooks/use-mount-effect";
 import { useAuth } from "@/lib/auth";
+import type { UserProfile } from "@/lib/api/types";
 
 type AuthGuardProps = {
   children: React.ReactNode;
@@ -11,17 +12,18 @@ type AuthGuardProps = {
   redirectTo?: string;
 };
 
-export function AuthGuard({
-  children,
-  requireAuth = false,
-  redirectTo = "/login",
-}: AuthGuardProps) {
-  const { user, isLoading, mode } = useAuth();
+function RedirectIfUnauthorized({
+  user,
+  requireAuth,
+  redirectTo,
+}: {
+  user: UserProfile | null;
+  requireAuth: boolean;
+  redirectTo: string;
+}) {
   const router = useRouter();
 
-  useEffect(() => {
-    if (isLoading) return;
-
+  useMountEffect(() => {
     const checkAuth = async () => {
       const isElectronMode = await isServedByDesktop();
 
@@ -37,7 +39,17 @@ export function AuthGuard({
     };
 
     void checkAuth();
-  }, [user, isLoading, mode, requireAuth, redirectTo, router]);
+  });
+
+  return null;
+}
+
+export function AuthGuard({
+  children,
+  requireAuth = false,
+  redirectTo = "/login",
+}: AuthGuardProps) {
+  const { user, isLoading, mode } = useAuth();
 
   if (isLoading) {
     return (
@@ -50,5 +62,15 @@ export function AuthGuard({
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <RedirectIfUnauthorized
+        key={`${user?.uid ?? ""}|${mode ?? ""}|${requireAuth}|${redirectTo}`}
+        user={user}
+        requireAuth={requireAuth}
+        redirectTo={redirectTo}
+      />
+      {children}
+    </>
+  );
 }

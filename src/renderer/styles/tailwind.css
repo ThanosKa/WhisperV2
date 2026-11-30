@@ -22,6 +22,7 @@
  * styles (the Lit page's `html, body` rules) in its own CSS file. Do not add a global reset here:
  * it would move pixels in every window.
  */
+@layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./theme.css";
@@ -209,4 +210,30 @@
   --ease-sharp: var(--ease-sharp);
   --ease-power1-out: var(--ease-power1-out);
   --ease-power1-in: var(--ease-power1-in);
+}
+
+/*
+ * `plain-button`: a <button> that draws as the <div> or link it replaced (clickable divs became
+ * buttons for the a11y lint rules). The browser's button look, border, padding, font and centred
+ * text are dropped, and the element inherits what a div inherits. It sits in the base layer, so any
+ * utility on the same element (`flex`, `px-1`, `border-l-2`, `bg-white-a5`) still wins.
+ */
+@layer base {
+  .plain-button {
+    display: block;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    word-spacing: inherit;
+    text-align: inherit;
+    text-indent: inherit;
+    text-shadow: inherit;
+    text-transform: inherit;
+    cursor: inherit;
+  }
 }

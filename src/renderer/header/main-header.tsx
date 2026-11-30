@@ -252,6 +252,7 @@ export function MainHeader() {
         {iconOnly && (
           <button
             type="button"
+            className="plain-button"
             onClick={() => void toggleListenWindow()}
             title={
               listenWindowVisible ? "Hide listen window" : "Show listen window"
@@ -296,7 +297,7 @@ export function MainHeader() {
 
         <button
           type="button"
-          className={`${HEADER_ACTION} ml-2`}
+          className={`plain-button ${HEADER_ACTION} ml-2`}
           onClick={toggleAllWindows}
         >
           <div className={ACTION_TEXT}>
@@ -307,7 +308,7 @@ export function MainHeader() {
 
         <button
           type="button"
-          className={`${HEADER_ACTION} ml-1`}
+          className={`plain-button ${HEADER_ACTION} ml-1`}
           onClick={toggleAsk}
         >
           <div className={ACTION_TEXT}>

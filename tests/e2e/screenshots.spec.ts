@@ -10,7 +10,8 @@ const SCREENSHOT_LABEL = /^Screenshot •/;
 const STABLE_LOOK = `
     * { pointer-events: none !important; }
     .screenshot-indicator,
-    .bar-left-text-content { visibility: hidden !important; }
+    .bar-left-text-content,
+    .version-info { visibility: hidden !important; }
 `;
 
 async function applyStableLook({ page }: { page: Page }) {

@@ -23,10 +23,10 @@ const ITEM =
   "my-1 rounded-sm bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground";
 
 const CLICKABLE =
-  "block w-[-webkit-fill-available] cursor-pointer text-left transition-all hover:translate-x-0.5 hover:bg-border";
+  "plain-button block w-[-webkit-fill-available] cursor-pointer text-left transition-all hover:translate-x-0.5 hover:bg-border";
 
 const SUGGESTED =
-  "mx-1 my-0.5 block w-[-webkit-fill-available] text-left animate-listen-fade-in cursor-pointer rounded-sm border-l-2 border-l-white-a20 bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground opacity-0 transition-all hover:translate-x-0.5 hover:border-l-white-a50 hover:bg-border";
+  "plain-button mx-1 my-0.5 block w-[-webkit-fill-available] text-left animate-listen-fade-in cursor-pointer rounded-sm border-l-2 border-l-white-a20 bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground opacity-0 transition-all hover:translate-x-0.5 hover:border-l-white-a50 hover:bg-border";
 
 export function SummaryView({
   state,

@@ -95,7 +95,7 @@ function QuotaNotice() {
       <div className="text-caption text-muted-foreground">
         <button
           type="button"
-          className="cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc"
+          className="plain-button inline cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc"
           onClick={upgrade}
         >
           Upgrade plan

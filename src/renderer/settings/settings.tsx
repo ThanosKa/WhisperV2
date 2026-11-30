@@ -196,7 +196,7 @@ export function Settings() {
           role="switch"
           aria-checked={contentProtection}
           aria-label="Stealth Mode"
-          className={`relative block h-4 w-8 shrink-0 cursor-pointer rounded-full transition-all duration-(--transition-duration-base) ${contentProtection ? "bg-blue-500" : "bg-white-a20"}`}
+          className={`plain-button relative block h-4 w-8 shrink-0 cursor-pointer rounded-full transition-all duration-(--transition-duration-base) ${contentProtection ? "bg-blue-500" : "bg-white-a20"}`}
           onClick={toggleStealthMode}
         >
           <span
@@ -243,7 +243,7 @@ export function Settings() {
                   type="button"
                   key={display.id}
                   aria-pressed={selected}
-                  className={`flex cursor-pointer items-center text-left justify-between rounded-xs border px-1.5 py-1 text-label transition-all ${selected ? "border-system-blue-a60 bg-system-blue-a25 shadow-focus" : "border-white-a0 bg-white-a5 hover:border-border hover:bg-border"}`}
+                  className={`plain-button flex cursor-pointer items-center text-left justify-between rounded-xs border px-1.5 py-1 text-label transition-all ${selected ? "border-system-blue-a60 bg-system-blue-a25 shadow-focus" : "border-white-a0 bg-white-a5 hover:border-border hover:bg-border"}`}
                   onClick={() => selectDisplay(display.id)}
                 >
                   <span
@@ -369,7 +369,7 @@ export function Settings() {
             <span>Update &amp; Restart</span>
           </button>
         ) : (
-          <div className="m-0 mt-4 text-center text-caption text-white-a70">
+          <div className="version-info m-0 mt-4 text-center text-caption text-white-a70">
             Version {appVersion || "Loading..."}
           </div>
         )}

@@ -107,7 +107,7 @@ function Sources({ sources }: { sources: Citation[] }) {
               type="button"
               key={citation.url}
               aria-label={`${citation.title}, ${hostname}`}
-              className="flex max-w-50 flex-none cursor-pointer items-center gap-2 text-left rounded-lg border border-border bg-white-a5 px-2.5 py-1.5 transition-all duration-(--transition-duration-base) ease-css hover:border-white-a20 hover:bg-border"
+              className="plain-button flex max-w-50 flex-none cursor-pointer items-center gap-2 text-left rounded-lg border border-border bg-white-a5 px-2.5 py-1.5 transition-all duration-(--transition-duration-base) ease-css hover:border-white-a20 hover:bg-border"
               onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();

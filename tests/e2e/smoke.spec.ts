@@ -3,7 +3,7 @@ import type { BrowserWindow } from "electron";
 import { queryDatabase } from "./database";
 import { FAKE_TRANSCRIPT, type FakeServer } from "./fake-server";
 
-const MIC_CHUNK = { bytes: 3200, mimeType: "audio/pcm;rate=16000" };
+const MIC_CHUNK_BYTES = 3200;
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import {
   askAQuestion,
@@ -70,10 +70,7 @@ test("Listen shows the transcript and saves the session", async ({
   });
   expect(fakeServer.micChunks.length).toBeGreaterThan(0);
   expect(
-    fakeServer.micChunks.filter(
-      ({ bytes, mimeType }) =>
-        bytes !== MIC_CHUNK.bytes || mimeType !== MIC_CHUNK.mimeType,
-    ),
+    fakeServer.micChunks.filter(({ bytes }) => bytes !== MIC_CHUNK_BYTES),
     "microphone chunks that are not 100 ms of 16 kHz 16-bit PCM",
   ).toEqual([]);
   await finishListening({

@@ -50,3 +50,5 @@ The agent runs the automated suite after every step.
 **Steps 5 and 6 done 2026-11-30:** [Spec: Steps 5 and 6](../../step-5-6-design-and-react-ui/spec.md). The Electron UI is React, TypeScript and Tailwind in one folder per window, Lit is gone, and each app has one theme file and a DESIGN.md. The full Electron suite on the final code is deferred to step 9 (owner, 2026-11-30: it now runs once, at the end of the whole cleanup).
 
 **Amended 2026-11-30 with the owner:** steps 7 and 8 also run as one spec ([Spec: Steps 7 and 8](../../step-7-8-direct-soniox-and-docs/spec.md)). The CLAUDE.md files that the Soniox change does not touch (root, `src/renderer/`, `whisper_web/`), the README and the release doc are written in parallel with step 7; `src/main/CLAUDE.md` waits for the STT code. Step 9 stays last.
+
+**Steps 7 and 8 done 2026-12-01:** [Spec: Steps 7 and 8](../../step-7-8-direct-soniox-and-docs/spec.md). The desktop talks to Soniox directly on WhisperAPP leases (WhisperV2 PR #25 into `dev`; WhisperAPP `feat/stt-lease` waits for the owner), and the new CLAUDE.md files, README and release doc are in. Next: step 9, from the [owner checklist](../step-9-checklist.md).

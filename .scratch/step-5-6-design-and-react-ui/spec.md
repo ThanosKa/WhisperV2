@@ -267,3 +267,7 @@ The same tests, unchanged in what they check, then decide whether each React win
     - While an answer streams, half-written markdown shows as typed (`**bol` shows its asterisks until the closing `**` arrives); `smd` drew it bold at once. The finished answer looks the same.
     - `\(...\)` and `\[...\]` show as written, with their parentheses and brackets; `smd` turned them into unknown `equation-*` elements that showed the inner text only.
     - An answer that fails midway is replaced by "Something went wrong."; Lit mixed the error text into the half-typed answer.
+  - Audio capture uses an AudioWorklet in place of the deprecated `ScriptProcessorNode` (ticket 17, for dev's lint rules), with the same 100 ms chunks; the Listen smoke test checks the chunk size and format the relay receives (ticket 16).
+  - The listen page's content security policy allows WebAssembly only (`'wasm-unsafe-eval'`), where Lit's page allowed all of `'unsafe-eval'`. The echo canceller needs it (ticket 16).
+  - The recovery toast's screenshot is a first baseline taken from the React toast: no Lit image existed (ticket 16).
+- **Open at ticket 16, for the owner:** the Ask and permission setup screenshots fail by sub-pixel text placement, so the spec stays open. See ticket 16's Comments.

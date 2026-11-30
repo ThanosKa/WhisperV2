@@ -28,7 +28,7 @@ Written by [Spec: Steps 7 and 8](../step-7-8-direct-soniox-and-docs/spec.md), no
    - Worked if: all tests pass in dev and packaged (17 tests before step 7).
 7. **Manual listening check (you).** Start a dev build (`pnpm dev`) against production, sign in, and press Listen for about a minute. Then:
    - Keep one long call going past a lease switch (a lease is at most 5 minutes). The transcript must continue with no gap and no repeated text.
-   - During a call, turn Wi-Fi off for a few seconds, then back on. It must reconnect by itself and keep going.
+   - During a call, turn Wi-Fi off for a few seconds, then back on. It must reconnect by itself and keep going. Also do one drop after a silent stretch of 10 s or more: the app resends audio from Soniox's `last_request` and does not count its keepalive messages, so repeated or missing words after that drop mean Soniox counts keepalives.
    - Worked if: text appears for both your voice and the other side, the quota screen goes down by about the time you listened, and the countdown shows the real reset time.
    - If it fails: stop. Nothing is released yet, and old builds are unaffected.
 

@@ -64,11 +64,15 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
           </h2>
 
           <div className="flex justify-center mb-8">
-            <div className="bg-muted p-1 rounded-lg">
+            <div
+              data-slot="segmented-control"
+              className="bg-muted p-1 rounded-lg"
+            >
               {TABS.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => activity.setActiveTab(tab.id)}
+                  data-slot="segmented-control-item"
                   className={`px-6 py-2 rounded-md font-medium transition-colors ${
                     activeTab === tab.id
                       ? "bg-card text-foreground shadow-xs"

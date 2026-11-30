@@ -73,6 +73,8 @@ export function SidebarSettingsMenu({
             <li key={subItem.name} role="none">
               <Link
                 href={subItem.href}
+                data-slot="sidebar-submenu-button"
+                data-active={isSubItemActive ? "" : undefined}
                 className={`
                                   group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
                       focus:outline-hidden
@@ -98,6 +100,7 @@ export function SidebarSettingsMenu({
           <li role="none">
             <Link
               href="/login"
+              data-slot="sidebar-submenu-button"
               className={`
                                 group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
                                 text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent w-full

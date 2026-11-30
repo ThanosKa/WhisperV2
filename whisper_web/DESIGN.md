@@ -1,37 +1,42 @@
 ---
 version: alpha
 name: Whisper Dashboard
-description: "A quiet, neutral web dashboard: white canvas, near-black text, one dark primary, Inter type, soft 8px corners and almost no shadow. Dark mode swaps the same names to near-black and light gray."
+description: "Kosmos's Soft preset: a cool gray page, white cards floating on deep soft shadows under a 16px radius, pill tags and navigation, and one blue accent for the main action, focus and links. Inter type at the dashboard's own sizes. Dark mode swaps the same names to cool near-blacks."
 
 colors:
-  background: "#ffffff"
-  foreground: "#0a0a0a"
+  background: "#f5f6f8"
+  foreground: "#1c1f24"
   card: "#ffffff"
-  card-foreground: "#0a0a0a"
+  card-foreground: "#1c1f24"
   popover: "#ffffff"
-  popover-foreground: "#0a0a0a"
-  primary: "#171717"
-  primary-foreground: "#fafafa"
-  secondary: "#f5f5f5"
-  secondary-foreground: "#171717"
-  muted: "#f5f5f5"
-  muted-foreground: "#737373"
-  accent: "#f5f5f5"
-  accent-foreground: "#171717"
-  destructive: "#ef4444"
-  destructive-foreground: "#fafafa"
-  border: "#e5e5e5"
-  input: "#e5e5e5"
-  ring: "#0a0a0a"
-  chart-1: "#e76e50"
-  chart-2: "#2a9d90"
-  chart-3: "#274754"
-  chart-4: "#e8c468"
-  chart-5: "#f4a462"
-  subtle-bg: "#f8f7f4"
-  subtle-active-bg: "#e7e5e4"
+  popover-foreground: "#1c1f24"
+  primary: "oklch(0.537 0.232 261.9)"
+  primary-foreground: "#ffffff"
+  secondary: "#ffffff"
+  secondary-foreground: "#1c1f24"
+  muted: "#eef0f3"
+  muted-foreground: "#5f6670"
+  accent: "oklch(0.45 0.03 262 / 0.06)"
+  accent-foreground: "#1c1f24"
+  accent-text: "oklch(0.537 0.232 261.9)"
+  destructive: "oklch(0.55 0.225 28.5)"
+  success: "oklch(0.627 0.17 149.2)"
+  warning: "oklch(0.65 0.157 58.3)"
+  border: "#e8eaee"
+  input: "#dfe2e7"
+  ring: "#1f6bff"
+  sidebar: "#f5f6f8"
+  sidebar-accent: "#ffffff"
+  chart-1: "oklch(0.602 0.201 255.8)"
+  chart-2: "oklch(0.65 0.188 47)"
+  chart-3: "oklch(0.62 0.17 149)"
+  chart-4: "oklch(0.588 0.28 303.8)"
+  chart-5: "oklch(0.63 0.135 81)"
+  scrim: "oklch(0.3 0.02 262 / 0.28)"
+  code: "#1c1f24"
+  code-foreground: "#f5f6f8"
   avatar-fallback: "#aa47bd"
-  scrim: "rgb(0 0 0 / 0.8)"
+  avatar-fallback-foreground: "#ffffff"
 
 typography:
   heading-page:
@@ -49,8 +54,8 @@ typography:
   title:
     fontFamily: Inter
     fontSize: 18px
-    fontWeight: 600
-    lineHeight: 1.55
+    fontWeight: 550
+    lineHeight: 1
     letterSpacing: -0.03em
   body:
     fontFamily: Inter
@@ -72,11 +77,13 @@ typography:
     letterSpacing: -0.03em
 
 rounded:
-  sm: 4px
-  md: 6px
-  lg: 8px
-  xl: 12px
-  2xl: 16px
+  sm: 10px
+  md: 14px
+  lg: 16px
+  xl: 20px
+  2xl: 22px
+  pill: 20px
+  overlay: 28px
   full: 9999px
 
 spacing:
@@ -120,6 +127,10 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.lg}"
     height: 34px
+  sidebar-item-current:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.pill}"
   page:
     backgroundColor: "{colors.background}"
     textColor: "{colors.foreground}"
@@ -131,51 +142,56 @@ components:
 
 # Whisper Dashboard
 
-The look of the web dashboard in `whisper_web`: activity, settings, personalize, help and download pages. The values below are today's; this file records them and does not change them.
+The look of the web dashboard in `whisper_web`: activity, settings, personalize, help, download and login pages. It is Kosmos's **Soft** preset, the default `preset-soft` item (with accent, default density, 16px radius), plus a few Whisper additions.
 
-**The theme file is the one place for values.** Every color, radius and Tailwind default listed here lives in `app/theme.css`, under the variable names of Kosmos's `tokens` item (`--background`, `--primary`, `--border`, `--ring`, ...). Components never write a color, radius or shadow value themselves: they use Tailwind classes that read the theme (`bg-card`, `text-muted-foreground`, `rounded-lg`). To change a look, change the theme file, then this file in the same change.
+**The theme is the one place for values.** Every color, radius, shadow, type weight and motion value listed here lives in `app/theme.css` and the preset file it imports from `app/presets/`, under the variable names of Kosmos's `tokens` item (`--background`, `--primary`, `--border`, `--ring`, ...). Components never write a color, radius or shadow value themselves: they use Tailwind classes that read the theme (`bg-card`, `text-muted-foreground`, `rounded-lg`). To change a look, change the theme or preset file, then this file in the same change.
+
+**Switching preset.** `app/theme.css` imports one file from `app/presets/` (`@import "./presets/soft.css";`); change that one line to `./presets/original.css` to go back to the dashboard's look before Soft (shadcn neutral grays, 8px radius). Every preset file sets the same variables in the same five blocks, so nothing else changes. To add another Kosmos preset, copy `soft.css` and fill each block from that preset's `kosmos-ui/public/r/preset-<name>.json` (`cssVars.theme`, `cssVars.light`, `cssVars.dark`, `css`); then rewrite the values in this file.
 
 ## Overview
 
-Calm and neutral, like a notes app: white pages, black text, gray borders, and one dark primary button color. Nothing competes with the user's own content (transcripts, answers, session summaries). Color is rare: it shows up in the five chart colors and in destructive actions. The dark mode keeps the same structure on a near-black canvas and is switched by the `.dark` class on the page root.
+Cushions on a cool paper desk: a light cool-gray page, white cards that float on deep, diffuse shadows instead of hairline rings, and pills for badges, the sidebar items and the activity tabs. One blue accent fills the main action (primary buttons, the user's chat bubble, the selected preset) and colors focus, links and the AI icon; everything else is gray, so the user's own content (transcripts, answers, session summaries) stays in front. Color beyond the accent shows up only in the chart colors, the status tints and destructive actions. Dark mode keeps the same structure on cool near-blacks and is switched by the `.dark` class on the page root.
 
 ## Colors
 
-Light values; the dark values follow in the table. All names come from Kosmos. Neutral grays are shadcn's neutral scale, written in the theme as `hsl()` colors.
+Light values; the dark values follow in the table. All names come from Kosmos, with the Soft values from `preset-soft.json`.
 
-- **Background (#ffffff) and Foreground (#0a0a0a):** the page and its text.
-- **Card, Popover (#ffffff):** surfaces that sit on the page. Same color as the page; the border separates them.
-- **Primary (#171717) with Primary Foreground (#fafafa):** the main button and active states.
-- **Secondary, Muted, Accent (#f5f5f5):** quiet fills for secondary buttons, hover rows and tab backgrounds. Muted Foreground (#737373) is secondary text and captions.
-- **Destructive (#ef4444):** delete and sign-out confirmations, error text.
-- **Border and Input (#e5e5e5):** every divider and field edge. **Ring (#0a0a0a):** the focus ring.
+- **Background (#f5f6f8) and Foreground (#1c1f24):** the page and its text. The sidebar shares the page color (`--sidebar`) and has no edge (`--sidebar-border` is transparent).
+- **Card, Popover (#ffffff):** surfaces that sit on the page: cards, stat tiles, the session list, dialogs and the drawer. Their shadow, not a border, separates them.
+- **Primary (blue, oklch(0.537 0.232 261.9)) with Primary Foreground (#ffffff):** the one filled action per view, the user's chat bubble, the selected preset and the active settings tab underline. **Primary hover** is Primary 0.04 darker in light, Primary at 90% in dark (Kosmos's).
+- **Accent text (the same blue):** links, the "Desktop app detected" note and the AI response icon.
+- **Secondary (#ffffff):** secondary buttons and fields. **Muted (#eef0f3):** quiet fills (the activity tab track, inline code, table heads, the saved-instructions panel, skeletons, session-header chips). **Muted Foreground (#5f6670):** secondary text, captions and loading spinners. **Accent:** the see-through hover on ghost buttons.
+- **Destructive:** delete and sign-out confirmations, error text, the over-limit text on Personalize. **Success:** the plan check marks on Billing. **Warning:** Kosmos's value; Kosmos's toast and alert read it.
+- **Border (#e8eaee):** dividers, and the default color of every border without a color class. **Input (#dfe2e7):** field edges and a stronger hover border. **Ring (#1f6bff):** the focus ring. A bare `ring-*` class draws Ring at 50% (`--default-ring-color`).
 - **Chart 1 to 5:** the series colors, in this order.
-- **Subtle background (#f8f7f4) and Subtle active background (#e7e5e4):** Whisper's own warm gray for the sidebar. Kosmos has no such name, so these keep their own, in Kosmos's naming style.
-- **Destructive Foreground:** Kosmos has no such variable. The dashboard keeps it (#fafafa light, same in dark) for text on a destructive fill.
-- **Default focus-ring color:** `rgb(59 130 246 / 0.5)`, what Tailwind 3 drew for a bare `ring-*` class. Kept so older pages look the same.
-- **Avatar fallback (#aa47bd):** the fill behind a user's initials (`bg-avatar-fallback`). Whisper's own name; the shadcn avatar used to write it inline.
-- **Primary hover:** Primary at 90%, as shadcn's `hover:bg-primary/90`. **Scrim:** black at 80%, the backdrop behind dialogs and the drawer.
-- **Success, Warning, the six tints (gray, blue, green, amber, red, violet) and the scrollbar thumb:** Kosmos's own values, light and dark. The dashboard had none; Kosmos's toast, alert and badge variants read them.
+- **Tints (gray, blue, green, amber, red, violet):** Kosmos's own values, the same under every preset. The meeting and question badges (blue, green), the login sync states (blue, green, red), the character counter (blue, red), the Default preset tag (amber), the Help and Download page icons, and Kosmos's toast, alert and badge variants.
+- **Scrim:** the cool gray backdrop behind dialogs and the drawer. **Scrollbar thumb:** Kosmos's.
+- **Whisper additions, in Kosmos's naming style:**
+  - **Code and Code Foreground:** code blocks. They read Foreground and Background (in dark, Background and Foreground), so a code block is dark on the light page and follows any preset.
+  - **Avatar fallback (#aa47bd) with Avatar fallback foreground (#ffffff):** the fill behind a user's initials. Whisper's own purple, the same under every preset.
 
-Dark values:
+Dark values (chart 1 to 5 are brighter versions of the light ones, in `presets/soft.css`):
 
-| Name                                 | Value   | Name                                    | Value                                       |
-| ------------------------------------ | ------- | --------------------------------------- | ------------------------------------------- |
-| background, card, popover            | #0a0a0a | secondary, muted, accent, border, input | #262626                                     |
-| foreground, primary, card-foreground | #fafafa | muted-foreground                        | #a3a3a3                                     |
-| primary-foreground                   | #171717 | destructive                             | #7f1d1d                                     |
-| ring                                 | #d4d4d4 | chart 1 to 5                            | #2662d9, #2eb88a, #e88c30, #af57db, #e23670 |
+| Name                | Value                      | Name        | Value                     |
+| ------------------- | -------------------------- | ----------- | ------------------------- |
+| background, sidebar | #15171c                    | card        | #1d2027                   |
+| popover             | #22262e                    | secondary   | #23272f                   |
+| muted               | #272b34                    | foreground  | #eceef2                   |
+| muted-foreground    | #a0a7b3                    | border      | #2a2e37                   |
+| input               | #363b46                    | primary     | oklch(0.55 0.2 262)       |
+| ring, accent-text   | #6ea1ff                    | destructive | oklch(0.715 0.165 22.1)   |
+| accent              | oklch(0.9 0.02 262 / 0.07) | scrim       | oklch(0.1 0.02 262 / 0.6) |
 
 ## Typography
 
 One family, **Inter**, loaded by Next's font loader. Every page uses a tight letter spacing of -0.03em, set on the body.
 
-- **Headings:** 30px page titles, 20px section titles, 18px card and dialog titles, all semibold (600). Tailwind sizes `text-3xl`, `text-xl`, `text-lg`.
+- **Headings:** 30px page titles, 20px section titles, 18px card and dialog titles. Page code sets their weight with Tailwind classes (`font-semibold`, `font-bold`).
 - **Body:** 14px (`text-sm`), regular. This is the size of most text on the dashboard.
 - **Labels:** 14px medium for buttons, tabs and form labels.
 - **Captions:** 12px (`text-xs`) for dates, counts and helper text, in Muted Foreground.
 
-The Kosmos components use Kosmos's type roles. The theme sets them to the sizes above, with no letter spacing of their own: `text-caption` 12/16px, `text-small` and `text-body` 14/20px, `text-title` 18px semibold with a line height of 1. A size class on a part (such as `text-lg` on a card title) replaces its role, and with it the role's weight.
+The Kosmos components use Kosmos's type roles. The theme sets them to the sizes above, with no letter spacing of their own: `text-caption` 12/16px, `text-small` and `text-body` 14/20px, `text-title` 18px with a line height of 1. The title weight is Soft's 550. A size class on a part (such as `text-lg` on a card title) replaces its role, and with it the role's weight.
 
 ## Layout
 
@@ -183,33 +199,35 @@ Spacing is Tailwind 4's scale, a 4px unit, with quarter steps allowed. Cards (Ko
 
 ## Elevation & Depth
 
-Almost flat. Hierarchy comes from 1px borders in Border and from small shadows. Kosmos draws a part's edge as a 1px ring inside its shadow token, so each token is the old shadcn border plus Tailwind's default shadow: `--shadow-control` and `--shadow-field` (Input ring, `shadow-xs`) on secondary buttons, badges, fields and selects; `--shadow-primary` (`shadow-sm`, no ring) on primary buttons; `--shadow-card` (Border ring, `shadow-sm`) on cards and the neutral alert; `--shadow-popover` (Border ring, `shadow-md`) on select menus and toasts; `--shadow-modal` (Border ring, `shadow-lg`) on dialogs and the drawer. Page code still uses Tailwind's `shadow-*` classes.
+Soft surfaces float. Kosmos draws a part's edge inside its shadow token, and Soft makes those shadows deep and tinted with the page's cool gray: `--shadow-card` on cards, `--shadow-popover` on select menus, toasts and the "Session not found" card, `--shadow-modal` on dialogs and the drawer. Controls keep Kosmos's own shadows, which Soft does not change: `--shadow-control` (a 1px Foreground-tinted ring and a hairline drop) on secondary buttons, badges and the current sidebar item, `--shadow-field` (a 1px Input ring) on fields and selects, and `--shadow-primary` (a darker ring with a soft inner highlight) on primary buttons. Page code still uses Tailwind's `shadow-xs` to `shadow-lg` classes.
 
 ## Shapes
 
-Soft but not round. **Cards:** `rounded-2xl` (16px). **Dialogs, the drawer, toasts and alerts:** `rounded-xl` (12px). **Buttons, inputs, selects, tabs:** `rounded-lg` (8px, the theme's `--radius`). Page code also uses `rounded-md` (6px). **Small chips and indicators:** `rounded-sm` (4px). **Avatars and pills:** `rounded-full`. The ladder is derived from one `--radius` (0.5rem): lg is the radius, md is 2px less, sm is 4px less.
+Round and soft. The ladder is Kosmos's, derived from one `--radius` (1rem): **sm** 10px, **md** 14px, **lg** 16px (buttons, inputs, selects, tabs and most page boxes), **xl** 20px (toasts, alerts), **2xl** 22px (Kosmos cards). Soft's component rules (in `presets/soft.css`, keyed on Kosmos's `data-slot` names) make badges, the sidebar items and the activity tabs 20px pills (`--soft-pill`), and dialogs and the side drawer 28px. The sidebar items and the activity tabs carry Kosmos's slot names (`sidebar-menu-button`, `sidebar-submenu-trigger`, `sidebar-submenu-button`, `segmented-control`, `segmented-control-item`, and `data-active` on the current item) so the preset reaches them. **Avatars:** `rounded-full`.
 
 ## Motion
 
-Short and plain. Color changes on buttons and rows use Tailwind's `transition-colors`. The sidebar uses 200 to 300ms with `ease-out`; the page-level reveal may take up to 500ms. The Kosmos parts use Kosmos's motion tokens, with Kosmos's values: durations `instant` 100ms, `fast` 150ms, `base` 200ms, `overlay` 250ms, `slow` 300ms, and the easings `power3-out` (cubic-bezier(0.25, 1, 0.5, 1)) and `smooth-in-out` (cubic-bezier(0.7, 0, 0, 1)). Dialogs fade and scale in over 250ms, the drawer slides in over 300ms; both leave in 150ms. Nothing bounces.
+Short and plain, a little slower than Kosmos's default. Tailwind's default transition is 180ms (Soft's), on Tailwind's default easing. The sidebar uses 200 to 300ms with `ease-out`; the page-level reveal may take up to 500ms. The Kosmos parts use Kosmos's motion tokens at Soft's values: durations `instant` 120ms, `fast` 180ms, `base` 260ms, `overlay` 320ms, `slow` 380ms, and the easings `power3-out` (cubic-bezier(0.22, 1, 0.36, 1)) and `smooth-in-out` (cubic-bezier(0.7, 0, 0, 1)). Dialogs fade and scale in over 320ms, the drawer slides in over 380ms; both leave in 180ms. Nothing bounces.
 
 ## Components
 
-Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme file: button, card, input, badge, alert, avatar, dialog, drawer, select, tabs, separator, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them are `confirm-dialog`, `input-dialog` and `toaster` (with `hooks/use-toast.ts`).
+Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme: button, card, input, badge, alert, avatar, dialog, drawer, select, tabs, separator, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them are `confirm-dialog`, `input-dialog` and `toaster` (with `hooks/use-toast.ts`).
 
-- **Buttons:** `primary` (alias `default`), `secondary` (alias `outline`), `destructive` (Secondary fill, Destructive text), `ghost`, `link`. Height 30px (`sm` 24px, `lg` 36px), medium 14px text. Hover moves primary to Primary hover and secondary to Muted. Focus shows a 2px Ring outline. A Button with `href` renders a link.
+- **Buttons:** `primary` (alias `default`), `secondary` (alias `outline`), `destructive` (Secondary fill, Destructive text), `ghost`, `link`. Height 30px (`sm` 24px, `lg` 36px), medium 14px text, `rounded-lg`. Hover moves primary to Primary hover and secondary to Muted. Focus shows a 2px Ring outline. A Button with `href` renders a link. The Download page's plain buttons use the Primary fill too.
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.
 - **Inputs and selects:** Secondary fill, `--shadow-field`, `rounded-lg`, 34px high.
-- **Dialogs and the drawer:** Popover color, `--shadow-modal`, Scrim behind. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
+- **Dialogs and the drawer:** Popover color, `--shadow-modal`, 28px corners, Scrim behind. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
 - **Toasts:** bottom right, one at a time, closing after 5 seconds; a `destructive` toast shows an error icon.
-- **Badges:** small `rounded-full` pills: `primary`, `secondary` and Kosmos's colored variants.
+- **Badges:** 20px pills: `primary`, `secondary` and Kosmos's colored variants.
+- **Sidebar:** the page color, no edge. Items are pills; hover fills them with Sidebar accent (white), and the current item is a raised white pill (`--shadow-control`).
+- **Chat bubbles:** the user's in Primary, the other side's in Muted.
 
 ## Do's and Don'ts
 
-- Do read every value from `app/theme.css` through Tailwind classes.
-- Do add a new variable to the theme file (in Kosmos's naming style) when a value has no Kosmos name, and record it here.
-- Do keep light and dark in step: every color in `:root` has a partner in `.dark`.
-- Don't write a hex, `hsl()`, or pixel radius in a component.
-- Don't add shadows heavier than `shadow-lg` or colors outside the chart set.
+- Do read every value from `app/theme.css` and its preset through Tailwind classes.
+- Do add a new variable to the theme file (in Kosmos's naming style) when a value has no Kosmos name, derive it from preset tokens where you can, and record it here.
+- Do keep the preset files in step: every variable a preset sets, every other preset sets too, in light and dark.
+- Don't write a hex, `rgb()`, `hsl()`, a Tailwind palette class (`bg-gray-100`, `text-blue-600`) or a pixel radius in a page or component.
+- Don't add shadows heavier than `shadow-lg` or colors outside the chart set and the tints.
 - Don't change a Kosmos component's classes; change the theme value it reads.
 - Don't change a theme value without checking the dashboard screenshots.

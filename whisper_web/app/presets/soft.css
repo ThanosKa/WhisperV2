@@ -1,0 +1,245 @@
+/*
+  Preset: Kosmos Soft, the active look. Source: kosmos-ui/public/r/preset-soft.json (the default `preset-soft` item:
+  with accent, default density, 16px radius). theme.css imports one preset file; every preset file sets the same
+  variables in the same five blocks, so changing preset is changing that one import.
+
+  1. Type weights and motion: the item's cssVars.theme.
+  2. The radius ladder, derived from --radius as Kosmos's tokens item does.
+  3. Light values on :root: the item's cssVars.light, then the Kosmos tokens defaults this preset keeps
+     (control, primary and field shadows, primary hover).
+  4. Dark values on .dark: the item's cssVars.dark, then the same Kosmos defaults for dark.
+  5. Component shapes: the item's css rules, keyed on Kosmos's data-slot names. Unlayered, so they win over the
+     components' own Tailwind classes, as shadcn writes them.
+*/
+
+/* 1. Type weights and motion. */
+@theme {
+  --text-title--font-weight: 550;
+  --text-heading--font-weight: 550;
+  --text-display--font-weight: 500;
+  --text-display--letter-spacing: -0.03em;
+  --text-hero--font-weight: 500;
+  --text-hero--letter-spacing: -0.045em;
+  --ease-power3-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-duration-instant: 120ms;
+  --transition-duration-fast: 180ms;
+  --transition-duration-base: 260ms;
+  --transition-duration-overlay: 320ms;
+  --transition-duration-slow: 380ms;
+  --default-transition-duration: 180ms;
+}
+
+/* 2. Radius ladder: 10, 14, 16, 20, 22px at the 16px radius. */
+@theme inline {
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + min(var(--radius), 4px));
+  --radius-2xl: calc(var(--radius) + min(var(--radius), 6px));
+}
+
+/* 3. Light. */
+:root {
+  --radius: 1rem;
+  --background: #f5f6f8;
+  --foreground: #1c1f24;
+  --card: #ffffff;
+  --card-foreground: #1c1f24;
+  --popover: #ffffff;
+  --popover-foreground: #1c1f24;
+  --primary: oklch(0.537 0.232 261.9);
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #1c1f24;
+  --muted: #eef0f3;
+  --muted-foreground: #5f6670;
+  --accent: oklch(0.45 0.03 262 / 0.06);
+  --accent-foreground: #1c1f24;
+  --destructive: oklch(0.55 0.225 28.5);
+  --success: oklch(0.627 0.17 149.2);
+  --warning: oklch(0.65 0.157 58.3);
+  --border: #e8eaee;
+  --input: #dfe2e7;
+  --ring: #1f6bff;
+  --accent-text: oklch(0.537 0.232 261.9);
+  --scrim: oklch(0.3 0.02 262 / 0.28);
+  --thumb: #ffffff;
+  --scrollbar-thumb: oklch(0.63 0.016 260.7);
+  --sidebar: #f5f6f8;
+  --sidebar-foreground: #1c1f24;
+  --sidebar-primary: oklch(0.537 0.232 261.9);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #1c1f24;
+  --sidebar-border: transparent;
+  --sidebar-ring: #1f6bff;
+  --chart-1: oklch(0.602 0.201 255.8);
+  --chart-2: oklch(0.65 0.188 47);
+  --chart-3: oklch(0.62 0.17 149);
+  --chart-4: oklch(0.588 0.28 303.8);
+  --chart-5: oklch(0.63 0.135 81);
+  --shadow-card:
+    0 0 0 1px oklch(0.3 0.02 262 / 0.04),
+    0 1px 2px 0 oklch(0.3 0.02 262 / 0.04),
+    0 8px 24px -8px oklch(0.3 0.03 262 / 0.1),
+    0 24px 56px -16px oklch(0.3 0.03 262 / 0.1);
+  --shadow-popover:
+    0 0 0 1px oklch(0.3 0.02 262 / 0.05),
+    0 8px 20px -6px oklch(0.3 0.03 262 / 0.14),
+    0 28px 64px -12px oklch(0.3 0.03 262 / 0.18);
+  --shadow-modal:
+    0 0 0 1px oklch(0.3 0.02 262 / 0.05),
+    0 16px 32px -8px oklch(0.3 0.03 262 / 0.16),
+    0 48px 96px -24px oklch(0.3 0.03 262 / 0.28);
+  --shadow-inset: inset 0 1px 3px 0 oklch(0.3 0.02 262 / 0.08);
+  --shadow-thumb:
+    0 0 0 1px oklch(0.3 0.02 262 / 0.08), 0 2px 6px 0 oklch(0.3 0.02 262 / 0.16);
+  --shadow-lift:
+    0 0 0 1px color-mix(in oklab, var(--ring) 30%, transparent),
+    0 0 0 5px color-mix(in oklab, var(--ring) 12%, transparent),
+    0 12px 28px -6px oklch(0.3 0.03 262 / 0.2),
+    0 32px 64px -16px oklch(0.3 0.03 262 / 0.22);
+
+  /* Kosmos tokens defaults; the preset item does not set these. */
+  --primary-hover: oklch(from var(--primary) calc(l - 0.04) c h);
+  --shadow-control:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 1px 2px 0 color-mix(in oklab, var(--foreground) 6%, transparent);
+  --shadow-primary:
+    0 0 0 1px color-mix(in oklab, var(--primary) 78%, black),
+    0 1px 2px 0
+      color-mix(
+        in oklab,
+        color-mix(in oklab, var(--primary) 55%, black) 32%,
+        transparent
+      ),
+    inset 0 1px 0 0 oklch(1 0 0 / 0.28), inset 0 -3px 5px 0 oklch(0 0 0 / 0.1);
+  --shadow-primary-hover:
+    0 0 0 1px color-mix(in oklab, var(--primary) 70%, black),
+    0 2px 4px 0
+      color-mix(
+        in oklab,
+        color-mix(in oklab, var(--primary) 55%, black) 32%,
+        transparent
+      ),
+    inset 0 1px 0 0 oklch(1 0 0 / 0.32), inset 0 -3px 5px 0 oklch(0 0 0 / 0.12);
+  --shadow-field: 0 0 0 1px var(--input);
+}
+
+/* 4. Dark. */
+.dark {
+  --background: #15171c;
+  --foreground: #eceef2;
+  --card: #1d2027;
+  --card-foreground: #eceef2;
+  --popover: #22262e;
+  --popover-foreground: #eceef2;
+  --primary: oklch(0.55 0.2 262);
+  --primary-foreground: #ffffff;
+  --secondary: #23272f;
+  --secondary-foreground: #eceef2;
+  --muted: #272b34;
+  --muted-foreground: #a0a7b3;
+  --accent: oklch(0.9 0.02 262 / 0.07);
+  --accent-foreground: #eceef2;
+  --destructive: oklch(0.715 0.165 22.1);
+  --success: oklch(0.723 0.192 149.6);
+  --warning: oklch(0.837 0.164 84.4);
+  --border: #2a2e37;
+  --input: #363b46;
+  --ring: #6ea1ff;
+  --accent-text: #6ea1ff;
+  --scrim: oklch(0.1 0.02 262 / 0.6);
+  --thumb: #eceef2;
+  --scrollbar-thumb: oklch(0.56 0.023 264.4);
+  --sidebar: #15171c;
+  --sidebar-foreground: #eceef2;
+  --sidebar-primary: oklch(0.55 0.2 262);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #23272f;
+  --sidebar-accent-foreground: #eceef2;
+  --sidebar-border: transparent;
+  --sidebar-ring: #6ea1ff;
+  --chart-1: oklch(0.668 0.167 252.2);
+  --chart-2: oklch(0.708 0.188 47);
+  --chart-3: oklch(0.646 0.177 149.1);
+  --chart-4: oklch(0.648 0.241 306.1);
+  --chart-5: oklch(0.834 0.153 81.1);
+  --shadow-card:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.05), 0 0 0 1px oklch(0 0 0 / 0.25),
+    0 12px 32px -10px oklch(0 0 0 / 0.55), 0 32px 64px -20px oklch(0 0 0 / 0.45);
+  --shadow-popover:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.07), 0 0 0 1px oklch(0 0 0 / 0.3),
+    0 8px 20px -6px oklch(0 0 0 / 0.5), 0 28px 64px -12px oklch(0 0 0 / 0.65);
+  --shadow-modal:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.07), 0 0 0 1px oklch(0 0 0 / 0.3),
+    0 32px 80px -16px oklch(0 0 0 / 0.75);
+  --shadow-inset: inset 0 1px 3px 0 oklch(0 0 0 / 0.35);
+  --shadow-thumb: 0 0 0 1px oklch(0 0 0 / 0.3), 0 2px 6px 0 oklch(0 0 0 / 0.5);
+  --shadow-lift:
+    0 0 0 1px color-mix(in oklab, var(--ring) 40%, transparent),
+    0 0 0 5px color-mix(in oklab, var(--ring) 16%, transparent),
+    0 24px 56px -12px oklch(0 0 0 / 0.7);
+
+  /* Kosmos tokens defaults; the preset item does not set these. */
+  --primary-hover: color-mix(in oklab, var(--primary) 90%, transparent);
+  --shadow-control:
+    0 0 0 1px oklch(0 0 0 / 0.4), inset 0 1px 0 0 oklch(1 0 0 / 0.1),
+    inset 0 0 0 1px oklch(1 0 0 / 0.06);
+  --shadow-primary:
+    0 0 0 1px oklch(0.164 0 0), 0 4px 4px 0 oklch(0.285 0 0 / 0.32),
+    inset 0 4px 6px 0 oklch(1 0 0 / 0.2), inset 0 0 0 1px oklch(1 0 0 / 0.15),
+    inset 0 -8px 14px 0 oklch(0 0 0 / 0.15);
+  --shadow-primary-hover: var(--shadow-primary);
+  --shadow-field: 0 0 0 1px var(--input);
+}
+
+/* 5. Component shapes. */
+:root {
+  --soft-pill: min(var(--radius) * 99, var(--spacing) * 5);
+}
+
+:is(
+  [data-slot="badge"],
+  [data-slot="kbd"],
+  [data-slot="segmented-control"],
+  [data-slot="segmented-control-item"],
+  [data-slot="segmented-control-thumb"],
+  [data-slot="sidebar-menu-button"],
+  [data-slot="sidebar-submenu-trigger"],
+  [data-slot="sidebar-submenu-button"]
+) {
+  border-radius: var(--soft-pill);
+}
+
+[data-slot="checkbox"] {
+  border-radius: calc(var(--radius) * 0.375);
+}
+
+:is(
+  [data-slot="dialog-popup"],
+  [data-slot="dialog-content"],
+  [data-slot="drawer-popup"],
+  [data-slot="drawer-content"]
+):not([data-swipe-direction="up"], [data-swipe-direction="down"]) {
+  border-radius: calc(var(--radius) + min(var(--radius), 12px));
+}
+
+:is(
+  [data-slot="sidebar-menu-button"],
+  [data-slot="sidebar-submenu-trigger"]
+)[data-active] {
+  box-shadow: var(--shadow-control);
+}
+
+:root:not(.dark)
+  :is(
+    [data-slot="sidebar-menu-button"],
+    [data-slot="sidebar-submenu-trigger"]
+  )[data-active] {
+  background-color: var(--card);
+}
+
+[data-slot="table-head"] {
+  font-weight: 500;
+}

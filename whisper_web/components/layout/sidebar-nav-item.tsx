@@ -87,6 +87,7 @@ export function SidebarNavItem({
             handleActivationKey({ event, action: item.action })
           }
           variant="ghost"
+          data-slot="sidebar-menu-button"
           className={`${BASE_BUTTON_CLASSES} ${stateClasses(false)} justify-start h-auto py-[10px] px-[12px]`}
           title={title}
           aria-label={item.ariaLabel || item.name}
@@ -120,6 +121,8 @@ export function SidebarNavItem({
           onKeyDown={(event) =>
             handleActivationKey({ event, action: onToggleSettings })
           }
+          data-slot="sidebar-submenu-trigger"
+          data-active={isActive ? "" : undefined}
           className={`${BASE_BUTTON_CLASSES} ${stateClasses(isActive)}`}
           title={title}
           aria-label={item.ariaLabel || item.name}
@@ -167,6 +170,8 @@ export function SidebarNavItem({
     <li>
       <Link
         href={item.href}
+        data-slot="sidebar-menu-button"
+        data-active={isActive ? "" : undefined}
         className={`
                         group flex items-center rounded-[8px] text-[14px] px-[12px] py-[10px] relative
             focus:outline-hidden

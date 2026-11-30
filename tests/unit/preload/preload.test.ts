@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { electronMock } from '../../setup/electronMocks';
 
-// The preload's `window.api`, as the Lit windows get it through contextBridge.
+// The preload's `window.api`, as the windows get it through contextBridge.
 let api: Record<string, Record<string, unknown>>;
 
 beforeAll(async () => {
@@ -18,14 +18,11 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
     return (...args: unknown[]): unknown => fn(...args);
 };
 
-// Today's `window.api`, without the methods whose channel had no handler or no sender.
+// Today's `window.api`.
 const expectedShape = {
     platform: ['isLinux', 'isMacOS', 'isWindows', 'platform'],
     env: ['API_BASE_URL'],
     common: ['getCurrentUser', 'startWebappAuth', 'resetAuthState', 'quitApplication', 'openExternal'],
-    quota: ['onUpdate', 'removeOnUpdate', 'removeAll'],
-    whisperApp: ['onClickThroughToggled', 'removeOnClickThroughToggled', 'removeAllClickThroughListeners'],
-    // The React windows' groups, named by feature
     events: ['on'],
     recovery: ['handleAction', 'showToast'],
     plan: ['cancelHide', 'hide', 'setVisible'],
@@ -69,7 +66,7 @@ const expectedShape = {
 };
 
 describe('window.api', () => {
-    test('has the namespaces and methods of the Lit windows, and the feature groups of the React windows', () => {
+    test('has the namespaces and methods the windows use', () => {
         const shape = Object.fromEntries(Object.entries(api).map(([namespace, members]) => [namespace, Object.keys(members)]));
         expect(shape).toEqual(expectedShape);
     });
@@ -173,15 +170,6 @@ describe('window.api', () => {
         method({ namespace, name })(...args);
 
         expect(electronMock.ipcRenderer.send).toHaveBeenCalledWith(channel, ...sent);
-    });
-
-    test('a listener is added and removed with the same function the window passed', () => {
-        const listener = vi.fn();
-        method({ namespace: 'quota', name: 'onUpdate' })(listener);
-        method({ namespace: 'quota', name: 'removeOnUpdate' })(listener);
-
-        expect(electronMock.ipcRenderer.on).toHaveBeenCalledWith('quota:update', listener);
-        expect(electronMock.ipcRenderer.removeListener).toHaveBeenCalledWith('quota:update', listener);
     });
 
     describe('events.on', () => {

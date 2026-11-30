@@ -29,20 +29,8 @@ const STABLE_LOOK = `
     .version-info { visibility: hidden !important; }
 `;
 
-// The windows are Lit components, so the stylesheet goes into every shadow root as well as the
-// document. (Playwright's `style` option did not reach these shadow roots.)
 async function applyStableLook({ page }: { page: Page }) {
-    await page.evaluate(css => {
-        const addTo = (root: Document | ShadowRoot) => {
-            const style = document.createElement('style');
-            style.textContent = css;
-            (root instanceof Document ? root.head : root).append(style);
-            for (const element of root.querySelectorAll('*')) {
-                if (element.shadowRoot) addTo(element.shadowRoot);
-            }
-        };
-        addTo(document);
-    }, STABLE_LOOK);
+    await page.addStyleTag({ content: STABLE_LOOK });
 }
 
 // In the development app each window has DevTools open, and DevTools draws a size label over a

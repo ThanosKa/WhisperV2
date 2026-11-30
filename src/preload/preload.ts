@@ -23,21 +23,6 @@ function send<C extends SendChannel>({ channel, args }: { channel: C; args: Send
     ipcRenderer.send(channel, ...args);
 }
 
-type Listener<C extends EventChannel> = (event: IpcRendererEvent, ...args: EventArgs[C]) => void;
-
-// The window's own function is registered, so the same function removes it again.
-function listen<C extends EventChannel>({ channel, listener }: { channel: C; listener: Listener<C> }): void {
-    ipcRenderer.on(channel, listener);
-}
-
-function unlisten<C extends EventChannel>({ channel, listener }: { channel: C; listener: Listener<C> }): void {
-    ipcRenderer.removeListener(channel, listener);
-}
-
-function unlistenAll(channel: EventChannel): void {
-    ipcRenderer.removeAllListeners(channel);
-}
-
 // For the React windows: main's payload goes to the listener without the IPC event, and the
 // returned function removes this listener only. `useIpcEvent` (src/renderer/shared/hooks) calls it.
 function on<C extends EventChannel>({ channel, listener }: { channel: C; listener: (...args: EventArgs[C]) => void }): () => void {
@@ -77,24 +62,7 @@ const api = {
         openExternal: (url: string) => invoke({ channel: 'open-external', args: [url] }),
     },
 
-    // Quota/usage updates broadcast from main process
-    quota: {
-        onUpdate: (callback: Listener<'quota:update'>) => listen({ channel: 'quota:update', listener: callback }),
-        removeOnUpdate: (callback: Listener<'quota:update'>) => unlisten({ channel: 'quota:update', listener: callback }),
-        removeAll: () => unlistenAll('quota:update'),
-    },
-
-    // src/renderer/app/WhisperApp.js
-    whisperApp: {
-        // Listeners
-        onClickThroughToggled: (callback: Listener<'click-through-toggled'>) => listen({ channel: 'click-through-toggled', listener: callback }),
-        removeOnClickThroughToggled: (callback: Listener<'click-through-toggled'>) =>
-            unlisten({ channel: 'click-through-toggled', listener: callback }),
-        removeAllClickThroughListeners: () => unlistenAll('click-through-toggled'),
-    },
-
-    // The React windows' groups, one per feature, each call taking one object. The view-named groups
-    // above go when their last Lit window is rewritten.
+    // One group per feature, each call taking one object.
 
     // Every event from main: a React window listens only through `useIpcEvent`, which calls this.
     events: { on },

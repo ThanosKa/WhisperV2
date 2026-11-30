@@ -53,6 +53,8 @@ The map ends when nothing is left to decide before someone starts doing the work
 
 - [Spec: Steps 5 and 6](../step-5-6-design-and-react-ui/spec.md): done 2026-11-30, merged into `dev` through PR #24; one spec for DESIGN.md and the React UI (owner). The Electron UI is React 19, TypeScript and Tailwind 4 in seven window folders, Lit, the esbuild script and the vendored libraries are deleted, and both apps read every color, shadow and radius from one theme file with a DESIGN.md beside it (the dashboard's 70 page tokens moved with 0 differing screenshot pixels). 785 Vitest tests; Electron suite 16 of 17 in its first full runs, then the permission setup made stable (10 of 10 packaged, 5 of 5 dev, alone) and a main crash on close fixed; the full suite on the final code runs at step 9 (owner, 2026-11-30).
 
+- [Step 9: owner checklist](step-9-checklist.md): the ordered list of owner actions (apply migration `010_stt_leases.sql`, Soniox key permission and stream limit, `SONIOX_API_KEY`, merge WhisperAPP), the one Electron run, the manual listening check, and the release; written by Steps 7 and 8, not yet run.
+
 ## Not yet specified
 
 - [Error reporting from the desktop app](issues/20-error-reporting.md): which service, what leaves the Mac, opt-out, and when (after step 4a-1); opened 2026-11-28.

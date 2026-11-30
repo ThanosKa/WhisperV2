@@ -58,9 +58,8 @@ export function SessionCard({
     } catch {
       setOptimisticTitle(previousTitle);
       toast({ title: "Error", variant: "destructive" });
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const cancelEdit = () => {

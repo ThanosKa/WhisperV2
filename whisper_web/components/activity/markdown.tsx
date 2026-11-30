@@ -22,8 +22,6 @@ type MarkdownProps = {
 };
 
 export function Markdown({ content, className }: MarkdownProps) {
-  const memoizedContent = React.useMemo(() => content, [content]);
-
   return (
     <div className={`prose prose-gray max-w-none ${className || ""}`}>
       <ReactMarkdown
@@ -153,7 +151,7 @@ export function Markdown({ content, className }: MarkdownProps) {
           ),
         }}
       >
-        {memoizedContent}
+        {content}
       </ReactMarkdown>
     </div>
   );

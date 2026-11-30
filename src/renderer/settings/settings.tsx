@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import type { DisplayList, Keybinds } from "@/shared/ipc-types";
 import {
@@ -40,38 +40,32 @@ export function Settings() {
   const [updateReady, setUpdateReady] = useState(false);
   const [appVersion, setAppVersion] = useState<string | null>(null);
 
-  const loadDisplays = useCallback(
-    () =>
-      window.api.settings
-        .getDisplays()
-        .then((result) => {
-          if (Array.isArray(result.displays)) setDisplayList(result);
-        })
-        .catch((error: unknown) =>
-          console.warn("[Settings] Failed to load the displays:", error),
-        ),
-    [],
-  );
+  const loadDisplays = () =>
+    window.api.settings
+      .getDisplays()
+      .then((result) => {
+        if (Array.isArray(result.displays)) setDisplayList(result);
+      })
+      .catch((error: unknown) =>
+        console.warn("[Settings] Failed to load the displays:", error),
+      );
 
-  const loadData = useCallback(
-    () =>
-      Promise.all([
-        window.api.common.getCurrentUser(),
-        window.api.settings.getContentProtectionStatus(),
-        window.api.settings.getCurrentShortcuts(),
-      ])
-        .then(async ([userState, protection, keybinds]) => {
-          if (userState.isLoggedIn) setAccount(accountOf({ userState }));
-          setContentProtection(protection);
-          setShortcuts(keybinds);
-          await loadDisplays();
-        })
-        .catch((error: unknown) =>
-          console.warn("[Settings] Failed to load the settings:", error),
-        )
-        .finally(() => setLoading(false)),
-    [loadDisplays],
-  );
+  const loadData = () =>
+    Promise.all([
+      window.api.common.getCurrentUser(),
+      window.api.settings.getContentProtectionStatus(),
+      window.api.settings.getCurrentShortcuts(),
+    ])
+      .then(async ([userState, protection, keybinds]) => {
+        if (userState.isLoggedIn) setAccount(accountOf({ userState }));
+        setContentProtection(protection);
+        setShortcuts(keybinds);
+        await loadDisplays();
+      })
+      .catch((error: unknown) =>
+        console.warn("[Settings] Failed to load the settings:", error),
+      )
+      .finally(() => setLoading(false));
 
   useIpcEvent({
     channel: "user-state-changed",
@@ -95,7 +89,7 @@ export function Settings() {
     listener: () => setUpdateReady(false),
   });
 
-  useEffect(() => {
+  const loadOnMount = useEffectEvent(() => {
     void loadData();
     void loadDisplays();
     window.api.settings
@@ -103,7 +97,11 @@ export function Settings() {
       .then((version) => setAppVersion(version))
       .catch(() => setAppVersion("Unknown"));
     window.api.settings.checkForUpdates().catch(() => undefined);
-  }, [loadData, loadDisplays]);
+  });
+
+  useEffect(() => {
+    loadOnMount();
+  }, []);
 
   const toggleStealthMode = () => {
     window.api.settings

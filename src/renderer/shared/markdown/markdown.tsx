@@ -1,5 +1,4 @@
 import {
-  memo,
   useEffect,
   useRef,
   useState,
@@ -115,10 +114,12 @@ const components: Components = {
 
 const remarkPlugins = [remarkGfm, remarkBreaks];
 
-/** Renders `text` as markdown. Re-renders only when the text or the citations change. */
-export const Markdown = memo(function Markdown({
+const NO_CITATIONS: readonly CitationLink[] = [];
+
+/** Renders `text` as markdown. React Compiler skips the render when the text and the citations did not change. */
+export function Markdown({
   text,
-  citations = [],
+  citations = NO_CITATIONS,
 }: {
   text: string;
   citations?: readonly CitationLink[];
@@ -132,4 +133,4 @@ export const Markdown = memo(function Markdown({
       {text}
     </ReactMarkdown>
   );
-});
+}

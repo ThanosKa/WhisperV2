@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
-import { useState, useMemo, useCallback, memo } from "react";
+import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { normalizePathname } from "@/lib/path";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -22,7 +22,7 @@ type SidebarProps = {
   onSearchClick?: () => void;
 };
 
-const SidebarComponent = ({
+export const Sidebar = ({
   isCollapsed,
   onToggle,
   onSearchClick,
@@ -48,48 +48,45 @@ const SidebarComponent = ({
     }
   }
 
-  const navigation = useMemo<NavigationItem[]>(
-    () => [
-      {
-        kind: "action",
-        name: "Search",
-        action: onSearchClick,
-        icon: "/search.svg",
-        ariaLabel: "Open search",
-      },
-      {
-        kind: "link",
-        name: "My Activity",
-        href: "/activity",
-        icon: "/activity.svg",
-        ariaLabel: "View my activity",
-      },
-      {
-        kind: "link",
-        name: "Personalize",
-        href: "/personalize",
-        icon: "/book.svg",
-        ariaLabel: "Personalization settings",
-      },
-      {
-        kind: "settings",
-        name: "Settings",
-        icon: "/setting.svg",
-        ariaLabel: "Settings menu",
-      },
-    ],
-    [onSearchClick],
-  );
+  const navigation: NavigationItem[] = [
+    {
+      kind: "action",
+      name: "Search",
+      action: onSearchClick,
+      icon: "/search.svg",
+      ariaLabel: "Open search",
+    },
+    {
+      kind: "link",
+      name: "My Activity",
+      href: "/activity",
+      icon: "/activity.svg",
+      ariaLabel: "View my activity",
+    },
+    {
+      kind: "link",
+      name: "Personalize",
+      href: "/personalize",
+      icon: "/book.svg",
+      ariaLabel: "Personalization settings",
+    },
+    {
+      kind: "settings",
+      name: "Settings",
+      icon: "/setting.svg",
+      ariaLabel: "Settings menu",
+    },
+  ];
 
-  const toggleSidebar = useCallback(() => {
+  const toggleSidebar = () => {
     onToggle(!isCollapsed);
-  }, [isCollapsed, onToggle]);
+  };
 
-  const toggleSettings = useCallback(() => {
+  const toggleSettings = () => {
     if (!pathname.startsWith("/settings")) {
       setIsSettingsExpanded((prev) => !prev);
     }
-  }, [pathname]);
+  };
 
   const userDisplayName = authLoading
     ? "Loading..."
@@ -243,6 +240,3 @@ const SidebarComponent = ({
     </nav>
   );
 };
-
-export const Sidebar = memo(SidebarComponent);
-Sidebar.displayName = "Sidebar";

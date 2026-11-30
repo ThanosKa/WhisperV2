@@ -11,6 +11,32 @@ type AuthState = {
   mode: "local" | "webapp" | null;
 };
 
+async function readStoredAuth(): Promise<UserProfile | null> {
+  try {
+    if (await isServedByDesktop()) {
+      const apiUser = await getUserProfile();
+      if (apiUser && apiUser.uid) {
+        const profile: UserProfile = {
+          uid: apiUser.uid,
+          display_name: apiUser.display_name,
+          email: apiUser.email,
+          plan: "plan" in apiUser ? apiUser.plan : undefined,
+        };
+        setUserInfo({ userInfo: profile, skipEvents: true });
+        return profile;
+      }
+      return null;
+    }
+    const profile = getUserInfo();
+    if (profile && profile.uid && profile.uid !== "default_user") {
+      return profile;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export const useAuth = (): AuthState => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -19,48 +45,11 @@ export const useAuth = (): AuthState => {
 
   useEffect(() => {
     const checkStoredAuth = async () => {
-      try {
-        const isElectronMode = await isServedByDesktop();
-
-        if (isElectronMode) {
-          try {
-            const apiUser = await getUserProfile();
-            if (apiUser && apiUser.uid) {
-              const profile: UserProfile = {
-                uid: apiUser.uid,
-                display_name: apiUser.display_name,
-                email: apiUser.email,
-                plan: "plan" in apiUser ? apiUser.plan : undefined,
-              };
-              setUserInfo({ userInfo: profile, skipEvents: true });
-              setMode("webapp");
-              setUser(profile);
-              setIsLoading(false);
-              return;
-            }
-          } catch {
-            setMode(null);
-            setUser(null);
-            setUserInfo({ userInfo: null });
-            setIsLoading(false);
-            return;
-          }
-        } else {
-          const profile = getUserInfo();
-          if (profile) {
-            if (profile.uid && profile.uid !== "default_user") {
-              setMode("webapp");
-              setUser(profile);
-              setIsLoading(false);
-              return;
-            }
-          }
-        }
-
-        setMode(null);
-        setUser(null);
-        setUserInfo({ userInfo: null });
-      } catch {
+      const profile = await readStoredAuth();
+      if (profile) {
+        setMode("webapp");
+        setUser(profile);
+      } else {
         setMode(null);
         setUser(null);
         setUserInfo({ userInfo: null });

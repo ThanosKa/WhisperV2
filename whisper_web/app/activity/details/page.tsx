@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense, useMemo } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRedirectIfNotAuth } from "@/lib/auth";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -76,15 +76,17 @@ function SessionDetailsContent() {
     if (userInfo && sessionId) {
       const fetchDetails = async () => {
         setIsLoading(true);
-        try {
-          const details = await getSessionDetails(sessionId);
+        const details = await getSessionDetails(sessionId).catch(
+          (error: unknown) => {
+            reportError({ context: "Failed to load session details", error });
+            return null;
+          },
+        );
+        if (details) {
           setSessionDetails(details);
           setNewTitle(details.session.title || "");
-        } catch (error) {
-          reportError({ context: "Failed to load session details", error });
-        } finally {
-          setIsLoading(false);
         }
+        setIsLoading(false);
       };
       void fetchDetails();
     }
@@ -130,9 +132,8 @@ function SessionDetailsContent() {
       toast({ title: "Title updated" });
     } catch {
       toast({ title: "Error", variant: "destructive" });
-    } finally {
-      setSavingTitle(false);
     }
+    setSavingTitle(false);
   };
 
   const handleCancelEdit = () => {
@@ -165,17 +166,10 @@ function SessionDetailsContent() {
     }
   };
 
-  const askMessages = useMemo(
-    () => sessionDetails?.ai_messages ?? [],
-    [sessionDetails?.ai_messages],
-  );
-  const transcripts = useMemo(
-    () => sessionDetails?.transcripts ?? [],
-    [sessionDetails?.transcripts],
-  );
-  const userAskMessages = useMemo(
-    () => askMessages.filter((message) => message.role === "user"),
-    [askMessages],
+  const askMessages = sessionDetails?.ai_messages ?? [];
+  const transcripts = sessionDetails?.transcripts ?? [];
+  const userAskMessages = askMessages.filter(
+    (message) => message.role === "user",
   );
 
   if (!userInfo || isLoading) {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+
 import { LogOut } from "lucide-react";
 import { normalizePathname } from "@/lib/path";
 import {
@@ -41,17 +41,13 @@ export function SidebarSettingsMenu({
   isAuthenticatedUser,
   style,
 }: SidebarSettingsMenuProps) {
-  const items = useMemo<SubmenuItem[]>(
-    () =>
-      SETTINGS_TABS.map((tab) => ({
-        name: tab.name,
-        href: tab.href,
-        icon: ICON_BY_ID[tab.id] ?? "/user.svg",
-        ariaLabel: ARIA_BY_ID[tab.id],
-        matchStrategy: tab.matchStrategy,
-      })),
-    [],
-  );
+  const items: SubmenuItem[] = SETTINGS_TABS.map((tab) => ({
+    name: tab.name,
+    href: tab.href,
+    icon: ICON_BY_ID[tab.id] ?? "/user.svg",
+    ariaLabel: ARIA_BY_ID[tab.id],
+    matchStrategy: tab.matchStrategy,
+  }));
 
   return (
     <section

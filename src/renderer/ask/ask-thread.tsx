@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScreenshotData } from "@/shared/ipc-types";
 import { Markdown } from "@/renderer/shared/markdown/markdown";
 import { ThinkingDots } from "./ask-header";
@@ -139,9 +139,9 @@ function Sources({ sources }: { sources: Citation[] }) {
 
 /**
  * An answer: its markdown as typed so far, the copy button once it is typed out, and its sources.
- * A finished answer does not render again while the next one is typed.
+ * React Compiler skips the render of a finished answer while the next one is typed.
  */
-export const AnswerMessage = memo(function AnswerMessage({
+export function AnswerMessage({
   id,
   text,
   done,
@@ -182,7 +182,7 @@ export const AnswerMessage = memo(function AnswerMessage({
       {sources !== null && <Sources sources={sources} />}
     </div>
   );
-});
+}
 
 export function SearchLine({ status }: { status: SearchStatus }) {
   const shiny = "ask-shiny animate-ask-shiny";

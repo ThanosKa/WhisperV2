@@ -48,9 +48,8 @@ export default function PersonalizePage() {
         }
       } catch (error) {
         reportError({ context: "Failed to fetch presets", error });
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
     void fetchData();
   }, []);
@@ -100,9 +99,8 @@ export default function PersonalizePage() {
       toast({ title: "Saved" });
     } catch {
       toast({ title: "Error saving", variant: "destructive" });
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const handleResetConfirm = async () => {
@@ -145,10 +143,9 @@ export default function PersonalizePage() {
       toast({ title: "Reset complete" });
     } catch {
       toast({ title: "Error resetting", variant: "destructive" });
-    } finally {
-      setSaving(false);
-      setShowResetConfirm(false);
     }
+    setSaving(false);
+    setShowResetConfirm(false);
   };
 
   if (loading) {

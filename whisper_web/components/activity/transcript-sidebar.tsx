@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import {
   Drawer,
@@ -39,7 +39,7 @@ export function TranscriptSidebar({
 }: TranscriptSidebarProps) {
   const [speakerFilter, setSpeakerFilter] = useState<string>("all");
 
-  const speakerOptions = useMemo(() => {
+  const speakerOptions = (() => {
     const uniqueSpeakers = new Set<string>();
     for (const transcript of transcripts) {
       if (transcript.speaker) uniqueSpeakers.add(transcript.speaker);
@@ -51,9 +51,9 @@ export function TranscriptSidebar({
         label: speaker,
       })),
     ];
-  }, [transcripts]);
+  })();
 
-  const usageEntries = useMemo<UsageEntry[]>(() => {
+  const usageEntries: UsageEntry[] = (() => {
     const entries: UsageEntry[] = [];
     for (let index = 0; index < aiMessages.length; index += 1) {
       const current = aiMessages[index];
@@ -66,14 +66,14 @@ export function TranscriptSidebar({
       entries.push({ question: current, answer });
     }
     return entries;
-  }, [aiMessages]);
+  })();
 
-  const filteredTranscripts = useMemo(() => {
+  const filteredTranscripts = (() => {
     if (speakerFilter === "all") return transcripts;
     return transcripts.filter(
       (item) => item.speaker?.toLowerCase() === speakerFilter.toLowerCase(),
     );
-  }, [transcripts, speakerFilter]);
+  })();
 
   return (
     <Drawer open={isOpen} onOpenChange={onClose} swipeDirection="right">

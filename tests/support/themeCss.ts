@@ -1,42 +1,8 @@
-// Reads the Electron UI's CSS (the Lit `css` templates and the HTML pages' <style> blocks) and finds
-// the literal values that belong in the theme file: colors, shadows, radii, font sizes and
+// Reads the Electron UI's CSS and finds the literal values that belong in the theme file: colors, shadows, radii, font sizes and
 // families, durations and easings.
-import fs from 'node:fs';
-import path from 'node:path';
 
 export type LiteralKind = 'color' | 'shadow' | 'radius' | 'font-size' | 'font-family' | 'duration' | 'easing';
 export type Literal = { kind: LiteralKind; property: string; text: string; start: number; end: number };
-export type CssSource = { file: string; regions: { start: number; end: number }[] };
-
-const SKIPPED_DIRS = new Set(['assets']);
-
-/** Every renderer file with CSS in it: the Lit `css` templates and the Lit HTML pages. */
-export function cssSources({ root }: { root: string }): CssSource[] {
-    const renderer = path.join(root, 'src/renderer');
-    const files: string[] = [];
-    const walk = (dir: string) => {
-        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-            const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) {
-                if (!SKIPPED_DIRS.has(entry.name)) walk(full);
-            } else if (/\.(js|html)$/.test(entry.name)) {
-                files.push(full);
-            }
-        }
-    };
-    walk(renderer);
-    return files
-        .sort()
-        .map(file => ({ file: path.relative(root, file), regions: cssRegions({ text: fs.readFileSync(file, 'utf8'), file }) }))
-        .filter(source => source.regions.length > 0);
-}
-
-/** The spans of a file that hold CSS: `css`-tagged templates in JS, <style> blocks in HTML. */
-export function cssRegions({ text, file }: { text: string; file: string }): { start: number; end: number }[] {
-    const pattern = file.endsWith('.html') ? /<style>([\s\S]*?)<\/style>/g : /\bcss`([^`]*)`/g;
-    const opener = file.endsWith('.html') ? '<style>'.length : 'css`'.length;
-    return [...text.matchAll(pattern)].map(match => ({ start: match.index + opener, end: match.index + opener + (match[1] ?? '').length }));
-}
 
 const NAMED_COLORS = ['white', 'black', 'red', 'green', 'blue', 'yellow', 'orange', 'gray', 'grey', 'silver', 'purple', 'pink'];
 const COLOR = new RegExp(String.raw`#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)|(?<![\w-])(?:${NAMED_COLORS.join('|')})(?![\w-])`, 'g');

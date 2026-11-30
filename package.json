@@ -78,7 +78,6 @@
         "electron": "^45.5.0",
         "electron-builder": "^26.18.1",
         "electron-vite": "^6.0.0",
-        "esbuild": "^0.28.2",
         "js-yaml": "^4.3.2",
         "jsdom": "^31.0.1",
         "mdast-util-to-hast": "13.2.2",

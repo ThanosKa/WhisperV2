@@ -19,7 +19,7 @@ function Separator({
     return (
       <div
         {...divProps}
-        {...(tw === undefined ? {} : { tw })}
+        {...(typeof tw === "string" ? { tw } : {})}
         style={typeof style === "function" ? undefined : style}
         data-slot="separator"
         data-orientation="horizontal"

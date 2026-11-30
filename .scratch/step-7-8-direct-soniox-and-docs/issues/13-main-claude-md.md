@@ -4,11 +4,11 @@
 
 **Blocked by:** 06, 07, 09
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Model:** Sonnet (run `/model sonnet` before `/implement`). Docs from the code as it is.
 
-- [ ] Covers what the spec lists for it, including where the lease timing lives and why reconnect resends audio
-- [ ] Any root `CLAUDE.md` line about STT is made true
-- [ ] Written with the `writing-for-agents` skill from the code as it is; every path and claim checked against the code
-- [ ] Work on its own branch from `feat/step-7-8-soniox-and-docs`; merge the integration branch tip in before reporting done. No Electron suite
+- [x] Covers what the spec lists for it, including where the lease timing lives and why reconnect resends audio
+- [x] Any root `CLAUDE.md` line about STT is made true
+- [x] Written with the `writing-for-agents` skill from the code as it is; every path and claim checked against the code
+- [x] Work on its own branch from `feat/step-7-8-soniox-and-docs`; merge the integration branch tip in before reporting done. No Electron suite

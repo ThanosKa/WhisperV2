@@ -17,23 +17,10 @@ import {
   type UserState,
 } from "./ipc-types";
 
-// Every IPC channel between main and the windows, by kind:
-// - `invoke`: the renderer calls `ipcRenderer.invoke` and awaits the handler's result;
-// - `send`: the renderer calls `ipcRenderer.send`, main runs a listener, nothing comes back;
-// - `event`: main sends it with `sendEvent` (src/main/ipc/sendEvent.ts) and the renderer listens.
-// `args` is the positional argument list as the preload sends it. Main parses it with this schema
-// before a handler runs (src/main/ipc/typedIpc.ts); preload's `window.api` is typed from it.
-// Each schema accepts what today's UI sends (tests/unit/ipc/ipcChannels.test.ts).
-//
-// Preload imports this file for its types only: the sandboxed preload cannot load zod. Like the
-// rest of `shared`, it imports nothing from main: each result and payload type is in ./ipcTypes.ts,
-// and main implements it.
 
-// A handler's result is main's own value, so it is typed, never parsed.
 const result = <T>() => z.custom<T>();
 
 const none = z.tuple([]);
-// The header's Listen button texts (src/renderer/header/main-header-state.ts), sent on `listen:changeSession`
 export const ListenButtonTextSchema = z.enum([
   "Listen",
   "Stop",
@@ -302,7 +289,6 @@ const event = {
   "screenshot:data": { args: z.tuple([z.string()]) },
 
   "recovery-toast:show": { args: z.tuple([strandedSessionInfo]) },
-  // Nothing in main sends it; the recovery toast still fades out on it, as its Lit version did
   "recovery-toast:hide": { args: none },
 
   "app:update-available": {

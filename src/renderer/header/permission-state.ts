@@ -1,7 +1,5 @@
 import type { MediaAccessStatus, PermissionResult, SystemPermissions } from '@/shared/ipc-types';
 
-// The permission setup's two steps and the button that ends them, apart from the view. The Lit
-// PermissionHeader had the same.
 
 /** The first step grants the permissions; the second shows the commands and signs in or continues. */
 export type PermissionStep = 'permissions' | 'commands';
@@ -25,7 +23,6 @@ export function primaryButton({ step, isLoggedIn, allGranted }: { step: Permissi
             return { label: 'Next', disabled: false, action: 'next' };
         case 'commands':
             if (!isLoggedIn) return { label: 'Login', disabled: false, action: 'login' };
-            // Disabled until both are granted; a click that still lands goes back to the first step.
             return allGranted
                 ? { label: 'Continue', disabled: false, action: 'continue' }
                 : { label: 'Continue', disabled: true, action: 'back-to-permissions' };

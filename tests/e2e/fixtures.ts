@@ -99,8 +99,6 @@ export type AppView =
   | "screenshot"
   | "recoveryToast";
 
-// What a launch starts from. The defaults are the normal app: signed in, macOS permissions granted.
-// A test changes them with `test.use`.
 type Options = {
   signedIn: boolean;
   macPermissions: "granted" | "not-determined";
@@ -128,7 +126,6 @@ const seedLoggedInSession = async ({
   );
 };
 
-// The view a window's page shows: every window is React, found by its entry's path.
 const REACT_PAGES = {
   header: "/header/index.html",
   recoveryToast: "/recovery-toast/index.html",
@@ -161,14 +158,8 @@ export async function findWindow({
 
 const STARTUP_VIEWS = ["listen", "ask", "settings", "plan"] satisfies AppView[];
 
-// Signed out, or with macOS permissions not granted, the app shows only the header (the feature
-// windows open once the main header is up), so the wait is for the header alone.
 const HEADER_ONLY_VIEWS = ["header"] satisfies AppView[];
 
-// Waits until the header and the feature windows opened with it have loaded their pages. The app
-// sends a window its state over IPC when the header is used, and a page still loading misses it.
-// On Electron 45 the development app's feature windows finish loading up to about 0.7 s after the
-// header, so a test that clicked at once could act before a person could.
 async function waitForStartupWindows({
   electronApp,
   views,

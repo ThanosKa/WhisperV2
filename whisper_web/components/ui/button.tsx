@@ -38,7 +38,6 @@ const sizes = {
   "icon-lg": "size-9 [&_svg:not([class*='size-'])]:size-4",
 };
 
-// Typed so the named aliases are known and any other key may be missing (the dashboard's strict tsconfig).
 const variantAliases: { default: "primary"; outline: "secondary" } & Partial<
   Record<string, keyof typeof variants>
 > = {
@@ -89,7 +88,6 @@ type ButtonVariant = NonNullable<
 type ButtonSize = NonNullable<VariantProps<typeof buttonVariants>["size"]>;
 
 type ButtonStyleProps = {
-  /** Pass it on every Button, even for the default `primary`, so each call reads on its own. */
   variant?: ButtonVariant | undefined;
   size?: ButtonSize | undefined;
   className?: string | undefined;

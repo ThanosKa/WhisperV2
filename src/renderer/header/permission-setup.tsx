@@ -2,9 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HEADER_WINDOW_SIZES } from './header-state';
 import { allGranted, microphoneGranted, needsRequest, primaryButton, type Grants, type PermissionStep } from './permission-state';
 
-// The permission setup, shown in the 950x750 header window: step one grants the microphone and
-// screen recording (checked every second), step two shows the commands and signs in or continues to
-// the main header. Each part slides in after the one before it.
 
 const COMMANDS = [
     { title: 'Show / Hide', description: 'Toggle Whisper visibility', shortcuts: ['⌘', '\\'] },
@@ -13,10 +10,8 @@ const COMMANDS = [
     { title: 'Move', description: 'Reposition Whisper window', shortcuts: ['⌘', '←', '→'] },
 ] as const;
 
-// Each command row comes in 0.1 s after the one above it
 const COMMAND_DELAYS_S = [0.6, 0.7, 0.8, 0.9];
 
-// The Lit steps waited this long before switching
 const STEP_SWITCH_MS = 150;
 
 const BUTTON_BASE =
@@ -43,18 +38,14 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
             const permissions = await window.api.permissions.check();
             setGrants({ microphone: permissions.microphone, screen: permissions.screen });
         } catch {
-            // The next check, a second later, tries again.
         } finally {
             checking.current = false;
         }
     };
 
-    // The Lit setup asked main for its size when it first drew, and again each time the user check
-    // went from failing to answering or back (its `userMode` changed between its default and the answer's)
     const resize = () => window.api.header.resize(HEADER_WINDOW_SIZES.permission).catch(() => undefined);
     const userAnswered = useRef(false);
 
-    // Whether the user is signed in decides the commands step's button
     const checkUser = async () => {
         try {
             const userState = await window.api.common.getCurrentUser();
@@ -82,7 +73,6 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
             stopped = true;
             clearInterval(poll);
         };
-        // Runs on mount only: the checks read and write state through setters and refs.
     }, []);
 
     const granted = allGranted(grants);
@@ -99,7 +89,6 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
             const result = await window.api.permissions.requestMicrophone();
             if (microphoneGranted({ result })) setGrants(current => ({ ...current, microphone: 'granted' }));
         } catch {
-            // The periodic check shows the permission once macOS grants it.
         }
     };
 
@@ -113,7 +102,6 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
             }
             if (needsRequest({ status: permissions.screen })) await window.api.permissions.openSystemPreferences({ pane: 'screen-recording' });
         } catch {
-            // The periodic check shows the permission once macOS grants it.
         }
     };
 
@@ -174,7 +162,6 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
                     ) : (
                         <div />
                     )}
-                    {/* A new button per step, so it comes in again, as the Lit one did */}
                     <button key={step} className={NAV_BUTTON} onClick={runPrimary} disabled={primary.disabled}>
                         {primary.label}
                     </button>
@@ -184,7 +171,6 @@ export function PermissionSetup({ onContinue, onLogin }: { onContinue: () => voi
     );
 }
 
-// Step one: the two permissions, each with its button; once both are granted, "Ready to Go"
 function PermissionsStep({ grants, onMicrophone, onScreen }: { grants: Grants; onMicrophone: () => void; onScreen: () => void }) {
     if (allGranted(grants)) {
         return (
@@ -280,7 +266,6 @@ function PermissionRow({
     );
 }
 
-// Step two: the shortcuts Whisper is used with
 function CommandsStep() {
     return (
         <>
@@ -322,7 +307,6 @@ function LogoMedallion() {
     );
 }
 
-// The Lit icons are drawn 28px with a white stroke at 90%
 const PERMISSION_ICON = 'size-7 shrink-0 text-foreground opacity-90';
 
 function MicrophoneIcon() {

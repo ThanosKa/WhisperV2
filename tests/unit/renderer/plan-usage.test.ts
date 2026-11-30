@@ -10,7 +10,6 @@ import {
     type PlanState,
 } from '@/renderer/plan/plan-usage';
 
-// What the plan window says about the signed-in user's quota, as the Lit PlanView said it.
 
 const userState = ({ plan, apiQuota, sttQuota }: { plan?: string; apiQuota?: Record<string, unknown>; sttQuota?: Record<string, unknown> }): UserState => ({
     currentUserMode: 'webapp',

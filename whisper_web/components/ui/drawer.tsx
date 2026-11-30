@@ -131,9 +131,7 @@ function DrawerPopup({
 }
 
 type DrawerContentProps = DrawerPrimitive.Popup.Props & {
-  /** Shows a close button in the top corner. Turn it off only when the footer has a way out. */
   showCloseButton?: boolean;
-  /** The element the drawer renders into. Defaults to `document.body`. */
   container?: DrawerPrimitive.Portal.Props["container"];
 };
 

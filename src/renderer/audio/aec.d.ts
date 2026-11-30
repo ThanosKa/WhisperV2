@@ -1,6 +1,3 @@
-// The types of aec.js, the vendored Emscripten build of the echo canceller (speex AEC, with the WASM
-// inlined). aec.js is compiled output: it is not edited, except that it ends in an ES module export,
-// as Emscripten's EXPORT_ES6 build does. Only the parts ./echo-cancellation.ts uses are typed.
 
 export interface AecModule {
     readonly HEAPU8: Uint8Array;

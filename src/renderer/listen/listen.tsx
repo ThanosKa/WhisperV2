@@ -22,10 +22,6 @@ import {
 } from './transcript-state';
 import { useAudioCapture } from './use-audio-capture';
 
-// The listen window: the live transcript and the insights of a listening session, one at a time.
-// Main starts and stops the session (`session-state-changed`) and sends what is heard (`stt-update`)
-// and what is made of it (`summary-update`); this window starts and stops the audio capture when main
-// asks, and asks main for its height as its content grows (250 to 500 px).
 
 const PANEL =
     'relative box-border flex h-auto max-h-125 min-h-62.5 w-full flex-col overflow-hidden rounded-xl border border-white-a40 bg-gray-11-a66 text-foreground listen-panel';
@@ -43,7 +39,6 @@ const TOGGLE =
 const COPY_BUTTON =
     'relative flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xs border-none bg-transparent p-1 font-helvetica-system text-white-a90 shadow-none outline-none transition-[background-color] hover:bg-white-a15';
 
-// The copy icon and the check sit on top of each other and swap with a fade and a scale
 const COPY_ICON = 'absolute top-1/2 left-1/2 -translate-1/2 transition-[opacity,scale] duration-(--transition-duration-base) ease-css-in-out';
 
 const DOT = 'size-1 animate-listen-bounce rounded-circle bg-white-a90';
@@ -53,7 +48,6 @@ const HEIGHT_THROTTLE_MS = 16;
 const FIRST_HEIGHT_DELAY_MS = 200;
 const FOLLOW_UPS_SCROLL_DELAY_MS = 200;
 const TRANSCRIPT_SCROLL_RESTORE_DELAY_MS = 10;
-// A transcript this close to its end follows new lines
 const BOTTOM_TOLERANCE = 10;
 
 const reduceTranscript = (state: TranscriptState, action: TranscriptAction) => transcriptReducer({ state, action });
@@ -76,7 +70,6 @@ export function ListenWindow() {
     const shownView = useRef<HTMLDivElement>(null);
     const transcriptContainer = useRef<HTMLDivElement>(null);
     const insightsContainer = useRef<HTMLDivElement>(null);
-    // Read between two events, before the next render, so a ref and not state
     const sessionActive = useRef(false);
     const transcriptScrollTop = useRef(0);
     const followsTranscript = useRef(false);
@@ -84,9 +77,7 @@ export function ListenWindow() {
 
     useAudioCapture();
 
-    // ── The window's height ──────────────────────────────────────────────────────────────────────
 
-    // The bar plus the shown view's content, between 250 and 500 px
     const adjustHeight = useEffectEvent(() => {
         const bar = topBar.current;
         const content = shownView.current;
@@ -95,7 +86,6 @@ export function ListenWindow() {
         window.api.listen.adjustWindowHeight({ height }).catch(() => undefined);
     });
 
-    // At most one request every 16 ms: the first goes at once, the rest wait for the next window
     const adjustHeightThrottled = useEffectEvent(() => {
         if (heightThrottled.current) return;
         adjustHeight();
@@ -119,17 +109,14 @@ export function ListenWindow() {
         };
     }, []);
 
-    // The other view has another height
     useEffect(() => {
         adjustHeight();
     }, [viewMode]);
 
-    // The recording ended: the follow-ups may have made the insights longer
     useEffect(() => {
         if (hasCompletedRecording) adjustHeight();
     }, [hasCompletedRecording]);
 
-    // A line came in, and the panel may have to grow; the transcript follows it when it was at its end
     useEffect(() => {
         if (transcript.updates === 0) return;
         adjustHeightThrottled();
@@ -144,7 +131,6 @@ export function ListenWindow() {
 
     useIpcEvent({ channel: 'force-height-recalc', listener: () => adjustHeightThrottled() });
 
-    // ── The session ──────────────────────────────────────────────────────────────────────────────
 
     useIpcEvent({
         channel: 'session-state-changed',
@@ -155,7 +141,6 @@ export function ListenWindow() {
                 case 'started':
                     setHasCompletedRecording(false);
                     setIsSessionActive(true);
-                    // A resumed session keeps what it has
                     if (change.isNew) {
                         dispatchTranscript({ kind: 'reset' });
                         dispatchSummary({ kind: 'reset' });
@@ -172,7 +157,6 @@ export function ListenWindow() {
         },
     });
 
-    // The time since the session started, counted every second
     useEffect(() => {
         if (!isSessionActive) return;
         const startedAt = Date.now();
@@ -180,7 +164,6 @@ export function ListenWindow() {
         return () => clearInterval(timer);
     }, [isSessionActive]);
 
-    // After the recording ends, the insights scroll to the follow-up questions
     const scrollToFollowUps = useEffectEvent(() => {
         const container = insightsContainer.current;
         const title = container?.querySelector('[data-section="followups"]');
@@ -197,12 +180,10 @@ export function ListenWindow() {
         return () => clearTimeout(timer);
     }, [hasCompletedRecording]);
 
-    // ── What is heard and what is made of it ────────────────────────────────────────────────────
 
     useIpcEvent({
         channel: 'stt-update',
         listener: update => {
-            // Whether the transcript is at its end now, before the new line moves it
             const container = transcriptContainer.current;
             followsTranscript.current = container !== null && container.scrollTop + container.clientHeight >= container.scrollHeight - BOTTOM_TOLERANCE;
             dispatchTranscript({ kind: 'update', update });
@@ -212,7 +193,6 @@ export function ListenWindow() {
     useIpcEvent({ channel: 'summary-update', listener: payload => dispatchSummary({ kind: 'insight', payload: insightOf({ payload }) }) });
     useIpcEvent({ channel: 'listen:sync-conversation-history', listener: history => dispatchSummary({ kind: 'history-synced', length: history.length }) });
 
-    // With no analysis after a couple of seconds, the placeholder questions show
     useEffect(() => {
         if (summary.awaiting === 0) return;
         const timer = setTimeout(() => dispatchSummary({ kind: 'placeholder-elapsed' }), PLACEHOLDER_DELAY_MS);
@@ -223,7 +203,6 @@ export function ListenWindow() {
         window.api.listen.sendQuestionFromSummary({ text }).catch(() => undefined);
     };
 
-    // ── The presets ──────────────────────────────────────────────────────────────────────────────
 
     const loadPresets = () => window.api.listen.listAnalysisPresets().then(setPresets, () => undefined);
 
@@ -246,14 +225,11 @@ export function ListenWindow() {
 
     const choosePreset = ({ value }: { value: string }) => {
         const presetId = value || null;
-        // The select already shows the choice; main is told, and a refusal changes nothing on screen
         setSelectedPresetId(presetId);
         window.api.listen.setAnalysisPreset({ presetId }).catch(() => undefined);
     };
 
-    // ── The bar ──────────────────────────────────────────────────────────────────────────────────
 
-    // Leaving the transcript remembers how far it was scrolled; coming back puts it there
     const toggleViewMode = () => {
         if (viewMode === 'transcript' && transcriptContainer.current !== null) transcriptScrollTop.current = transcriptContainer.current.scrollTop;
         setViewMode(viewMode === 'insights' ? 'transcript' : 'insights');
@@ -276,7 +252,6 @@ export function ListenWindow() {
     const copy = () => {
         if (copied) return;
         const text = viewMode === 'transcript' ? transcriptText({ messages: transcript.messages }) : summaryText({ latest: summary.latest });
-        // A copy the system refuses leaves the icon as it was
         void navigator.clipboard.writeText(text).then(() => setCopied(true), () => undefined);
     };
 

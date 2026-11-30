@@ -11,8 +11,6 @@ import {
     type SummaryState,
 } from '@/renderer/listen/summary-state';
 
-// What the listen window's insights show, as the Lit SummaryView showed them: every analysis the
-// session produced added together, newest first, with the two fixed questions always offered.
 
 const SAY_NEXT = '✨ What should I say next?';
 const FOLLOW_UP = '💬 Suggest follow-up questions';

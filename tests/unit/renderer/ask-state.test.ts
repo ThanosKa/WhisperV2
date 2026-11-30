@@ -2,14 +2,10 @@ import { describe, expect, test } from 'vitest';
 import type { AskState } from '@/shared/ipc-types';
 import { answerCitations, askHeader, askIndicators, askReducer, closesOnEscape, emptyAsk, hasResponse, interruptsOnEscape, isTypingDue, parseCitations, streamErrorText, shownAnswers, typewriterDelay, wordsDue, type AskAction, type AskView } from '@/renderer/ask/ask-state';
 
-// What the Ask window shows, as the Lit AskView showed it: a thread of questions and answers that
-// grows from main's `ask:stateUpdate` events and the window's own sends, with the answer typed out
-// word by word.
 
 const run = ({ actions, from = emptyAsk }: { actions: AskAction[]; from?: AskView }): AskView =>
     actions.reduce((state, action) => askReducer({ state, action }), from);
 
-// Main's state, as askService sends it: the empty window, then what a question changes
 const mainState = (changes: Partial<AskState> = {}): AskAction => ({
     kind: 'main-state',
     state: {
@@ -85,7 +81,6 @@ describe('the question in the thread', () => {
     });
 });
 
-// The question, then main's stream: loading, streaming with the answer so far, then done
 const streamed = ({ question = 'Q', chunks }: { question?: string; chunks: string[] }): AskAction[] => [
     { kind: 'send', text: question },
     mainState({ isLoading: true, currentQuestion: question, showTextInput: false }),

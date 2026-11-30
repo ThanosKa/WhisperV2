@@ -1,5 +1,3 @@
-// CIEDE2000 color difference for the Electron theme test: two colors "merge" only when the eye
-// cannot tell them apart (a difference under 2), measured as drawn over the surface below them.
 
 export type Rgba = { r: number; g: number; b: number; alpha: number };
 export type Lab = { l: number; a: number; b: number };

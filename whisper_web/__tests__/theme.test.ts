@@ -6,7 +6,6 @@ const appDir = path.resolve(__dirname, '../app');
 const uiDir = path.resolve(__dirname, '../components/ui');
 const readCss = (name: string) => readFileSync(path.join(appDir, name), 'utf8');
 
-/** The declarations (`--name: value;`) inside the first block that starts with `selector {`. */
 function declarationsOf({ css, selector }: { css: string; selector: string }) {
     const start = css.indexOf(`${selector} {`);
     if (start === -1) return new Map<string, string>();
@@ -17,7 +16,6 @@ function declarationsOf({ css, selector }: { css: string; selector: string }) {
     );
 }
 
-// The shadcn neutral values the dashboard had before the theme file (HSL triplets), as full hsl() colors.
 const LIGHT = {
     '--background': 'hsl(0 0% 100%)',
     '--foreground': 'hsl(0 0% 3.9%)',
@@ -100,8 +98,6 @@ describe('dashboard theme file', () => {
     });
 });
 
-// The Kosmos tokens (kosmos-ui/registry/kosmos/styles/tokens.css) that are not Tailwind defaults, by the theme variable
-// each utility reads. A Kosmos component that uses one the theme does not define gets no style for it.
 const KOSMOS_UTILITIES: { pattern: RegExp; variable: (name: string) => string }[] = [
     {
         pattern: /\b(?:bg|text|border|ring|outline|fill|stroke)-(tint-[a-z]+(?:-(?:border|hover|foreground|dot|solid))?|scrim|success|warning|primary-hover|thumb|scrollbar-thumb|accent-text)\b/g,

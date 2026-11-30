@@ -1,5 +1,3 @@
-// Reads the Electron UI's CSS and finds the literal values that belong in the theme file: colors, shadows, radii, font sizes and
-// families, durations and easings.
 
 export type LiteralKind = 'color' | 'shadow' | 'radius' | 'font-size' | 'font-family' | 'duration' | 'easing';
 export type Literal = { kind: LiteralKind; property: string; text: string; start: number; end: number };
@@ -13,14 +11,12 @@ const EASING = /\bcubic-bezier\([^)]*\)|\bsteps\([^)]*\)|(?<![\w-])(?:ease-in-ou
 const DECLARATION = /(?<![\w-])(-?-?[a-zA-Z][\w-]*)\s*:\s*([^;{}]+?)\s*(?=;|\}|$)/g;
 const IMPORTANT = /\s*!important\s*$/;
 
-// Comments and url(...) contents are blanked (same length) so nothing inside them matches.
 function mask(css: string): string {
     return css
         .replace(/\/\*[\s\S]*?\*\//g, comment => ' '.repeat(comment.length))
         .replace(/url\([^)]*\)/g, url => 'url(' + ' '.repeat(url.length - 5) + ')');
 }
 
-// Splits a value on top-level commas, keeping offsets.
 function topLevelItems(value: string): { text: string; offset: number }[] {
     const items: { text: string; offset: number }[] = [];
     let depth = 0;
@@ -89,7 +85,6 @@ export function findLiterals({ css }: { css: string }): Literal[] {
         }
         if (property === 'transition' || property === 'animation') {
             for (const item of topLevelItems(value)) {
-                // The first time is the duration (literal or a duration variable); a later one is the delay.
                 const time = [...item.text.matchAll(DURATION_OR_TIME)][0];
                 if (time && !time[0].startsWith('var(')) add('duration', time[0], item.offset + time.index);
                 each(EASING, 'easing', item.text, item.offset);

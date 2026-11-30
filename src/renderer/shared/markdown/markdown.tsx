@@ -4,17 +4,9 @@ import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { rehypeCitationLinks, rehypeHtmlAsText, type CitationLink } from './markdown-plugins';
 
-// Markdown as Whisper's windows show it: GitHub's flavour (tables, task lists, strikethrough, bare
-// links), a single newline as a line break, and raw HTML as text, never rendered. Code blocks and
-// tables carry a copy button. The elements carry the class names the windows' CSS styles
-// (`code-chrome`, `code-bar`, `code-lang`, `code-copy`, `table-wrapper`, `table-copy`,
-// `citation-link`), as the streaming parser before drew them; the markdown has no look of its own.
-//
-// Code is not highlighted: the Lit Ask window never loaded highlight.js (see ticket 13 of step 5-6).
 
 const COPIED_FOR_MS = 1200;
 
-// "Copy", then "Copied" for 1.2 s after a click
 function useCopiedLabel() {
     const [copied, setCopied] = useState(false);
     useEffect(() => {
@@ -25,7 +17,6 @@ function useCopiedLabel() {
     return { copied, markCopied: () => setCopied(true) };
 }
 
-// A copy the system refuses is ignored, as before
 const writeClipboard = ({ text }: { text: string }) => void navigator.clipboard.writeText(text).catch(() => undefined);
 
 function CodeBlock({ children }: { children?: ReactNode }) {
@@ -48,7 +39,6 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     );
 }
 
-/** A table as copied: a row per line, its cells' text separated by tabs. */
 const tableText = ({ table }: { table: HTMLTableElement }): string =>
     Array.from(table.querySelectorAll('tr'))
         .map(row =>
@@ -78,7 +68,6 @@ function Table({ children }: { children?: ReactNode }) {
 
 const isWebLink = (href: string) => /^https?:\/\//i.test(href);
 
-// A web link opens in the system browser; a citation keeps its own class and title
 function Link({ href = '', title, className, children }: ComponentProps<'a'>) {
     const isCitation = className === 'citation-link';
     const open = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -105,7 +94,6 @@ const components: Components = {
     pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
     table: ({ children }) => <Table>{children}</Table>,
     a: Link,
-    // Strikethrough as the streaming parser drew it; table cells without the alignment it ignored
     del: ({ children }) => <s>{children}</s>,
     th: ({ children }) => <th>{children}</th>,
     td: ({ children }) => <td>{children}</td>,

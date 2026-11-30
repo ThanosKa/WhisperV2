@@ -1,5 +1,3 @@
-// Conversions between the Web Audio API's float samples (-1..1) and the 16-bit PCM that goes to main
-// as base64. Each runs on every 100 ms chunk, so the per-sample function takes its value directly.
 
 /** A float sample as a 16-bit sample, clipped to -1..1 (the typed array it is stored in truncates it). */
 export function int16Sample(float: number): number {

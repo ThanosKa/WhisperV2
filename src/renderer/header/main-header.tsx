@@ -16,9 +16,6 @@ import {
 } from './main-header-state';
 import { CAPSULE, ROUND_BUTTON } from './header-styles';
 
-// The main header: the plan label, Listen (with Done and the listen window toggle in a session),
-// Show / Hide, Ask and the settings button, then the drag handle. Main holds the session; the header
-// asks for each change and shows the status main reports back (`listen:changeSessionResult`).
 
 const isMac = navigator.userAgent.includes('Mac');
 
@@ -32,7 +29,6 @@ const ACTION_TEXT_CONTENT = 'bg-transparent font-sans text-caption font-medium w
 const HEADER_ACTION =
     'box-border flex h-6.5 items-center justify-start gap-1.5 rounded-pill px-1 py-0.5 transition-[background] duration-(--transition-duration-fast) ease-css [-webkit-app-region:no-drag] hover:bg-gray-128-a40';
 
-// The ripple rings' start times, and the sound bars' offsets, as the Lit CSS had them
 const RIPPLE_DELAYS_S = [0, 0.8, 1.6, 2.4];
 const SOUND_BAR_PATHS = ['M2 10v3', 'M6 6v11', 'M10 3v18', 'M14 8v7', 'M18 5v13', 'M22 10v3'];
 const SOUND_BAR_DELAYS_S = [-0.2, -0.4, -0.6, -0.8, -1, -1.2];
@@ -43,7 +39,6 @@ export function MainHeader() {
     const statusRef = useRef(status);
     statusRef.current = status;
     const [toggling, setTogglingState] = useState(false);
-    // A second click before the re-render still sees the pending change
     const togglingRef = useRef(false);
     const setToggling = (value: boolean) => {
         togglingRef.current = value;
@@ -53,7 +48,6 @@ export function MainHeader() {
     const [apiQuota, setApiQuota] = useState<NonNullable<UserState['currentUser']>['apiQuota']>(null);
     const [sttQuota, setSttQuota] = useState<SttQuota>({ kind: 'available' });
     const [listenWindowVisible, setListenWindowVisible] = useState(false);
-    // Re-renders the countdown every second while the quota is used up
     const [, setCountdownTick] = useState(0);
 
     const showUser = (user: UserState['currentUser']) => {
@@ -64,14 +58,12 @@ export function MainHeader() {
         if (quota !== undefined) setSttQuota(quota);
     };
 
-    // A session the app quit during is offered in the recovery toast, under the header, before a session starts
     const offerRecovery = async (sessionInfo: StrandedSessionInfo) => {
         if (statusRef.current !== 'beforeSession') return;
         try {
             const headerBounds = await window.api.header.getPosition();
             await window.api.recovery.showToast({ sessionInfo, headerBounds });
         } catch {
-            // Main logs a failed toast.
         }
     };
 
@@ -115,10 +107,8 @@ export function MainHeader() {
             .isWindowVisible()
             .then(visible => setListenWindowVisible(visible))
             .catch(() => undefined);
-        // Runs once, on mount: `offerRecovery` reads the latest status through its ref.
     }, []);
 
-    // While the quota is used up: tick the countdown, and make Listen available again at the reset time
     useEffect(() => {
         if (sttQuota.kind !== 'exceeded') return;
         const tick = setInterval(() => setCountdownTick(count => count + 1), 1000);
@@ -150,7 +140,6 @@ export function MainHeader() {
             await window.api.listen.setWindowVisibility({ visible: !visible });
             setListenWindowVisible(!visible);
         } catch {
-            // The listen window keeps its visibility.
         }
     };
 
@@ -160,7 +149,6 @@ export function MainHeader() {
     };
 
     const listenButtonLayout = iconOnly ? 'w-auto gap-1 px-2.5' : 'w-23.75 gap-1.5 px-3.25';
-    // In a session the button has no glass of its own; elsewhere it lightens on hover
     const listenButtonGlass = iconOnly ? 'before:bg-white-a0 hover:before:bg-white-a0' : 'before:bg-white-a15 hover:before:bg-white-a20';
 
     return (
@@ -267,9 +255,7 @@ export function MainHeader() {
     );
 }
 
-// The Listen button's icon: the ripple while a change is pending, else one per status
 function ListenIcon({ status, toggling, iconOnly }: { status: ListenStatus; toggling: boolean; iconOnly: boolean }) {
-    // The Lit `.listen-icon svg` is 12x11, 16x16 in a session, and sits 1px low
     const size = iconOnly ? 'size-4' : 'h-2.75 w-3';
     if (toggling) {
         return (
@@ -353,7 +339,6 @@ function SoundBars({ className, animated }: { className: string; animated: boole
     );
 }
 
-// Done's square, in the foreground color
 function StopSquare() {
     return (
         <svg

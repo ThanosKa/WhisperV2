@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import type { UserState } from '@/shared/ipc-types';
 import { accountLabel, accountOf, shortcutKeys } from '@/renderer/settings/settings-state';
 
-// What the settings window says about the user and the shortcuts, as the Lit SettingsView said it.
 
 const userState = ({ isLoggedIn, email }: { isLoggedIn: boolean; email?: string | null }): UserState => ({
     currentUserMode: isLoggedIn ? 'webapp' : 'unauthenticated',

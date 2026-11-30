@@ -2,8 +2,6 @@ import path from 'node:path';
 import type { BrowserWindow } from 'electron';
 import type { WindowName } from './window-manager';
 
-// The one map from window to page: each window's React entry (src/renderer/<entry>/index.html, one
-// electron-vite entry per window).
 export type WindowPage = { entry: string };
 
 export const WINDOW_PAGES = {
@@ -16,7 +14,6 @@ export const WINDOW_PAGES = {
     recoveryToast: { entry: 'recovery-toast' },
 } as const satisfies Record<WindowName, WindowPage>;
 
-// Main is bundled into out/main/; electron-vite builds the React entries into out/renderer/.
 const PAGES_DIR = path.join(__dirname, '../renderer');
 
 /** Where a window's page loads from: a URL (the dev server) or a file. */

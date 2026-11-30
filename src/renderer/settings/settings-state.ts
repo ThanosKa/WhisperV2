@@ -1,6 +1,5 @@
 import type { UserState } from '@/shared/ipc-types';
 
-// What the settings window shows about the account and the shortcuts, apart from the view.
 
 export type Account = { kind: 'signed-out' } | { kind: 'signed-in'; email: string | undefined };
 
@@ -36,7 +35,6 @@ const KEY_SYMBOLS: Record<string, string> = {
 export function shortcutKeys({ accelerator, isMac }: { accelerator: string | undefined; isMac: boolean }): string[] | null {
     if (!accelerator) return null;
     const processed = accelerator.replace('CommandOrControl', isMac ? 'Cmd' : 'Ctrl');
-    // The up-down arrow stands for a pair of keys and is drawn last
     const keys = processed.includes('↕') ? [...processed.replace('↕', '').split('+'), '↕'] : processed.split('+');
     return keys.map(key => KEY_SYMBOLS[key] ?? key);
 }

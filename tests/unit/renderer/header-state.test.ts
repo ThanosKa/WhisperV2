@@ -14,8 +14,6 @@ import {
 } from '@/renderer/header/main-header-state';
 import { allGranted, microphoneGranted, needsRequest, primaryButton } from '@/renderer/header/permission-state';
 
-// Which of its three states the header shows, and the window size of each, as the Lit
-// HeaderController chose them.
 
 const userState = ({ isLoggedIn }: { isLoggedIn: boolean }): UserState => ({
     currentUserMode: isLoggedIn ? 'webapp' : 'unauthenticated',
@@ -59,7 +57,6 @@ describe('HEADER_WINDOW_SIZES', () => {
     });
 });
 
-// The main header: its Listen button and plan label, as the Lit MainHeader drew them.
 
 describe('listenStatusOf', () => {
     test("a successful change shows main's next status", () => {
@@ -199,7 +196,6 @@ describe('headerShortcutKeys', () => {
     });
 });
 
-// The permission setup: its two steps and the button that ends them, as the Lit PermissionHeader had them.
 
 describe('the permission setup', () => {
     test('is done when both microphone and screen recording are granted', () => {

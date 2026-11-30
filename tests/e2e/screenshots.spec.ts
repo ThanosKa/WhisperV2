@@ -3,23 +3,9 @@ import { FAKE_USER } from "./fake-server";
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import { askAQuestion, listenUntilTranscript } from "./flows";
 
-// One screenshot per window in its normal state, then one for each state the React rewrite touches
-// (the recovery toast, the header signed out, the permission setup), taken on the Lit windows. Playwright's default `animations: 'disabled'`
-// stops CSS animations, and the launch fixes the scale at 1.
 
-// Not an exact match: exact failed on rendering noise in both runs tried (scaled image edges, text
-// anti-aliasing, two pixels of Listen's select arrow). The tolerance is the smallest that passed
-// the measured noise with a margin; Playwright's default threshold is 0.2. See ticket 02's comments.
 const SCREENSHOT_TOLERANCE = { threshold: 0.1, maxDiffPixels: 5 };
 
-// The look that does not depend on the moment or the Mac:
-// - no hover: the windows are on the real screen, so the Mac's own mouse pointer may rest on one
-//   and show its hover-only buttons. With pointer events off, nothing can be hovered. Chromium
-//   drops a hover only on the next mouse event, so the test's own mouse moves once more: it was
-//   left on Listen's toggle button by the click on "Show Transcript".
-// - text that changes by itself is hidden: the date and time on Ask's screenshot label, Listen's
-//   timer, and the app version. Hidden rather than masked, because their width changes too.
-// Ask's screenshot label reads "Screenshot • <date> <time>"; the test finds it by the visible start.
 const SCREENSHOT_LABEL = /^Screenshot •/;
 
 const STABLE_LOOK = `
@@ -126,17 +112,6 @@ test("Plan window", async ({ electronApp, headerWindow }) => {
   await expectWindowScreenshot({ page: planWindow, name: "plan.png" });
 });
 
-// The three states below are reached offline, with the app's own code unchanged:
-// - recovery toast: the app offers it at start for a listen session that never ended. That offer is
-//   sent once, while main is still making the toast window, and is lost if the page is not ready: a
-//   run that seeded the database for it showed no toast. So the test makes the header's own call
-//   (`recovery.showToast`, what the header makes when a stranded session is found). The
-//   toast, and the way main places and shows it, are the real ones.
-// - header signed out: the profile has no saved sign-in.
-// - permission setup: the header shows it when a signed-in user's microphone and screen access is not
-//   granted. The test preload answers 'not-determined' for both (support/main-preload.js), as macOS
-//   does before the first ask, so no OS setting is touched. It could be forced offline: yes.
-// The part of the preload's `window.api` this test calls (src/preload/preload.ts).
 type StrandedSessionInfo = { id: string; title: string; started_at: number };
 declare global {
   interface Window {
@@ -167,12 +142,7 @@ const showRecoveryToast = ({ headerWindow }: { headerWindow: Page }) =>
     await window.api.recovery.showToast({ sessionInfo, headerBounds });
   }, STRANDED_SESSION);
 
-// Skipped: its baseline was never captured on Lit (the Electron run that would create it was not
-// allowed), and the Lit toast is gone (ticket 06 of step 5-6), so there is no Lit image to compare
-// the React toast with. The test is written and type-checks but has never run. See tickets 02 and 06.
 test.fixme("recovery toast window", async ({ electronApp, headerWindow }) => {
-  // The first call makes the toast window, and main sends the session once its page has loaded.
-  // The second call finds the loaded window and sends at once.
   await showRecoveryToast({ headerWindow });
   const toastWindow = await findWindow({ electronApp, view: "recoveryToast" });
   await toastWindow.waitForLoadState("load");

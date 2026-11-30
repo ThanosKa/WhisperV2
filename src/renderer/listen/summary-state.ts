@@ -1,24 +1,17 @@
 import type { EventArgs } from '@/shared/ipc';
 
-// The live insights: what the Lit SummaryView kept, as a reducer. Each analysis main sends
-// (`summary-update`) is added to the session's history; the lists shown are the whole history
-// with no repeats, newest first.
 
 export type Insight = { summary: string[]; actions: string[]; followUps: string[]; presetId: string | null };
 
 export type SummaryState = {
-    /** The latest analysis only: what the copy button copies. */
     latest: Insight;
     history: Insight[];
     allSummary: string[];
     allActions: string[];
     allFollowUps: string[];
-    /** An analysis, or the placeholder, has come: the fixed questions are offered from then on. */
     hasReceivedFirstText: boolean;
     presetId: string | null;
-    /** The id of the wait for the placeholder (0 when none): the window runs a 2 second timer for it. */
     awaiting: number;
-    /** How many waits have started, so each one has its own id. */
     waits: number;
 };
 
@@ -61,8 +54,6 @@ export function insightOf({ payload }: { payload: EventArgs['summary-update'][0]
     };
 }
 
-// The whole history, each text once, newest first. The fixed questions join the actions once the
-// first text is here.
 function flatten({ history, hasReceivedFirstText }: { history: Insight[]; hasReceivedFirstText: boolean }) {
     const summary = new Set(history.flatMap(insight => insight.summary));
     const actions = new Set(history.flatMap(insight => insight.actions));

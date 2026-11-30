@@ -20,10 +20,6 @@ import {
 import { askWindowHeight, conversationText, growsWindow, type CopyBlock } from './ask-text';
 import { AnswerMessage, InterruptedLine, QuestionMessage, SearchLine, WaitingMessage } from './ask-thread';
 
-// The Ask window: a thread of questions and answers, the header over it and the input bar under it.
-// Main runs each request and sends its state (`ask:stateUpdate`) as it goes; the window adds the
-// question, types the answer out word by word as it streams in, and asks main for its height as its
-// content grows (50 to 650 px). Escape interrupts an answer, or closes the empty window.
 
 const PANEL = 'ask-glass relative box-border flex h-full w-full flex-col rounded-md border border-white-a40 bg-background backdrop-blur-[25px]';
 
@@ -33,13 +29,10 @@ const THREAD =
 const ANALYZE_MS = 800;
 const COPIED_FOR_MS = 1500;
 const FIRST_HEIGHT_DELAY_MS = 300;
-// A thread this close to its end follows the answer as it is typed
 const BOTTOM_TOLERANCE = 24;
 
 const reduce = (state: AskView, action: AskAction) => askReducer({ state, action });
 
-// The thread's parts that call for a scroll to the end: a new question, a new waiting line or search
-// line, new sources, and (while the thread follows) more of the answer typed out
 const scrollMarks = ({ state }: { state: AskView }) => {
     const indicators = askIndicators({ state });
     return {
@@ -71,16 +64,13 @@ export function AskWindow() {
     const indicators = askIndicators({ state });
     const showsResponse = hasResponse({ state });
 
-    // ── The window's height ──────────────────────────────────────────────────────────────────────
 
-    // The panel's content plus 10 px, between 50 and 650, once the frame is drawn
     const adjustHeight = useEffectEvent(() => {
         if (panel.current === null) return;
         const height = askWindowHeight({ contentHeight: panel.current.scrollHeight });
         window.api.ask.adjustWindowHeight({ height }).catch(() => undefined);
     });
 
-    // At most one request per frame
     const adjustHeightThrottled = useEffectEvent(() => {
         if (heightThrottled.current) return;
         heightThrottled.current = true;
@@ -92,7 +82,6 @@ export function AskWindow() {
 
     useEffect(() => {
         const first = setTimeout(() => adjustHeight(), FIRST_HEIGHT_DELAY_MS);
-        // A panel that outgrows the window makes it taller at once
         const observer = new ResizeObserver(entries => {
             for (const entry of entries) {
                 const contentHeight = entry.contentRect.height;
@@ -108,16 +97,13 @@ export function AskWindow() {
         };
     }, []);
 
-    // Every change to the thread or the request may change the height
     useEffect(() => {
         adjustHeightThrottled();
     }, [state]);
 
-    // ── The input ────────────────────────────────────────────────────────────────────────────────
 
     const focusInput = () => requestAnimationFrame(() => input.current?.focus());
 
-    // Main keeps the screen capture setting; it starts on
     useEffect(() => {
         window.api.ask.setUseScreenCapture({ useScreenCapture: true }).catch(() => undefined);
     }, []);
@@ -140,7 +126,6 @@ export function AskWindow() {
         window.api.ask.setUseScreenCapture({ useScreenCapture: next }).catch(() => undefined);
     };
 
-    // ── Main's state ─────────────────────────────────────────────────────────────────────────────
 
     useIpcEvent({
         channel: 'ask:stateUpdate',
@@ -155,16 +140,13 @@ export function AskWindow() {
         listener: ({ error }) => dispatch({ kind: 'stream-error', text: streamErrorText({ error, apiBaseUrl: window.api.env.API_BASE_URL }) }),
     });
 
-    // The header says Analyze for the first 800 ms of a request
     useEffect(() => {
         if (state.analyzeRun === 0) return;
         const timer = setTimeout(() => dispatch({ kind: 'analyze-elapsed' }), ANALYZE_MS);
         return () => clearTimeout(timer);
     }, [state.analyzeRun]);
 
-    // ── The typewriter ───────────────────────────────────────────────────────────────────────────
 
-    // A word after a wait of about a millisecond; a tick that comes late types the words owed
     const typingDue = isTypingDue({ state });
     useEffect(() => {
         if (!typingDue) {
@@ -183,14 +165,12 @@ export function AskWindow() {
         return () => clearTimeout(timer);
     }, [state, typingDue]);
 
-    // ── Scrolling ────────────────────────────────────────────────────────────────────────────────
 
     const scrollToEnd = () =>
         requestAnimationFrame(() => {
             if (thread.current !== null) thread.current.scrollTop = thread.current.scrollHeight;
         });
 
-    // The thread follows the answer while it is at its end; scrolling up stops that
     const trackScroll = () => {
         const container = thread.current;
         if (container === null) return;
@@ -201,7 +181,6 @@ export function AskWindow() {
         const marks = scrollMarks({ state });
         const last = lastMarks.current;
         lastMarks.current = marks;
-        // A new answer, the dots and the search line bring the thread back to following
         if (marks.answers > last.answers || marks.waiting !== null || marks.searching) followsThread.current = true;
         const added =
             marks.questions > last.questions ||
@@ -211,7 +190,6 @@ export function AskWindow() {
         if (added || (marks.typed > last.typed && followsThread.current)) scrollToEnd();
     }, [state]);
 
-    // ── Escape, copy and close ───────────────────────────────────────────────────────────────────
 
     const close = () => {
         dispatch({ kind: 'close' });
@@ -250,7 +228,6 @@ export function AskWindow() {
         return () => clearTimeout(timer);
     }, [copied]);
 
-    // The whole thread as questions and answers, each answer as it shows on screen
     const copyConversation = () => {
         if (copied) return;
         const blocks = state.thread.flatMap((item): CopyBlock[] => {
@@ -265,7 +242,6 @@ export function AskWindow() {
         });
         if (indicators.waiting !== null) blocks.push({ kind: 'waiting' });
         const text = conversationText({ blocks, currentQuestion: state.currentQuestion, currentResponse: state.currentResponse, citations: state.citations });
-        // A copy the system refuses leaves the icon as it was
         void navigator.clipboard.writeText(text).then(() => setCopied(true), () => undefined);
     };
 

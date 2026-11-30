@@ -1,10 +1,6 @@
 import type { RefObject } from 'react';
 import { actionLists, displayAction, hasAnyContent, insightsTitle, type SummaryState } from './summary-state';
 
-// The live insights: a title, the summary bullets, the suggested questions (a scrolling list, then
-// the fixed ones), and after the recording the follow-up questions. A click on a question asks it
-// in the Ask window. The text shows as plain text: the Lit view meant to render it as markdown, but
-// the scripts it loaded for that were never found (see the ticket's comments).
 
 const CONTAINER = 'relative z-1 box-border max-h-112.5 min-h-50 overflow-y-auto px-4 pt-3 pb-4 listen-scrollbar';
 
@@ -12,13 +8,11 @@ const EMPTY_STATE = 'flex h-25 items-center justify-center text-caption text-mut
 
 const TITLE = 'mt-3 mb-2 block font-helvetica text-subheading font-medium text-foreground';
 
-// The lists scroll inside the insights, so each has its own scrollbar
 const SUMMARY_LIST = 'mb-4 max-h-25 overflow-y-auto pr-1 listen-scrollbar-thin';
 const ACTIONS_LIST = 'mb-4 max-h-30 overflow-y-auto pr-1 listen-scrollbar-thin';
 
 const ITEM = 'my-1 rounded-sm bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground';
 
-// A line you can click: it slides 2px right under the pointer
 const CLICKABLE =
     'cursor-pointer transition-all hover:translate-x-0.5 hover:bg-border';
 

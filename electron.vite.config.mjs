@@ -19,9 +19,6 @@ export default defineConfig({
       lib: { entry: "src/preload/preload.ts" },
     },
   },
-  // The windows: one HTML entry per window, built into out/renderer/<entry>/index.html and served
-  // by the dev server in `pnpm dev`. windowManager's window-to-page map
-  // (src/main/window/window-pages.ts) points each window at its entry.
   renderer: {
     root: "src/renderer",
     resolve: {

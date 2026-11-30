@@ -4,7 +4,6 @@ import { expect, findWindow, type RunningApp } from "./fixtures";
 
 export const QUESTION = "What does the fake server say?";
 
-// The header's Listen button is named for what a click does now: Listen, Stop or Resume.
 export const headerButton = ({
   headerWindow,
   name,

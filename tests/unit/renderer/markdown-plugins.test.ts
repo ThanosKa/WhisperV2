@@ -2,7 +2,6 @@ import type { Root as HastRoot } from 'hast';
 import { describe, expect, test } from 'vitest';
 import { rehypeCitationLinks, rehypeHtmlAsText } from '@/renderer/shared/markdown/markdown-plugins';
 
-// The shared markdown's own steps, run on the tree rehype hands them.
 
 describe('raw HTML in an answer', () => {
     test('shows as the text it is, except a <br>, which breaks the line; a block of it is a paragraph', () => {

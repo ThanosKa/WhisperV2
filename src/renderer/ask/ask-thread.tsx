@@ -7,14 +7,10 @@ import type { Citation, SearchStatus } from './ask-state';
 import { messageCopyText } from './ask-text';
 import { ScreenshotIndicator } from './screenshot-indicator';
 
-// The thread's messages: the user's questions on the right, the answers on the left, and while an
-// answer has no text yet the search line or the waiting dots. Each message shows a copy button while
-// the pointer is over it (an answer only once it is typed out).
 
 const MESSAGE = 'group relative mb-2.5 flex animate-ask-message-in items-start gap-2 pb-7';
 const QUESTION = `${MESSAGE} justify-end`;
 const ANSWER = `${MESSAGE} flex-col justify-start`;
-// The message text's box
 const CONTENT = 'msg-content my-1.5 overflow-visible';
 
 const COPY_BUTTON =
@@ -37,7 +33,6 @@ function MessageCopyButton({ visible, text, sources }: { visible: boolean; text:
     const copy = () => {
         const copyText = messageCopyText({ text: text(), sources });
         if (copyText === null) return;
-        // A copy the system refuses leaves the icon as it was
         void navigator.clipboard.writeText(copyText).then(() => setCopied(true), () => undefined);
     };
 
@@ -61,7 +56,6 @@ export function QuestionMessage({ text, screenshot }: { text: string; screenshot
     );
 }
 
-// A web search answer's sources, under it: one card per page, opened in the system browser
 function Sources({ sources }: { sources: Citation[] }) {
     const open = ({ url }: { url: string }) => window.api.common.openExternal(url).catch(() => undefined);
 
@@ -131,7 +125,6 @@ export const AnswerMessage = memo(function AnswerMessage({
     );
 });
 
-// "Searching the web for <queries>", with the globe pulsing and the active part shining
 export function SearchLine({ status }: { status: SearchStatus }) {
     const shiny = 'ask-shiny animate-ask-shiny';
     return (
@@ -151,7 +144,6 @@ export function SearchLine({ status }: { status: SearchStatus }) {
     );
 }
 
-// While main loads, one pulsing dot; once it streams with no text yet, three bouncing dots
 export function WaitingMessage({ waiting }: { waiting: 'loading' | 'streaming' }) {
     return (
         <div className={ANSWER}>

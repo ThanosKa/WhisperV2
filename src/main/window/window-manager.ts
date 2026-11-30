@@ -45,7 +45,6 @@ const lastVisibleWindows = new Set(["header"]);
 let currentHeaderState = "apikey";
 const windowPool = new Map<string, BrowserWindow>();
 
-// Loads the window's page from the window-to-page map; a failed load is logged.
 const loadWindowPage = ({
   win,
   name,
@@ -65,7 +64,6 @@ const loadWindowPage = ({
   );
 };
 
-// A caught value is `unknown`; the old code read `e?.message || 'unknown'`.
 const failureReason = (e: unknown): string =>
   (e instanceof Error && e.message) || "unknown";
 
@@ -349,8 +347,6 @@ const showRecoveryToast = ({
       createFeatureWindows({ header, names: ["recoveryToast"] });
       const newWin = windowPool.get("recoveryToast");
       if (!newWin || newWin.isDestroyed()) return;
-      // The page can take longer than 100 ms to load, and a session sent before it listens is
-      // lost (no toast shows): send it, and show the window, once the page has loaded.
       newWin.webContents.once("did-finish-load", () => {
         if (newWin.isDestroyed()) return;
         positionRecoveryToast({ toastWin: newWin, headerBounds });

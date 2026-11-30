@@ -6,18 +6,11 @@ import { HEADER_WINDOW_SIZES, headerKindFor, type HeaderKind, type HeaderView, t
 import { DragHandle, MainHeader } from './main-header';
 import { PermissionSetup } from './permission-setup';
 
-// The header window: the main header, sign-in or the permission setup, picked from the user state
-// main sends (`user-state-changed`, and `get-current-user` at start) and macOS's permissions. Main
-// is asked for the window size of a state before the state is shown, and told which state shows
-// (`header-state-changed`): it opens the feature windows with the main header only.
 
 export function HeaderWindow() {
-    // Nothing shows until the first user state has been read
     const [view, setView] = useState<HeaderView | null>(null);
-    // The state shown, read by the transitions below while they wait on main
     const shownKind = useRef<HeaderKind | null>(null);
 
-    // A state already shown stays as it is, as the Lit header kept its element
     const show = (next: HeaderView) => {
         if (shownKind.current === next.kind) return;
         shownKind.current = next.kind;
@@ -31,7 +24,6 @@ export function HeaderWindow() {
         show({ kind: 'auth', startLogin });
     };
 
-    // Never the main header without a signed-in user. Shown again, it still asks for its size.
     const showMain = async () => {
         try {
             const userState = await window.api.common.getCurrentUser();
@@ -43,7 +35,6 @@ export function HeaderWindow() {
         show({ kind: 'main' });
     };
 
-    // Settings' "View Onboarding" forces the setup even when nothing needs it
     const showPermission = async ({ force }: { force: boolean }) => {
         if (!force && shownKind.current === 'permission') return;
         await resize('permission');
@@ -66,7 +57,6 @@ export function HeaderWindow() {
         }
     };
 
-    // The setup's Continue: main reads the model state again, then the main header shows
     const continueFromPermission = async () => {
         await window.api.model.reInitializeState();
         await showMain();
@@ -80,7 +70,6 @@ export function HeaderWindow() {
             .getCurrentUser()
             .then(showFor)
             .catch(() => undefined);
-        // Runs on mount only: later user states arrive as events.
     }, []);
 
     useEffect(() => {

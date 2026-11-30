@@ -1,6 +1,5 @@
 import type { Citation } from './ask-state';
 
-// The texts and sizes the Ask window works out, as the Lit AskView did.
 
 /** A block of the thread as the copy button reads it: a question, an answer as it shows, or an answer still waiting. */
 export type CopyBlock = { kind: 'question'; text: string } | { kind: 'answer'; text: string; sources: Citation[] | null } | { kind: 'waiting' };
@@ -65,9 +64,7 @@ export function screenshotLabel({ timestamp }: { timestamp: number }): string {
 
 const MIN_WINDOW_HEIGHT = 50;
 const MAX_WINDOW_HEIGHT = 650;
-// Room for the panel's border around its content
 const BORDER_PADDING = 10;
-// The window is this much taller than the content it last fitted
 const GROW_TOLERANCE = 4;
 
 /** The window height to ask main for: the content plus 10 px, between 50 and 650. */

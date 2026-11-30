@@ -1,5 +1,3 @@
-// Audio capture's logs, in the listen window's DevTools console: main's logger runs in main only, and
-// the renderer has none. Every line starts with `[audio]`, then the message and its context.
 
 type LogLine = { message: string; context?: Record<string, unknown> };
 

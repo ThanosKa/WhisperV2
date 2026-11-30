@@ -1,7 +1,6 @@
 "use client";
 
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
-// lucide-react stays on 0.294 (pnpm-workspace.yaml), where these icons have their older names.
 import {
   AlertCircle as CircleAlert,
   AlertTriangle as TriangleAlert,
@@ -226,7 +225,6 @@ function ToastList() {
 }
 
 type ToasterProps = ToastPrimitive.Provider.Props & {
-  /** The element the toasts render into. Defaults to `document.body`. */
   container?: ToastPrimitive.Portal.Props["container"];
 };
 

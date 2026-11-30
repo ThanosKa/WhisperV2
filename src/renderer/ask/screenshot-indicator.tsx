@@ -2,11 +2,7 @@ import type { MouseEvent } from 'react';
 import type { ScreenshotData } from '@/shared/ipc-types';
 import { screenshotLabel } from './ask-text';
 
-// The label under a question asked with a screenshot. While the pointer is over it, the screenshot
-// preview window shows the image just below it; leaving it hides the preview (main waits a moment,
-// so the pointer can move into the preview). The screenshot spec hides this label by its class.
 
-// The preview opens 100 px left of the label and 4 px under it
 const PREVIEW_OFFSET_X = -100;
 const PREVIEW_GAP_Y = 4;
 

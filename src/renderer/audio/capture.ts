@@ -3,27 +3,12 @@ import { loadEchoCanceller } from './echo-cancellation';
 import { log } from './log';
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from './pcm';
 
-// Audio capture for the listen window: the microphone, and the system audio (what the speakers play),
-// sent to main in chunks for the transcript. Plain TypeScript, no UI: the listen window creates one
-// capture and starts and stops it when main sends `change-listen-capture-state`.
-//
-// What it sends main, through `window.api.audio`: 100 ms chunks (1600 samples) of 16 kHz mono 16-bit
-// PCM, as base64, with the mime type `audio/pcm;rate=16000`.
-// - macOS: the microphone, with main's system audio (from the SystemAudioDump helper, which main
-//   starts here and sends back as `system-audio-data`) removed by the echo canceller. Main sends the
-//   system audio to the relay itself.
-// - Windows: the microphone, echo-cancelled the same way, and the system audio from Electron's
-//   loopback (`getDisplayMedia`), sent with `sendSystemAudio`.
-// - Linux: the microphone only, not echo-cancelled; the screen stream is opened but not used.
 
 export type AudioChunk = InvokeArgs['listen:sendMicAudio'][0];
 
 export type AudioCapture = {
-    /** Starts capture for this platform. Never rejects: a failure is logged, and capture runs with what started. */
     start(): Promise<void>;
-    /** Stops capture and releases the microphone, the streams and (macOS) the system-audio helper. */
     stop(): void;
-    /** Stops listening to main's system audio. A disposed capture is not started again. */
     dispose(): void;
 };
 
@@ -45,7 +30,6 @@ const currentPlatform = (): Platform => (window.api.platform.isMacOS ? 'macos' :
 
 const toChunk = (samples: ArrayLike<number>): AudioChunk => ({ data: arrayBufferToBase64(float32ToInt16(samples).buffer), mimeType: PCM_MIME_TYPE });
 
-// What a running capture holds, released by `stop`.
 type Resources = {
     micStream: MediaStream | null;
     micContext: AudioContext | null;
@@ -68,7 +52,6 @@ export function createAudioCapture(): AudioCapture {
     const platform = currentPlatform();
     const held = noResources();
 
-    // The latest system audio main sent: the echo canceller's reference for each microphone chunk.
     let latestSystemAudio: string | null = null;
     const stopListening = window.api.events.on({
         channel: 'system-audio-data',
@@ -77,7 +60,6 @@ export function createAudioCapture(): AudioCapture {
         },
     });
 
-    // macOS and Windows: the microphone, echo-cancelled against the latest system audio.
     async function processMicWithEchoCancellation(micStream: MediaStream): Promise<void> {
         const canceller = await loadEchoCanceller();
         const context = new AudioContext({ sampleRate: SAMPLE_RATE });
@@ -105,8 +87,6 @@ export function createAudioCapture(): AudioCapture {
         held.micProcessor = processor;
     }
 
-    // Linux: the microphone as it is. Its stream and context are not held, so `stop` disconnects the
-    // processor only, as before the move to TypeScript (see ticket 07's comments).
     function processLinuxMic(micStream: MediaStream): void {
         const context = new AudioContext({ sampleRate: SAMPLE_RATE });
         const source = context.createMediaStreamSource(micStream);
@@ -125,7 +105,6 @@ export function createAudioCapture(): AudioCapture {
         held.micProcessor = processor;
     }
 
-    // Windows: the system audio from Electron's loopback stream.
     function processSystemAudio(systemStream: MediaStream): void {
         const context = new AudioContext({ sampleRate: SAMPLE_RATE });
         const source = context.createMediaStreamSource(systemStream);
@@ -156,7 +135,6 @@ export function createAudioCapture(): AudioCapture {
         if (!(await window.api.audio.isSessionActive())) throw new Error(SESSION_NOT_ACTIVE);
     }
 
-    // The helper may still run from an earlier session: then it is stopped and started once more.
     async function startMacosSystemAudio(): Promise<void> {
         const started = await window.api.audio.startMacosSystemAudio();
         if (started.success) return;
@@ -210,7 +188,6 @@ export function createAudioCapture(): AudioCapture {
             log.warn({ message: 'Could not get microphone access on Windows', context: { error } });
         }
         try {
-            // Main answers this request with the native loopback audio (src/main/listen/audioSources.ts).
             held.displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
             if (held.displayStream.getAudioTracks().length === 0) throw new Error('No audio track in native loopback stream');
             log.info({ message: 'Windows native loopback audio capture started' });

@@ -1,5 +1,3 @@
-// The Ask window's icons, as the Lit template drew them (Lucide's globe, brain and sparkles, and the
-// copy, check and close strokes).
 
 type IconProps = { className?: string; width?: number; height?: number };
 

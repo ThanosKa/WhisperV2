@@ -295,7 +295,6 @@ describe("windowManager", () => {
   });
 });
 
-// In `pnpm dev`, electron-vite serves the React windows and passes its address in ELECTRON_RENDERER_URL.
 describe("windowManager with the renderer dev server", () => {
   let created: FakeElectronWindow[];
 

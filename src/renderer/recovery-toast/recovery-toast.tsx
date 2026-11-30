@@ -2,12 +2,9 @@ import { useEffect, useEffectEvent, useReducer, useState, type MouseEvent } from
 import type { EventArgs } from '@/shared/ipc';
 import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 
-// The toast that offers to resume or finalize a session the app quit during. Main sends the session
-// (`recovery-toast:show`); the header asks main to show the toast at startup.
 
 type StrandedSession = EventArgs['recovery-toast:show'][0];
 
-// The fade-out and the ripple last as long as their animations (--transition-duration-slow, --transition-duration-ripple).
 const FADE_OUT_MS = 300;
 const RIPPLE_MS = 600;
 
@@ -43,7 +40,6 @@ function toastReducer(state: ToastState, event: ToastEvent): ToastState {
 
 type RippleSpot = { id: number; x: number; y: number; size: number };
 
-// The click ripple on Resume: a circle as large as the button, centred on the click, that grows and fades.
 function Ripple({ spot, onDone }: { spot: RippleSpot; onDone: (id: number) => void }) {
     const done = useEffectEvent(() => onDone(spot.id));
     useEffect(() => {
@@ -102,12 +98,10 @@ export function RecoveryToast() {
         const spot = { id: event.timeStamp, x: event.clientX - rect.left - size / 2, y: event.clientY - rect.top - size / 2, size };
         setRipples(current => [...current, spot]);
 
-        // Main logs a failed action; the button comes back so the user can try again.
         const result = await window.api.recovery.handleAction({ action: 'resume', sessionId: state.session.id });
         dispatch(result.success ? { kind: 'fadeOut' } : { kind: 'resumeFailed' });
     };
 
-    // The toast closes at once; main finalizes in the background and logs a failure.
     const finalize = () => {
         dispatch({ kind: 'finalized' });
         window.api.recovery.handleAction({ action: 'finalize', sessionId: state.session.id }).catch(() => undefined);

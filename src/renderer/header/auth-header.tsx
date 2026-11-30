@@ -2,14 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import { CAPSULE, ROUND_BUTTON } from './header-styles';
 
-// The sign-in header: "Open browser to login" starts the browser sign-in; while it is pending the
-// button shows three dots, and a refresh button beside the capsule resets it. Signing in (main's
-// `user-state-changed`) or a failed sign-in (`auth-failed`) ends the pending state.
 
 const LOGIN_DOT_DELAYS_S = [-0.32, -0.16, 0];
 
 export function AuthHeader({ startLogin }: { startLogin: boolean }) {
-    // The login button's pending state, and the refresh button's: sign-in started from any window shows the refresh button
     const [loggingIn, setLoggingInState] = useState(false);
     const loggingInRef = useRef(false);
     const setLoggingIn = (value: boolean) => {
@@ -56,14 +52,12 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
     });
     useIpcEvent({ channel: 'auth-started', listener: () => setRefreshShown(true) });
 
-    // The permission setup's Login opens this header with sign-in started, once
     const startedOnMount = useRef(false);
     useEffect(() => {
         if (!startLogin || startedOnMount.current) return;
         startedOnMount.current = true;
         void login();
         setRefreshShown(true);
-        // Runs on mount only: `startLogin` is fixed for the life of this header.
     }, []);
 
     return (

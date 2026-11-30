@@ -2,10 +2,7 @@ import { z } from 'zod';
 import type { EventArgs } from '@/shared/ipc';
 import type { UserState } from '@/shared/ipc-types';
 
-// What the main header shows, apart from the view: the Listen button, the plan label, the STT quota
-// countdown and the shortcut keys. The Lit MainHeader drew the same.
 
-// ── Listen ───────────────────────────────────────────────────────────────────────────────────────
 
 const ListenStatusSchema = z.enum(['beforeSession', 'inSession', 'paused', 'afterSession']);
 /** Where the listen session is, as main reports it on `listen:changeSessionResult`. */
@@ -32,7 +29,6 @@ export function listenButtonText({ status }: { status: ListenStatus }): 'Listen'
     }
 }
 
-// ── Plan ─────────────────────────────────────────────────────────────────────────────────────────
 
 type SignedInUser = NonNullable<UserState['currentUser']>;
 
@@ -61,7 +57,6 @@ export function pricingUrl({ plan, apiBaseUrl }: { plan: string; apiBaseUrl: str
     return `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, '')}/pricing`;
 }
 
-// ── STT quota ────────────────────────────────────────────────────────────────────────────────────
 
 /**
  * Whether Listen can start: the speech-to-text quota is used up until `resetAt` (an ISO time; `null`
@@ -90,7 +85,6 @@ export function countdownText({ resetAt, now }: { resetAt: string | null; now: n
     return `${hours > 0 ? `${hours}hr:` : ''}${minutes}m:${seconds}s`;
 }
 
-// ── Shortcuts ────────────────────────────────────────────────────────────────────────────────────
 
 /** One key cap: a symbol or name, or the backslash, which the header draws as a slanted stroke. */
 export type ShortcutKey = { kind: 'text'; text: string } | { kind: 'backslash' };

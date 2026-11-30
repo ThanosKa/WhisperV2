@@ -7,18 +7,10 @@ import { cn } from "@/lib/cn";
 const InsideViewport = React.createContext(false);
 
 type ScrollAreaProps = ScrollAreaPrimitive.Root.Props & {
-  /** Fade out each edge that has hidden content past it. On by default. */
   fade?: boolean;
-  /**
-   * Lets the element that scrolls take keyboard focus while it overflows, so arrow keys scroll it. On by default.
-   * Turn it off when every item inside takes focus and scrolls itself into view (a menu, a tab list).
-   */
   focusable?: boolean;
-  /** Classes for the element that scrolls. */
   viewportClassName?: string;
-  /** A ref to the element that scrolls, to read or set its scroll position. */
   viewportRef?: React.Ref<HTMLDivElement> | undefined;
-  /** Renders the element that scrolls as another element, such as `<nav aria-label="Main" />`. */
   viewportRender?: ScrollAreaPrimitive.Viewport.Props["render"];
 };
 

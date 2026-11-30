@@ -2,8 +2,6 @@ import { z } from 'zod';
 import type { EventArgs } from '@/shared/ipc';
 import type { UserState } from '@/shared/ipc-types';
 
-// What the plan window shows: the signed-in user's response quota and meeting-time quota, from
-// `get-current-user`, `user-state-changed` and `quota:update`. The window makes no network call.
 
 export type Usage = { plan: string; used: number; remaining: number; limit: number | null };
 export type SttUsage = { used: number; limit: number; remaining: number };
@@ -78,7 +76,6 @@ export function applyQuotaUpdate({ state, update }: { state: PlanState; update: 
     if (limit === undefined && used === undefined && remaining === undefined) return state;
     const previous = state.usage;
     const next: Usage = {
-        // The plan stays (it may be 'ultra'); it is guessed from the limit only when there was none
         plan: previous?.plan || (limit !== undefined && limit >= 1000 ? 'pro' : 'free'),
         limit: limit ?? previous?.limit ?? DEFAULT_DAILY_LIMIT,
         used: used ?? previous?.used ?? 0,

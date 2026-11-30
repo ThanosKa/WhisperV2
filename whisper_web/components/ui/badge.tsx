@@ -45,10 +45,6 @@ const badgeVariants = cva(
 type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
 
 type BadgeProps = useRender.ComponentProps<"span"> & {
-  /**
-   * `success`, `warning` and `destructive` add a colored dot; the label carries the meaning. The six hues
-   * (`gray`, `blue`, `green`, `amber`, `red`, `violet`) tint the pill with no edge, for categories, plans and codes.
-   */
   variant?: BadgeVariant;
 };
 

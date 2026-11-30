@@ -1,7 +1,6 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
-// lucide-react stays on 0.294 (pnpm-workspace.yaml), where these icons have their older names.
 import {
   AlertCircle as CircleAlert,
   AlertTriangle as TriangleAlert,
@@ -91,11 +90,8 @@ const alertIcons: Record<AlertVariant, React.ReactNode> = {
 type AlertAppearance = "subtle" | "filled";
 
 type AlertProps = React.ComponentProps<"div"> & {
-  /** `neutral` is a card. The others take the status tint of their hue: info blue, success green, warning amber, destructive red. */
   variant?: AlertVariant;
-  /** `filled` (the default) draws the tint as a fill with text and icon in the hue and no edge. `subtle` is the outline: a transparent fill with a tint edge. The neutral variant is always a card. */
   appearance?: AlertAppearance;
-  /** Replaces the icon of the variant. Pass `null` for an alert without one. */
   icon?: React.ReactNode;
 };
 

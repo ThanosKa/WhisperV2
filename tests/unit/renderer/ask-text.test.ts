@@ -8,7 +8,6 @@ import {
     truncatedQuestion,
 } from '@/renderer/ask/ask-text';
 
-// The texts and sizes the Ask window works out, as the Lit AskView did.
 
 const SOURCES = [
     { url: 'https://weather.example/athens', title: 'Athens weather' },

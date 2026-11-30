@@ -22,8 +22,6 @@ process.on("uncaughtException", (error) => {
   );
 });
 
-// macOS permission check: answer for the microphone and the screen without asking the OS.
-// Granted, unless a test sets WHISPER_E2E_MEDIA_ACCESS=not-determined to see the permission setup.
 const mediaAccess =
   process.env.WHISPER_E2E_MEDIA_ACCESS === "not-determined"
     ? "not-determined"

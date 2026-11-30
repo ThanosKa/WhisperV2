@@ -3,10 +3,6 @@ import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import type { DisplayList, Keybinds } from '@/shared/ipc-types';
 import { accountLabel, accountOf, shortcutKeys, type Account } from './settings-state';
 
-// The settings window: the account, the Stealth Mode switch, two shortcuts, the monitor list (only
-// with more than one display), and the buttons. Main shows it while the pointer is over the header's
-// settings button and keeps it open while the pointer is over the window (`cancelHide`); when the
-// pointer leaves, main hides it (`hide`). Entering the window also refreshes the monitor list.
 
 const SHORTCUT_NAMES = [
     { name: 'Show / Hide', action: 'toggleVisibility' },
@@ -15,8 +11,6 @@ const SHORTCUT_NAMES = [
 
 const NO_DISPLAYS: DisplayList = { currentDisplayId: null, displays: [] };
 
-// The glass panel: the Lit `.settings-container`, with its `::before` shadow layer. The Lit CSS
-// drew it on `content-box`, except this container, which set `border-box`.
 const CONTAINER =
     'relative z-1000 box-border flex w-60 max-h-[max(calc(var(--spacing)*75),100vh)] cursor-default flex-col overflow-y-auto rounded-lg border border-white-a40 bg-black-a80 p-3 font-sans text-foreground backdrop-blur-[12px] select-none ' +
     '[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-xs [&::-webkit-scrollbar-thumb]:bg-white-a20 [&::-webkit-scrollbar-thumb:hover]:bg-white-a30 [&::-webkit-scrollbar-track]:rounded-xs [&::-webkit-scrollbar-track]:bg-white-a5 ' +
@@ -47,7 +41,6 @@ export function Settings() {
             const result = await window.api.settings.getDisplays();
             if (Array.isArray(result.displays)) setDisplayList(result);
         } catch {
-            // A failed read keeps the list the window already shows.
         }
     }, []);
 
@@ -64,7 +57,6 @@ export function Settings() {
             setShortcuts(keybinds);
             await loadDisplays();
         } catch {
-            // The window shows what it has; main logs the failed call.
         } finally {
             setLoading(false);
         }

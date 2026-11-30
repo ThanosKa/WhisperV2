@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { ciede2000, colorDifferenceOver, parseCssColor, srgbToLab } from '@/tests/support/color-difference';
 
-// Expected values from Sharma, Wu and Dalal (2005), "The CIEDE2000 Color-Difference Formula:
-// Implementation Notes, Supplementary Test Data, and Mathematical Observations", table 1.
 const SHARMA_PAIRS = [
     { pair: 1, first: { l: 50, a: 2.6772, b: -79.7751 }, second: { l: 50, a: 0, b: -82.7485 }, deltaE: 2.0425 },
     { pair: 7, first: { l: 50, a: 0, b: 0 }, second: { l: 50, a: -1, b: 2 }, deltaE: 2.3669 },
@@ -44,7 +42,6 @@ describe('colorDifferenceOver', () => {
     test('a translucent color is measured as drawn over the surface', () => {
         const white = { r: 255, g: 255, b: 255, alpha: 1 };
         const black = { r: 0, g: 0, b: 0, alpha: 1 };
-        // Half-transparent white over white is white; over black it is far from opaque white.
         const halfWhite = { r: 255, g: 255, b: 255, alpha: 0.5 };
         expect(colorDifferenceOver({ first: halfWhite, second: white, surface: white })).toBeCloseTo(0, 6);
         expect(colorDifferenceOver({ first: halfWhite, second: white, surface: black })).toBeGreaterThan(20);

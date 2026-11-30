@@ -8,8 +8,6 @@ import {
     sessionChange,
 } from '@/renderer/listen/listen-state';
 
-// The listen window's own rules, as the Lit ListenView kept them: the session's start and end, the
-// bar's title and timer, and the window's height between 250 and 500 px.
 
 describe('the session', () => {
     test('a session that begins clears the transcript and the insights only when it is new, not resumed', () => {

@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { electronMock } from "@/tests/setup/electron-mocks";
 
-// The preload's `window.api`, as the windows get it through contextBridge.
 let api: Record<string, Record<string, unknown>>;
 
 beforeAll(async () => {
@@ -20,7 +19,6 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
   return (...args: unknown[]): unknown => fn(...args);
 };
 
-// Today's `window.api`.
 const expectedShape = {
   platform: ["isLinux", "isMacOS", "isWindows", "platform"],
   env: ["API_BASE_URL"],

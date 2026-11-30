@@ -9,8 +9,6 @@ import {
     type TranscriptState,
 } from '@/renderer/listen/transcript-state';
 
-// What the listen window's transcript shows, as the Lit SttView showed it: partial lines that grow
-// into final ones, one open line per speaker, and the filtered Soniox markers.
 
 type SttUpdate = EventArgs['stt-update'][0];
 

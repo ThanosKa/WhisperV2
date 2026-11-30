@@ -1,12 +1,7 @@
 import { z } from 'zod';
 import type { AskState, ScreenshotData } from '@/shared/ipc-types';
 
-// The Ask window's state, as the Lit AskView kept it. Main sends its state (`ask:stateUpdate`) on
-// every change; the window mirrors those fields, overrides a few itself (a send, a stream error, the
-// end of the typing), and keeps the thread: every question and answer since the window was last
-// closed with its close button.
 
-/** A web page a searched answer cites: its `[n]` markers link to it and its Sources list it. */
 const CitationSchema = z.object({ url: z.string().refine(url => URL.canParse(url)), title: z.string() });
 export type Citation = z.infer<typeof CitationSchema>;
 
@@ -31,12 +26,9 @@ export type ThreadItem =
           text: string;
           shown: number;
           done: boolean;
-          /** The Sources list, once main has finished a searched answer. */
           sources: Citation[] | null;
-          /** What its `[n]` markers link to, once it is typed out. */
           citationLinks: Citation[] | null;
       }
-    /** "Interrupted", under the first answer stopped with Escape; the thread shows it once. */
     | { kind: 'interrupted'; id: number };
 
 type Answer = Extract<ThreadItem, { kind: 'answer' }>;
@@ -44,7 +36,6 @@ type Answer = Extract<ThreadItem, { kind: 'answer' }>;
 export type AskView = {
     thread: ThreadItem[];
     nextId: number;
-    // Main's fields, as the window last set them
     currentQuestion: string;
     currentResponse: string;
     isLoading: boolean;
@@ -55,37 +46,25 @@ export type AskView = {
     searchQuery: string | null;
     citations: Citation[];
     showTextInput: boolean;
-    /** Every query of the web search, for the search line; kept until the window's next send. */
     searchQueries: string[];
-    /** The first 800 ms of a request, when the header says Analyze; `analyzeRun` counts the requests, to restart its timer. */
     isAnalyzing: boolean;
     analyzeRun: number;
-    /** The answer being typed out, until its typing ends. */
     activeAnswerId: number | null;
-    /** An answer was typed since the window was last closed: a finished answer is not typed again. */
     hasTypedAnswer: boolean;
-    /** The typewriter runs: from the first text of an answer until it has shown it all and main has finished. */
     typing: boolean;
-    /** Words typed into the active answer, which speed the typing up. */
     wordCount: number;
-    /** The question on screen was added by the window's own send, so main's copy of it is not added again. */
     appendedCurrentQuestion: boolean;
-    /** The screenshot last seen in main's state, so a new one is told apart from the same one sent again. */
     lastScreenshotTimestamp: number | null;
 };
 
 export type AskAction =
     | { kind: 'send'; text: string }
     | { kind: 'main-state'; state: AskState }
-    /** The typewriter's tick: the words owed since the last one (`wordsDue`). */
     | { kind: 'type-next'; words: number }
     | { kind: 'analyze-elapsed' }
-    /** Escape during an answer: the window marks it interrupted, asks main to stop, then stops the typing. */
     | { kind: 'interrupt-requested' }
     | { kind: 'stop' }
-    /** The close button: everything goes, as the window had it when it opened. */
     | { kind: 'close' }
-    /** Main's `ask-response-stream-error`, with the text the window shows for it (`streamErrorText`). */
     | { kind: 'stream-error'; text: string };
 
 export const emptyAsk: AskView = {
@@ -118,7 +97,6 @@ const appendQuestion = ({ state, text, screenshot }: { state: AskView; text: str
     nextId: state.nextId + 1,
 });
 
-// The screenshot label goes on the last question, once: a question keeps the first screenshot it got.
 const withScreenshotOnLastQuestion = ({ state, screenshot }: { state: AskView; screenshot: ScreenshotData }): AskView => {
     const index = state.thread.findLastIndex(item => item.kind === 'question');
     const last = state.thread[index];
@@ -133,7 +111,6 @@ export function typewriterDelay({ wordIndex }: { wordIndex: number }): number {
     return BASE_DELAY_MS * Math.exp(-wordIndex / 30);
 }
 
-// The Lit view typed a word per timer, and the browser runs a chain of short timers every 4 ms at best
 const TYPING_INTERVAL_MS = 4;
 
 /**
@@ -163,11 +140,8 @@ export function shownAnswers({ state }: { state: AskView }): { id: number; text:
     return state.thread.flatMap(item => (item.kind === 'answer' ? [{ id: item.id, text: item.text.slice(0, item.shown), done: item.done }] : []));
 }
 
-// The typing ends: the answer is finished, and the next text starts a new one. An interrupted
-// answer gets the Interrupted line, unless the thread shows one already.
 function stopTyping({ state }: { state: AskView }): AskView {
     const typed = withActiveAnswer({ state, change: answer => ({ ...answer, done: true }) });
-    // The markers of every answer not linked yet link to these citations
     const linked =
         typed.citations.length === 0
             ? typed.thread
@@ -189,11 +163,6 @@ function typeNextWord({ state }: { state: AskView }): AskView {
     return end < answer.text.length || next.isStreaming ? next : stopTyping({ state: next });
 }
 
-/**
- * What the Lit view's `renderContent` did with the answer after each change: while main streams (or
- * when no answer was typed yet), the text so far goes to the active answer, which is added first if
- * there is none, and the typewriter runs.
- */
 function renderAnswer({ state }: { state: AskView }): AskView {
     if (state.currentResponse === '' || !(state.isStreaming || !state.hasTypedAnswer)) return state;
     let next = state;
@@ -205,10 +174,6 @@ function renderAnswer({ state }: { state: AskView }): AskView {
     return { ...withActiveAnswer({ state: next, change: answer => ({ ...answer, text }) }), typing: true };
 }
 
-/**
- * The Sources list goes under the last answer once main has finished it, when the answer is the
- * last thing in the thread (as the Lit view's `:last-of-type` found it).
- */
 function attachSources({ state }: { state: AskView }): AskView {
     const last = state.thread.at(-1);
     const waiting = askIndicators({ state });
@@ -217,7 +182,6 @@ function attachSources({ state }: { state: AskView }): AskView {
     return { ...state, thread: state.thread.with(-1, { ...last, sources: state.citations }) };
 }
 
-/** What the Lit view's `renderContent` did after each change: the answer, then its sources. */
 const render = ({ state }: { state: AskView }): AskView => attachSources({ state: renderAnswer({ state }) });
 
 function applyMainState({ state, main }: { state: AskView; main: AskState }): AskView {
@@ -242,7 +206,6 @@ function applyMainState({ state, main }: { state: AskView; main: AskState }): As
     if (startedLoading) next = { ...next, isAnalyzing: true, analyzeRun: next.analyzeRun + 1 };
     const screenshot = main.screenshotData !== null && main.screenshotData.base64 !== '' ? main.screenshotData : null;
 
-    // A new request: its question joins the thread, unless the window's own send added it already
     if (startedLoading && main.currentQuestion !== '') {
         if (next.appendedCurrentQuestion) {
             next = { ...next, appendedCurrentQuestion: false };
@@ -253,7 +216,6 @@ function applyMainState({ state, main }: { state: AskView; main: AskState }): As
         }
     }
 
-    // A screenshot taken for the question on screen
     if (screenshot !== null && next.lastScreenshotTimestamp !== screenshot.timestamp) {
         next = { ...withScreenshotOnLastQuestion({ state: next, screenshot }), lastScreenshotTimestamp: screenshot.timestamp };
     }
@@ -293,7 +255,6 @@ export function askReducer({ state, action }: { state: AskView; action: AskActio
         case 'close':
             return { ...emptyAsk, nextId: state.nextId, analyzeRun: state.analyzeRun };
         case 'stream-error':
-            // As the Lit view did: the answer "streams" until main's next state, so Escape interrupts it
             return render({
                 state: { ...state, isLoading: false, isStreaming: true, interrupted: false, showTextInput: false, currentResponse: action.text },
             });
@@ -320,7 +281,6 @@ export function closesOnEscape({ state }: { state: AskView }): boolean {
     return state.currentResponse === '' && !state.isLoading && !state.isStreaming;
 }
 
-// ── What the window shows, read from the state ──────────────────────────────────────────────────
 
 /** Whether there is a request or an answer: the header and the thread show only then. */
 export function hasResponse({ state }: { state: AskView }): boolean {
@@ -339,7 +299,6 @@ export function askHeader({ state }: { state: AskView }): AskHeader {
 
 export type SearchStatus = { label: string; query: string; shiny: 'label' | 'query' };
 
-/** The search line: the queries searched for so far, or a plain "Searching the web..." before the first. */
 function searchStatus({ state }: { state: AskView }): SearchStatus {
     if (state.searchQueries.length > 0) {
         return {

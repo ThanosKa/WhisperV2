@@ -92,9 +92,7 @@ function DialogPopup({ className, ...props }: DialogPrimitive.Popup.Props) {
 }
 
 type DialogContentProps = DialogPrimitive.Popup.Props & {
-  /** Shows a close button in the top corner. Turn it off only when the footer has a way out. */
   showCloseButton?: boolean;
-  /** The element the dialog renders into. Defaults to `document.body`. */
   container?: DialogPrimitive.Portal.Props["container"];
 };
 

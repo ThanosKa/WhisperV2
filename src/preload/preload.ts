@@ -32,8 +32,6 @@ function send<C extends SendChannel>({
   ipcRenderer.send(channel, ...args);
 }
 
-// For the React windows: main's payload goes to the listener without the IPC event, and the
-// returned function removes this listener only. `useIpcEvent` (src/renderer/shared/hooks) calls it.
 function on<C extends EventChannel>({
   channel,
   listener,
@@ -49,7 +47,6 @@ function on<C extends EventChannel>({
   };
 }
 
-// The Ask window and the listen window ask main for their height with this.
 const adjustWindowHeight = (winName: string, height: number) =>
   invoke({ channel: "adjust-window-height", args: [{ winName, height }] });
 
@@ -75,12 +72,9 @@ const api = {
       invoke({ channel: "open-external", args: [url] }),
   },
 
-  // One group per feature, each call taking one object.
 
-  // Every event from main: a React window listens only through `useIpcEvent`, which calls this.
   events: { on },
 
-  // A session the app quit during (the recovery toast)
   recovery: {
     handleAction: ({
       action,
@@ -93,7 +87,6 @@ const api = {
         channel: "listen:handleRecoveryAction",
         args: [action, sessionId],
       }),
-    // The header offers the toast for a session it was told about, placed under the header's bounds
     showToast: ({
       sessionInfo,
       headerBounds,
@@ -107,8 +100,6 @@ const api = {
       }),
   },
 
-  // The plan tooltip window: keep it while the pointer is over it, hide it when the pointer leaves.
-  // The header's plan label shows it on hover and hides it (after a delay) on leave (`setVisible`).
   plan: {
     cancelHide: () => send({ channel: "cancel-hide-plan-window", args: [] }),
     hide: () => send({ channel: "hide-plan-window", args: [] }),
@@ -116,8 +107,6 @@ const api = {
       send({ channel: "window:showPlanWindow", args: [{ visible }] }),
   },
 
-  // The settings window. Sign-in, the user and quitting are `common`; updates come as events. The
-  // header's settings button shows it on hover (`show`) and hides it on leave (`hide`).
   settings: {
     show: () => send({ channel: "show-settings-window", args: [] }),
     cancelHide: () =>
@@ -150,8 +139,6 @@ const api = {
     signOut: () => invoke({ channel: "sign-out", args: [] }),
   },
 
-  // The screenshot preview window: Ask's screenshot label shows it at a point on hover (`show`); it
-  // stays while the pointer is over it and hides when the pointer leaves
   screenshot: {
     cancelHide: () =>
       send({ channel: "cancel-hide-screenshot-window", args: [] }),
@@ -163,8 +150,6 @@ const api = {
       }),
   },
 
-  // Audio capture (src/renderer/audio): the audio it sends main, and the macOS system-audio helper.
-  // Main's `system-audio-data` and `change-listen-capture-state` arrive through `events.on`.
   audio: {
     sendMicAudio: ({ data, mimeType }: InvokeArgs["listen:sendMicAudio"][0]) =>
       invoke({ channel: "listen:sendMicAudio", args: [{ data, mimeType }] }),
@@ -181,7 +166,6 @@ const api = {
       invoke({ channel: "listen:isSessionActive", args: [] }),
   },
 
-  // The header window: where it is, a drag, the size of each of its states, and which state it shows
   header: {
     getPosition: () => invoke({ channel: "get-header-position", args: [] }),
     moveTo: ({ x, y }: { x: number; y: number }) =>
@@ -192,12 +176,10 @@ const api = {
       send({ channel: "header-state-changed", args: [state] }),
   },
 
-  // Sign-in started in this window, so every window shows it (main answers with the `auth-started` event)
   auth: {
     notifyStarted: () => send({ channel: "auth-started", args: [] }),
   },
 
-  // macOS's microphone and screen-recording permissions (the header's permission setup)
   permissions: {
     check: () => invoke({ channel: "check-system-permissions", args: [] }),
     requestMicrophone: () =>
@@ -209,13 +191,11 @@ const api = {
     }) => invoke({ channel: "open-system-preferences", args: [pane] }),
   },
 
-  // The model state, read again once the permissions are granted
   model: {
     reInitializeState: () =>
       invoke({ channel: "model:re-initialize-state", args: [] }),
   },
 
-  // The listen session: the header's Listen button, the listen window's own calls, and a session the app quit during
   listen: {
     changeSession: ({ buttonText }: { buttonText: ListenButtonText }) =>
       invoke({ channel: "listen:changeSession", args: [buttonText] }),
@@ -228,7 +208,6 @@ const api = {
       }),
     getStrandedSession: () =>
       invoke({ channel: "listen:getStrandedSession", args: [] }),
-    // The listen window: its height, its analysis presets, and a question asked from an insight
     adjustWindowHeight: ({ height }: { height: number }) =>
       adjustWindowHeight("listen", height),
     listAnalysisPresets: () =>
@@ -244,8 +223,6 @@ const api = {
       invoke({ channel: "ask:sendQuestionFromSummary", args: [text] }),
   },
 
-  // Ask: the header's Ask button opens or closes the Ask window; the Ask window sends its questions,
-  // its screen-capture choice, an interrupt and its height, and closes itself
   ask: {
     toggle: () => invoke({ channel: "ask:toggleAskButton", args: [] }),
     close: () => invoke({ channel: "ask:closeAskWindow", args: [] }),
@@ -273,14 +250,12 @@ const api = {
     interruptStream: () => invoke({ channel: "ask:interruptStream", args: [] }),
   },
 
-  // The Show / Hide shortcut's action, from the header
   shortcuts: {
     toggleAllWindowsVisibility: () =>
       invoke({ channel: "shortcut:toggleAllWindowsVisibility", args: [] }),
   },
 };
 
-// The shape of `window.api`: the React windows read it through ./windowApi.d.ts.
 export type WhisperApi = typeof api;
 
 contextBridge.exposeInMainWorld("api", api);

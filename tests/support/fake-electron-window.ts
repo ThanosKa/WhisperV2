@@ -17,8 +17,6 @@ const destroyedError = () => new TypeError("Object has been destroyed");
 
 export type FakeElectronWindow = ReturnType<typeof createFakeElectronWindow>;
 
-// The view a window loaded (`listen`, `ask`, ...): a Lit window by the `view` query of its `loadFile` call,
-// a React window by its entry's folder (`/listen/index.html`), loaded from a file or from the dev server.
 export const viewOf = (win: FakeElectronWindow): string | undefined => {
   const [file, options] = win.loadFile.mock.calls[0] ?? [];
   const address =

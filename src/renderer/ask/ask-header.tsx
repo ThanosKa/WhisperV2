@@ -2,14 +2,10 @@ import type { AskHeader as AskHeaderState } from './ask-state';
 import { truncatedQuestion } from './ask-text';
 import { BrainIcon, CheckIcon, CloseIcon, CopyIcon, GlobeIcon, SparklesIcon } from './ask-icons';
 
-// The header: what the window is doing (Searching, Analyze, Thinking, AI Response) with its icon and
-// dots, the question cut to 30 characters, and the copy and close buttons. Hidden until there is a
-// request or an answer.
 
 const COPY_BUTTON =
     'relative flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xs border border-white-a15 bg-white-a5 p-1 text-gray-180-a80 transition-[background-color] hover:bg-border';
 
-// The copy icon and the check sit on top of each other and swap with a fade and a scale
 const COPY_ICON = 'pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 transition-[opacity,scale] duration-(--transition-duration-base) ease-css-in-out';
 
 const CLOSE_BUTTON =

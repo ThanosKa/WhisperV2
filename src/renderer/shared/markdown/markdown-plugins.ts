@@ -1,14 +1,11 @@
 import type { Element, ElementContent, Root } from 'hast';
-// The `raw` node (HTML in the markdown) that remark-rehype adds to hast's types
 import type {} from 'mdast-util-to-hast';
 
-// The markdown's own steps between remark-rehype and React, run on the hast tree.
 
 const LINE_BREAK = /^<br\s*\/?>$/i;
 
 const lineBreak = (): Element => ({ type: 'element', tagName: 'br', properties: {}, children: [] });
 
-// In an element, HTML is its text, and `<br>` a line break
 function htmlAsText(node: ElementContent): ElementContent {
     switch (node.type) {
         case 'raw':
@@ -39,7 +36,6 @@ export function rehypeHtmlAsText() {
 
 export type CitationLink = { url: string; title: string };
 
-// `[1]`, or `\[1\]` as some answers escape it
 const MARKER = /\\?\[(\d+)\\?\]/g;
 const KEEPS_MARKERS = new Set(['a', 'pre', 'code']);
 

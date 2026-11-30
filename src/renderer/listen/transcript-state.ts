@@ -1,8 +1,5 @@
 import type { EventArgs } from '@/shared/ipc';
 
-// The live transcript: what the Lit SttView kept, as a reducer. Main sends partial lines that grow
-// (`stt-update`); a speaker has one open partial line, which the next update from them replaces and
-// a final update closes.
 
 export type SttUpdate = EventArgs['stt-update'][0];
 
@@ -10,11 +7,8 @@ export type SttMessage = { id: number; speaker: string; text: string; isPartial:
 
 export type TranscriptState = {
     messages: SttMessage[];
-    /** The id of the next new line. A reset keeps counting, so an id is never used twice. */
     nextId: number;
-    /** The daily audio limit was reached: the notice replaces the lines until the next session starts. */
     quotaExceeded: boolean;
-    /** How many updates added or changed a line, for the window to ask for its height again. */
     updates: number;
 };
 
@@ -22,10 +16,8 @@ export const emptyTranscript: TranscriptState = { messages: [], nextId: 0, quota
 
 export type TranscriptAction = { kind: 'update'; update: SttUpdate } | { kind: 'quota-exceeded' } | { kind: 'reset' };
 
-// A stored row of a session being resumed can have no speaker; Lit threw on it and showed nothing.
 const FALLBACK_SPEAKER = 'Them';
 
-/** The text of an update without Soniox's markers (`<end>`, `<noise>`, a line that is only a tag). */
 function cleanSttText({ text }: { text: string }): string {
     return text
         .replace(/<end>/gi, '')

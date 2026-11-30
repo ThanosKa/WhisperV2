@@ -1,4 +1,3 @@
-// The listen window's own rules, as the Lit ListenView kept them.
 
 export type ViewMode = 'insights' | 'transcript';
 
@@ -34,9 +33,7 @@ export function selectedPresetValue({ presetId }: { presetId: string | null }): 
 
 const MIN_WINDOW_HEIGHT = 250;
 const MAX_WINDOW_HEIGHT = 500;
-// The panel's border and the room the window leaves around its content.
 const BORDER_PADDING = 10;
-// A window this close to the height it should have is left alone.
 const RESIZE_TOLERANCE = 5;
 
 const clampHeight = ({ height }: { height: number }) => Math.max(MIN_WINDOW_HEIGHT, Math.min(MAX_WINDOW_HEIGHT, height));

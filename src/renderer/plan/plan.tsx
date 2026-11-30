@@ -2,12 +2,7 @@ import { useEffect, useState } from 'react';
 import { useIpcEvent } from '@/renderer/shared/hooks/use-ipc-event';
 import { applyCurrentUser, applyQuotaUpdate, applyUserState, loadingPlanState, planTexts, type PlanState } from './plan-usage';
 
-// The plan tooltip: how many AI responses the user has left today and how much meeting time. Main
-// shows it while the pointer is over the header's plan button and keeps it open while the pointer is
-// over the window (`cancelHide`); when the pointer leaves, main hides it. The numbers come from the
-// current user, then from `user-state-changed` and `quota:update`; the window makes no network call.
 
-// The glass panel: the Lit `.plan-menu-wrapper`, with its `::before` gradient layer.
 const WRAPPER =
     'relative box-border h-full min-h-15 w-full overflow-hidden rounded-panel border border-white-a25 bg-black-a90 shadow-popover backdrop-blur-[20px] ' +
     "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-panel before:bg-linear-[135deg,var(--border)_0%,var(--white-a5)_50%,var(--white-a0)_100%] before:content-['']";

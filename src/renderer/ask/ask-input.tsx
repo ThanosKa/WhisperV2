@@ -1,9 +1,6 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { GlobeIcon } from './ask-icons';
 
-// The input bar: the question field ("Ask anything"), the web search toggle, the Use Screen toggle
-// and Submit. Enter (or Cmd/Ctrl+Enter) sends; an empty field sends "Assist me". Main hides the bar
-// while it answers; it folds away to nothing.
 
 const BAR = 'box-border flex shrink-0 origin-bottom items-center gap-2 bg-transparent transition-[opacity,transform] duration-(--transition-duration-instant) ease-css-in-out';
 
@@ -36,7 +33,6 @@ export function AskInput({
     onToggleScreenCapture: () => void;
 }) {
     const sendOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
-        // A key that confirms an input method's composition is not a send
         if (event.nativeEvent.isComposing || event.key !== 'Enter') return;
         const plain = !event.shiftKey && !event.metaKey && !event.ctrlKey;
         const withModifier = event.metaKey || event.ctrlKey;

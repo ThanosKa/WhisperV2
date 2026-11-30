@@ -1,7 +1,5 @@
 import type { SystemPermissions, UserState } from '@/shared/ipc-types';
 
-// Which of its three states the header window shows, and its size in each, apart from the view.
-// The Lit HeaderController made the same choice.
 
 /** The header's three states: the main header, sign-in, and the macOS permission setup. */
 export type HeaderKind = 'main' | 'auth' | 'permission';

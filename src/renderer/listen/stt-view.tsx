@@ -1,9 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { speakerSide, type SttMessage } from './transcript-state';
 
-// The transcript: one bubble per line, the user's on the right, with a copy button on each that
-// shows while the pointer is over the line. When the daily audio limit is reached, a notice replaces
-// the lines.
 
 const CONTAINER =
     'relative z-1 box-border flex max-h-112.5 min-h-50 flex-col gap-2 overflow-y-auto px-3 pt-3 pb-4 listen-scrollbar';
@@ -18,7 +15,6 @@ const BUBBLE_SIDE = {
     me: 'ml-auto self-end rounded-br-sm bg-system-blue-a80 text-foreground hover:bg-system-blue-a90',
 } as const;
 
-// The copy icon and the check swap places with a fade and a scale
 const ICON = 'pointer-events-none size-3 text-white-a90 transition-[opacity,scale] duration-(--transition-duration-base) ease-css';
 
 const COPIED_FOR_MS = 2000;
@@ -35,7 +31,6 @@ function MessageCopyButton({ text }: { text: string }) {
     const copy = (event: React.MouseEvent) => {
         event.stopPropagation();
         event.preventDefault();
-        // A copy the system refuses leaves the icon as it was
         void navigator.clipboard.writeText(text).then(() => setCopied(true), () => undefined);
     };
 

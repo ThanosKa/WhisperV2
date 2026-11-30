@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test";
 import { queryDatabase } from "./database";
 import { FAKE_TRANSCRIPT, type FakeServer } from "./fake-server";
+
+const MIC_CHUNK = { bytes: 3200, mimeType: "audio/pcm;rate=16000" };
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import {
   askAQuestion,
@@ -63,6 +65,14 @@ test("Listen shows the transcript and saves the session", async ({
     electronApp,
     headerWindow,
   });
+  expect(fakeServer.micChunks.length).toBeGreaterThan(0);
+  expect(
+    fakeServer.micChunks.filter(
+      ({ bytes, mimeType }) =>
+        bytes !== MIC_CHUNK.bytes || mimeType !== MIC_CHUNK.mimeType,
+    ),
+    "microphone chunks that are not 100 ms of 16 kHz 16-bit PCM",
+  ).toEqual([]);
   await finishListening({
     electronApp,
     headerWindow,

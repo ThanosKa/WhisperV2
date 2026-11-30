@@ -24,6 +24,8 @@ export type LlmRequest = { route: "chat" | "stream"; body: unknown };
 
 export type RelayAudio = { me: number; them: number };
 
+export type MicChunk = { bytes: number; mimeType: string };
+
 export type UnknownRequest =
   | { kind: "http"; method: string; url: string }
   | { kind: "websocket"; url: string }
@@ -36,6 +38,7 @@ export type FakeServer = {
   unknownRequests: UnknownRequest[];
   llmRequests: LlmRequest[];
   relayAudio: RelayAudio;
+  micChunks: MicChunk[];
   close: () => Promise<void>;
 };
 
@@ -195,7 +198,7 @@ type RelayStream = keyof RelayAudio;
 
 type RelayMessage =
   | { type: "OPEN"; sessionId: string }
-  | { type: "AUDIO"; stream: RelayStream }
+  | { type: "AUDIO"; stream: RelayStream; data: string; mimeType: string }
   | { type: "CLOSE" };
 
 const isRelayStream = (value: unknown): value is RelayStream =>
@@ -220,7 +223,13 @@ const parseRelayMessage = ({
         : undefined;
     case "AUDIO":
       return isRelayStream(parsed.stream)
-        ? { type: "AUDIO", stream: parsed.stream }
+        ? {
+            type: "AUDIO",
+            stream: parsed.stream,
+            data: typeof parsed.data === "string" ? parsed.data : "",
+            mimeType:
+              typeof parsed.mimeType === "string" ? parsed.mimeType : "",
+          }
         : undefined;
     case "CLOSE":
       return { type: "CLOSE" };
@@ -232,10 +241,12 @@ const parseRelayMessage = ({
 const serveRelay = ({
   socket,
   relayAudio,
+  micChunks,
   unknownRequests,
 }: {
   socket: WebSocket;
   relayAudio: RelayAudio;
+  micChunks: MicChunk[];
   unknownRequests: UnknownRequest[];
 }) => {
   let sessionId: string | null = null;
@@ -266,6 +277,12 @@ const serveRelay = ({
       case "AUDIO": {
         const { stream } = message;
         relayAudio[stream] += 1;
+        if (stream === "me") {
+          micChunks.push({
+            bytes: Buffer.from(message.data, "base64").length,
+            mimeType: message.mimeType,
+          });
+        }
         if (stream === "me" && !transcriptSent) {
           transcriptSent = true;
           send({
@@ -289,6 +306,7 @@ export async function startFakeServer(): Promise<FakeServer> {
   const unknownRequests: UnknownRequest[] = [];
   const llmRequests: LlmRequest[] = [];
   const relayAudio: RelayAudio = { me: 0, them: 0 };
+  const micChunks: MicChunk[] = [];
 
   const handle = async (
     req: http.IncomingMessage,
@@ -338,7 +356,7 @@ export async function startFakeServer(): Promise<FakeServer> {
       return;
     }
     relay.handleUpgrade(req, socket, head, (ws: WebSocket) =>
-      serveRelay({ socket: ws, relayAudio, unknownRequests }),
+      serveRelay({ socket: ws, relayAudio, micChunks, unknownRequests }),
     );
   });
 
@@ -358,6 +376,7 @@ export async function startFakeServer(): Promise<FakeServer> {
     unknownRequests,
     llmRequests,
     relayAudio,
+    micChunks,
     close: () =>
       new Promise<void>((resolve, reject) => {
         for (const client of relay.clients) client.terminate();

@@ -54,3 +54,5 @@
 - `pnpm lint`: 0 errors, 0 warnings. `pnpm format:check`: clean. `pnpm typecheck`: passes. `pnpm test`: 59 files, 781 tests pass. `pnpm run build:all`: builds.
 - After the last Electron run, `plain-button` lost its `text-shadow: inherit` line (the theme test counts it as a shadow value; the browser's button default is `none`, as every parent here has), so the drawn pixels are the same.
 
+
+- 2026-11-30, owner: Ask re-baselined (commit 94d1dd0); its screenshot test passes. The suite is now 16 of 17; permission setup stays open for the owner (0.2 px text shift, cause not found).

@@ -1,0 +1,103 @@
+/*
+ * Preset: Kosmos Soft, the active look. Source: the dark values (cssVars.dark) of
+ * kosmos-ui/public/r/preset-soft.json: cool grays, a blue accent, 16px radius, pill shapes.
+ *
+ * Every preset file sets the same variables, so changing preset is changing the one import in
+ * theme.css. The windows stay dark glass: theme.css derives --background and the gray-11-aNN
+ * glass from --gray-11 at Original's opacities, and the blur stays in the window CSS, so Soft
+ * changes the tint of the glass, not how see-through it is.
+ *
+ * Where Soft has no token for a role, the value is built from Soft's own: lighter blues are
+ * Soft's ring (#6ea1ff) mixed with its foreground (#eceef2); the colors used at one opacity keep
+ * Original's opacity; the light grays with no Soft match are cool grays at the lightness of the
+ * Original gray.
+ */
+:root {
+  /* Kosmos roles, plus foreground-soft (Whisper's own). The border is Soft's dark accent color
+     at Original's 10%, a see-through edge instead of Soft's solid #2a2e37. */
+  --foreground: #eceef2;
+  --foreground-soft: #dfe2e7;
+  --muted-foreground: #a0a7b3;
+  --border: oklch(0.9 0.02 262 / 0.1);
+  --destructive: oklch(0.715 0.165 22.1);
+  --success: oklch(0.723 0.192 149.6);
+  --warning: oklch(0.837 0.164 84.4);
+
+  /* The darks: Soft's scrim color, its background (the glass), its card (the toast's glass) and
+     its background, card and popover for the setup's gradient */
+  --black: oklch(0.1 0.02 262);
+  --gray-11: #15171c;
+  --gray-18-a85: color-mix(in srgb, #1d2027 85%, transparent);
+  --navy-00010b-a90: color-mix(in srgb, #15171c 90%, transparent);
+  --navy-0a0f2c-a85: color-mix(in srgb, #1d2027 85%, transparent);
+  --navy-11163a-a80: color-mix(in srgb, #22262e 80%, transparent);
+
+  /* Neutral grays: Soft's muted foregrounds and scrollbar thumbs, by lightness */
+  --gray-102: #5f6670;
+  --gray-119: oklch(0.56 0.023 264.4);
+  --gray-128: oklch(0.63 0.016 260.7);
+  --gray-180-a80: oklch(0.77 0.015 262 / 0.8);
+  --gray-204: oklch(0.85 0.012 262);
+  --gray-221: #dfe2e7;
+  --gray-500: oklch(0.56 0.023 264.4);
+  --zinc-400: #a0a7b3;
+
+  /* Blues: Soft's primary and ring, and the ring lightened toward the foreground */
+  --blue-200: color-mix(in oklab, #6ea1ff 35%, #eceef2);
+  --blue-300: color-mix(in oklab, #6ea1ff 60%, #eceef2);
+  --blue-400: #6ea1ff;
+  --blue-4a9eff: #6ea1ff;
+  --blue-4dabf7: #6ea1ff;
+  --blue-500: oklch(0.55 0.2 262);
+  --blue-6bb6ff: color-mix(in oklab, #6ea1ff 80%, #eceef2);
+  --blue-74c0fc: color-mix(in oklab, #6ea1ff 80%, #eceef2);
+  --indigo-100: color-mix(in oklab, #6ea1ff 20%, #eceef2);
+  --indigo-200: color-mix(in oklab, #6ea1ff 35%, #eceef2);
+  --system-blue: oklch(0.537 0.232 261.9);
+
+  /* Reds and greens: Soft's destructive and success, dark and light */
+  --green-28a745-a30: oklch(0.627 0.17 149.2 / 0.3);
+  --green-500-a85: oklch(0.723 0.192 149.6 / 0.85);
+  --red-400: oklch(0.715 0.165 22.1);
+  --system-red: oklch(0.55 0.225 28.5);
+
+  /* Shadows: Soft's dark thumb, card and popover shadows, and its lift with the ring */
+  --shadow-control:
+    0 0 0 1px oklch(0 0 0 / 0.3), 0 2px 6px 0 oklch(0 0 0 / 0.5);
+  --shadow-card:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.05), 0 0 0 1px oklch(0 0 0 / 0.25),
+    0 12px 32px -10px oklch(0 0 0 / 0.55), 0 32px 64px -20px oklch(0 0 0 / 0.45);
+  --shadow-popover:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.07), 0 0 0 1px oklch(0 0 0 / 0.3),
+    0 8px 20px -6px oklch(0 0 0 / 0.5), 0 28px 64px -12px oklch(0 0 0 / 0.65);
+  --shadow-header:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.05), 0 0 0 1px oklch(0 0 0 / 0.25),
+    0 12px 32px -10px oklch(0 0 0 / 0.55), 0 32px 64px -20px oklch(0 0 0 / 0.45);
+  --shadow-toast:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.07), 0 0 0 1px oklch(0 0 0 / 0.3),
+    0 8px 20px -6px oklch(0 0 0 / 0.5), 0 28px 64px -12px oklch(0 0 0 / 0.65);
+  --shadow-screenshot:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.05), 0 0 0 1px oklch(0 0 0 / 0.25),
+    0 12px 32px -10px oklch(0 0 0 / 0.55), 0 32px 64px -20px oklch(0 0 0 / 0.45);
+  --shadow-lift:
+    0 0 0 1px color-mix(in oklab, #6ea1ff 40%, transparent),
+    0 0 0 5px color-mix(in oklab, #6ea1ff 16%, transparent),
+    0 24px 56px -12px oklch(0 0 0 / 0.7);
+
+  /* Radius: Soft's 16px radius (--radius-lg) and Kosmos's ladder around it (sm 10, md 14, xl 20,
+     2xl 22px), its checkbox (6px), pill (20px) and dialog (28px) shapes; the steps between keep
+     Original's order. Pills are full pills. */
+  --radius-2xs: 6px;
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-control: 12px;
+  --radius-md: 14px;
+  --radius-window: 15px;
+  --radius-lg: 16px;
+  --radius-panel: 18px;
+  --radius-xl: 20px;
+  --radius-label: 20px;
+  --radius-2xl: 22px;
+  --radius-3xl: 28px;
+  --radius-pill: 9999px;
+}

@@ -7,7 +7,8 @@
  * The look comes from one preset file in ./presets, imported on the next line. Every preset file
  * sets the same variables (the base colors, the window and control shadows, the radius ladder), so
  * changing the look is changing that import:
- *   ./presets/original.css  the windows' own look, the active one.
+ *   ./presets/soft.css      Kosmos Soft, the active look (the dark values of kosmos-ui preset-soft).
+ *   ./presets/original.css  the windows' look before Soft.
  *
  * This file holds what stays the same under every preset: the glass (--background and the
  * gray-11-aNN glass keep their opacity), the opacity ladders derived from the preset's base colors,
@@ -15,7 +16,7 @@
  * palette, type and motion. One dark, translucent look: no light/dark switch. Loaded by every window
  * through styles/tailwind.css.
  */
-@import "./presets/original.css";
+@import "./presets/soft.css";
 
 :root {
   /* Colors */

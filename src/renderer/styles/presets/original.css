@@ -1,6 +1,6 @@
 /*
- * Preset: Original, the windows' own look (neutral grays, white edges, Tailwind and Apple blues,
- * 6 to 12px corners).
+ * Preset: Original, the windows' look before Soft (neutral grays, white edges, Tailwind and Apple
+ * blues, 6 to 12px corners), kept so it can come back. Not active: theme.css imports soft.css.
  *
  * Every preset file sets the same variables, so changing preset is changing the one import in
  * theme.css. A preset sets values only: the glass itself (each window's alpha and blur) stays in

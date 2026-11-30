@@ -122,11 +122,35 @@ describe("the theme file", () => {
   });
 });
 
+const SOFT = {
+  foreground: "#eceef2",
+  "muted-foreground": "#a0a7b3",
+  "gray-11": "#15171c",
+  "blue-500": "oklch(0.55 0.2 262)",
+  "system-blue": "oklch(0.537 0.232 261.9)",
+  "blue-400": "#6ea1ff",
+  "radius-lg": "16px",
+  "radius-pill": "9999px",
+};
+
 describe("the presets", () => {
-  test("the theme file imports exactly one preset, and it exists", () => {
-    const active = activePresets();
-    expect(active).toHaveLength(1);
-    expect(presetFiles()).toEqual(expect.arrayContaining(active));
+  test("the theme file imports exactly one preset, Soft", () => {
+    expect(activePresets()).toEqual(["soft.css"]);
+  });
+
+  test("keeps Original and Soft side by side", () => {
+    expect(presetFiles()).toEqual(["original.css", "soft.css"]);
+  });
+
+  test("Soft carries Kosmos Soft's dark values", () => {
+    expect(Object.fromEntries(presetTokens("soft.css"))).toMatchObject(SOFT);
+  });
+
+  test("the glass keeps its opacity under every preset", () => {
+    const shared = tokensOf({ css: read(THEME_FILE) });
+    expect(shared.get("background")).toBe(
+      "color-mix(in srgb, var(--gray-11) 55%, transparent)",
+    );
   });
 
   test("every preset sets the same variables", () => {

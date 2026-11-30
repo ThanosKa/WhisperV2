@@ -10,7 +10,9 @@ function textOf({ children }: { children: React.ReactNode }): string {
   if (typeof children === "string") return children;
   if (typeof children === "number") return textOf({ children });
   if (Array.isArray(children))
-    return children.map((child) => textOf({ children: child })).join("");
+    return children
+      .map((child: React.ReactNode) => textOf({ children: child }))
+      .join("");
   return "";
 }
 

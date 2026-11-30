@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { BrowserWindow } from "electron";
 import { queryDatabase } from "./database";
 import { FAKE_TRANSCRIPT, type FakeServer } from "./fake-server";
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
@@ -24,7 +25,9 @@ async function finishListening({
   await expect(listenButton({ headerWindow })).not.toHaveClass(/paused|active/);
   const listenBrowserWindow = await electronApp.browserWindow(listenWindow);
   await expect
-    .poll(() => listenBrowserWindow.evaluate((win) => win.isVisible()))
+    .poll(() =>
+      listenBrowserWindow.evaluate((win: BrowserWindow) => win.isVisible()),
+    )
     .toBe(false);
   await expect
     .poll(() => fakeServer.llmRequests.some(({ route }) => route === "chat"))

@@ -27,7 +27,7 @@ Branch names start with `feat/`. Open PRs into `dev`; merging `dev` into `main` 
 
 - `docs/agents/release.md`: how a release is built, signed and published (when it exists).
 - `src/renderer/DESIGN.md` and `whisper_web/DESIGN.md`: the look of the overlay and of the dashboard.
-- `GLOSSARY.md` and `docs/adr/`: the project's words and decisions, when they exist.
+- `GLOSSARY.md` and `docs/adr/`: the project's words and decisions, when they exist. A Lease is defined in `../WhisperAPP/GLOSSARY.md`.
 - `.scratch/whisper-cleanup/map.md`: the plan for the cleanup while it lasts. Read it before changing structure, docs or tooling.
 
 ## Agent skills

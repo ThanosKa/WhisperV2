@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { isServedByDesktop } from "@/lib/api/auth";
 import { getUserProfile } from "@/lib/api/user";
 import { RefreshCw, User, Check } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 
 export default function SyncPage() {
   const router = useRouter();
@@ -16,7 +16,7 @@ export default function SyncPage() {
   >("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
-  const handleSyncWithDesktop = useCallback(async () => {
+  const handleSyncWithDesktop = async () => {
     setIsSyncing(true);
     setSyncStatus("syncing");
     setErrorMessage("");
@@ -52,21 +52,25 @@ export default function SyncPage() {
       );
     }
     setIsSyncing(false);
-  }, [router]);
+  };
+
+  const syncOnLoad = useEffectEvent(() => {
+    void handleSyncWithDesktop();
+  });
 
   useEffect(() => {
     const checkElectronMode = async () => {
       try {
         if (await isServedByDesktop()) {
           setIsElectronMode(true);
-          void handleSyncWithDesktop();
+          syncOnLoad();
         }
         // oxlint-disable-next-line no-empty -- the desktop API did not answer, so this is a plain browser page and there is nothing to report
       } catch {}
     };
 
     void checkElectronMode();
-  }, [handleSyncWithDesktop]);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center">

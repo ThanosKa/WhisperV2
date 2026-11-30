@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { z } from "zod";
 import { type SessionDetails } from "@/lib/api/types";
 
@@ -79,10 +78,7 @@ export function SessionSummary({
   insights,
   summary,
 }: SessionSummaryProps) {
-  const flattenedInsights = useMemo(
-    () => (isActiveSession ? flattenInsights(insights) : null),
-    [isActiveSession, insights],
-  );
+  const flattenedInsights = isActiveSession ? flattenInsights(insights) : null;
 
   return (
     <div className="border-t border-slate-200 pt-6">

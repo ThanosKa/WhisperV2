@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   deleteSession,
   getConversationStats,
@@ -36,7 +36,7 @@ export function useActivitySessions() {
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const { toast } = useToast();
 
-  const fetchSessions = useCallback(async () => {
+  const fetchSessions = async () => {
     const pages = await Promise.all([
       getMeetingsPage({ offset: 0, limit: PAGE_SIZE }),
       getQuestionsPage({ offset: 0, limit: PAGE_SIZE }),
@@ -56,9 +56,9 @@ export function useActivitySessions() {
       setHasMoreQuestions(questionsPage.nextOffset !== null);
     }
     setIsLoading(false);
-  }, []);
+  };
 
-  const fetchStats = useCallback(async () => {
+  const fetchStats = async () => {
     const stats = await getConversationStats().catch((error: unknown) => {
       reportError({ context: "Failed to fetch stats", error });
       return null;
@@ -68,7 +68,7 @@ export function useActivitySessions() {
       setTotalQuestions(stats.totalQuestions || 0);
     }
     setIsStatsLoading(false);
-  }, []);
+  };
 
   useEffect(() => {
     const loadInitialData = async () => {
@@ -87,9 +87,10 @@ export function useActivitySessions() {
     return () => {
       window.removeEventListener("sessionUpdated", handleSessionUpdate);
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler keeps fetchSessions and fetchStats stable (they read only state setters), so this subscribes and loads once, as with useCallback
   }, [fetchSessions, fetchStats]);
 
-  const loadMoreMeetings = useCallback(async () => {
+  const loadMoreMeetings = async () => {
     if (isLoadingMoreMeetings || !hasMoreMeetings) return;
     setIsLoadingMoreMeetings(true);
     const page = await getMeetingsPage({
@@ -105,9 +106,9 @@ export function useActivitySessions() {
       setHasMoreMeetings(page.nextOffset !== null);
     }
     setIsLoadingMoreMeetings(false);
-  }, [isLoadingMoreMeetings, hasMoreMeetings, meetingsOffset]);
+  };
 
-  const loadMoreQuestions = useCallback(async () => {
+  const loadMoreQuestions = async () => {
     if (isLoadingMoreQuestions || !hasMoreQuestions) return;
     setIsLoadingMoreQuestions(true);
     const page = await getQuestionsPage({
@@ -125,7 +126,7 @@ export function useActivitySessions() {
       setHasMoreQuestions(page.nextOffset !== null);
     }
     setIsLoadingMoreQuestions(false);
-  }, [isLoadingMoreQuestions, hasMoreQuestions, questionsOffset]);
+  };
 
   useEffect(() => {
     const sentinel =
@@ -148,6 +149,7 @@ export function useActivitySessions() {
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler gives loadMoreMeetings and loadMoreQuestions a new identity only when their state inputs change; that is what makes the observer look again while the sentinel stays in view, as with useCallback
   }, [activeTab, loadMoreMeetings, loadMoreQuestions]);
 
   const handleDelete = async (sessionId: string) => {

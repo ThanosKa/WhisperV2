@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { searchConversationsPage } from "@/lib/api/conversations";
@@ -96,7 +96,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     setIsLoading(false);
   };
 
-  const loadMore = useCallback(async () => {
+  const loadMore = async () => {
     if (isLoadingMore || !hasMore || nextOffset === null) return;
     const { trimmed, query: q, scope } = parseQuery(searchQuery || "");
     if (!trimmed) return;
@@ -117,7 +117,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
       setNextOffset(page.nextOffset);
     }
     setIsLoadingMore(false);
-  }, [isLoadingMore, hasMore, nextOffset, searchQuery]);
+  };
 
   const updateQuery = (query: string) => {
     setSearchQuery(query);
@@ -161,6 +161,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- React Compiler gives loadMore a new identity only when its state inputs change; that is what makes the observer look again while the sentinel stays in view, as with useCallback
   }, [sentinel, loadMore]);
 
   return (

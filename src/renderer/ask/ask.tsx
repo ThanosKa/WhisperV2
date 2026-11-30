@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { AskHeader } from "./ask-header";
 import { AskInput } from "./ask-input";
@@ -270,13 +263,16 @@ export function AskWindow() {
     return () => document.removeEventListener("keydown", listener);
   }, []);
 
-  const registerAnswer = useCallback(
-    ({ id, element }: { id: number; element: HTMLDivElement | null }) => {
-      if (element === null) answerContents.current.delete(id);
-      else answerContents.current.set(id, element);
-    },
-    [],
-  );
+  const registerAnswer = ({
+    id,
+    element,
+  }: {
+    id: number;
+    element: HTMLDivElement | null;
+  }) => {
+    if (element === null) answerContents.current.delete(id);
+    else answerContents.current.set(id, element);
+  };
 
   useEffect(() => {
     if (!copied) return;

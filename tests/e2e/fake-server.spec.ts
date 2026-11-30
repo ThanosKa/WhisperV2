@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { WebSocket } from "ws";
 import {
+  FAKE_LEASE_KEYS,
   FAKE_SESSION_UUID,
   FAKE_TRANSCRIPT,
   startFakeServer,
@@ -17,12 +18,14 @@ test.afterEach(async () => {
   await fakeServer.close();
 });
 
-const openRelay = async ({
-  headers,
+const openSoniox = async ({
+  key,
 }: {
-  headers: Record<string, string>;
+  key: string;
 }): Promise<{ socket: WebSocket; replies: unknown[] }> => {
-  const socket = new WebSocket(fakeServer.wsUrl, { headers });
+  const socket = new WebSocket(fakeServer.sonioxUrl, {
+    headers: { Authorization: `Bearer ${key}` },
+  });
   const replies: unknown[] = [];
   socket.on("message", (raw: Buffer) =>
     replies.push(JSON.parse(raw.toString())),
@@ -45,59 +48,96 @@ test("an unknown HTTP request is recorded and answered 404", async () => {
   ]);
 });
 
-test("a relay connection without the fake session is recorded and refused", async () => {
-  const socket = new WebSocket(fakeServer.wsUrl);
+test("the lease route answers a lease with a key per stream and records the request", async () => {
+  const response = await fetch(`${fakeServer.url}/api/stt/lease`, {
+    method: "POST",
+    headers: { "X-Session-UUID": FAKE_SESSION_UUID },
+    body: "{}",
+  });
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    leaseId: "e2e-lease-1",
+    leaseSeconds: 300,
+    keys: FAKE_LEASE_KEYS,
+  });
+  expect(fakeServer.leaseRequests).toHaveLength(1);
+});
+
+test("the lease route refuses a request without the fake session", async () => {
+  const response = await fetch(`${fakeServer.url}/api/stt/lease`, {
+    method: "POST",
+  });
+
+  expect(response.status).toBe(401);
+});
+
+test("ending a lease is recorded with the desktop's seconds", async () => {
+  const response = await fetch(
+    `${fakeServer.url}/api/stt/lease/e2e-lease-1/end`,
+    {
+      method: "POST",
+      headers: { "X-Session-UUID": FAKE_SESSION_UUID },
+      body: JSON.stringify({ seconds: { me: 3, them: 3 } }),
+    },
+  );
+
+  expect(response.status).toBe(200);
+  expect(fakeServer.leaseEnds).toEqual([
+    { leaseId: "e2e-lease-1", body: { seconds: { me: 3, them: 3 } } },
+  ]);
+  expect(fakeServer.unknownRequests).toEqual([]);
+});
+
+test("a Soniox connection without a lease key is recorded and refused", async () => {
+  const socket = new WebSocket(fakeServer.sonioxUrl);
   await new Promise((resolve) => socket.once("error", resolve));
 
-  expect(fakeServer.unknownRequests).toEqual([{ kind: "websocket", url: "/" }]);
-});
-
-test("the relay answers OPEN, the first microphone AUDIO and CLOSE", async () => {
-  const { socket, replies } = await openRelay({
-    headers: { "X-Session-UUID": FAKE_SESSION_UUID },
-  });
-
-  socket.send(JSON.stringify({ type: "OPEN", sessionId: "s1" }));
-  socket.send(JSON.stringify({ type: "AUDIO", stream: "them", data: "" }));
-  socket.send(JSON.stringify({ type: "AUDIO", stream: "me", data: "" }));
-  socket.send(JSON.stringify({ type: "AUDIO", stream: "me", data: "" }));
-  socket.send(JSON.stringify({ type: "CLOSE" }));
-
-  await expect.poll(() => replies.length).toBe(4);
-  expect(replies).toEqual([
-    {
-      sessionId: "s1",
-      type: "CONNECTED",
-      provider: "soniox",
-      sessionUuid: FAKE_SESSION_UUID,
-    },
-    {
-      sessionId: "s1",
-      type: "PARTIAL",
-      stream: "me",
-      text: FAKE_TRANSCRIPT,
-      timestamp: 0,
-    },
-    { sessionId: "s1", type: "TURN_COMPLETE", stream: "me" },
-    { sessionId: "s1", type: "CLOSED" },
+  expect(fakeServer.unknownRequests).toEqual([
+    { kind: "websocket", url: "/soniox" },
   ]);
-  expect(fakeServer.relayAudio).toEqual({ me: 2, them: 1 });
-  expect(fakeServer.unknownRequests).toEqual([]);
-  socket.close();
 });
 
-test("a relay message the fake does not know is recorded", async () => {
-  const { socket } = await openRelay({
-    headers: { "X-Session-UUID": FAKE_SESSION_UUID },
-  });
+test("Soniox sends the transcript on the first microphone audio and finishes on the end frame", async () => {
+  const me = await openSoniox({ key: FAKE_LEASE_KEYS.me });
+  const them = await openSoniox({ key: FAKE_LEASE_KEYS.them });
+
+  me.socket.send(JSON.stringify({ model: "stt-rt-v6" }));
+  them.socket.send(JSON.stringify({ model: "stt-rt-v6" }));
+  them.socket.send(Buffer.alloc(3200));
+  me.socket.send(Buffer.alloc(3200));
+  me.socket.send(Buffer.alloc(3200));
+  me.socket.send(JSON.stringify({ type: "keepalive" }));
+  me.socket.send("");
+  them.socket.send("");
+
+  await expect.poll(() => me.replies.length).toBe(2);
+  expect(me.replies).toEqual([
+    {
+      tokens: [
+        { text: FAKE_TRANSCRIPT, is_final: true },
+        { text: "<end>", is_final: true },
+      ],
+    },
+    { tokens: [], finished: true },
+  ]);
+  await expect.poll(() => them.replies.length).toBe(1);
+  expect(them.replies).toEqual([{ tokens: [], finished: true }]);
+  expect(fakeServer.sonioxAudio).toEqual({ me: 2, them: 1 });
+  expect(fakeServer.micChunks).toEqual([{ bytes: 3200 }, { bytes: 3200 }]);
+  expect(fakeServer.unknownRequests).toEqual([]);
+});
+
+test("a Soniox message the fake does not know is recorded", async () => {
+  const { socket } = await openSoniox({ key: FAKE_LEASE_KEYS.me });
 
   socket.send(JSON.stringify({ type: "PING" }));
   socket.send("not json");
 
   await expect.poll(() => fakeServer.unknownRequests.length).toBe(2);
   expect(fakeServer.unknownRequests).toEqual([
-    { kind: "relay", message: '{"type":"PING"}' },
-    { kind: "relay", message: "not json" },
+    { kind: "soniox", message: '{"type":"PING"}' },
+    { kind: "soniox", message: "not json" },
   ]);
   socket.close();
 });

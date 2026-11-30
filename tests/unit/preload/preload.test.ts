@@ -16,7 +16,7 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
   const fn = api[namespace]?.[name];
   if (typeof fn !== "function")
     throw new Error(`window.api.${namespace}.${name} is not a function`);
-  return (...args: unknown[]): unknown => fn(...args);
+  return (...args: unknown[]): unknown => Reflect.apply(fn, undefined, args);
 };
 
 const expectedShape = {
@@ -342,10 +342,10 @@ describe("window.api", () => {
         listener,
       });
 
-      registeredListener("recovery-toast:show")(
+      Reflect.apply(registeredListener("recovery-toast:show"), undefined, [
         { sender: {} },
         { id: "session-1", title: "Standup", started_at: null },
-      );
+      ]);
 
       expect(listener).toHaveBeenCalledWith({
         id: "session-1",
@@ -363,7 +363,7 @@ describe("window.api", () => {
         throw new Error("events.on returned no unsubscribe function");
       const registered = registeredListener("recovery-toast:hide");
 
-      unsubscribe();
+      Reflect.apply(unsubscribe, undefined, []);
 
       expect(electronMock.ipcRenderer.removeListener.mock.calls).toEqual([
         ["recovery-toast:hide", registered],

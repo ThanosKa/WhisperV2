@@ -1,17 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./tailwind-v3-colors.css";
 @import "./theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
+  Tailwind 4's default border color is `currentcolor` (Tailwind 3's was a light gray). A border without a color class,
+  pseudo-elements included, takes the theme's Border instead.
 */
 @layer base {
   *,
@@ -19,18 +14,18 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-border, currentcolor);
   }
 }
 
 /*
   Two more Tailwind 3 defaults that Tailwind 4 changed, kept as its upgrade guide suggests:
-  placeholders were gray-400 (now the text color at 50%), and buttons showed a pointer cursor (now the default arrow).
+  placeholders were gray (now the text color at 50%; here Muted Foreground), and buttons showed a pointer cursor (now the default arrow).
 */
 @layer base {
   input::placeholder,
   textarea::placeholder {
-    color: var(--color-gray-400);
+    color: var(--color-muted-foreground);
   }
 
   button:not(:disabled),
@@ -105,20 +100,6 @@
 }
 
 @layer utilities {
-  :root {
-    --foreground-rgb: 0, 0, 0;
-    --background-start-rgb: 214, 219, 220;
-    --background-end-rgb: 255, 255, 255;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --foreground-rgb: 255, 255, 255;
-      --background-start-rgb: 0, 0, 0;
-      --background-end-rgb: 0, 0, 0;
-    }
-  }
-
   body {
     letter-spacing: -0.03em;
   }

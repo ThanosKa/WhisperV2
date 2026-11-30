@@ -33,8 +33,8 @@ export function SessionCard({
   const TypeIcon = session.session_type === "listen" ? Mic : MessageSquare;
   const typeColor =
     session.session_type === "listen"
-      ? "bg-blue-100 text-blue-800"
-      : "bg-green-100 text-green-800";
+      ? "bg-tint-blue text-tint-blue-foreground"
+      : "bg-tint-green text-tint-green-foreground";
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(session.title || "");
   const [saving, setSaving] = useState(false);
@@ -84,7 +84,7 @@ export function SessionCard({
   return (
     <Link
       href={`/activity/details?sessionId=${session.id}`}
-      className="relative block bg-white p-6 shadow-xs border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer group"
+      className="relative block bg-card p-6 shadow-xs border border-border hover:bg-muted transition-colors cursor-pointer group"
     >
       <div className="flex justify-between items-start mb-3">
         <div className="min-w-0 flex-1">
@@ -93,7 +93,7 @@ export function SessionCard({
               {isEditing ? (
                 <Input
                   ref={inputRef}
-                  className="w-full bg-transparent border border-transparent p-0 h-auto text-lg font-medium text-gray-900 hover:underline truncate block focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden md:text-lg"
+                  className="w-full bg-transparent border border-transparent p-0 h-auto text-lg font-medium text-foreground hover:underline truncate block focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden md:text-lg"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Enter title..."
@@ -104,7 +104,7 @@ export function SessionCard({
                   onClick={(e) => e.preventDefault()}
                 />
               ) : (
-                <div className="text-lg font-medium text-gray-900 hover:underline truncate block">
+                <div className="text-lg font-medium text-foreground hover:underline truncate block">
                   {optimisticTitle ||
                     `${typeLabel} - ${new Date((session.started_at ?? 0) * 1000).toLocaleDateString()}`}
                 </div>
@@ -151,7 +151,7 @@ export function SessionCard({
               )}
             </div>
           </div>
-          <div className="text-sm text-gray-500">
+          <div className="text-sm text-muted-foreground">
             {new Date((session.started_at ?? 0) * 1000).toLocaleString()}
           </div>
         </div>

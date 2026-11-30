@@ -24,11 +24,11 @@ function EmptyState({ type }: { type: ActivityTab }) {
   const content = EMPTY_STATES[type];
 
   return (
-    <div className="text-center bg-white rounded-lg p-12">
-      <h3 className="text-2xl font-semibold text-gray-900 mb-3">
+    <div className="text-center bg-card rounded-lg p-12">
+      <h3 className="text-2xl font-semibold text-foreground mb-3">
         {content.title}
       </h3>
-      <p className="text-gray-500">{content.description}</p>
+      <p className="text-muted-foreground">{content.description}</p>
     </div>
   );
 }
@@ -69,13 +69,15 @@ export function SessionList({
       ))}
       {isLoadingMore && (
         <div className="flex justify-center py-8">
-          <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
+          <Loader2 className="h-6 w-6 text-muted-foreground animate-spin" />
         </div>
       )}
       {hasMore ? (
         <div data-testid={`${type}-sentinel`} ref={sentinelRef} />
       ) : (
-        <div className="text-center py-8 text-gray-500 text-sm">End.</div>
+        <div className="text-center py-8 text-muted-foreground text-sm">
+          End.
+        </div>
       )}
     </div>
   );

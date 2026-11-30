@@ -32,7 +32,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         onToggle={setIsSidebarCollapsed}
         onSearchClick={() => setIsSearchOpen(true)}
       />
-      <main className="flex-1 overflow-auto bg-white">
+      <main className="flex-1 overflow-auto bg-background">
         {isAuthBypass ? (
           children
         ) : (

@@ -40,7 +40,7 @@ export function SessionHeader({
           {editingTitle ? (
             <Input
               ref={titleInputRef}
-              className="w-full border border-transparent bg-transparent p-0 text-3xl! font-semibold text-slate-900 focus-visible:outline-hidden focus-visible:ring-0"
+              className="w-full border border-transparent bg-transparent p-0 text-3xl! font-semibold text-foreground focus-visible:outline-hidden focus-visible:ring-0"
               value={newTitle}
               onChange={(event) => onTitleChange(event.target.value)}
               placeholder="Untitled session"
@@ -51,15 +51,15 @@ export function SessionHeader({
               disabled={savingTitle}
             />
           ) : (
-            <h1 className="text-3xl font-semibold leading-tight text-slate-900">
+            <h1 className="text-3xl font-semibold leading-tight text-foreground">
               {session.title ||
                 new Date((session.started_at ?? 0) * 1000).toLocaleDateString()}
             </h1>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
-          <span className="rounded border border-slate-200 bg-[#f2f2f2] px-3 py-1 flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          <span className="rounded border border-border bg-muted px-3 py-1 flex items-center gap-2">
             <Calendar className="h-3.5 w-3.5" />
             {new Date((session.started_at ?? 0) * 1000).toLocaleDateString(
               "en-US",
@@ -70,7 +70,7 @@ export function SessionHeader({
               },
             )}
           </span>
-          <span className="rounded border border-slate-200 bg-[#f2f2f2] px-3 py-1 flex items-center gap-2">
+          <span className="rounded border border-border bg-muted px-3 py-1 flex items-center gap-2">
             <Timer className="h-3.5 w-3.5" />
             {new Date((session.started_at ?? 0) * 1000).toLocaleTimeString(
               "en-US",
@@ -82,10 +82,10 @@ export function SessionHeader({
             )}
           </span>
           <span
-            className={`rounded border border-slate-200 bg-[#f2f2f2] px-3 py-1 flex items-center gap-2 ${
+            className={`rounded border px-3 py-1 flex items-center gap-2 ${
               session.session_type === "listen"
-                ? "bg-blue-100 text-blue-800"
-                : "bg-green-100 text-green-800"
+                ? "border-tint-blue-border bg-tint-blue text-tint-blue-foreground"
+                : "border-tint-green-border bg-tint-green text-tint-green-foreground"
             }`}
           >
             {session.session_type === "listen" ? "Meeting" : "Question"}

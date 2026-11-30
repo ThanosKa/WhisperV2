@@ -15,8 +15,8 @@ type BulletListProps = {
 function BulletList({ heading, items, spaced }: BulletListProps) {
   return (
     <div className={spaced ? "mb-6" : undefined}>
-      <h3 className="text-sm font-semibold text-slate-900 mb-3">{heading}</h3>
-      <ul className="my-4 ml-6 list-disc space-y-2 text-slate-900">
+      <h3 className="text-sm font-semibold text-foreground mb-3">{heading}</h3>
+      <ul className="my-4 ml-6 list-disc space-y-2 text-foreground">
         {items.map((item, index) => (
           <li key={index} className="leading-6">
             {item}
@@ -57,7 +57,7 @@ function FinishedSummary({
 
   return (
     <>
-      <p className="leading-7 text-slate-900 mb-6">{summary.tldr}</p>
+      <p className="leading-7 text-foreground mb-6">{summary.tldr}</p>
       {keyPoints.length > 0 && (
         <BulletList heading="Key points" items={keyPoints} spaced />
       )}
@@ -85,8 +85,8 @@ export function SessionSummary({
   );
 
   return (
-    <div className="border-t border-slate-200 pt-6">
-      <h2 className="text-lg font-medium text-slate-900 mb-4">Summary</h2>
+    <div className="border-t border-border pt-6">
+      <h2 className="text-lg font-medium text-foreground mb-4">Summary</h2>
 
       {isActiveSession ? (
         flattenedInsights ? (
@@ -107,7 +107,7 @@ export function SessionSummary({
             )}
           </>
         ) : (
-          <p className="text-slate-500 italic">
+          <p className="text-muted-foreground italic">
             Summary will appear here once the session is complete.
           </p>
         )

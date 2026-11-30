@@ -22,21 +22,23 @@ export default function BillingPage() {
 
   if (!userInfo) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-muted-foreground mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-stone-50 min-h-screen">
+    <div className="bg-background min-h-screen">
       <div className="px-8 py-8">
         <div className="mb-6">
-          <p className="text-xs text-gray-500 mb-1">Settings</p>
-          <h1 className="text-3xl font-bold text-gray-900">Billing & Plans</h1>
+          <p className="text-xs text-muted-foreground mb-1">Settings</p>
+          <h1 className="text-3xl font-bold text-foreground">
+            Billing & Plans
+          </h1>
         </div>
 
         <SettingsTabs className="mb-8" />
@@ -80,31 +82,31 @@ export default function BillingPage() {
               <CardContent className="space-y-4">
                 <ul className="space-y-3">
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Daily unlimited responses</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">
                       Unlimited access to free models
                     </span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Unlimited text output</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">
                       Screen viewing, audio listening
                     </span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Custom system prompts</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Community support only</span>
                   </li>
                 </ul>
@@ -133,27 +135,27 @@ export default function BillingPage() {
               <CardContent className="space-y-4">
                 <ul className="space-y-3">
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Unlimited pro responses</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">
                       Unlimited access to latest models
                     </span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">
                       Full access to conversation dashboard
                     </span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Priority support</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-500" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">All features from free plan</span>
                   </li>
                 </ul>
@@ -176,31 +178,31 @@ export default function BillingPage() {
               <CardContent className="space-y-4">
                 <ul className="space-y-3">
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-400" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Custom integrations</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-400" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">
                       User provisioning & role-based access
                     </span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-400" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">
                       Advanced post-call analytics
                     </span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-400" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Single sign-on</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-400" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Advanced security features</span>
                   </li>
                   <li className="flex items-center gap-3">
-                    <Check className="h-5 w-5 text-green-400" />
+                    <Check className="h-5 w-5 text-success" />
                     <span className="text-sm">Centralized billing</span>
                   </li>
                 </ul>

@@ -14,8 +14,8 @@ function SearchResultRow({
   const typeLabel = result.session_type === "listen" ? "Meeting" : "Question";
   const typeColor =
     result.session_type === "listen"
-      ? "bg-blue-100 text-blue-800"
-      : "bg-green-100 text-green-800";
+      ? "bg-tint-blue text-tint-blue-foreground"
+      : "bg-tint-green text-tint-green-foreground";
 
   return (
     <button

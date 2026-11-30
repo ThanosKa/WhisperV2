@@ -42,15 +42,15 @@ export const handleActivationKey = ({
 };
 
 const BASE_BUTTON_CLASSES = `
-      group flex items-center rounded-[8px] px-[12px] py-[10px] text-[14px] text-[#282828] w-full relative
+      group flex items-center rounded-[8px] px-[12px] py-[10px] text-[14px] text-sidebar-foreground w-full relative
       transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
       focus:outline-hidden
     `;
 
 const stateClasses = (isActive: boolean) =>
   isActive
-    ? "bg-[#f2f2f2] text-[#282828]"
-    : "text-[#282828] hover:text-[#282828] hover:bg-[#f7f7f7]";
+    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+    : "text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent";
 
 type SidebarNavItemProps = {
   item: NavigationItem;

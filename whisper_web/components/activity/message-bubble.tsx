@@ -70,18 +70,22 @@ export function MessageBubble({
           <div
             className={cn(
               "relative max-w-xs rounded-2xl px-5 py-3 text-sm leading-relaxed",
-              isUser ? "bg-[#007AFF] text-white" : "bg-[#E5E5EA] text-gray-900",
+              isUser
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-foreground",
             )}
           >
             {isSpeaker && speaker && speaker.toLowerCase() !== "me" && (
-              <p className="mb-1 text-xs font-semibold text-gray-600">
+              <p className="mb-1 text-xs font-semibold text-muted-foreground">
                 {speaker}
               </p>
             )}
             {!isUser && !isSpeaker && (
               <div className="mb-1 flex items-center gap-1">
-                <Sparkles className="h-3 w-3 text-gray-500" />
-                <p className="text-xs font-semibold text-gray-600">Whisper</p>
+                <Sparkles className="h-3 w-3 text-muted-foreground" />
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Whisper
+                </p>
               </div>
             )}
             {role === "assistant" && !isTranscript ? (
@@ -98,7 +102,7 @@ export function MessageBubble({
           {timestamp && (
             <p
               className={cn(
-                "text-xs font-medium text-gray-500",
+                "text-xs font-medium text-muted-foreground",
                 isUser ? "self-end" : "self-start",
               )}
             >
@@ -113,8 +117,8 @@ export function MessageBubble({
             "opacity-0 transition-all duration-200 p-1.5 rounded-lg shrink-0",
             "group-hover/msg:opacity-100",
             copied
-              ? "bg-green-100 text-green-600"
-              : "hover:bg-gray-100 text-gray-400 hover:text-gray-600",
+              ? "bg-tint-green text-tint-green-foreground"
+              : "hover:bg-muted text-muted-foreground hover:text-foreground",
           )}
           title="Copy message"
         >

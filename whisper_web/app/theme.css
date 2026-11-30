@@ -3,8 +3,9 @@
   them through Tailwind classes (bg-background, text-muted-foreground, ...) and never write a value themselves.
   Variable names are those of Kosmos's `tokens` item (kosmos-ui/registry/kosmos/styles/tokens.css); the values are the
   shadcn neutral ones the dashboard has always used. Dark mode is the `.dark` class on <html>, as in Kosmos.
-  Whisper additions, in Kosmos's style: --destructive-foreground (Kosmos has none), --color-avatar-fallback,
-  --color-subtle-bg, --color-subtle-active-bg and --default-ring-color. The radius ladder keeps the dashboard's own steps
+  Whisper additions, in Kosmos's style: --destructive-foreground (Kosmos has none), --code and --code-foreground (code
+  blocks), --color-avatar-fallback and its -foreground, --color-subtle-bg, --color-subtle-active-bg and
+  --default-ring-color. The radius ladder keeps the dashboard's own steps
   (Kosmos's differ).
 
   The Kosmos components in components/ui also read Kosmos's shadow, type, motion, scrim and status tokens. Where the
@@ -44,6 +45,18 @@
   --color-warning: var(--warning);
   --color-scrim: var(--scrim);
   --color-scrollbar-thumb: var(--scrollbar-thumb);
+  --color-accent-text: var(--accent-text);
+  --color-code: var(--code);
+  --color-code-foreground: var(--code-foreground);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
   --color-tint-gray: var(--tint-gray);
   --color-tint-gray-hover: var(--tint-gray-hover);
@@ -105,6 +118,7 @@
 
   /* The avatar fill behind a user's initials; the shadcn avatar wrote it inline. */
   --color-avatar-fallback: #aa47bd;
+  --color-avatar-fallback-foreground: #ffffff;
   --color-subtle-bg: #f8f7f4;
   --color-subtle-active-bg: #e7e5e4;
 
@@ -146,6 +160,19 @@
     --success: oklch(0.627 0.17 149.2);
     --warning: oklch(0.65 0.157 58.3);
     --scrollbar-thumb: oklch(0.61 0 0);
+    --accent-text: hsl(0 0% 9%);
+    --sidebar: hsl(0 0% 100%);
+    --sidebar-foreground: hsl(0 0% 3.9%);
+    --sidebar-primary: hsl(0 0% 9%);
+    --sidebar-primary-foreground: hsl(0 0% 98%);
+    --sidebar-accent: hsl(0 0% 96.1%);
+    --sidebar-accent-foreground: hsl(0 0% 9%);
+    --sidebar-border: hsl(0 0% 89.8%);
+    --sidebar-ring: hsl(0 0% 3.9%);
+
+    /* Code blocks stay dark on a light page and sit below the card on a dark one. */
+    --code: var(--foreground);
+    --code-foreground: var(--background);
 
     /* shadcn's border plus shadow of each part, the border drawn as a 1px ring (Tailwind 4 shadow-xs, sm, md, lg). */
     --shadow-control: 0 0 0 1px var(--input), 0 1px 2px 0 rgb(0 0 0 / 0.05);
@@ -215,6 +242,17 @@
     --success: oklch(0.723 0.192 149.6);
     --warning: oklch(0.837 0.164 84.4);
     --scrollbar-thumb: oklch(0.58 0 0);
+    --accent-text: hsl(0 0% 98%);
+    --sidebar: hsl(0 0% 3.9%);
+    --sidebar-foreground: hsl(0 0% 98%);
+    --sidebar-primary: hsl(0 0% 98%);
+    --sidebar-primary-foreground: hsl(0 0% 9%);
+    --sidebar-accent: hsl(0 0% 14.9%);
+    --sidebar-accent-foreground: hsl(0 0% 98%);
+    --sidebar-border: hsl(0 0% 14.9%);
+    --sidebar-ring: hsl(0 0% 83.1%);
+    --code: var(--background);
+    --code-foreground: var(--foreground);
 
     --tint-gray: oklch(0.25 0 260);
     --tint-gray-hover: oklch(0.289 0 260);

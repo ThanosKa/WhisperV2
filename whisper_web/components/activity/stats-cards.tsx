@@ -9,20 +9,20 @@ function formatDuration(totalSeconds: number) {
 
 function SkeletonStatsCard() {
   return (
-    <div className="bg-white rounded-lg p-8 border border-gray-200 animate-pulse">
-      <div className="h-6 bg-gray-200 rounded w-1/2 mb-3" />
-      <div className="h-10 bg-gray-100 rounded w-1/3" />
+    <div className="bg-card rounded-lg p-8 border border-border animate-pulse">
+      <div className="h-6 bg-muted rounded w-1/2 mb-3" />
+      <div className="h-10 bg-muted/60 rounded w-1/3" />
     </div>
   );
 }
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="bg-white rounded-lg p-8 border border-gray-200">
+    <div className="bg-card rounded-lg p-8 border border-border">
       <div className="flex items-center gap-2 mb-2">
-        <div className="text-lg text-gray-500">{label}</div>
+        <div className="text-lg text-muted-foreground">{label}</div>
       </div>
-      <div className="text-3xl text-gray-900">{value}</div>
+      <div className="text-3xl text-foreground">{value}</div>
     </div>
   );
 }

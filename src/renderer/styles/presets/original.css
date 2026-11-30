@@ -1,0 +1,83 @@
+/*
+ * Preset: Original, the windows' own look (neutral grays, white edges, Tailwind and Apple blues,
+ * 6 to 12px corners).
+ *
+ * Every preset file sets the same variables, so changing preset is changing the one import in
+ * theme.css. A preset sets values only: the glass itself (each window's alpha and blur) stays in
+ * theme.css and the window CSS. theme.css derives the opacity ladders (white-aNN from
+ * --foreground, black-aNN from --black, gray-11-aNN and --background from --gray-11, and the
+ * blue, red and gray tints) from the base colors set here.
+ */
+:root {
+  /* Kosmos roles, plus foreground-soft (Whisper's own) */
+  --foreground: #ffffff;
+  --foreground-soft: #e5e5e7;
+  --muted-foreground: rgba(255, 255, 255, 0.6);
+  --border: rgba(255, 255, 255, 0.1);
+  --destructive: #ef4444;
+  --success: rgba(34, 197, 94, 0.95);
+  --warning: #ffaa00;
+
+  /* The darks: black, the dark glass (gray-11), the toast's glass and the setup's navy gradient */
+  --black: #000000;
+  --gray-11: #0b0b0b;
+  --gray-18-a85: rgba(18, 18, 18, 0.85);
+  --navy-00010b-a90: rgba(0, 1, 11, 0.9);
+  --navy-0a0f2c-a85: rgba(10, 15, 44, 0.85);
+  --navy-11163a-a80: rgba(17, 22, 58, 0.8);
+
+  /* Neutral grays */
+  --gray-102: #666666;
+  --gray-119: #777777;
+  --gray-128: #808080;
+  --gray-180-a80: rgba(180, 180, 180, 0.8);
+  --gray-204: #cccccc;
+  --gray-221: #dddddd;
+  --gray-500: #6b7280;
+  --zinc-400: #a1a1aa;
+
+  /* Blues */
+  --blue-200: #bfdbfe;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-4a9eff: #4a9eff;
+  --blue-4dabf7: #4dabf7;
+  --blue-500: #3b82f6;
+  --blue-6bb6ff: #6bb6ff;
+  --blue-74c0fc: #74c0fc;
+  --indigo-100: #e0e7ff;
+  --indigo-200: #c7d2fe;
+  --system-blue: #007aff;
+
+  /* Reds and greens */
+  --green-28a745-a30: rgba(40, 167, 69, 0.3);
+  --green-500-a85: rgba(34, 197, 94, 0.85);
+  --red-400: #f87171;
+  --system-red: #ff3b30;
+
+  /* Shadows */
+  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.1);
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --shadow-popover:
+    0 8px 32px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-header: 0 4px 12px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.2);
+  --shadow-toast: 0 4px 16px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow-screenshot: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 8px 25px rgba(0, 0, 0, 0.3);
+
+  /* Radius */
+  --radius-2xs: 2px;
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-control: 5px;
+  --radius-md: 6px;
+  --radius-window: 7px;
+  --radius-lg: 8px;
+  --radius-panel: 10px;
+  --radius-xl: 12px;
+  --radius-label: 18px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-pill: 25px;
+}

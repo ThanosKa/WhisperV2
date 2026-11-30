@@ -1,107 +1,83 @@
 /*
  * The Electron UI theme: the one place for every color, shadow, radius, type and motion value of
- * the Lit windows (and, later, the React windows). Components read these variables; they never
- * write a value themselves. Names follow Kosmos's `tokens` item where a Kosmos role fits; the
- * others are new names in Kosmos's style, recorded in src/renderer/DESIGN.md.
+ * the windows. Components read these variables; they never write a value themselves. Names follow
+ * Kosmos's `tokens` item where a Kosmos role fits; the others are new names in Kosmos's style,
+ * recorded in src/renderer/DESIGN.md.
  *
- * One dark, translucent look: one set of values, no light/dark switch. Loaded by the Lit HTML
- * pages (custom properties pass into the Lit shadow roots) and by the React windows through
- * styles/tailwind.css.
+ * The look comes from one preset file in ./presets, imported on the next line. Every preset file
+ * sets the same variables (the base colors, the window and control shadows, the radius ladder), so
+ * changing the look is changing that import:
+ *   ./presets/original.css  the windows' own look, the active one.
+ *
+ * This file holds what stays the same under every preset: the glass (--background and the
+ * gray-11-aNN glass keep their opacity), the opacity ladders derived from the preset's base colors,
+ * the focus and glow shadows derived from its blues, the pill and circle radii, the code-highlighting
+ * palette, type and motion. One dark, translucent look: no light/dark switch. Loaded by every window
+ * through styles/tailwind.css.
  */
+@import "./presets/original.css";
+
 :root {
   /* Colors */
 
-  /* Kosmos roles, plus foreground-soft (Whisper's own) */
-  --background: rgba(11, 11, 11, 0.55);
-  --foreground: #ffffff;
-  --foreground-soft: #e5e5e7;
-  --muted-foreground: rgba(255, 255, 255, 0.6);
-  --border: rgba(255, 255, 255, 0.1);
-  --destructive: #ef4444;
-  --success: rgba(34, 197, 94, 0.95);
-  --warning: #ffaa00;
+  /* The glass of the Ask and Screenshot windows: the preset's gray-11 at 55% */
+  --background: color-mix(in srgb, var(--gray-11) 55%, transparent);
 
-  /* White at an opacity: -aNN is NN% white */
-  --white-a0: rgba(255, 255, 255, 0);
-  --white-a5: rgba(255, 255, 255, 0.05);
-  --white-a15: rgba(255, 255, 255, 0.15);
-  --white-a20: rgba(255, 255, 255, 0.2);
-  --white-a25: rgba(255, 255, 255, 0.25);
-  --white-a30: rgba(255, 255, 255, 0.3);
-  --white-a40: rgba(255, 255, 255, 0.4);
-  --white-a50: rgba(255, 255, 255, 0.5);
-  --white-a70: rgba(255, 255, 255, 0.7);
-  --white-a80: rgba(255, 255, 255, 0.8);
-  --white-a90: rgba(255, 255, 255, 0.9);
-  --white-a95: rgba(255, 255, 255, 0.95);
+  /* White at an opacity: -aNN is the preset's foreground (white in Original) at NN% */
+  --white-a0: color-mix(in srgb, var(--foreground) 0%, transparent);
+  --white-a5: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --white-a15: color-mix(in srgb, var(--foreground) 15%, transparent);
+  --white-a20: color-mix(in srgb, var(--foreground) 20%, transparent);
+  --white-a25: color-mix(in srgb, var(--foreground) 25%, transparent);
+  --white-a30: color-mix(in srgb, var(--foreground) 30%, transparent);
+  --white-a40: color-mix(in srgb, var(--foreground) 40%, transparent);
+  --white-a50: color-mix(in srgb, var(--foreground) 50%, transparent);
+  --white-a70: color-mix(in srgb, var(--foreground) 70%, transparent);
+  --white-a80: color-mix(in srgb, var(--foreground) 80%, transparent);
+  --white-a90: color-mix(in srgb, var(--foreground) 90%, transparent);
+  --white-a95: color-mix(in srgb, var(--foreground) 95%, transparent);
 
   /* Black and the dark glass (gray-11) at an opacity */
-  --black-a10: rgba(0, 0, 0, 0.1);
-  --black-a15: rgba(0, 0, 0, 0.15);
-  --black-a40: rgba(0, 0, 0, 0.4);
-  --black-a60: rgba(0, 0, 0, 0.6);
-  --black-a80: rgba(0, 0, 0, 0.8);
-  --black-a90: rgba(0, 0, 0, 0.9);
-  --black: #000000;
-  --gray-11-a66: rgba(11, 11, 11, 0.66);
-  --gray-11-a75: rgba(11, 11, 11, 0.75);
-  --gray-11-a80: rgba(11, 11, 11, 0.8);
-  --gray-11-a90: rgba(11, 11, 11, 0.9);
-  --gray-18-a85: rgba(18, 18, 18, 0.85);
-  --navy-00010b-a90: rgba(0, 1, 11, 0.9);
-  --navy-0a0f2c-a85: rgba(10, 15, 44, 0.85);
-  --navy-11163a-a80: rgba(17, 22, 58, 0.8);
+  --black-a10: color-mix(in srgb, var(--black) 10%, transparent);
+  --black-a15: color-mix(in srgb, var(--black) 15%, transparent);
+  --black-a40: color-mix(in srgb, var(--black) 40%, transparent);
+  --black-a60: color-mix(in srgb, var(--black) 60%, transparent);
+  --black-a80: color-mix(in srgb, var(--black) 80%, transparent);
+  --black-a90: color-mix(in srgb, var(--black) 90%, transparent);
+  --gray-11-a66: color-mix(in srgb, var(--gray-11) 66%, transparent);
+  --gray-11-a75: color-mix(in srgb, var(--gray-11) 75%, transparent);
+  --gray-11-a80: color-mix(in srgb, var(--gray-11) 80%, transparent);
+  --gray-11-a90: color-mix(in srgb, var(--gray-11) 90%, transparent);
 
-  /* Neutral grays: gray-N is rgb(N, N, N) */
-  --gray-102-a30: rgba(102, 102, 102, 0.3);
-  --gray-102-a40: rgba(102, 102, 102, 0.4);
-  --gray-102: #666666;
-  --gray-119: #777777;
-  --gray-128-a20: rgba(128, 128, 128, 0.2);
-  --gray-128-a30: rgba(128, 128, 128, 0.3);
-  --gray-128-a40: rgba(128, 128, 128, 0.4);
-  --gray-180-a80: rgba(180, 180, 180, 0.8);
-  --gray-204: #cccccc;
-  --gray-221: #dddddd;
-  --gray-500: #6b7280;
-  --zinc-400: #a1a1aa;
+  /* Neutral grays at an opacity */
+  --gray-102-a30: color-mix(in srgb, var(--gray-102) 30%, transparent);
+  --gray-102-a40: color-mix(in srgb, var(--gray-102) 40%, transparent);
+  --gray-128-a20: color-mix(in srgb, var(--gray-128) 20%, transparent);
+  --gray-128-a30: color-mix(in srgb, var(--gray-128) 30%, transparent);
+  --gray-128-a40: color-mix(in srgb, var(--gray-128) 40%, transparent);
 
-  /* Blues: Tailwind blue-NNN, Apple system blue, and Whisper blues named by their hex */
-  --blue-200: #bfdbfe;
-  --blue-300: #93c5fd;
-  --blue-400-a20: rgba(96, 165, 250, 0.2);
-  --blue-400: #60a5fa;
-  --blue-4a9eff-a10: rgba(74, 158, 255, 0.1);
-  --blue-4a9eff-a15: rgba(74, 158, 255, 0.15);
-  --blue-4a9eff: #4a9eff;
-  --blue-4dabf7: #4dabf7;
-  --blue-500-a15: rgba(59, 130, 246, 0.15);
-  --blue-500-a50: rgba(59, 130, 246, 0.5);
-  --blue-500-a60: rgba(59, 130, 246, 0.6);
-  --blue-500-a65: rgba(59, 130, 246, 0.65);
-  --blue-500-a75: rgba(59, 130, 246, 0.75);
-  --blue-500: #3b82f6;
-  --blue-6bb6ff: #6bb6ff;
-  --blue-74c0fc: #74c0fc;
-  --indigo-100: #e0e7ff;
-  --indigo-200: #c7d2fe;
-  --system-blue-a25: rgba(0, 122, 255, 0.25);
-  --system-blue-a60: rgba(0, 122, 255, 0.6);
-  --system-blue-a80: rgba(0, 122, 255, 0.8);
-  --system-blue-a90: rgba(0, 122, 255, 0.9);
-  --system-blue: #007aff;
+  /* Blues at an opacity */
+  --blue-400-a20: color-mix(in srgb, var(--blue-400) 20%, transparent);
+  --blue-4a9eff-a10: color-mix(in srgb, var(--blue-4a9eff) 10%, transparent);
+  --blue-4a9eff-a15: color-mix(in srgb, var(--blue-4a9eff) 15%, transparent);
+  --blue-500-a15: color-mix(in srgb, var(--blue-500) 15%, transparent);
+  --blue-500-a50: color-mix(in srgb, var(--blue-500) 50%, transparent);
+  --blue-500-a60: color-mix(in srgb, var(--blue-500) 60%, transparent);
+  --blue-500-a65: color-mix(in srgb, var(--blue-500) 65%, transparent);
+  --blue-500-a75: color-mix(in srgb, var(--blue-500) 75%, transparent);
+  --system-blue-a25: color-mix(in srgb, var(--system-blue) 25%, transparent);
+  --system-blue-a60: color-mix(in srgb, var(--system-blue) 60%, transparent);
+  --system-blue-a80: color-mix(in srgb, var(--system-blue) 80%, transparent);
+  --system-blue-a90: color-mix(in srgb, var(--system-blue) 90%, transparent);
 
-  /* Reds and greens: Tailwind red-500, red-400, green-500, Apple system red */
-  --green-28a745-a30: rgba(40, 167, 69, 0.3);
-  --green-500-a85: rgba(34, 197, 94, 0.85);
-  --red-400: #f87171;
-  --red-500-a10: rgba(239, 68, 68, 0.1);
-  --red-500-a20: rgba(239, 68, 68, 0.2);
-  --red-500-a30: rgba(239, 68, 68, 0.3);
-  --system-red-a15: rgba(255, 59, 48, 0.15);
-  --system-red-a30: rgba(255, 59, 48, 0.3);
-  --system-red-a40: rgba(255, 59, 48, 0.4);
-  --system-red-a90: rgba(255, 59, 48, 0.9);
+  /* Reds at an opacity: red-500 is the preset's destructive */
+  --red-500-a10: color-mix(in srgb, var(--destructive) 10%, transparent);
+  --red-500-a20: color-mix(in srgb, var(--destructive) 20%, transparent);
+  --red-500-a30: color-mix(in srgb, var(--destructive) 30%, transparent);
+  --system-red-a15: color-mix(in srgb, var(--system-red) 15%, transparent);
+  --system-red-a30: color-mix(in srgb, var(--system-red) 30%, transparent);
+  --system-red-a40: color-mix(in srgb, var(--system-red) 40%, transparent);
+  --system-red-a90: color-mix(in srgb, var(--system-red) 90%, transparent);
 
   /* Code highlighting (the Dracula palette) in Listen and the summary */
   --syntax-comment: #6272a4;
@@ -114,37 +90,22 @@
   --syntax-purple: #bd93f9;
   --syntax-yellow: #f1fa8c;
 
-  /* Shadows (box-shadow, text-shadow; shadow-drop-glow is a filter function) */
-  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.1);
-  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.3);
-  --shadow-popover:
-    0 8px 32px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --shadow-header: 0 4px 12px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.2);
-  --shadow-toast: 0 4px 16px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.3);
-  --shadow-screenshot: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lift: 0 8px 25px rgba(0, 0, 0, 0.3);
-  --shadow-focus: 0 0 0 1px rgba(0, 122, 255, 0.3);
-  --shadow-outline: 0 0 0 2px rgba(255, 255, 255, 0.1);
-  --shadow-glow: 0 0 20px rgba(74, 158, 255, 0.3);
-  --shadow-glow-strong: 0 0 25px rgba(74, 158, 255, 0.4);
-  --shadow-text-glow: 0 0 20px rgba(59, 130, 246, 0.15);
-  --shadow-drop-glow: drop-shadow(0 0 8px rgba(59, 130, 246, 0.5));
+  /* Focus, outline and glow shadows, from the preset's colors (shadow-drop-glow is a filter function) */
+  --shadow-focus: 0 0 0 1px
+    color-mix(in srgb, var(--system-blue) 30%, transparent);
+  --shadow-outline: 0 0 0 2px
+    color-mix(in srgb, var(--foreground) 10%, transparent);
+  --shadow-glow: 0 0 20px
+    color-mix(in srgb, var(--blue-4a9eff) 30%, transparent);
+  --shadow-glow-strong: 0 0 25px
+    color-mix(in srgb, var(--blue-4a9eff) 40%, transparent);
+  --shadow-text-glow: 0 0 20px
+    color-mix(in srgb, var(--blue-500) 15%, transparent);
+  --shadow-drop-glow: drop-shadow(
+    0 0 8px color-mix(in srgb, var(--blue-500) 50%, transparent)
+  );
 
-  /* Radius */
-  --radius-2xs: 2px;
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-control: 5px;
-  --radius-md: 6px;
-  --radius-window: 7px;
-  --radius-lg: 8px;
-  --radius-panel: 10px;
-  --radius-xl: 12px;
-  --radius-label: 18px;
-  --radius-2xl: 20px;
-  --radius-3xl: 24px;
-  --radius-pill: 25px;
+  /* Radius: the pill and circle shapes every preset shares */
   --radius-capsule: 9000px;
   --radius-full: 9999px;
   --radius-circle: 50%;

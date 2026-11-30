@@ -31,6 +31,7 @@ colors:
   black-a80: "#000000cc"
   black-a90: "#000000e6"
   black: "#000000"
+  gray-11: "#0b0b0b"
   gray-11-a66: "#0b0b0ba8"
   gray-11-a75: "#0b0b0bbf"
   gray-11-a80: "#0b0b0bcc"
@@ -43,6 +44,7 @@ colors:
   gray-102-a40: "#66666666"
   gray-102: "#666666"
   gray-119: "#777777"
+  gray-128: "#808080"
   gray-128-a20: "#80808033"
   gray-128-a30: "#8080804c"
   gray-128-a40: "#80808066"
@@ -80,6 +82,7 @@ colors:
   red-500-a10: "#ef44441a"
   red-500-a20: "#ef444433"
   red-500-a30: "#ef44444c"
+  system-red: "#ff3b30"
   system-red-a15: "#ff3b3026"
   system-red-a30: "#ff3b304c"
   system-red-a40: "#ff3b3066"
@@ -196,7 +199,15 @@ components:
 
 The look of the Electron windows in `src/renderer`: the header bar, Ask, Listen (transcript and summary), Settings, the Plan menu, the Screenshot view, the permission setup and the recovery toast. The values below are today's; this file records them and does not change them.
 
-**The theme file is the one place for values.** Every color, shadow, radius, font family, font size, duration and easing lives in `src/renderer/styles/theme.css`, under the variable names of Kosmos's `tokens` item where a Kosmos role fits (`--background`, `--foreground`, `--border`, `--shadow-card`, `--radius-lg`, `--text-body`, `--transition-duration-fast`, `--ease-power3-out`, ...), and under new names in Kosmos's style where none does. The Lit pages load it, and the Lit components read it through `var(--name)`: custom properties pass into shadow roots. The React windows read the same file through `src/renderer/styles/tailwind.css`, which names every token for Tailwind (`bg-gray-18-a85`, `rounded-panel`, `text-small`, `shadow-toast`, `duration-(--transition-duration-fast)`). Components never write a value themselves. To change a look, change the theme file, then this file in the same change.
+**The theme file is the one place for values.** Every color, shadow, radius, font family, font size, duration and easing lives in `src/renderer/styles/theme.css` and the preset file it imports, under the variable names of Kosmos's `tokens` item where a Kosmos role fits (`--background`, `--foreground`, `--border`, `--shadow-card`, `--radius-lg`, `--text-body`, `--transition-duration-fast`, `--ease-power3-out`, ...), and under new names in Kosmos's style where none does. The React windows read them through `src/renderer/styles/tailwind.css`, which names every token for Tailwind (`bg-gray-18-a85`, `rounded-panel`, `text-small`, `shadow-toast`, `duration-(--transition-duration-fast)`); their CSS reads them through `var(--name)`. Components never write a value themselves. To change a look, change the theme or preset file, then this file in the same change.
+
+**Presets.** The values that make a look live in one preset file in `src/renderer/styles/presets/`, and `theme.css` imports exactly one of them on its first line:
+
+```css
+@import "./presets/original.css";
+```
+
+Every preset file sets the same variables (a test checks it): the Kosmos roles (`--foreground`, `--foreground-soft`, `--muted-foreground`, `--border`, `--destructive`, `--success`, `--warning`), the base colors (`--black`, `--gray-11`, the grays, the blues, `--red-400`, `--system-red`), the colors used at one opacity only (`--gray-18-a85`, the `navy-*` gradient, `--gray-180-a80`, `--green-28a745-a30`, `--green-500-a85`), the window and control shadows, and the radius ladder up to `--radius-pill`. `theme.css` keeps what every preset shares and derives the rest from the preset with `color-mix(in srgb, var(--base) NN%, transparent)`: `--background` and `--gray-11-aNN` (the glass, so its opacity is the same under every preset), `--white-aNN` from `--foreground`, `--black-aNN` from `--black`, the gray, blue and red tints from their base color (`--red-500-aNN` from `--destructive`), the focus, outline and glow shadows, the pill and circle radii, the `syntax-*` palette, type and motion. The blur of each window stays in its component. Switching preset is changing the one import line. `original.css` is the windows' own look, the values recorded below.
 
 ## Overview
 
@@ -204,7 +215,7 @@ A heads-up overlay that floats over whatever the user is doing. Every window is 
 
 ## Colors
 
-89 color tokens. Names: the Kosmos roles first; `white-aNN` and `black-aNN` are white and black at NN% opacity; `gray-N` is `rgb(N, N, N)` (and `gray-11-aNN` is the dark glass); `blue-500`, `blue-400`, `red-500`, `green-500`, `zinc-400`, `indigo-100` and the like are Tailwind's palette values; `system-blue` and `system-red` are Apple's; a Whisper hue with no such name is named by its hex (`blue-4a9eff`); `syntax-*` is the code-highlighting palette. `transparent` and `currentColor` stay CSS keywords.
+92 color tokens. Names: the Kosmos roles first; `white-aNN` and `black-aNN` are white and black at NN% opacity; `gray-N` is `rgb(N, N, N)` (and `gray-11-aNN` is the dark glass); `blue-500`, `blue-400`, `red-500`, `green-500`, `zinc-400`, `indigo-100` and the like are Tailwind's palette values; `system-blue` and `system-red` are Apple's; a Whisper hue with no such name is named by its hex (`blue-4a9eff`); `syntax-*` is the code-highlighting palette. `transparent` and `currentColor` stay CSS keywords.
 
 Colors were merged only where the eye cannot tell them apart: a CIEDE2000 difference under 2, measured on the color as drawn (alpha included) over black, over white and over the gray a screenshot shows under a window, since the desktop under a window is unknown. Ticket 03 records the 16 merges.
 
@@ -236,7 +247,8 @@ Colors were merged only where the eye cannot tell them apart: a CIEDE2000 differ
 | `--black-a60`         | `rgba(0, 0, 0, 0.6)`        | black at this opacity: scrims and dark fills                           |
 | `--black-a80`         | `rgba(0, 0, 0, 0.8)`        | the Settings glass                                                     |
 | `--black-a90`         | `rgba(0, 0, 0, 0.9)`        | the Plan menu's glass, select options                                  |
-| `--black`             | `#000000`                   |                                                                        |
+| `--black`             | `#000000`                   | the base of the `black-aNN` ladder                                     |
+| `--gray-11`           | `#0b0b0b`                   | the base of the glass: `--background` and `gray-11-aNN`                |
 | `--gray-11-a66`       | `rgba(11, 11, 11, 0.66)`    | the glass of the header and Listen                                     |
 | `--gray-11-a75`       | `rgba(11, 11, 11, 0.75)`    | the header buttons' glass on hover                                     |
 | `--gray-11-a80`       | `rgba(11, 11, 11, 0.8)`     | Listen's preset select                                                 |
@@ -249,6 +261,7 @@ Colors were merged only where the eye cannot tell them apart: a CIEDE2000 differ
 | `--gray-102-a40`      | `rgba(102, 102, 102, 0.4)`  | neutral text, edges and fills                                          |
 | `--gray-102`          | `#666666`                   | neutral text, edges and fills                                          |
 | `--gray-119`          | `#777777`                   | neutral text, edges and fills                                          |
+| `--gray-128`          | `#808080`                   | the base of the `gray-128-aNN` tints                                   |
 | `--gray-128-a20`      | `rgba(128, 128, 128, 0.2)`  | neutral text, edges and fills                                          |
 | `--gray-128-a30`      | `rgba(128, 128, 128, 0.3)`  | neutral text, edges and fills                                          |
 | `--gray-128-a40`      | `rgba(128, 128, 128, 0.4)`  | neutral text, edges and fills                                          |
@@ -286,6 +299,7 @@ Colors were merged only where the eye cannot tell them apart: a CIEDE2000 differ
 | `--red-500-a10`       | `rgba(239, 68, 68, 0.1)`    | errors and destructive buttons                                         |
 | `--red-500-a20`       | `rgba(239, 68, 68, 0.2)`    | errors and destructive buttons                                         |
 | `--red-500-a30`       | `rgba(239, 68, 68, 0.3)`    | errors and destructive buttons                                         |
+| `--system-red`        | `#ff3b30`                   | the base of the `system-red-aNN` tints                                 |
 | `--system-red-a15`    | `rgba(255, 59, 48, 0.15)`   | Settings' destructive buttons                                          |
 | `--system-red-a30`    | `rgba(255, 59, 48, 0.3)`    | Settings' destructive buttons                                          |
 | `--system-red-a40`    | `rgba(255, 59, 48, 0.4)`    | Settings' destructive buttons                                          |
@@ -433,8 +447,8 @@ The windows, all React components:
 
 ## Do's and Don'ts
 
-- Do read every color, shadow, radius, font, duration and easing from `src/renderer/styles/theme.css` with `var(--name)`.
-- Do add a new variable to the theme file (in Kosmos's naming style) when a value has no token, and record it here.
+- Do read every color, shadow, radius, font, duration and easing from the theme (`src/renderer/styles/theme.css` and its preset) with `var(--name)`.
+- Do add a new variable (in Kosmos's naming style) when a value has no token: to `theme.css` when every preset shares it or derives it, otherwise to every preset file. Record it here.
 - Do merge a new color into an existing token only when the CIEDE2000 difference is under 2 over black, white and the screenshot gray, and check the screenshots.
 - Do build a React window from Kosmos components where one fits, added with the shadcn CLI into `src/renderer/shared/ui` (`components.json`; the registry is the local Kosmos checkout, served at `http://localhost:3000/r/{name}.json` by `pnpm dev` in `kosmos/kosmos-ui`, or by any static server on `public/r` after `pnpm registry:build`). A Kosmos component is restyled only through the theme file; a look it cannot give through values is the window's own component, in the window's folder, styled from the same tokens. The recovery toast is its own component.
 - Don't write a hex, `rgb()`, `rgba()`, shadow, radius, font size or duration in a component's CSS, nor in a Tailwind class (`bg-[#111]`, `rounded-[10px]`, `text-[13px]`, `duration-300`). (SVG attributes such as `stroke="white"` and colors inside a `url(data:...)` image cannot read variables, so they stay.)

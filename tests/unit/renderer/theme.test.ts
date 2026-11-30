@@ -25,16 +25,58 @@ const SURFACES: Rgba[] = [
 ];
 const MERGE_LIMIT = 2;
 
-function themeTokens(): Map<string, string> {
-  const css = read("src/renderer/styles/theme.css").replace(
-    /\/\*[\s\S]*?\*\//g,
-    "",
-  );
+const THEME_FILE = "src/renderer/styles/theme.css";
+const PRESET_DIR = "src/renderer/styles/presets";
+
+function tokensOf({ css }: { css: string }): Map<string, string> {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
   return new Map(
-    [...css.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map(
+    [...code.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map(
       ([, name = "", value = ""]) => [name, value.replace(/\s+/g, " ").trim()],
     ),
   );
+}
+
+const presetFiles = () =>
+  fs
+    .readdirSync(path.join(ROOT, PRESET_DIR))
+    .filter((file) => file.endsWith(".css"))
+    .sort();
+const presetTokens = (file: string) =>
+  tokensOf({ css: read(path.join(PRESET_DIR, file)) });
+
+function activePresets(): string[] {
+  return [
+    ...read(THEME_FILE).matchAll(
+      /@import ["']\.\/presets\/([\w-]+\.css)["'];/g,
+    ),
+  ].map(([, file = ""]) => file);
+}
+
+function themeTokens({ preset }: { preset: string }): Map<string, string> {
+  return new Map([
+    ...tokensOf({ css: read(THEME_FILE) }),
+    ...presetTokens(preset),
+  ]);
+}
+
+const activeThemeTokens = () =>
+  themeTokens({ preset: activePresets()[0] ?? "" });
+
+const MIX_WITH_TRANSPARENT =
+  /^color-mix\(in srgb, var\(--([\w-]+)\) ([\d.]+)%, transparent\)$/;
+
+function resolveColor({
+  value,
+  tokens,
+}: {
+  value: string;
+  tokens: Map<string, string>;
+}): Rgba | undefined {
+  const mix = MIX_WITH_TRANSPARENT.exec(value);
+  if (!mix) return parseCssColor(value);
+  const base = resolveColor({ value: tokens.get(mix[1] ?? "") ?? "", tokens });
+  return base && { ...base, alpha: (base.alpha * Number(mix[2])) / 100 };
 }
 
 function worstDifference({
@@ -53,12 +95,12 @@ function worstDifference({
 
 describe("the theme file", () => {
   const before = Before.parse(JSON.parse(read(BEFORE_FILE)));
-  const tokens = themeTokens();
 
-  test("every recorded merge is under the limit over every surface", () => {
+  test("every recorded merge is under the limit over every surface, with the Original preset", () => {
+    const tokens = themeTokens({ preset: "original.css" });
     const over = before.merges.flatMap((merge) => {
       const from = parseCssColor(merge.from);
-      const to = parseCssColor(tokens.get(merge.token) ?? "");
+      const to = resolveColor({ value: tokens.get(merge.token) ?? "", tokens });
       if (!from || !to)
         return [`${merge.from} -> --${merge.token}: not a color`];
       const difference = worstDifference({ first: from, second: to });
@@ -69,13 +111,53 @@ describe("the theme file", () => {
     expect(over).toEqual([]);
   });
 
-  test("src/renderer/DESIGN.md records every token of the theme file", () => {
+  test("src/renderer/DESIGN.md records every token of the theme file and its presets", () => {
     const design = read("src/renderer/DESIGN.md");
-    const missing = [...tokens.keys()].filter(
-      (name) => !design.includes(`--${name}`),
-    );
+    const names = new Set([
+      ...tokensOf({ css: read(THEME_FILE) }).keys(),
+      ...presetFiles().flatMap((file) => [...presetTokens(file).keys()]),
+    ]);
+    const missing = [...names].filter((name) => !design.includes(`--${name}`));
     expect(missing).toEqual([]);
   });
+});
+
+describe("the presets", () => {
+  test("the theme file imports exactly one preset, and it exists", () => {
+    const active = activePresets();
+    expect(active).toHaveLength(1);
+    expect(presetFiles()).toEqual(expect.arrayContaining(active));
+  });
+
+  test("every preset sets the same variables", () => {
+    const [first = [], ...rest] = presetFiles().map((file) =>
+      [...presetTokens(file).keys()].sort(),
+    );
+    expect(first.length).toBeGreaterThan(0);
+    for (const names of rest) expect(names).toEqual(first);
+  });
+
+  test.each(presetFiles())(
+    "%s sets no variable the theme file also sets",
+    (file) => {
+      const shared = tokensOf({ css: read(THEME_FILE) });
+      const both = [...presetTokens(file).keys()].filter((name) =>
+        shared.has(name),
+      );
+      expect(both).toEqual([]);
+    },
+  );
+
+  test.each(presetFiles())(
+    "%s gives every variable the theme file reads",
+    (file) => {
+      const tokens = themeTokens({ preset: file });
+      const unknown = varReferences({ css: read(THEME_FILE) }).filter(
+        (name) => !tokens.has(name),
+      );
+      expect(unknown).toEqual([]);
+    },
+  );
 });
 
 function rendererFiles(extensions: string[]): string[] {
@@ -99,12 +181,13 @@ function rendererFiles(extensions: string[]): string[] {
     .sort();
 }
 
-const THEME_FILE = "src/renderer/styles/theme.css";
 const TAILWIND_ENTRY = "src/renderer/styles/tailwind.css";
 const reactCss = () =>
   rendererFiles([".css"]).filter(
     (file) =>
-      file !== THEME_FILE && file !== "src/renderer/styles/glass-bypass.css",
+      file !== THEME_FILE &&
+      file !== "src/renderer/styles/glass-bypass.css" &&
+      path.dirname(file) !== PRESET_DIR,
   );
 const reactEntries = () => rendererFiles(["index.html"]);
 
@@ -128,7 +211,7 @@ function expectedTailwindNames(tokens: Iterable<string>): Map<string, string> {
 }
 
 describe("the React windows", () => {
-  const tokens = themeTokens();
+  const tokens = activeThemeTokens();
 
   test("are found: the Tailwind entry and a window", () => {
     expect(reactCss()).toContain(TAILWIND_ENTRY);

@@ -2,13 +2,13 @@
  * The shared Tailwind entry of the React windows. Each window's CSS file starts with
  * `@import '../styles/tailwind.css';`, then adds its page styles and its own animations.
  *
- * Values: theme.css is the one source. Tailwind's own colors, radii, type, shadows, easings and
- * animations are cleared below, so `bg-red-500` or `rounded-md` from Tailwind's defaults builds
- * nothing; the `@theme inline reference` block names every theme token for Tailwind, so a class
- * reads it by name (`bg-gray-18-a85`, `rounded-panel`, `text-small`, `shadow-toast`). `inline`
- * makes the class read `var(--token)` from theme.css; `reference` keeps Tailwind from writing
- * these names into :root, where `--radius-md: var(--radius-md)` would replace the theme's value
- * with a cycle. Durations have no Tailwind namespace: `duration-(--transition-duration-fast)`.
+ * Values: theme.css and the preset it imports (styles/presets/) are the one source. Tailwind's
+ * own colors, radii, type, shadows, easings and animations are cleared below, so `bg-red-500` or
+ * `rounded-md` from Tailwind's defaults builds nothing; the `@theme inline reference` block
+ * names every theme token for Tailwind, so a class reads it by name (`bg-gray-18-a85`,
+ * `rounded-panel`, `text-small`, `shadow-toast`). `inline` makes the class read `var(--token)`
+ * from the theme; `reference` keeps Tailwind from writing these names into :root, where
+ * `--radius-md: var(--radius-md)` would replace the theme's value with a cycle. Durations have no Tailwind namespace: `duration-(--transition-duration-fast)`.
  * Spacing, weights, line heights and letter spacing are Tailwind's (DESIGN.md, Layout).
  * tests/unit/renderer/theme.test.ts checks that every theme token is named here.
  * A Kosmos component restyles only through these names: its `bg-background`, `rounded-lg`,
@@ -76,6 +76,7 @@
   --color-black-a80: var(--black-a80);
   --color-black-a90: var(--black-a90);
   --color-black: var(--black);
+  --color-gray-11: var(--gray-11);
   --color-gray-11-a66: var(--gray-11-a66);
   --color-gray-11-a75: var(--gray-11-a75);
   --color-gray-11-a80: var(--gray-11-a80);
@@ -88,6 +89,7 @@
   --color-gray-102-a40: var(--gray-102-a40);
   --color-gray-102: var(--gray-102);
   --color-gray-119: var(--gray-119);
+  --color-gray-128: var(--gray-128);
   --color-gray-128-a20: var(--gray-128-a20);
   --color-gray-128-a30: var(--gray-128-a30);
   --color-gray-128-a40: var(--gray-128-a40);
@@ -125,6 +127,7 @@
   --color-red-500-a10: var(--red-500-a10);
   --color-red-500-a20: var(--red-500-a20);
   --color-red-500-a30: var(--red-500-a30);
+  --color-system-red: var(--system-red);
   --color-system-red-a15: var(--system-red-a15);
   --color-system-red-a30: var(--system-red-a30);
   --color-system-red-a40: var(--system-red-a40);

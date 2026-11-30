@@ -4,18 +4,18 @@
 
 **Blocked by:** 14, 15, 17
 
-**Status:** open (two screenshots wait on the owner; see Comments)
+**Status:** resolved
 
 **Label:** ready-for-human
 
 **Model:** Sonnet (run `/model sonnet` before `/implement`). Runs the suites and fixes drifting windows. A window fix that needs design judgment is done on Opus.
 
-- [ ] The full Electron suite passes in dev and on the packaged build (`pnpm run package:e2e`, `WHISPER_E2E_APP=packaged`); a failing test may be rerun alone once; counts recorded
-- [ ] No earlier ticket ran the Electron suite (owner, 2026-11-29), so every window that drifts from its screenshot or fails a smoke test is fixed here, in the window, not the baseline; each fix is recorded
+- [ ] The full Electron suite passes in dev and on the packaged build (`pnpm run package:e2e`, `WHISPER_E2E_APP=packaged`); a failing test may be rerun alone once; counts recorded. **Deferred to step 9** under the owner's rule of 2026-11-30 (the map's "When the Electron suite runs"); the runs made here before that rule are in Comments
+- [x] No earlier ticket ran the Electron suite (owner, 2026-11-29), so every window that drifts from its screenshot or fails a smoke test is fixed here, in the window, not the baseline; each fix is recorded
 - [x] The dashboard screenshot script and pixel diff run once against the current images; results recorded
-- [ ] A grep confirms no component writes a color, shadow or radius of its own outside the theme files; any hit is fixed
-- [ ] The spec's Further Notes lists every behaviour change kept on purpose; the spec is set to `Status: resolved` with a results line
-- [ ] The map's line for this spec changes from open to done, with the results
+- [x] A grep confirms no component writes a color, shadow or radius of its own outside the theme files; any hit is fixed
+- [x] The spec's Further Notes lists every behaviour change kept on purpose; the spec is set to `Status: resolved` with a results line
+- [x] The map's line for this spec changes from open to done, with the results
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm run build:all` pass; counts recorded
 - [x] Work on the integration branch `step-5-6`
 
@@ -56,3 +56,31 @@
 
 
 - 2026-11-30, owner: Ask re-baselined (commit 94d1dd0); its screenshot test passes. The suite is now 16 of 17; permission setup stays open for the owner (0.2 px text shift, cause not found).
+
+- 2026-11-30, implementer (branch `feat/step-5-6-close`, from `origin/dev`): the two open problems fixed; spec closed. The full Electron suite is deferred to step 9 under the owner's new rule (map, "When the Electron suite runs"), so the suite criterion stays open here.
+
+### Permission setup screenshot (commits 2df146a, af12b45)
+- **Cause.** Not the step's fractional centre itself. Throwaway diagnostics (deleted) showed each launch drew the same image throughout its run but a different one between launches, and that with every entrance animation and `will-change` removed the image was identical across launches. The step, title, subtitle and rows rose in with a `transform` animation; a layer moved by a transform animation keeps a sub-pixel raster offset picked mid-animation, which depends on frame timing. Two things then kept layers at rest: the animations' kept end state (`both`/`forwards`) and the two blurred buttons ("Request...", "Open"), which always have their own layer.
+- **Fix 1 (2df146a):** the step, title, subtitle and rows rise by `top` (a layout offset) with the same keyframes, timing and fill modes; no transform animation is left on them. Tried and dropped on the way: `backwards` fill on all of them (stable, but the rows' kept opacity is what makes them the *backdrop root*, the area the buttons' `backdrop-filter` may read, so the buttons' fill went from alpha 239 to 252); `will-change: transform` on the buttons or on the rows (same fill change); removing the buttons' blur (9,145 px change). The nav and close buttons keep `both`: their kept end state overrides `disabled:opacity-40` and the hover transforms, so changing it would change the look.
+- **Re-baseline (once).** After fix 1 every launch gave the same image, 2,626 px (glyph edges only, no shape moved) off the Lit-era baseline, which ticket 02 took in one run of the same unstable render. `permission-setup-darwin.png` was re-baselined; diff: `../assets/electron-ticket16-rebaseline-permission-setup-diff.png`. Then 5 of 5 runs alone in dev passed.
+- **Fix 2 (af12b45).** The packaged build still failed some runs (2,943 px in the full run, 3,921 px in one of three diagnostic runs alone; row 1 drawn 1 px shorter): the rows container kept a layer through its kept opacity. Its animation now keeps nothing (`backwards`), and each row is the backdrop root through a no-op `filter: opacity(1)`, so the buttons' fill stays at alpha 239 (118 px move by at most 2 levels, under the test's threshold; the baseline was not changed again). Proof, the test alone: 10 of 10 on the packaged build, 5 of 5 in dev. No tolerance was added.
+- `src/renderer/DESIGN.md` (Motion) records why the rise uses `top` and how the backdrop root is kept.
+
+### Show / hide crash in main (commit c7894de)
+- The packaged full run failed `Screenshot window` on an uncaught `TypeError: Object has been destroyed`: the show / hide toggle reached `changeAllWindowsVisibility` while the app closed and called `isVisible()` on the destroyed header. It now returns when the header is missing or destroyed. A `window-manager` unit test (written first, failed with the same error) covers it. The test passed when rerun alone.
+
+### Electron runs, before the owner's rule
+- Full suite in dev (after 2df146a and 8cab5cd): 14 passed, 3 failed (`Settings window`, the Ask and Listen smoke tests). In all three the header window was blank for 30 s, so no header button was found; each passed when rerun alone. Cause not found; it did not repeat.
+- Full suite on the packaged build (same code): 15 passed, 2 failed (`Screenshot window`, fixed by c7894de and passed alone; `permission setup window`, failed alone too, fixed by af12b45).
+- A third full run (dev, on af12b45) was stopped after 9 of 17 (all passed) to rebuild with c7894de; then the owner's rule stopped full runs. The last full suite on the final code is step 9's.
+
+### Dashboard: no component writes its own values (commit 8cab5cd)
+- 375 classes in 27 files (pages, `components/activity`, `components/layout`, `components/settings`) now read 70 new tokens in `app/theme.css`, each with the old value: 62 colors (the Tailwind 3 gray, slate, stone, blue, green, red, purple and yellow classes, and the hex values `#f2f2f2`, `#f7f7f7`, `#282828`, `#e5e5e5`, `#d9d9d9`, `#007AFF`, `#E5E5EA`, `#F4F5FA`, `#FDFCF9`, `#3146FF`, `#1F2CF3`, white and black), 4 radii (Tailwind's xl, 2xl, 3xl at its values, and the sidebar toggle's 20px) and 4 shadows (Tailwind's xs, md, lg at its values, and the "Session not found" card's `0 30px 90px -50px rgba(15, 23, 42, 0.45)`). Names are roles (Surface, Canvas, Ink ..., Session ..., Sidebar ... in Kosmos's sidebar names, Info / Positive / Negative ...), not palette steps; none was copied from the parked `feat/kosmos-presets` mapping. `rounded-[8px]`, `rounded-[4px]` and plain `rounded` reuse `rounded-lg` and `rounded-sm` (same 8px and 4px). The collapsed sidebar button's `rounded-[20px]` was dead (`rounded-md` came later in the CSS and won) and is deleted.
+- `globals.css` reads Line and Ink faint for its Tailwind 3 border and placeholder defaults and drops the unused create-next-app rgb variables; `tailwind-v3-colors.css` is deleted.
+- **Proof.** The dashboard screenshot script (headless, same Chromium build), before and after: **0 differing pixels on all 10 pages.** Noise between two runs of the same code: before vs before: 04-activity-details 8 px and 05-personalize 1 px, at most 1 level; one "after" run showed 196 px on 10-download (icon and card-corner edges) that the next run did not, and that run is 0 on every page. Hover, focus, the collapsed sidebar, the sign-in states and "Session not found" do not appear in the screenshots, so the built CSS was compared as well: all 163 old/new class pairs compile to the same declarations once variables are resolved (5 of them in other units with the same computed value: 0.25rem, 4px and calc(0.5rem - 4px); 8px and 0.5rem).
+- Left on purpose: `components/ui` is Kosmos's source, changed only through the theme (the avatar's `outline-black/10` edge, `rounded-[inherit]`); font sizes such as `text-[13px]` are not a color, shadow or radius.
+- Guard: `whisper_web/__tests__/theme.test.ts` now fails on a palette class, hex or rgb value, arbitrary color or shadow, or pixel radius in a page or dashboard component (it found the code block's two `!important` classes the first pass missed). `whisper_web/DESIGN.md` lists every new token.
+
+### Checks (2026-11-30, `feat/step-5-6-close`)
+- `pnpm lint`: 0 errors, 0 warnings. `pnpm format:check`: clean. `pnpm typecheck`: passes. `pnpm test`: 59 files, 785 tests pass (one run had `activity-page.test.tsx`'s infinite-scroll test fail once; it passed alone and in the full rerun). `pnpm run build:all`: builds.
+

@@ -27,7 +27,7 @@ beforeEach(async () => {
   });
   const { askService } = createAskSetup();
   const { listenService, settingsService } = buildListen({
-    relayUrl: "ws://127.0.0.1:9",
+    sonioxUrl: "ws://127.0.0.1:9",
   });
 
   registerIpc({

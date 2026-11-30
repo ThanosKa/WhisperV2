@@ -11,7 +11,9 @@ import {
   createListenService,
   type ListenService,
 } from "@/main/listen/listen-service";
+import { createLeaseClient } from "@/main/listen/stt/lease-client";
 import { createSttService } from "@/main/listen/stt/stt-service";
+import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import { createSummaryService } from "@/main/listen/summary/summary-service";
 import type { LlmClient } from "@/main/llm/llm-client";
 import {
@@ -19,6 +21,7 @@ import {
   type SettingsService,
 } from "@/main/settings/settings-service";
 import type { FakeRelay } from "./fake-relay";
+import { createFakeWhisperApp } from "./fake-whisper-app";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
@@ -46,7 +49,7 @@ export function openListenDatabase(): Repositories {
   return createRepositories({ db: sqliteClient.getDb() });
 }
 
-export function buildListen({ relayUrl }: { relayUrl: string }): ListenWorld {
+export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
   const repositories = openListenDatabase();
   const windows = createWindowsRecorder({ open: ["header", "listen"] });
   const chat = vi.fn<LlmClient["chat"]>(async () => ({ content: "{}" }));
@@ -59,15 +62,21 @@ export function buildListen({ relayUrl }: { relayUrl: string }): ListenWorld {
     windows,
   });
   const config = settingsFromUserConfig({ userConfig: undefined });
+  const whisperApp = createFakeWhisperApp();
 
   const build = () =>
     createListenService({
       sttService: createSttService({
-        relayUrl,
+        leaseClient: createLeaseClient({
+          apiBaseUrl: whisperApp.baseUrl,
+          fetch: whisperApp.fetch,
+          currentUser,
+        }),
+        sonioxUrl,
+        timing: productionSttTiming,
         maxUtteranceChars: config.maxUtteranceChars,
         languageOverride: undefined,
         systemAudioPath: () => "/no/SystemAudioDump",
-        currentUser,
         windows,
       }),
       summaryService: createSummaryService({

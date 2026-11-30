@@ -14,6 +14,9 @@ import {
   type SttServiceDependencies,
 } from "@/main/listen/stt/stt-service";
 import type { CurrentUser } from "@/main/db/current-user";
+import { createLeaseClient } from "@/main/listen/stt/lease-client";
+import { productionSttTiming } from "@/main/listen/stt/stt-timing";
+import { createFakeWhisperApp } from "@/tests/support/fake-whisper-app";
 import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   createWindowsRecorder,
@@ -27,17 +30,23 @@ const signedIn: CurrentUser = {
 };
 
 let relay: FakeRelay;
+const whisperApp = createFakeWhisperApp();
 let windows: WindowsRecorder;
 let service: SttService;
 let utterances: { speaker: string; text: string }[];
 
 const build = (overrides: Partial<SttServiceDependencies> = {}) => {
   service = createSttService({
-    relayUrl: relay.url,
+    leaseClient: createLeaseClient({
+      apiBaseUrl: whisperApp.baseUrl,
+      fetch: whisperApp.fetch,
+      currentUser: () => signedIn,
+    }),
+    sonioxUrl: relay.url,
+    timing: productionSttTiming,
     maxUtteranceChars: 50,
     languageOverride: undefined,
     systemAudioPath: () => "/no/SystemAudioDump",
-    currentUser: () => signedIn,
     windows,
     ...overrides,
   });
@@ -215,7 +224,13 @@ describe("the relay connection", () => {
   });
 
   test("a signed-out user gets no relay connection", async () => {
-    build({ currentUser: () => ({ kind: "signedOut" }) });
+    build({
+      leaseClient: createLeaseClient({
+        apiBaseUrl: whisperApp.baseUrl,
+        fetch: whisperApp.fetch,
+        currentUser: () => ({ kind: "signedOut" }),
+      }),
+    });
 
     await expect(
       service.initializeSttSessions({ language: "en" }),

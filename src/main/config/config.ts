@@ -15,7 +15,7 @@ const SmartTriggerSchema = z.object({
 });
 
 const SettingsSchema = z.object({
-  sttRelayUrl: z.url(),
+  sonioxWsUrl: z.url(),
   analysisStep: z.number(),
   utteranceSilenceMs: z.number(),
   maxUtteranceChars: z.number(),
@@ -26,7 +26,7 @@ const SettingsSchema = z.object({
 export type Settings = z.infer<typeof SettingsSchema>;
 
 const DEFAULTS: Settings = {
-  sttRelayUrl: "wss://websocket-production-395f.up.railway.app",
+  sonioxWsUrl: "wss://stt-rt.soniox.com/transcribe-websocket",
   analysisStep: 1,
   utteranceSilenceMs: 800,
   maxUtteranceChars: 200,

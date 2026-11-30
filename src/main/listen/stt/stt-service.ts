@@ -1,39 +1,29 @@
 import { spawn, type ChildProcessByStdio } from "child_process";
-import { randomUUID } from "crypto";
 import type { Readable } from "stream";
-import WebSocket from "ws";
-import { z } from "zod";
-import type { ReadCurrentUser } from "@/main/db/current-user";
 import { logger } from "@/main/logger/logger";
 import type { Windows } from "@/main/window/window-manager";
+import {
+  audioStreams,
+  type AudioStream,
+  type Lease,
+  type LeaseAnswer,
+  type LeaseClient,
+  type StreamSeconds,
+} from "./lease-client";
+import {
+  openSonioxStream,
+  type SonioxStream,
+  type StreamEnding,
+} from "./soniox-stream";
+import type { SttTiming } from "./stt-timing";
 
 const log = logger.child({ module: "SttService" });
 
 const DB_FALLBACK_MS = 3000;
-const DEFAULT_MIME_TYPE = "audio/pcm;rate=16000";
-const QUOTA_CLOSE_CODE = 4429;
-
-function rawDataText({ raw }: { raw: WebSocket.RawData }): string {
-  if (Buffer.isBuffer(raw)) return raw.toString();
-  if (Array.isArray(raw)) return Buffer.concat(raw).toString();
-  return Buffer.from(raw).toString();
-}
 
 export type Speaker = "Me" | "Them";
-type RelayStream = "me" | "them";
 
-const RelayMessageSchema = z.object({
-  type: z.string().optional(),
-  stream: z.string().optional(),
-  speaker: z.string().optional(),
-  text: z.string().optional(),
-  promptTokens: z.number().optional(),
-  candidateTokens: z.number().optional(),
-  message: z.string().optional(),
-  code: z.string().optional(),
-});
-
-export type RelayMessage = z.infer<typeof RelayMessageSchema>;
+const speakerOf: Record<AudioStream, Speaker> = { me: "Me", them: "Them" };
 
 export type AudioContent = { data: string; mimeType?: string | undefined };
 
@@ -49,21 +39,23 @@ export type SttCallbacks = {
 };
 
 export type SttServiceDependencies = {
-  relayUrl: string;
+  leaseClient: Pick<LeaseClient, "request" | "end">;
+  sonioxUrl: string;
+  timing: SttTiming;
   maxUtteranceChars: number;
   languageOverride: string | undefined;
   systemAudioPath: () => string;
-  currentUser: ReadCurrentUser;
   windows: Pick<Windows, "send">;
 };
 
 export type SttService = ReturnType<typeof createSttService>;
 
-type RelayConnection = {
-  socket: WebSocket;
-  relaySessionId: string | null;
-  ready: boolean;
+type LiveLease = {
+  lease: Lease;
+  streams: Record<AudioStream, SonioxStream>;
 };
+
+type Refusal = Exclude<LeaseAnswer, { kind: "lease" }>;
 
 type Utterance = {
   buffer: string;
@@ -116,26 +108,27 @@ function killExistingSystemAudioDump(): Promise<void> {
   });
 }
 
-/** Live transcription through the STT relay: the microphone ("Me") and system audio ("Them"). */
+/** Live transcription straight to Soniox on WhisperAPP leases: the microphone ("Me") and system audio ("Them"). */
 export function createSttService({
-  relayUrl,
+  leaseClient,
+  sonioxUrl,
+  timing,
   maxUtteranceChars,
   languageOverride,
   systemAudioPath,
-  currentUser,
   windows,
 }: SttServiceDependencies) {
   let callbacks: SttCallbacks | null = null;
-  let connection: RelayConnection | null = null;
+  let live: LiveLease | null = null;
+  let generation = 0;
+  let endingLease: Promise<void> = Promise.resolve();
   let systemAudioProc: SystemAudioProcess | null = null;
   const utterances: Record<Speaker, Utterance> = {
     Me: freshUtterance(),
     Them: freshUtterance(),
   };
 
-  const relaySessionId = () => connection?.relaySessionId ?? null;
-
-  const isSessionActive = (): boolean => connection?.ready === true;
+  const isSessionActive = (): boolean => live !== null;
 
   const emitFinalUtterance = ({
     speaker,
@@ -235,7 +228,7 @@ export function createSttService({
         if (segment) {
           log.info(
             {
-              relaySessionId: relaySessionId(),
+              leaseId: live?.lease.leaseId ?? null,
               speaker,
               chars: segment.length,
               limit: maxUtteranceChars,
@@ -294,264 +287,246 @@ export function createSttService({
     flushCompletion({ speaker, sendToUI: true });
   };
 
-  const teardownConnection = () => {
-    connection = null;
+  const resetCommitted = () => {
     utterances.Me.committed = 0;
     utterances.Them.committed = 0;
   };
 
-  const closeRelayConnection = ({ sendClose }: { sendClose: boolean }) => {
-    const current = connection;
-    if (!current) return;
-    const { socket } = current;
-
-    if (sendClose && socket.readyState === WebSocket.OPEN) {
-      try {
-        socket.send(
-          JSON.stringify({ type: "CLOSE", sessionId: current.relaySessionId }),
-        );
-      } catch (err) {
-        log.warn(
-          { err, relaySessionId: current.relaySessionId },
-          "Failed to notify relay about close",
-        );
-      }
+  const flushBoth = () => {
+    for (const speaker of Object.values(speakerOf)) {
+      const { timer } = utterances[speaker];
+      if (timer) clearTimeout(timer);
+      flushCompletion({ speaker, sendToUI: true });
+      utterances[speaker] = freshUtterance();
     }
-    try {
-      socket.close();
-    } catch (err) {
-      log.warn(
-        { err, relaySessionId: current.relaySessionId },
-        "Error while closing relay socket",
+  };
+
+  const secondsUsed = ({
+    lease,
+    streams,
+  }: {
+    lease: Lease;
+    streams: Record<AudioStream, SonioxStream | undefined>;
+  }): StreamSeconds => {
+    const used = (stream: SonioxStream | undefined) =>
+      Math.min(lease.leaseSeconds, Math.ceil(stream?.secondsOpen() ?? 0));
+    return { me: used(streams.me), them: used(streams.them) };
+  };
+
+  const endLease = ({
+    lease,
+    seconds,
+    reason,
+  }: {
+    lease: Lease;
+    seconds: StreamSeconds;
+    reason: string;
+  }): void => {
+    const { leaseId } = lease;
+    const ending = leaseClient.end({ leaseId, seconds }).then(
+      (answer) => {
+        if (answer.kind === "ended") {
+          log.info({ leaseId, seconds, reason }, "Lease ended early");
+        } else {
+          log.warn({ leaseId, seconds, reason, answer }, "Lease end refused");
+        }
+      },
+      (err: unknown) => log.error({ err, leaseId }, "Lease end failed"),
+    );
+    endingLease = endingLease.then(() => ending);
+  };
+
+  const refusalError = ({ refusal }: { refusal: Refusal }): Error => {
+    switch (refusal.kind) {
+      case "quotaExceeded":
+        return new Error(`STT audio quota exceeded until ${refusal.resetAt}`);
+      case "leaseLimit":
+        return new Error("STT lease refused: too many open leases");
+      case "signedOut":
+        return new Error("STT lease refused: missing or expired session");
+      case "failed":
+        return new Error(`STT lease failed: ${refusal.reason}`);
+    }
+  };
+
+  const requestLease = async (): Promise<LeaseAnswer> => {
+    await endingLease;
+    const answer = await leaseClient.request();
+    if (answer.kind === "lease") {
+      log.info(
+        {
+          leaseId: answer.lease.leaseId,
+          leaseSeconds: answer.lease.leaseSeconds,
+          audioSecondsRemaining: answer.lease.quotaStatus.audioSecondsRemaining,
+        },
+        "Lease granted",
       );
+    } else {
+      log.warn({ answer }, "Lease refused");
     }
-    teardownConnection();
+    if (answer.kind === "quotaExceeded") {
+      callbacks?.onQuotaExceeded(answer.resetAt);
+    }
+    return answer;
   };
 
-  const onRelayMessage = ({
-    own,
-    message,
-    settle,
+  const disconnect = ({
+    current,
+    reason,
   }: {
-    own: RelayConnection;
-    message: RelayMessage;
-    settle: (error?: Error) => void;
-  }) => {
-    const streamId = (message.stream || message.speaker || "").toLowerCase();
-    const speaker: Speaker = streamId === "them" ? "Them" : "Me";
-
-    switch (message.type) {
-      case "CONNECTED":
-        own.ready = true;
-        settle();
-        break;
-      case "PARTIAL":
-        if (message.text && message.text !== "<noise>")
-          onPartial({ speaker, textChunk: message.text });
-        break;
-      case "TURN_COMPLETE":
-        onTurnComplete(speaker);
-        break;
-      case "USAGE":
-        log.info(
-          {
-            relaySessionId: own.relaySessionId,
-            speaker,
-            tokensIn: message.promptTokens,
-            tokensOut: message.candidateTokens,
-          },
-          "Stream usage",
-        );
-        break;
-      case "ERROR":
-        log.error(
-          {
-            relaySessionId: own.relaySessionId,
-            code: message.code,
-            relayMessage: message.message,
-          },
-          "Relay error",
-        );
-        if (!own.ready) settle(new Error(message.message || "Relay error"));
-        break;
-      case "CLOSED":
-        log.info(
-          { relaySessionId: own.relaySessionId, stream: streamId || "all" },
-          "Relay closed stream",
-        );
-        break;
-      case "ACK":
-        break;
-      case undefined:
-      default:
-        log.info(
-          { relaySessionId: own.relaySessionId, type: message.type },
-          "Relay event",
-        );
-    }
+    current: LiveLease;
+    reason: string;
+  }): void => {
+    if (live !== current) return;
+    live = null;
+    resetCommitted();
+    const seconds = secondsUsed(current);
+    audioStreams.forEach((stream) => current.streams[stream].close());
+    log.warn({ leaseId: current.lease.leaseId, reason }, "STT disconnected");
+    endLease({ lease: current.lease, seconds, reason });
   };
 
-  const openRelayConnection = ({
-    language,
+  const renewLease = async ({
+    current,
   }: {
-    language: string;
+    current: LiveLease;
   }): Promise<void> => {
-    if (connection) closeRelayConnection({ sendClose: false });
+    if (live !== current) return;
+    live = null;
+    const started = generation;
+    log.info({ leaseId: current.lease.leaseId }, "Lease ran out");
+    await Promise.all(
+      audioStreams.map((stream) => current.streams[stream].finish()),
+    );
+    flushBoth();
+    if (started !== generation) return;
 
-    return new Promise((resolve, reject) => {
-      let settled = false;
-      const settle = (error?: Error) => {
-        if (settled) return;
-        settled = true;
-        if (error) reject(error);
-        else resolve();
-      };
-
-      log.info({ relayUrl, language }, "Connecting to STT relay");
-
-      const user = currentUser();
-      if (user.kind !== "signedIn") {
-        const error = new Error(
-          "STT relay connection blocked: missing authenticated session",
-        );
-        log.error({ err: error }, "STT relay connection blocked");
-        settle(error);
+    const answer = await requestLease();
+    if (started !== generation) {
+      if (answer.kind === "lease") {
+        endLease({
+          lease: answer.lease,
+          seconds: { me: 0, them: 0 },
+          reason: "closed while renewing",
+        });
+      }
+      return;
+    }
+    if (answer.kind !== "lease") return;
+    try {
+      const next = await openLease({ lease: answer.lease });
+      if (started !== generation) {
+        audioStreams.forEach((stream) => next.streams[stream].close());
+        endLease({
+          lease: answer.lease,
+          seconds: secondsUsed(next),
+          reason: "closed while renewing",
+        });
         return;
       }
+      live = next;
+    } catch (err) {
+      log.error({ err }, "STT could not continue on a new lease");
+    }
+  };
 
-      const socket = new WebSocket(relayUrl, {
-        headers: { "X-Session-UUID": user.sessionUuid },
-      });
-      const own: RelayConnection = {
-        socket,
-        relaySessionId: null,
-        ready: false,
-      };
-      connection = own;
-      const isCurrent = () => connection === own;
+  const onStreamEnded = ({
+    lease,
+    stream,
+    ending,
+  }: {
+    lease: Lease;
+    stream: AudioStream;
+    ending: StreamEnding;
+  }): void => {
+    const current = live;
+    if (!current || current.lease.leaseId !== lease.leaseId) return;
+    switch (ending.kind) {
+      case "leaseExpired":
+        void renewLease({ current });
+        return;
+      case "finished":
+        disconnect({ current, reason: `${stream} finished unexpectedly` });
+        return;
+      case "refused":
+        disconnect({
+          current,
+          reason: `${stream} refused: ${ending.errorCode} ${ending.errorType ?? ""}`,
+        });
+        return;
+      case "dropped":
+        disconnect({
+          current,
+          reason: `${stream} dropped: ${ending.closeCode} ${ending.reason}`,
+        });
+        return;
+    }
+  };
 
-      socket.on("open", () => {
-        own.relaySessionId = randomUUID();
-        try {
-          socket.send(
-            JSON.stringify({
-              type: "OPEN",
-              sessionId: own.relaySessionId,
-              streams: ["me", "them"],
-            }),
-          );
-        } catch (err) {
-          log.error(
-            { err, relaySessionId: own.relaySessionId },
-            "Failed to send OPEN payload to relay",
-          );
-          settle(err instanceof Error ? err : new Error(String(err)));
-        }
-      });
-
-      socket.on("message", (raw: WebSocket.RawData) => {
-        if (!isCurrent()) {
-          log.debug(
-            { relaySessionId: own.relaySessionId },
-            "Ignoring a message from an old relay socket",
-          );
-          return;
-        }
-        let json: unknown;
-        try {
-          json = JSON.parse(rawDataText({ raw }));
-        } catch (err) {
-          log.warn(
-            { err, relaySessionId: own.relaySessionId },
-            "Failed to parse relay payload",
-          );
-          return;
-        }
-        const parsed = RelayMessageSchema.safeParse(json);
-        if (!parsed.success) {
-          log.warn(
-            {
-              relaySessionId: own.relaySessionId,
-              issues: z.prettifyError(parsed.error),
-            },
-            "Ignoring relay payload of unexpected shape",
-          );
-          return;
-        }
-        onRelayMessage({ own, message: parsed.data, settle });
-      });
-
-      socket.on("error", (err: Error) => {
-        log.error(
-          { err, relaySessionId: own.relaySessionId },
-          "Relay socket error",
-        );
-        if (!own.ready) settle(err);
-      });
-
-      socket.on("close", (code: number, reason: Buffer) => {
-        const reasonStr = reason.toString() || "";
-        log.info(
-          {
-            relaySessionId: own.relaySessionId,
-            code,
-            reason: reasonStr,
-            current: isCurrent(),
+  const openLease = async ({ lease }: { lease: Lease }): Promise<LiveLease> => {
+    const opening = await Promise.allSettled(
+      audioStreams.map((stream) =>
+        openSonioxStream({
+          url: sonioxUrl,
+          apiKey: lease.keys[stream],
+          label: `${lease.leaseId}:${stream}`,
+          timing,
+          events: {
+            onText: (text) =>
+              onPartial({ speaker: speakerOf[stream], textChunk: text }),
+            onEndpoint: () => onTurnComplete(speakerOf[stream]),
+            onEnded: (ending) => onStreamEnded({ lease, stream, ending }),
           },
-          "Relay socket closed",
-        );
-        if (!own.ready)
-          settle(new Error("Relay connection closed before ready"));
-        if (!isCurrent()) return;
+        }),
+      ),
+    );
+    const [me, them] = opening;
+    if (me?.status === "fulfilled" && them?.status === "fulfilled") {
+      const streams = { me: me.value, them: them.value };
+      if (streams.me.isOpen() && streams.them.isOpen()) {
+        return { lease, streams };
+      }
+    }
 
-        if (code === QUOTA_CLOSE_CODE) {
-          const resetAt =
-            reasonStr.match(/resetAt=([^\s]+)/)?.[1] ??
-            new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-          log.info(
-            { relaySessionId: own.relaySessionId, resetAt },
-            "STT quota exceeded",
-          );
-          callbacks?.onQuotaExceeded(resetAt);
-        }
-        if (isCurrent()) teardownConnection();
-      });
+    const opened = {
+      me: me?.status === "fulfilled" ? me.value : undefined,
+      them: them?.status === "fulfilled" ? them.value : undefined,
+    };
+    const seconds = secondsUsed({ lease, streams: opened });
+    opened.me?.close();
+    opened.them?.close();
+    endLease({ lease, seconds, reason: "streams failed to open" });
+    const failure = opening.find((result) => result.status === "rejected");
+    throw failure?.reason instanceof Error
+      ? failure.reason
+      : new Error("Soniox streams closed while opening");
+  };
+
+  const finishLive = async (): Promise<void> => {
+    const current = live;
+    live = null;
+    if (!current) return;
+    await Promise.all(
+      audioStreams.map((stream) => current.streams[stream].finish()),
+    );
+    endLease({
+      lease: current.lease,
+      seconds: secondsUsed(current),
+      reason: "stopped",
     });
   };
 
-  const sendRelayAudio = ({
+  const sendAudio = ({
     stream,
     data,
-    mimeType,
   }: {
-    stream: RelayStream;
+    stream: AudioStream;
     data: string;
-    mimeType: string;
   }) => {
-    const current = connection;
-    if (!current || current.socket.readyState !== WebSocket.OPEN) {
-      throw new Error("Relay connection not ready");
-    }
-    if (!data) {
-      throw new Error("Invalid audio payload");
-    }
-    try {
-      current.socket.send(
-        JSON.stringify({
-          type: "AUDIO",
-          sessionId: current.relaySessionId,
-          stream,
-          mimeType,
-          data,
-        }),
-      );
-    } catch (err) {
-      log.error(
-        { err, relaySessionId: current.relaySessionId, stream },
-        "Failed to send audio to relay",
-      );
-      throw err;
-    }
+    const current = live;
+    if (!current) throw new Error("STT session not active");
+    if (!data) throw new Error("Invalid audio payload");
+    current.streams[stream].sendAudio(Buffer.from(data, "base64"));
   };
 
   const stopMacOSAudioCapture = (): void => {
@@ -572,30 +547,40 @@ export function createSttService({
       language: string;
     }): Promise<void> {
       const effectiveLanguage = languageOverride || language || "en";
-      log.info({ language: effectiveLanguage }, "Initializing STT relay");
-      await openRelayConnection({ language: effectiveLanguage });
-      log.info({ relaySessionId: relaySessionId() }, "STT relay connected");
+      generation += 1;
+      const started = generation;
+      if (live) {
+        await finishLive();
+        flushBoth();
+      }
+      log.info({ language: effectiveLanguage }, "Starting STT on a new lease");
+      const answer = await requestLease();
+      if (answer.kind !== "lease") throw refusalError({ refusal: answer });
+      const next = await openLease({ lease: answer.lease });
+      if (started !== generation) {
+        audioStreams.forEach((stream) => next.streams[stream].close());
+        endLease({
+          lease: answer.lease,
+          seconds: secondsUsed(next),
+          reason: "closed while starting",
+        });
+        throw new Error("STT start was cancelled by a stop");
+      }
+      live = next;
+      resetCommitted();
+      log.info({ leaseId: next.lease.leaseId }, "STT connected to Soniox");
     },
 
-    async sendMicAudioContent({ data, mimeType }: AudioContent): Promise<void> {
+    async sendMicAudioContent({ data }: AudioContent): Promise<void> {
       if (!isSessionActive()) throw new Error("User STT session not active");
-      sendRelayAudio({
-        stream: "me",
-        data,
-        mimeType: mimeType || DEFAULT_MIME_TYPE,
-      });
+      sendAudio({ stream: "me", data });
     },
 
     async sendSystemAudioContent({
       data,
-      mimeType,
     }: AudioContent): Promise<{ success: true }> {
       if (!isSessionActive()) throw new Error("Them STT session not active");
-      sendRelayAudio({
-        stream: "them",
-        data,
-        mimeType: mimeType || DEFAULT_MIME_TYPE,
-      });
+      sendAudio({ stream: "them", data });
       return { success: true };
     },
 
@@ -604,7 +589,7 @@ export function createSttService({
 
       await killExistingSystemAudioDump();
       log.info(
-        { relaySessionId: relaySessionId() },
+        { leaseId: live?.lease.leaseId ?? null },
         'Starting macOS audio capture for "Them"',
       );
 
@@ -641,14 +626,10 @@ export function createSttService({
           });
           if (isSessionActive()) {
             try {
-              sendRelayAudio({
-                stream: "them",
-                data: base64Data,
-                mimeType: DEFAULT_MIME_TYPE,
-              });
+              sendAudio({ stream: "them", data: base64Data });
             } catch (err) {
               log.error(
-                { err, relaySessionId: relaySessionId() },
+                { err, leaseId: live?.lease.leaseId ?? null },
                 "Error sending system audio",
               );
             }
@@ -674,13 +655,11 @@ export function createSttService({
     isSessionActive,
 
     async closeSessions(): Promise<void> {
+      generation += 1;
       stopMacOSAudioCapture();
-      for (const speaker of ["Me", "Them"] as const) {
-        const { timer } = utterances[speaker];
-        if (timer) clearTimeout(timer);
-        utterances[speaker] = freshUtterance();
-      }
-      closeRelayConnection({ sendClose: true });
+      await finishLive();
+      flushBoth();
+      resetCommitted();
       log.info("All STT sessions closed");
     },
   };

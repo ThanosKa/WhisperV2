@@ -18,7 +18,7 @@ export const UserProfileSchema = z.object({
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-/** Who is signed in. The session UUID is what WhisperAPP and the relay accept as the user's key. */
+/** Who is signed in. The session UUID is what WhisperAPP accepts as the user's key. */
 export type CurrentUser =
   | { kind: "signedOut" }
   | { kind: "signedIn"; profile: UserProfile; sessionUuid: string };

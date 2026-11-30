@@ -7,7 +7,7 @@ const EnvSchema = z.object({
     .url()
     .default(DEFAULT_API_BASE_URL)
     .transform((url) => url.replace(/\/$/, "")),
-  STT_RELAY_URL: z.url().optional(),
+  SONIOX_WS_URL: z.url().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
   OPENAI_TRANSCRIBE_LANG: z.string().optional(),
   ELECTRON_RENDERER_URL: z.url().optional(),

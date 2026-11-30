@@ -12,5 +12,7 @@
     "**/*.tsx",
     "../shared/**/*.ts",
     "../preload/window-api.d.ts"
-  ]
+  ],
+  // Worklets have their own global scope: audio/worklet/tsconfig.json.
+  "exclude": ["audio/worklet"]
 }

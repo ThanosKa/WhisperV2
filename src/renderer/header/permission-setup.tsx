@@ -338,7 +338,7 @@ function PermissionRow({
   button: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 rounded-xl border border-border bg-white-a5 px-6 py-5">
+    <div className="flex items-center justify-between gap-6 rounded-xl border border-border bg-white-a5 px-6 py-5 [filter:opacity(1)]">
       <div className="flex min-w-0 items-center gap-4">
         {icon}
         <div className="flex flex-col gap-1">

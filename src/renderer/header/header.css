@@ -111,7 +111,7 @@ body {
   --animate-permission-subtitle-in: permission-lift-in
     var(--transition-duration-reveal) var(--ease-css-out) 0.4s both;
   --animate-permission-rows-in: permission-lift-in
-    var(--transition-duration-reveal) var(--ease-css-out) 0.5s both;
+    var(--transition-duration-reveal) var(--ease-css-out) 0.5s backwards;
   --animate-permission-command-in: permission-slide-in
     var(--transition-duration-enter) var(--ease-css-out) both;
   --animate-permission-nav-in: permission-rise-in

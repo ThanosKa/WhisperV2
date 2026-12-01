@@ -61,7 +61,7 @@ The map ends when nothing is left to decide before someone starts doing the work
 
 - [Error reporting from the desktop app](issues/20-error-reporting.md): which service, what leaves the Mac, opt-out, and when (after step 4a-1); opened 2026-11-28.
 - Logo shown wrong: the owner says the logo does not look right; where (app icon, dock, windows, dashboard, site) not yet found. Noted 2026-12-01, after the release.
-- Windows sign-in prompt names Electron: after sign-in the browser opens a `whisper://` deep link and asks to open the app; on Windows it may say "Open Electron" instead of "Whisper" (protocol registered with the wrong name, `src/main/deep-links.ts`). Needs a Windows machine to check. Noted 2026-12-01, after the release.
+- Windows sign-in prompt names Electron: after sign-in the browser opens a `whisper://` deep link and asks to open the app; on Windows it may say "Open Electron" instead of "Whisper" (protocol registered with the wrong name, `src/main/deep-links.ts`). Checked from the Mac by reading the code against the standard Electron way (owner, 2026-12-01); a Windows machine confirms it. Noted 2026-12-01, after the release.
 - Logs: the desktop's pino logs (local only, see the error-reporting entry) and pretty output in development; WhisperAPP writes full prompts and transcripts to a local `llm_logs/` folder in development (`src/lib/fileLogger.ts`), which may go. Noted 2026-12-01, after the release.
 
 ## Out of scope

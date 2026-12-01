@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (pre-checks). The suite runs offline against the local fake server, so it does not wait for WhisperAPP.
 
-**Status:** ready-for-agent
+**Status:** deferred (owner, 2026-12-01: no release now; more refactoring comes first, so these wait until a release is due)
 
 **Model:** Sonnet (run `/model sonnet` before `/implement`). Opus only to debug a failure whose cause is unknown.
 

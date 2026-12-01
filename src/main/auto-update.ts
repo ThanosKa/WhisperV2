@@ -5,7 +5,6 @@ import { logger } from "./logger/logger";
 
 const log = logger.child({ module: "AutoUpdater" });
 
-/** The part of electron-updater's `autoUpdater` this module uses, so a test can stand in for it. */
 export type Updater = {
   on(event: "checking-for-update", listener: () => void): unknown;
   on(
@@ -30,10 +29,6 @@ export type AutoUpdateDependencies = {
   isDevelopment: boolean;
 };
 
-/**
- * Checks for an update once and tells every window what happens: found, none, failed, downloaded.
- * The version, date and name sent with each notice come from the one info object electron-updater passes.
- */
 export function startAutoUpdate({
   updater,
   windows,

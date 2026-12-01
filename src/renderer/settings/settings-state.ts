@@ -4,7 +4,6 @@ export type Account =
   | { kind: "signed-out" }
   | { kind: "signed-in"; email: string | undefined };
 
-/** The account a user state describes. A signed-in state with no user is still signed in. */
 export function accountOf({ userState }: { userState: UserState }): Account {
   if (!userState.isLoggedIn) return { kind: "signed-out" };
   return {
@@ -35,7 +34,6 @@ const KEY_SYMBOLS: Record<string, string> = {
   Right: "→",
 };
 
-/** The keys of an accelerator as drawn in the window, or `null` when there is none (shown as N/A). */
 export function shortcutKeys({
   accelerator,
   isMac,

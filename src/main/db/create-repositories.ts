@@ -8,7 +8,6 @@ import { createPresetRepository } from "./repositories/preset";
 import { createSessionRepository } from "./repositories/session";
 import { createUserRepository } from "./repositories/user";
 
-/** Every repository over one open database. The composition root builds them once at startup. */
 export function createRepositories({ db }: { db: Database.Database }) {
   return {
     session: createSessionRepository({ db }),

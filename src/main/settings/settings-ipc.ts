@@ -6,7 +6,6 @@ import type { SettingsService } from "./settings-service";
 
 const log = logger.child({ module: "SettingsIpc" });
 
-/** The Settings window's channels: auto-update, the app version and the database folder. */
 export function registerSettingsIpc({
   settingsService,
 }: {

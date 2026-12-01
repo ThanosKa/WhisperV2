@@ -12,6 +12,5 @@ export const PILL_PREFIX = {
   define: "📘 Define",
 } as const;
 
-/** The pill that asks Ask to define a term: `📘 Define <term>`. */
 export const definePill = ({ term }: { term: string }): string =>
   `${PILL_PREFIX.define} ${term}`;

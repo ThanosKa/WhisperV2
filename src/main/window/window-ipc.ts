@@ -2,10 +2,6 @@ import { shell } from "electron";
 import * as windowManager from "./window-manager";
 import { handle, on } from "@/main/ipc/typed-ipc";
 
-/**
- * The windows' own channels: moving, resizing, showing and hiding them, the recovery toast, and the
- * links they open. `dashboardUrl` is the dashboard's address, `null` when it did not start.
- */
 export function registerWindowIpc({
   dashboardUrl,
 }: {

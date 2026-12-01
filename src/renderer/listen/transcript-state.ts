@@ -96,7 +96,6 @@ export function transcriptReducer({
   }
 }
 
-/** The whole transcript as text, for the copy button. */
 export function transcriptText({
   messages,
 }: {
@@ -108,7 +107,6 @@ export function transcriptText({
     .join("\n");
 }
 
-/** The side a line sits on: the user's own on the right. */
 export function speakerSide({ speaker }: { speaker: string }): "me" | "them" {
   return speaker.toLowerCase() === "me" ? "me" : "them";
 }

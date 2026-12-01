@@ -17,7 +17,6 @@ type AutoUpdateIpcDependencies = {
   isDevelopment: boolean;
 };
 
-/** The Settings window's update buttons: check now, and install the downloaded update. */
 export function registerAutoUpdateIpc({
   updater,
   windows,

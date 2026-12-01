@@ -56,7 +56,6 @@ type SearchResultsProps = {
   onSelect: (sessionId: string) => void;
 };
 
-/** What the popup shows under the input: the help text, a spinner, the results or an empty message. */
 export function SearchResults({
   searchQuery,
   results,

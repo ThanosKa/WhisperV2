@@ -1,9 +1,5 @@
 import type { Logger } from "@/main/logger/logger";
 
-/**
- * A route's work, with its failure answer: runs `run`, and when it throws, logs `message` with the
- * error and `context` (the request's ids) and answers `fail(err)`, the route's own 500 body.
- */
 export function answerOrFail<Answer, Failure>({
   log,
   message,

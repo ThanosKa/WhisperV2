@@ -12,7 +12,6 @@ const authLog = logger.child({ module: "Auth" });
 const SCHEME = "whisper";
 const PREFIX = `${SCHEME}://`;
 
-/** The part of Electron's `app` this module uses, so a test can stand in for it. */
 export type ProtocolApp = {
   readonly isPackaged: boolean;
   isDefaultProtocolClient(protocol: string): boolean;
@@ -40,7 +39,6 @@ export type DeepLinksDependencies = {
   defaultApp: boolean;
 };
 
-/** What a link needs from auth: the second half of the browser sign-in. */
 export type SignInAuth = Pick<Auth, "completeSignIn">;
 
 export type DeepLinks = {
@@ -131,11 +129,6 @@ function registerProtocol({
   }
 }
 
-/**
- * Registers `whisper://`, listens for links (a second launch on Windows and Linux, `open-url` on macOS)
- * and handles them: the sign-in callback, the personalize link and navigation to a dashboard page.
- * Call it once, as early as the single-instance lock allows. A link that comes before `start` is kept.
- */
 export function setupDeepLinks({
   app,
   windows,

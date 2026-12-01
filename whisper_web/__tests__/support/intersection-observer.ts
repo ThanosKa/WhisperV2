@@ -52,7 +52,6 @@ export const installIntersectionObserver = () => {
   globalThis.IntersectionObserver = FakeIntersectionObserver;
 };
 
-/** Tells every observer watching `target` that it scrolled into view. */
 export const scrollIntoView = (target: Element) => {
   observers.forEach((observer) => observer.reveal(target));
 };

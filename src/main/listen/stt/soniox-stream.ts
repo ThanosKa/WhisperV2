@@ -38,7 +38,6 @@ const SonioxMessageSchema = z.object({
   error_message: z.string().optional(),
 });
 
-/** Why a Soniox stream closed. */
 export type StreamEnding =
   | { kind: "finished" }
   | { kind: "leaseExpired" }
@@ -50,14 +49,12 @@ export type StreamEnding =
     }
   | { kind: "dropped"; closeCode: number; reason: string };
 
-/** What a Soniox stream reports to its owner. */
 export type SonioxStreamEvents = {
   onText: (text: string) => void;
   onEndpoint: () => void;
   onEnded: (ending: StreamEnding) => void;
 };
 
-/** One open WebSocket to Soniox for one audio stream. */
 export type SonioxStream = {
   sendAudio: (audio: Buffer) => void;
   finish: () => Promise<void>;
@@ -129,16 +126,6 @@ type Reconnecting = { startedAt: number; timer: NodeJS.Timeout | null };
 
 type SentMessage = string | Buffer;
 
-/**
- * Opens one Soniox stream with a temporary key, sends the relay's config plus `enable_reconnect`,
- * and resolves once the config is sent. The key goes on the upgrade request:
- * https://soniox.com/docs/authentication/migrate-websocket-authentication
- *
- * After a drop it reconnects to the `reconnect_url` Soniox sent, with the same key, retrying every
- * `reconnectRetryMs` inside `reconnectWindowMs`, then resends the audio Soniox had not received
- * (everything after its `last_request`). Audio sent during the drop is kept and resent too.
- * Only when the window passes does it report `dropped`.
- */
 export function openSonioxStream({
   url,
   apiKey,

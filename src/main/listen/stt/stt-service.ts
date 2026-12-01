@@ -144,12 +144,6 @@ function killExistingSystemAudioDump(): Promise<void> {
   });
 }
 
-/**
- * Live transcription straight to Soniox on WhisperAPP leases: the microphone ("Me") and system audio ("Them").
- * Before a lease ends it takes the next one and moves both audio streams to it at a pause (an `<end>` token),
- * or hard just before the end; the old streams finish on their own and their last text lands before the new text.
- */
-/** The lease was refused for the audio quota; asking again will not help until `resetAt`. */
 export class SttQuotaExceededError extends Error {
   constructor({ resetAt }: { resetAt: string }) {
     super(`STT audio quota exceeded until ${resetAt}`);

@@ -18,14 +18,11 @@ export const UserProfileSchema = z.object({
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-/** Who is signed in. The session UUID is what WhisperAPP accepts as the user's key. */
 export type CurrentUser =
   | { kind: "signedOut" }
   | { kind: "signedIn"; profile: UserProfile; sessionUuid: string };
 
-/** The `currentUser` dependency a service receives: who is signed in right now. */
 export type ReadCurrentUser = () => CurrentUser;
 
-/** The signed-in user's id, or `null` when signed out. */
 export const userIdOf = (user: CurrentUser): string | null =>
   user.kind === "signedIn" ? user.profile.uid : null;

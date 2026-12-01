@@ -27,7 +27,6 @@ export type NavigationItem =
     }
   | { kind: "settings"; name: string; icon: string; ariaLabel: string };
 
-/** Enter and Space activate a custom button, like a click. */
 export const handleActivationKey = ({
   event,
   action,

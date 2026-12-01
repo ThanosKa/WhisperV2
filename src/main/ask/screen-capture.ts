@@ -135,7 +135,6 @@ async function captureWithDesktopCapturer({
   }
 }
 
-/** Takes a screenshot of the screen the app is on. */
 export function captureScreenshot({
   windows,
 }: {

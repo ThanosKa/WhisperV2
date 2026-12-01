@@ -8,10 +8,8 @@ const ListenStatusSchema = z.enum([
   "paused",
   "afterSession",
 ]);
-/** Where the listen session is, as main reports it on `listen:changeSessionResult`. */
 export type ListenStatus = z.infer<typeof ListenStatusSchema>;
 
-/** The status a session change leaves: main's next status on success, before the session otherwise. */
 export function listenStatusOf({
   result,
 }: {
@@ -22,7 +20,6 @@ export function listenStatusOf({
   return status.success ? status.data : "beforeSession";
 }
 
-/** The Listen button's text and name: what a click does now. It is also what the click sends main. */
 export function listenButtonText({
   status,
 }: {
@@ -42,7 +39,6 @@ export function listenButtonText({
 
 type SignedInUser = NonNullable<UserState["currentUser"]>;
 
-/** The user's plan; no plan is the free plan. */
 export function planOf({ user }: { user: SignedInUser }): string {
   return user.plan || "free";
 }
@@ -74,7 +70,6 @@ export function planTooltip({
 
 const DEFAULT_API_BASE_URL = "https://www.app-whisper.com";
 
-/** The pricing page the plan label opens, on the free plan only; `null` on any other. */
 export function pricingUrl({
   plan,
   apiBaseUrl,
@@ -86,15 +81,10 @@ export function pricingUrl({
   return `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "")}/pricing`;
 }
 
-/**
- * Whether Listen can start: the speech-to-text quota is used up until `resetAt` (an ISO time; `null`
- * when main did not say). While it is used up, the Listen button is disabled and counts down.
- */
 export type SttQuota =
   | { kind: "available" }
   | { kind: "exceeded"; resetAt: string | null };
 
-/** The quota a profile's `sttQuota` describes, or `undefined` when it has none (the shown quota stays). */
 export function sttQuotaOf({
   sttQuota,
 }: {
@@ -111,7 +101,6 @@ export function sttQuotaOf({
   };
 }
 
-/** The time left to the quota reset, as `2hr:3m:9s` (no hours under an hour); `Listen` once it has passed. */
 export function countdownText({
   resetAt,
   now,
@@ -129,7 +118,6 @@ export function countdownText({
   return `${hours > 0 ? `${hours}hr:` : ""}${minutes}m:${seconds}s`;
 }
 
-/** One key cap: a symbol or name, or the backslash, which the header draws as a slanted stroke. */
 export type ShortcutKey =
   | { kind: "text"; text: string }
   | { kind: "backslash" };
@@ -153,7 +141,6 @@ const KEY_SYMBOLS: Record<string, string> = {
   Right: "→",
 };
 
-/** The key caps of an accelerator; none when there is no accelerator. */
 export function headerShortcutKeys({
   accelerator,
   isMac,

@@ -1,4 +1,3 @@
-/** How the STT service paces leases and Soniox streams. Production uses `productionSttTiming`; tests pass short values. */
 export type SttTiming = {
   nextLeaseBeforeEndMs: number;
   openBeforeSwitchMs: number;
@@ -11,7 +10,6 @@ export type SttTiming = {
   finishTimeoutMs: number;
 };
 
-/** The direct-to-Soniox design's values. */
 export const productionSttTiming = {
   nextLeaseBeforeEndMs: 30_000,
   openBeforeSwitchMs: 1_000,

@@ -4,7 +4,6 @@ import { FAKE_LEASE_KEYS } from "./fake-whisper-app";
 
 type Stream = keyof typeof FAKE_LEASE_KEYS;
 
-/** What the app sent to the fake Soniox on one socket. */
 export type SonioxMessage =
   | { kind: "config"; config: Record<string, unknown> }
   | { kind: "audio"; bytes: Buffer }
@@ -24,7 +23,6 @@ export type SonioxConnection = {
   releaseIncoming: () => void;
 };
 
-/** A Soniox stand-in: one socket per audio stream, told apart by the temporary key on the upgrade request. */
 export type FakeRelay = {
   url: string;
   connections: SonioxConnection[];

@@ -4,7 +4,6 @@ import type {
   SystemPermissions,
 } from "@/shared/ipc-types";
 
-/** The first step grants the permissions; the second shows the commands and signs in or continues. */
 export type PermissionStep = "permissions" | "commands";
 
 export type Grants = Pick<SystemPermissions, "microphone" | "screen">;
@@ -13,7 +12,6 @@ export function allGranted({ microphone, screen }: Grants): boolean {
   return microphone === "granted" && screen === "granted";
 }
 
-/** What the bottom-right button does: go to the commands, sign in, continue to the header, or go back. */
 export type PrimaryAction =
   | "next"
   | "login"
@@ -45,7 +43,6 @@ export function primaryButton({
   }
 }
 
-/** A permission macOS has not granted is asked for (the microphone) or opened in System Settings (the screen). */
 export function needsRequest({
   status,
 }: {
@@ -54,7 +51,6 @@ export function needsRequest({
   return status !== "granted";
 }
 
-/** Whether the microphone request granted it. (A `granted` status comes only with success.) */
 export function microphoneGranted({
   result,
 }: {

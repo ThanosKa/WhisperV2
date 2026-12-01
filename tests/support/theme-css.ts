@@ -70,14 +70,12 @@ function topLevelItems(value: string): { text: string; offset: number }[] {
   return items;
 }
 
-/** The variables a span of CSS reads without a fallback, in document order (names without `--`). */
 export function varReferences({ css }: { css: string }): string[] {
   return [...mask(css).matchAll(/var\(--([\w-]+)\)/g)].flatMap(
     (match) => match[1] ?? [],
   );
 }
 
-/** The theme-bound literal values in one span of CSS, in document order. */
 export function findLiterals({ css }: { css: string }): Literal[] {
   const masked = mask(css);
   const literals: Literal[] = [];

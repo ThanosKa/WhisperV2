@@ -22,7 +22,6 @@ const ICON = "size-4 stroke-white-a90";
 
 const DOT = "size-1.5 animate-ask-dot-bounce rounded-circle bg-foreground";
 
-/** The three bouncing dots, in the header and in the thread while the answer has no text yet. */
 export function ThinkingDots({ className = "" }: { className?: string }) {
   return (
     <div className={`inline-flex items-center gap-1 ${className}`}>

@@ -5,7 +5,6 @@ export type ProfilePreset =
   | "customer_support"
   | "school";
 
-/** The profile family of a default preset; any other preset (custom, `meetings`, none) uses the meeting profiles. */
 export function profilePresetOf({
   presetId,
 }: {

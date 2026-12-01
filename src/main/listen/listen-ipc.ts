@@ -6,7 +6,6 @@ import type { ListenService } from "./listen-service";
 
 const log = logger.child({ module: "ListenIpc" });
 
-/** The Listen channels: the header's Listen button, the audio, the analysis presets and crash recovery. */
 export function registerListenIpc({
   listenService,
   settingsService,

@@ -4,7 +4,6 @@ import type { AskService } from "./ask-service";
 
 const log = logger.child({ module: "AskIpc" });
 
-/** The Ask window's channels, and the summary's question pills. */
 export function registerAskIpc({
   askService,
 }: {

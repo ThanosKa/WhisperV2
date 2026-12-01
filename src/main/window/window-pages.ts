@@ -16,15 +16,10 @@ export const WINDOW_PAGES = {
 
 const PAGES_DIR = path.join(__dirname, "../renderer");
 
-/** Where a window's page loads from: a URL (the dev server) or a file. */
 export type PageLocation =
   | { kind: "url"; url: string }
   | { kind: "file"; filePath: string };
 
-/**
- * In `pnpm dev`, electron-vite serves the entries and passes the server's address (`rendererUrl`);
- * otherwise (the built app, the packaged app, the e2e suite) they load from out/renderer/.
- */
 export function pageLocation({
   page,
   rendererUrl,
@@ -37,7 +32,6 @@ export function pageLocation({
     : { kind: "url", url: `${rendererUrl}/${page.entry}/index.html` };
 }
 
-/** Loads the page the map names for this window. */
 export function loadPage({
   win,
   location,

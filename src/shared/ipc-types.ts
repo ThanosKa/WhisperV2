@@ -1,16 +1,10 @@
 import { z } from "zod";
 import { SessionIdSchema } from "./session-id";
 
-/** A result on the `success` literal: the success branch carries its own fields, a failure its error. */
 export type Outcome<Success extends object = Record<never, never>> =
   | ({ success: true } & Success)
   | { success: false; error: string };
 
-/**
- * The user state the windows show (the header, Settings, the plan tooltip): the answer to
- * `get-current-user` and the payload of `user-state-changed`, with the plan and quotas from the
- * signed-in profile.
- */
 export type UserState = {
   currentUserMode: "unauthenticated" | "webapp";
   hasCurrentUser: boolean;
@@ -26,10 +20,8 @@ export type UserState = {
   } | null;
 };
 
-/** Step 1 of sign-in: the WhisperAPP session the browser was opened on. */
 export type SignInStart = Outcome<{ sessionUuid: string }>;
 
-/** macOS's answer for one privacy permission (Electron's `systemPreferences.getMediaAccessStatus`). */
 export type MediaAccessStatus =
   | "not-determined"
   | "granted"
@@ -44,12 +36,10 @@ export type SystemPermissions = {
   error?: string;
 };
 
-/** A denied microphone is a failure without an error message. */
 export type PermissionResult =
   | Outcome<{ status?: "granted" }>
   | { success: false; status: "denied" };
 
-/** The user-facing shortcuts, in the order they are registered. */
 export const KEYBIND_ACTIONS = [
   "moveUp",
   "moveDown",
@@ -61,12 +51,10 @@ export const KEYBIND_ACTIONS = [
   "manualScreenshot",
 ] as const;
 export type KeybindAction = (typeof KEYBIND_ACTIONS)[number];
-/** Each shortcut's accelerator (`settings:getCurrentShortcuts`). */
 export type Keybinds = Record<KeybindAction, string>;
 
 export type ScreenshotData = { base64: string; timestamp: number };
 
-/** What the Ask window renders (sent as `ask:stateUpdate`). */
 export type AskState = {
   isVisible: boolean;
   isLoading: boolean;
@@ -83,7 +71,6 @@ export type AskState = {
   citations: unknown;
 };
 
-/** A session the app quit during, as the header and the recovery toast show it. */
 export const StrandedSessionInfoSchema = z.object({
   id: SessionIdSchema,
   title: z.string(),
@@ -91,7 +78,6 @@ export const StrandedSessionInfoSchema = z.object({
 });
 export type StrandedSessionInfo = z.infer<typeof StrandedSessionInfoSchema>;
 
-/** Listen's handlers: some answer success with `error: null`, which the wire keeps. */
 export type ListenResult = Outcome<{ error?: null }>;
 
 export const RectangleSchema = z.object({
@@ -102,7 +88,6 @@ export const RectangleSchema = z.object({
 });
 export type Rectangle = z.infer<typeof RectangleSchema>;
 
-/** The displays the Settings window lists, and the one the app is on (`get-displays`). */
 export type DisplayList = {
   currentDisplayId: number | null;
   displays: {

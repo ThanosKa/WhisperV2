@@ -17,6 +17,8 @@ Each area has its own `CLAUDE.md` where it exists; it loads when you work there.
 
 Run before you call a task done, and report any that fail: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`. Lint is Oxlint and format is oxfmt; `pnpm lint:fix` and `pnpm format` repair them.
 
+Comments are banned by lint (`local/no-comments`): do not write them; let names and types say it. Only a license header, an `oxlint-disable` with its reason, and the few external-constraint notes already marked with one stay.
+
 The Electron suite (`pnpm test:e2e`, `pnpm run package:e2e`) opens windows on the owner's screen. It runs once, at the end of a cleanup or release, when the owner asks. Prove a fix to one window by running that single Electron test alone, and only when `pnpm test` cannot reach it.
 
 ## Git

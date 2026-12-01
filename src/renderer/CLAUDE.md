@@ -14,8 +14,8 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 
 - Everything goes through `window.api.<feature>.<method>` (`ask`, `listen`, `settings`, ...), typed from `src/shared/ipc.ts` through `src/preload/window-api.d.ts`. A window makes no network call: WhisperAPP and Soniox are main's business.
 - Events from main: `useIpcEvent({ channel, listener })`, the only way a component listens. It unsubscribes on unmount, and the listener always sees current props and state.
-- `mountWindow` flushes the first render synchronously on purpose. Main sends a new window its first state right after `did-finish-load`, and an event sent before a listener exists is lost. Do not mount a window with plain `root.render` or delay the first render.
-- State lives in main. A window keeps view state only (`useState`, `useReducer`; no store library) and shows what main's events and replies say. Do not make the renderer the source of truth for anything that must outlive the window.
+- Mount every window with `mountWindow`, which flushes the first render synchronously on purpose. Main sends a new window its first state right after `did-finish-load`, and an event sent before a listener exists is lost, so the first render happens at once.
+- A window keeps view state only (`useState`, `useReducer`; no store library) and shows what main's events and replies say. Anything that must outlive the window lives in main.
 - Window heights are the window's job: `ask` and `listen` measure their content and call `window.api.<feature>.adjustWindowHeight`, the header calls `header.resize` with the size for its current kind.
 
 ## Audio capture
@@ -29,12 +29,8 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 ## Components and styling
 
 - Tailwind only, plus each window's `.css` for page styles. Every color, shadow, radius, font size, duration and easing is a theme token, never a literal: `tests/unit/renderer/theme.test.ts` fails on a new literal, and checks that `DESIGN.md` records every token and that `tailwind.css` names every token. A new token goes in `theme.css`, `tailwind.css` and `DESIGN.md` in the same change.
-- Tailwind's own colors, radii, type and shadows are cleared, and its preflight is not imported, so windows draw on browser defaults. Do not add a global reset: it moves pixels in every window.
+- Tailwind's own colors, radii, type and shadows are cleared, and its preflight is not imported, so windows draw on browser defaults; a global reset would move pixels in every window.
 - Kosmos is the component source (`@kosmos` in `components.json`, installed with the shadcn CLI into `shared/ui`). Kosmos reads its look from its CSS variables; `theme.css` fills them with Whisper's values, so a Kosmos component is restyled only through the theme file. Nothing is installed yet (`shared/ui` does not exist): add a component with the CLI before writing one by hand, and keep a look that tokens cannot give in the window's own folder. The registry URL needs a local Kosmos server; `DESIGN.md` says how to run it.
-- Markdown goes through `shared/markdown` (`react-markdown`, `remark-gfm`, `remark-breaks`). Raw HTML in a reply renders as text (`rehypeHtmlAsText`); keep it that way, since model output is untrusted.
+- Markdown goes through `shared/markdown` (`react-markdown`, `remark-gfm`, `remark-breaks`). Raw HTML in a reply renders as text (`rehypeHtmlAsText`), since model output is untrusted.
 - `tests/unit/renderer/imports.test.ts` fails when a renderer file imports from outside `src/renderer`, `src/shared` or a package. The renderer cannot import from main or preload; share a type by moving it to `src/shared`.
-- The `@/` alias is `src/`, and `@renderer/` is `src/renderer/`.
-
-## Checking a change
-
-The four checks from the root `CLAUDE.md`. Screenshots of the windows come from the Electron suite, which runs only at the end; do not run it for a styling change.
+- `@renderer/` is the alias for `src/renderer/`.

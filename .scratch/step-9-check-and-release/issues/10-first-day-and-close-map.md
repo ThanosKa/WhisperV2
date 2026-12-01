@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 (owner publishes)
 
-**Status:** ready-for-agent
+**Status:** deferred (owner, 2026-12-01: no release now; more refactoring comes first, so these wait until a release is due)
 
 **Model:** Sonnet (run `/model sonnet` before `/implement`).
 

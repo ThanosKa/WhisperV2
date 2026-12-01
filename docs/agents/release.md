@@ -27,7 +27,7 @@ The feed's minimum must stay `22.0.0`. Without it an older Mac is offered an upd
 ## CI
 
 - `.github/workflows/build.yml` ("Build and Release") runs on every **push to `main`**, which builds and publishes a release; pull requests into `main` run the same build and publish too. It runs `macos-latest`, `windows-latest` and `ubuntu-latest` in parallel. macOS runs `pnpm run release:mac`; Windows and Linux run `pnpm run build:all && pnpm exec electron-builder --<os> --publish always`.
-- Secrets: `RELEASE_TOKEN` (as `GH_TOKEN`), `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`.
+- Secrets: `RELEASE_TOKEN` (as `GH_TOKEN`), `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. They are repository secrets of `ThanosKa/WhisperV2`, where the workflow runs, not of `ThanosKa/whisper-desktop`, which only receives the releases.
 - `.github/workflows/ci.yml` ("Tests", `macos-latest`) runs on push to `main` and on pull requests into `dev` and `main`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`. It never runs the Electron suite.
 - Node comes from `.nvmrc`; pnpm from `packageManager` in `package.json`.
 

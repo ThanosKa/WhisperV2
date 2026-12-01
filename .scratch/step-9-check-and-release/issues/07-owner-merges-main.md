@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (version bump)
 
-**Status:** ready-for-human
+**Status:** deferred (owner, 2026-12-01: no release now; more refactoring comes first, so these wait until a release is due)
 
 **Model:** none (owner step).
 

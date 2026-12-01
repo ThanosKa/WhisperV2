@@ -4,13 +4,13 @@
 
 **Blocked by:** 01 (pre-checks)
 
-**Status:** ready-for-human
+**Status:** done except the two Soniox console items (owner, deferred: proven or not by the manual check, ticket 05)
 
 **Model:** none for the owner's part. The agent's check afterwards: Sonnet.
 
-- [ ] Owner applies `010_stt_leases.sql` in the Supabase SQL editor, with no error
+- [x] `010_stt_leases.sql` applied to production with no error (agent, owner's go, 2026-12-01: `supabase db push` of 010 alone; `stt_leases` exists. Remote migration history records only 010, since 001-009 were applied by hand)
 - [ ] Owner allows temporary keys on the production Soniox key
 - [ ] Owner asks Soniox to raise the concurrent-stream limit from 10, and Soniox confirms the new number
-- [ ] Owner runs `pnpm dlx wrangler secret put SONIOX_API_KEY` in WhisperAPP
-- [ ] Agent confirms `wrangler secret list` shows `SONIOX_API_KEY` (name only)
-- [ ] Owner adds any release secret ticket 01 reported missing (needed by ticket 08, not by ticket 03)
+- [x] Owner runs `pnpm dlx wrangler secret put SONIOX_API_KEY` in WhisperAPP
+- [x] Agent confirms `wrangler secret list` shows `SONIOX_API_KEY` (name only)
+- [x] No release secret missing (ticket 01); nothing to add (needed by ticket 08, not by ticket 03)

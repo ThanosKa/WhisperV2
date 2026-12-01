@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (WhisperAPP live), 04 (Electron suite)
 
-**Status:** ready-for-human
+**Status:** deferred (owner, 2026-12-01: no release now; more refactoring comes first, so these wait until a release is due)
 
 **Model:** none for the owner's part. Opus if a failure needs debugging.
 

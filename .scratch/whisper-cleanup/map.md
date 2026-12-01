@@ -55,11 +55,14 @@ The map ends when nothing is left to decide before someone starts doing the work
 
 - [Spec: Steps 7 and 8](../step-7-8-direct-soniox-and-docs/spec.md): done 2026-12-01, merged into `dev` through PR #25; WhisperAPP side merged into its `dev` through PR #83 (`main` waits for step 9). The desktop takes a lease from WhisperAPP `POST /api/stt/lease` and talks to Soniox directly, one stream per audio stream, switching leases at a pause and reconnecting after drops; the relay code is deleted from the desktop. WhisperAPP charges leases up front, ends them early and settles from Soniox usage logs, and records the desktop's version headers; migration `010_stt_leases.sql` is written, not applied. New root, `src/main/`, `src/renderer/` and `whisper_web/` CLAUDE.md files, README, `GLOSSARY.md`, release doc, WhisperAPP glossary and ADR 0006. No new tests and no code review (owner, 2026-11-30); 783 Vitest tests in WhisperV2, 689 Jest tests in WhisperAPP; one bug found and fixed (a quota refusal at start retried 10 times); Electron suite and live Soniox wait for step 9.
 
-- [Step 9: owner checklist](step-9-checklist.md): the ordered list of owner actions (apply migration `010_stt_leases.sql`, Soniox key permission and stream limit, `SONIOX_API_KEY`, merge WhisperAPP), the one Electron run, the manual listening check, and the release; written by Steps 7 and 8, not yet run.
+- [Step 9: owner checklist](step-9-checklist.md): the ordered list of owner actions (apply migration `010_stt_leases.sql`, Soniox key permission and stream limit, `SONIOX_API_KEY`, merge WhisperAPP), the one Electron run, the manual listening check, and the release; written by Steps 7 and 8. The WhisperAPP half is done (2026-12-01: migration 010 applied, `SONIOX_API_KEY` set, WhisperAPP merged to `main` and deployed with leases; old desktop builds keep the relay). The rest is deferred: no release now, more refactoring comes first ([Spec: Step 9](../step-9-check-and-release/spec.md), tickets 04 to 10; owner, 2026-12-01).
 
 ## Not yet specified
 
 - [Error reporting from the desktop app](issues/20-error-reporting.md): which service, what leaves the Mac, opt-out, and when (after step 4a-1); opened 2026-11-28.
+- Logo shown wrong: the owner says the logo does not look right; where (app icon, dock, windows, dashboard, site) not yet found. Noted 2026-12-01, after the release.
+- Windows sign-in prompt names Electron: after sign-in the browser opens a `whisper://` deep link and asks to open the app; on Windows it may say "Open Electron" instead of "Whisper" (protocol registered with the wrong name, `src/main/deep-links.ts`). Checked from the Mac by reading the code against the standard Electron way (owner, 2026-12-01); a Windows machine confirms it. Noted 2026-12-01, after the release.
+- Logs: the desktop's pino logs (local only, see the error-reporting entry) and pretty output in development; WhisperAPP writes full prompts and transcripts to a local `llm_logs/` folder in development (`src/lib/fileLogger.ts`), which may go. Noted 2026-12-01, after the release.
 
 ## Out of scope
 

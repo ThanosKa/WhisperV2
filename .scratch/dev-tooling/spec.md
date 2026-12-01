@@ -1,5 +1,9 @@
 # Dev tooling on the owner's Mac
 
+Status: resolved
+
+Superseded by the home repo's `.scratch/node-setup/spec.md` (one Node 26 and pnpm 12 setup for every project).
+
 Found on 2026-12-01 while shipping the new logo (WhisperV2 #32, WhisperAPP #86). Nothing here breaks CI; it breaks running the checks locally, so an agent either fails or works around it. It covers both repos and lives here because WhisperAPP keeps `.scratch/` out of git.
 
 ## What the machine has

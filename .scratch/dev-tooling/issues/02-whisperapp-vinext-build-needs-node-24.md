@@ -1,6 +1,8 @@
 # `pnpm build:vinext` needs Node 24, the shell gives 26
 
-Status: needs-triage
+Status: resolved
+
+Superseded by the home repo's `.scratch/node-setup/spec.md` (one Node 26 and pnpm 12 setup for every project).
 
 ## What happens
 

@@ -6,7 +6,7 @@ Written by [Spec: Steps 7 and 8](../step-7-8-direct-soniox-and-docs/spec.md), no
 
 ## A. Before anything goes live (you)
 
-1. **Apply the migration.** Run `supabase/migrations/010_stt_leases.sql` (WhisperAPP, branch `feat/stt-lease`, once merged into `dev`) in the Supabase SQL editor. It adds the lease table, the version columns and the reserve, end and settle functions. It is written but not applied. Read the reserve function once before running.
+1. **Apply the migration.** Run `supabase/migrations/010_stt_leases.sql` (WhisperAPP `dev`, merged through PR #83) in the Supabase SQL editor. It adds the lease table, the version columns and the reserve, end and settle functions. It is written but not applied. Read the reserve function once before running.
    - Worked if: the tables and functions exist in Supabase, and the SQL ran with no error.
    - Why first: the WhisperAPP deploy workflow stops when `supabase/migrations/` changed, so the migration has to be in place before the merge.
 2. **Soniox key permission.** In the Soniox console, allow temporary keys on the production key.

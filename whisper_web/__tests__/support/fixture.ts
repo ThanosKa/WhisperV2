@@ -36,7 +36,6 @@ type Delete = InferResponseType<
   200
 >;
 
-/** The row `GET /api/user/profile` returns: the SQLite user, plus the plan the desktop got from WhisperAPP. */
 export type DesktopUser = Omit<
   Extract<Profile, { auto_update_enabled: unknown }>,
   "plan" | "apiQuota"
@@ -51,7 +50,6 @@ export type FixtureState = {
   userQuestionCount: number;
 };
 
-/** 2026-01-15T12:00:00Z, the instant the screenshot script freezes the page's clock at. */
 export const FIXTURE_NOW = 1_768_478_400;
 
 const FIXTURE_UID = "dev_user";
@@ -289,7 +287,6 @@ const fixtureSessions = () => {
   return { sessions, details };
 };
 
-/** The desktop the screenshots start from: one user, three presets and 26 sessions with their details. */
 export const fixtureState = (): FixtureState => {
   const { sessions, details } = fixtureSessions();
   const userQuestionCount = Object.values(details).reduce(
@@ -306,7 +303,6 @@ export const fixtureState = (): FixtureState => {
   };
 };
 
-/** What the dashboard keeps in `localStorage` for the fixture's user. */
 export const fixtureStoredUser = () => ({
   uid: FIXTURE_UID,
   display_name: "Dev User",
@@ -314,7 +310,6 @@ export const fixtureStoredUser = () => ({
 });
 
 export type ApiRequest = { method: string; url: URL; body: unknown };
-/** What the fake answers: a route's JSON body, or the text a plain page server sends for a route it lacks. */
 export type ApiAnswer =
   | {
       status: number;
@@ -367,10 +362,6 @@ const isPresetBody = (
 ): body is { title?: string; prompt?: string; append_text?: string } =>
   typeof body === "object" && body !== null && !Array.isArray(body);
 
-/**
- * The answer the desktop's API gives `request` over `state`, or `undefined` for a request the API does not have.
- * A PUT or DELETE changes `state`. `now` closes the sessions that are still open when it adds up the meeting time.
- */
 export const answerApi = ({
   state,
   request,

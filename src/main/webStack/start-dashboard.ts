@@ -16,10 +16,6 @@ const staticDir = (): string =>
     ? path.join(process.resourcesPath, "out")
     : path.join(__dirname, "..", "..", "whisper_web", "out");
 
-/**
- * Serves the dashboard (its pages and `/api/...`) on one port until the app quits, and returns its
- * address. Without the dashboard's build it quits the app and returns `null`.
- */
 export async function startDashboard({
   auth,
   repositories,

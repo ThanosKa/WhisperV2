@@ -11,7 +11,6 @@ const toShortcut = (char: string): SearchShortcut | null => {
   return null;
 };
 
-/** Which of the '#' and '?' shortcuts the first character of the input is, so the hint can light it up. */
 export function useActiveShortcut({ isOpen }: { isOpen: boolean }) {
   const [activeShortcut, setActiveShortcut] = useState<SearchShortcut | null>(
     null,
@@ -24,7 +23,6 @@ export function useActiveShortcut({ isOpen }: { isOpen: boolean }) {
   return { activeShortcut, setActiveShortcut };
 }
 
-/** Watches the keys typed into the open search input and reports which shortcut it starts with. Render it only while the popup is open. */
 export function ActiveShortcutListener({
   inputRef,
   onShortcutChange,

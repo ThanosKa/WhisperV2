@@ -20,7 +20,6 @@ export type PromptPreset = InferResponseType<
   200
 >[number];
 
-/** One page of sessions, as the paged routes (meetings, questions, search page) answer it. */
 export type SessionPage = InferResponseType<
   typeof client.api.conversations.meetings.$get,
   200

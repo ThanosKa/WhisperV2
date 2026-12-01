@@ -15,7 +15,6 @@ import { reportError } from "@/lib/report-error";
 
 const PAGE_SIZE = 10;
 
-/** The activity page's data: both session lists with infinite scroll, the stats, and deleting a session. */
 export function useActivitySessions() {
   const [meetings, setMeetings] = useState<Session[]>([]);
   const [questions, setQuestions] = useState<Session[]>([]);

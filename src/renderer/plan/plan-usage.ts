@@ -22,7 +22,6 @@ export const loadingPlanState: PlanState = {
   sttUsage: null,
 };
 
-/** The first load found no signed-in user, or a user without a quota. */
 export const defaultPlanState: PlanState = {
   kind: "loaded",
   usage: { plan: "free", used: 0, remaining: 0, limit: 10 },
@@ -73,7 +72,6 @@ function sttUsageOf({ sttQuota }: { sttQuota: unknown }): SttUsage | null {
   };
 }
 
-/** The state after a user state arrives. A state with no user changes nothing. */
 export function applyUserState({
   state,
   userState,
@@ -96,11 +94,6 @@ export function applyUserState({
   };
 }
 
-/**
- * The state after the first answer of `get-current-user`. A signed-out user, or one with no response
- * quota, gets the defaults (the Lit window then asked the web app for the profile; this one makes no
- * network call). An event that arrived before the answer is newer, so it stays.
- */
 export function applyCurrentUser({
   state,
   userState,
@@ -114,7 +107,6 @@ export function applyCurrentUser({
   return applied.usage ? applied : defaultPlanState;
 }
 
-/** The state after main sends fresh numbers (the headers of an Ask stream). An update with no numbers changes nothing. */
 export function applyQuotaUpdate({
   state,
   update,
@@ -170,7 +162,6 @@ function meetingText({
   return `Meeting Time: ${minutes}m remaining`;
 }
 
-/** The lines the window shows for a state. */
 export function planTexts({ state }: { state: PlanState }): PlanTexts {
   if (state.kind === "loading") return { kind: "loading" };
   const { usage, sttUsage } = state;

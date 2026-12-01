@@ -5,15 +5,12 @@ import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-/** One of the two audio streams a lease covers: the microphone (`me`) or system audio (`them`). */
 export type AudioStream = "me" | "them";
 
-/** Both audio streams, in a fixed order. */
 export const audioStreams: readonly AudioStream[] = ["me", "them"];
 
 const LeaseIdSchema = z.string().min(1).brand<"LeaseId">();
 
-/** WhisperAPP's id for one lease. */
 export type LeaseId = z.infer<typeof LeaseIdSchema>;
 
 const QuotaStatusSchema = z.object({
@@ -31,7 +28,6 @@ const LeaseSchema = z.object({
   quotaStatus: QuotaStatusSchema,
 });
 
-/** A lease: up to `leaseSeconds` per audio stream, charged up front, with one temporary Soniox key per stream. */
 export type Lease = z.infer<typeof LeaseSchema>;
 
 const RefusalSchema = z.discriminatedUnion("code", [
@@ -42,7 +38,6 @@ const RefusalSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("STT_LEASE_LIMIT") }),
 ]);
 
-/** WhisperAPP's answer to a lease request. */
 export type LeaseAnswer =
   | { kind: "lease"; lease: Lease }
   | { kind: "quotaExceeded"; resetAt: string }
@@ -50,13 +45,11 @@ export type LeaseAnswer =
   | { kind: "signedOut" }
   | { kind: "failed"; reason: string };
 
-/** WhisperAPP's answer to ending a lease early. */
 export type EndLeaseAnswer =
   | { kind: "ended" }
   | { kind: "signedOut" }
   | { kind: "failed"; reason: string };
 
-/** Seconds each audio stream used, by the desktop's own count. */
 export type StreamSeconds = Record<AudioStream, number>;
 
 const isSignedOutStatus = (status: number) => status === 401 || status === 404;
@@ -100,7 +93,6 @@ export type LeaseClientDependencies = {
 
 export type LeaseClient = ReturnType<typeof createLeaseClient>;
 
-/** WhisperAPP's `/api/stt/lease` routes, for the signed-in user. */
 export function createLeaseClient({
   apiBaseUrl,
   fetch,

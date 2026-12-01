@@ -107,7 +107,6 @@ export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
   };
 }
 
-/** Closes every relay socket and waits for the app to see it, so no late close reaches the next test. */
 export async function closeRelay({
   relay,
   listenService,

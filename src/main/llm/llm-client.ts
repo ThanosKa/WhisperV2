@@ -42,7 +42,6 @@ export type LlmClientDependencies = {
 
 export type LlmClient = ReturnType<typeof createLlmClient>;
 
-/** WhisperAPP's `/api/llm` routes, for the signed-in user. */
 export function createLlmClient({
   apiBaseUrl,
   fetch,

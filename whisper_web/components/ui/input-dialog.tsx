@@ -27,7 +27,6 @@ export type InputDialogProps = {
   onCancel?: () => void;
 };
 
-/** Asks for one line of text on the Kosmos dialog. Escape and the Cancel button also call `onCancel`. */
 export function InputDialog({
   open,
   onOpenChange,

@@ -23,7 +23,6 @@ export type ConfirmDialogProps = {
   onConfirm: () => void;
 };
 
-/** A yes/no question on the Kosmos dialog. Escape, the close button and a click outside answer "no". */
 export function ConfirmDialog({
   open,
   onOpenChange,

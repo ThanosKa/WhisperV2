@@ -15,7 +15,6 @@ export type EchoCanceller = {
 
 let loading: Promise<EchoCanceller> | null = null;
 
-/** Loads the WASM module and creates the canceller once; later calls get the same one. */
 export function loadEchoCanceller(): Promise<EchoCanceller> {
   loading ??= createAecModule().then((module) => {
     log.info({ message: "Echo-cancellation WASM module loaded" });

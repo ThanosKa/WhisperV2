@@ -2,10 +2,6 @@ import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { DEFAULT_USER_ID } from "@/main/db/default-user";
 
-/**
- * The dashboard's `X-User-ID` header, `default_user` when it is missing (backend_node's
- * `identifyUser`). Routes log it; whose data comes back is still the signed-in user's.
- */
 export const userHeader = zValidator(
   "header",
   z.object({ "x-user-id": z.string().optional() }).transform((headers) => ({
@@ -31,11 +27,6 @@ const pageNumber = ({
       return Number.isNaN(value) ? whenNotANumber : bounded(value);
     });
 
-/**
- * backend_node's paging: `limit` 1-50 (default 10), `offset` from 0 (default 0). A `limit` that is no
- * number reads as 0, which answers no rows; an `offset` that is no number reads as past the end,
- * which answers no rows and no next page.
- */
 export const PageQuerySchema = z.object({
   limit: pageNumber({
     whenMissing: 10,
@@ -49,7 +40,6 @@ export const PageQuerySchema = z.object({
   }),
 });
 
-/** One page of `items`, with `nextOffset` null on the last page. */
 export function paged<T>({
   items,
   limit,

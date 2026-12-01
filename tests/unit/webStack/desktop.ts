@@ -11,7 +11,6 @@ import { createSttRepository } from "@/main/listen/stt/stt-repository";
 import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
 import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
 
-/** What a route test sends its requests to. */
 export type Target = {
   request: (path: string, init?: RequestInit) => Promise<Response>;
   close: () => Promise<void>;

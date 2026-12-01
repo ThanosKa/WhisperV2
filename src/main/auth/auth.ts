@@ -25,7 +25,6 @@ const SessionInitDataSchema = z.object({ session_uuid: z.string().min(1) });
 
 const SessionStatusDataSchema = z.object({ status: z.string() });
 
-/** The user fields a sign-in deep link carries. */
 export type DeepLinkUser = { uid: string; email: string; displayName: string };
 
 export type AuthDependencies = {
@@ -133,10 +132,6 @@ function whisperAppAuth({
   return { initSession, profileOf };
 }
 
-/**
- * Who is signed in, sign-in from the browser link, sign-out, and a notice when the user changes.
- * Starting restores the stored session, if WhisperAPP still accepts it.
- */
 export async function startAuth({
   store,
   apiBaseUrl,

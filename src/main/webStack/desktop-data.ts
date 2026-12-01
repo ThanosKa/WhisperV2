@@ -5,7 +5,6 @@ import type { SettingsService } from "@/main/settings/settings-service";
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { SessionId } from "@/shared/session-id";
 
-/** What the dashboard API reads and writes: main's repositories, who is signed in, and the preset notice. */
 export type WebAppDependencies = {
   repositories: Pick<Repositories, "session" | "user" | "preset"> & {
     ask: Pick<Repositories["ask"], "getAllAiMessagesBySessionId">;

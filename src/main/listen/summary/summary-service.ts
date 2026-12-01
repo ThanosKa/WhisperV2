@@ -39,7 +39,6 @@ type AnalysisRound = {
 
 type AnalysisHistoryEntry = AnalysisRound | InsightPayload;
 
-/** What Listen's analysis tells Ask: the profile and preset in use, and the preset's role text. */
 export type AnalysisContext = {
   analysisProfile: string | null;
   selectedPresetId: string | null;
@@ -141,7 +140,6 @@ const definedTerm = (term: string): string => {
   return !coreTerm || coreTerm.length < 2 ? term : coreTerm;
 };
 
-/** Turns WhisperAPP's analysis answer into what the Listen window shows. */
 export function parseAnalysisAnswer({
   responseText,
   previousResult,
@@ -278,10 +276,6 @@ function trimToWordLimit({
 
 const roughTokenCount = (text: string): number => Math.ceil(text.length / 4);
 
-/**
- * Listen's live insights: collects the conversation, asks WhisperAPP for an analysis when enough
- * new conversation has come in, saves each round and shows it in the Listen window.
- */
 export function createSummaryService({
   llm,
   sessions,

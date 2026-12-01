@@ -516,7 +516,6 @@ function ShortcutKeys({ accelerator }: { accelerator: string | undefined }) {
   );
 }
 
-/** The drag handle beside the main header: dragging it moves the header window. */
 export function DragHandle() {
   const startDrag = async (event: ReactMouseEvent) => {
     event.preventDefault();

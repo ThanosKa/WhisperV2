@@ -9,7 +9,6 @@ export const ANIMATION_DURATION = {
   HOVER_SCALE: 200,
 } as const;
 
-/** The inline styles that collapse and expand the sidebar: the label widths, fades and the submenu height. */
 export const useSidebarAnimation = (isCollapsed: boolean) => {
   const getSubmenuAnimationStyle = (
     isExpanded: boolean,

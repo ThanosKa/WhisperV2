@@ -18,7 +18,6 @@ type IpcDependencies = Parameters<typeof registerAppIpc>[0] &
   Parameters<typeof registerListenIpc>[0] &
   Parameters<typeof registerWindowIpc>[0];
 
-/** Each feature registers its own channels (the list in shared/ipc.ts). The composition root calls this once. */
 export function registerIpc({
   quit,
   auth,

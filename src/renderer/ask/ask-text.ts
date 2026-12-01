@@ -1,6 +1,5 @@
 import type { Citation } from "./ask-state";
 
-/** A block of the thread as the copy button reads it: a question, an answer as it shows, or an answer still waiting. */
 export type CopyBlock =
   | { kind: "question"; text: string }
   | { kind: "answer"; text: string; sources: Citation[] | null }
@@ -11,10 +10,6 @@ const sourcesText = ({ sources }: { sources: readonly Citation[] }): string =>
     ? ""
     : `\n\nSources:${sources.map(({ title, url }) => (title.trim() ? `\n- ${title.trim()}: ${url}` : `\n- ${url}`)).join("")}`;
 
-/**
- * The header copy button's text: every question and answer of the thread, each answer with its
- * sources. With nothing in the thread, main's question and answer and their citations.
- */
 export function conversationText({
   blocks,
   currentQuestion,
@@ -50,7 +45,6 @@ export function conversationText({
   return `Question: ${currentQuestion}\n\nAnswer: ${currentResponse}${sourcesText({ sources: citations })}`;
 }
 
-/** A message's copy button: its text, trimmed, with its sources; nothing for an empty message. */
 export function messageCopyText({
   text,
   sources,
@@ -66,14 +60,12 @@ export function messageCopyText({
 
 const QUESTION_LABEL_LENGTH = 30;
 
-/** The question in the header: its first 30 characters. */
 export function truncatedQuestion({ question }: { question: string }): string {
   return question.length <= QUESTION_LABEL_LENGTH
     ? question
     : `${question.substring(0, QUESTION_LABEL_LENGTH)}...`;
 }
 
-/** The label under a question asked with a screenshot: when the screenshot was taken. */
 export function screenshotLabel({ timestamp }: { timestamp: number }): string {
   const taken = new Date(timestamp);
   const date = taken.toLocaleDateString("en-US", {
@@ -93,7 +85,6 @@ const MAX_WINDOW_HEIGHT = 650;
 const BORDER_PADDING = 10;
 const GROW_TOLERANCE = 4;
 
-/** The window height to ask main for: the content plus 10 px, between 50 and 650. */
 export function askWindowHeight({
   contentHeight,
 }: {
@@ -105,7 +96,6 @@ export function askWindowHeight({
   );
 }
 
-/** Whether the panel's new size calls for a taller window: the observer only grows it. */
 export function growsWindow({
   contentHeight,
   windowHeight,

@@ -11,7 +11,6 @@ const HEX = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RGB =
   /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i;
 
-/** Reads a CSS color written as hex, `rgb()`, `rgba()` or one of the named colors the UI uses. */
 export function parseCssColor(text: string): Rgba | undefined {
   const value = text.trim();
   const named = NAMED_COLORS[value.toLowerCase()];
@@ -41,7 +40,6 @@ export function parseCssColor(text: string): Rgba | undefined {
   return undefined;
 }
 
-/** Draws `color` over an opaque `surface`, as the browser does: in gamma-encoded sRGB. */
 export function composite({
   color,
   surface,
@@ -64,7 +62,6 @@ function linear(channel: number): number {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-/** sRGB (0-255 channels) to CIELAB under D65. */
 export function srgbToLab({
   r,
   g,
@@ -87,7 +84,6 @@ export function srgbToLab({
 const degrees = (radians: number) => (radians * 180) / Math.PI;
 const radians = (deg: number) => (deg * Math.PI) / 180;
 
-/** CIEDE2000 (Sharma, Wu and Dalal 2005), with kL = kC = kH = 1. */
 export function ciede2000({
   first,
   second,
@@ -150,7 +146,6 @@ export function ciede2000({
   );
 }
 
-/** The CIEDE2000 difference between two colors as drawn over the same opaque surface. */
 export function colorDifferenceOver({
   first,
   second,

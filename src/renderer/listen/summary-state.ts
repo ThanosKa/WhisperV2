@@ -56,7 +56,6 @@ const strings = ({ value }: { value: unknown }): string[] =>
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 
-/** The insight in a `summary-update` payload: its three lists of text, and the preset that made it. */
 export function insightOf({
   payload,
 }: {
@@ -139,7 +138,6 @@ export function summaryReducer({
   }
 }
 
-/** Whether the insights have anything to show besides the "Insights will appear here" line. */
 export function hasAnyContent({ state }: { state: SummaryState }): boolean {
   return (
     state.allSummary.length > 0 ||
@@ -148,7 +146,6 @@ export function hasAnyContent({ state }: { state: SummaryState }): boolean {
   );
 }
 
-/** The questions that are always offered (shown last), and the ones the analysis suggested. */
 export function actionLists({ state }: { state: SummaryState }): {
   fixed: string[];
   scrollable: string[];
@@ -163,7 +160,6 @@ export function actionLists({ state }: { state: SummaryState }): {
   };
 }
 
-/** What a suggested question says on screen: a search shows its label, not the query after the pipe. */
 export function displayAction({ action }: { action: string }): string {
   return action.includes("Search:") && action.includes("|")
     ? (action.split("|")[0] ?? action).trim()
@@ -177,7 +173,6 @@ const PRESET_TITLES: Record<string, string> = {
   school: "Educational Insights",
 };
 
-/** The heading above the insights: from the preset when there is a summary, else guessed from the questions. */
 export function insightsTitle({
   allSummary,
   allActions,
@@ -202,7 +197,6 @@ export function insightsTitle({
   return "Summary Insights";
 }
 
-/** The latest analysis as text, for the copy button. */
 export function summaryText({ latest }: { latest: Insight }): string {
   const sections: string[] = [];
   if (latest.summary.length > 0)

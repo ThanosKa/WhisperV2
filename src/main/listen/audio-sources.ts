@@ -10,7 +10,6 @@ import { logger } from "@/main/logger/logger";
 
 const log = logger.child({ module: "AudioSources" });
 
-/** Where the SystemAudioDump binary is, in the packaged app and in development. */
 export function systemAudioPath(): string {
   return app.isPackaged
     ? path.join(
@@ -30,7 +29,6 @@ export function systemAudioPath(): string {
       );
 }
 
-/** Answers the renderer's getDisplayMedia with the display the app is on and its loopback audio. */
 export function handleDisplayMediaRequests({
   session,
   desktopCapturer,

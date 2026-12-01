@@ -25,10 +25,6 @@ function htmlAsText(node: ElementContent): ElementContent {
   }
 }
 
-/**
- * Raw HTML is never rendered: a tag shows as the text it is, as the streaming parser before showed
- * it, and only `<br>` breaks the line. A block of HTML is a paragraph of that text.
- */
 export function rehypeHtmlAsText() {
   return (tree: Root) => {
     tree.children = tree.children.map((node) => {
@@ -100,10 +96,6 @@ function withCitationLinks({
   return [node];
 }
 
-/**
- * A web search answer's `[n]` markers become links to its nth citation (`citation-link`), except in
- * links and code. A marker with no citation stays text.
- */
 export function rehypeCitationLinks({
   citations,
 }: {

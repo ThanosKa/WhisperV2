@@ -4,7 +4,6 @@ import {
   type ProfilePreset,
 } from "@/main/llm/preset-profiles";
 
-/** What a question asks for. `default` is a question with no known intent; it gets the generic profile. */
 export type Intent =
   | "next"
   | "generic_followup"
@@ -28,7 +27,6 @@ export type Intent =
 
 type ProfileTable = Partial<Record<Intent, string>>;
 
-/** The intent from a pill's label or prefix, checked before the words of the question; `null` when none matches. */
 export function detectIntentFromPill({
   prompt: userPromptRaw,
 }: {
@@ -75,7 +73,6 @@ export function detectIntentFromPill({
   return null;
 }
 
-/** The server profile for an intent under a preset, and whether the transcript and the role go with it. */
 export function resolveProfileForIntent({
   intent,
   presetId,
@@ -166,7 +163,6 @@ export function resolveProfileForIntent({
   return { profileToUse, useConversationContext, shouldIncludeRole };
 }
 
-/** A session title from the question: its first sentence, at most twelve words, emoji removed. */
 export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
   try {
     const raw = (prompt || "")
@@ -185,7 +181,6 @@ export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
   }
 }
 
-/** The intent from the words of a question, used when no pill label matches. */
 export function expandInsightRequest({
   prompt: userPromptRaw,
 }: {

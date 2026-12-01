@@ -48,10 +48,6 @@ const StreamChunkSchema = z.object({
     .optional(),
 });
 
-/**
- * The state of an empty Ask window. Startup and closing Ask both start from it; closing keeps the
- * screen capture setting, which the Ask window still shows.
- */
 export const initialAskState = ({
   useScreenCapture,
 }: Pick<AskState, "useScreenCapture">): AskState => ({

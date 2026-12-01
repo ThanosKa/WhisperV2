@@ -6,10 +6,6 @@ import {
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 
-/**
- * The listen window's audio capture: one capture for the window's life, started and stopped by main
- * (`change-listen-capture-state`) and released when the window goes.
- */
 export function useAudioCapture(): void {
   const capture = useRef<AudioCapture | null>(null);
 

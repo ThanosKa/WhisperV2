@@ -119,7 +119,6 @@ const remarkPlugins = [remarkGfm, remarkBreaks];
 
 const NO_CITATIONS: readonly CitationLink[] = [];
 
-/** Renders `text` as markdown. React Compiler skips the render when the text and the citations did not change. */
 export function Markdown({
   text,
   citations = NO_CITATIONS,

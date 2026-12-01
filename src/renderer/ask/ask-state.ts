@@ -7,7 +7,6 @@ const CitationSchema = z.object({
 });
 export type Citation = z.infer<typeof CitationSchema>;
 
-/** Main's `citations` (unknown on the wire): the list of url and title, leaving out anything else. */
 export function parseCitations({
   citations,
 }: {
@@ -20,10 +19,6 @@ export function parseCitations({
   });
 }
 
-/**
- * A question, or an answer: `text` is the answer so far, `shown` how much of it is typed out, and
- * `done` once the typing has ended (its copy button shows then).
- */
 export type ThreadItem =
   | {
       kind: "question";
@@ -142,17 +137,12 @@ const withScreenshotOnLastQuestion = ({
 
 const BASE_DELAY_MS = 1;
 
-/** The wait before the next word: 1 ms, falling off as the answer grows, so a long answer types fast. */
 export function typewriterDelay({ wordIndex }: { wordIndex: number }): number {
   return BASE_DELAY_MS * Math.exp(-wordIndex / 30);
 }
 
 const TYPING_INTERVAL_MS = 4;
 
-/**
- * The words a tick types: one, or as many as the Lit view typed in the time since the last tick, so
- * a long answer that takes a while to draw is still typed at the same pace.
- */
 export function wordsDue({ elapsedMs }: { elapsedMs: number }): number {
   return Math.max(1, Math.floor(elapsedMs / TYPING_INTERVAL_MS));
 }
@@ -178,7 +168,6 @@ const withActiveAnswer = ({
   ),
 });
 
-/** Whether the typewriter has a word to type now, or an ending to make: it idles while it waits for main. */
 export function isTypingDue({ state }: { state: AskView }): boolean {
   const answer = activeAnswer({ state });
   return (
@@ -188,7 +177,6 @@ export function isTypingDue({ state }: { state: AskView }): boolean {
   );
 }
 
-/** Every answer in the thread as it shows now: the part typed out so far. */
 export function shownAnswers({
   state,
 }: {
@@ -447,7 +435,6 @@ export function askReducer({
 
 const DEFAULT_API_BASE_URL = "https://www.app-whisper.com";
 
-/** The answer shown for a failed request: the daily limit, with a link to the pricing page, or a plain apology. */
 export function streamErrorText({
   error,
   apiBaseUrl,
@@ -462,17 +449,14 @@ export function streamErrorText({
   return `**Daily limit reached**\n\nYou've used all your free responses for today.\n\n[Upgrade to Pro](${pricingUrl}) for unlimited responses.`;
 }
 
-/** Escape interrupts an answer that main still streams or the window still types. */
 export function interruptsOnEscape({ state }: { state: AskView }): boolean {
   return state.isStreaming || state.typing;
 }
 
-/** Otherwise Escape closes the window, when it shows no request and no answer. */
 export function closesOnEscape({ state }: { state: AskView }): boolean {
   return state.currentResponse === "" && !state.isLoading && !state.isStreaming;
 }
 
-/** Whether there is a request or an answer: the header and the thread show only then. */
 export function hasResponse({ state }: { state: AskView }): boolean {
   return (
     state.isLoading ||
@@ -489,7 +473,6 @@ export type AskHeader = {
   dots: boolean;
 };
 
-/** The header's label and icon: the web search, the first 800 ms (Analyze), the wait for the first text (Thinking), then the answer. */
 export function askHeader({ state }: { state: AskView }): AskHeader {
   const waitingForText =
     state.isLoading || (state.isStreaming && state.currentResponse === "");
@@ -540,10 +523,6 @@ function searchStatus({ state }: { state: AskView }): SearchStatus {
   };
 }
 
-/**
- * What the end of the thread shows while the answer has no text yet: the search line, one pulsing
- * dot while main loads, or three dots once it streams.
- */
 export function askIndicators({ state }: { state: AskView }): {
   search: SearchStatus | null;
   waiting: "loading" | "streaming" | null;
@@ -560,7 +539,6 @@ export function askIndicators({ state }: { state: AskView }): {
   };
 }
 
-/** Each answer's Sources and the citations its markers link to (null when it has none). */
 export function answerCitations({
   state,
 }: {

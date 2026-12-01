@@ -1,4 +1,3 @@
-/** A float sample as a 16-bit sample, clipped to -1..1 (the typed array it is stored in truncates it). */
 export function int16Sample(float: number): number {
   const s = Math.max(-1, Math.min(1, float));
   return s < 0 ? s * 0x8000 : s * 0x7fff;
@@ -19,7 +18,6 @@ export function arrayBufferToBase64(buffer: ArrayBufferLike): string {
   return btoa(binary);
 }
 
-/** Main's base64 16-bit PCM (system audio) as float samples. */
 export function base64ToFloat32(base64: string): Float32Array {
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
   return int16ToFloat32(new Int16Array(bytes.buffer));

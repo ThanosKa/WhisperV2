@@ -35,7 +35,6 @@ type SidebarSettingsMenuProps = {
   style: React.CSSProperties;
 };
 
-/** The settings pages under the Settings item, plus a login link for a guest. `style` animates its height. */
 export function SidebarSettingsMenu({
   normalizedPath,
   isAuthenticatedUser,

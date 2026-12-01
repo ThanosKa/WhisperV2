@@ -4,7 +4,6 @@ import type { LlmPayload } from "@/main/llm/llm-client";
 type Llm = AskServiceDependencies["llm"];
 type Reply = (signal: AbortSignal | undefined) => Promise<Response>;
 
-/** One SSE line carrying a piece of the answer. */
 export const token = (content: string): string =>
   JSON.stringify({ choices: [{ delta: { content } }] });
 

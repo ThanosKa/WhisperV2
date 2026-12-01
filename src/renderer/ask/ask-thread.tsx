@@ -137,10 +137,6 @@ function Sources({ sources }: { sources: Citation[] }) {
   );
 }
 
-/**
- * An answer: its markdown as typed so far, the copy button once it is typed out, and its sources.
- * React Compiler skips the render of a finished answer while the next one is typed.
- */
 export function AnswerMessage({
   id,
   text,

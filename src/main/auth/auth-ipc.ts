@@ -17,7 +17,6 @@ type AuthIpcDependencies = {
   >;
 };
 
-/** The sign-in channels, and the notice every window gets when the user changes. */
 export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
   auth.subscribe((user) => broadcastUserState({ user, windows }));
 

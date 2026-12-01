@@ -2,7 +2,6 @@ import { electronMock } from "@/tests/setup/electron-mocks";
 
 type Method = "handle" | "on";
 
-/** The channels registered with `ipcMain.handle` or `ipcMain.on`, in code-unit order. */
 export const channelsRegisteredWith = (method: Method): unknown[] =>
   electronMock.ipcMain[method].mock.calls
     .map(([channel]): unknown => channel)
@@ -10,7 +9,6 @@ export const channelsRegisteredWith = (method: Method): unknown[] =>
       String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
     );
 
-/** Calls what was registered for a channel with the renderer's arguments, and returns its result. */
 export const fromRenderer = ({
   method,
   channel,

@@ -46,17 +46,16 @@ afterSign: notarize.js
 
 # Windows configuration
 win:
-  executableName: whisper # Creates whisper.exe to fix "Open Electron?" issue
+  executableName: whisper
   icon: src/renderer/assets/wlogo.ico
   target:
     - target: nsis
       arch: x64
   requestedExecutionLevel: asInvoker
-  signAndEditExecutable: false
-    # cscLink: build\certs\glass-dev.pfx
-    # cscKeyPassword: '${env.CSC_KEY_PASSWORD}'
-    # signtoolOptions:
-    #     certificateSubjectName: 'Whisper Dev Code Signing'
+  # signAndEditExecutable stays at its default (true): electron-builder writes the app's name,
+  # version and icon into whisper.exe. Windows reads the name from there (FileDescription), so
+  # without it the browser's sign-in prompt says "Open Electron" and the .exe shows Electron's
+  # icon. The Windows job has no certificate, so the signing half is skipped.
 
 # NSIS installer configuration for Windows
 nsis:

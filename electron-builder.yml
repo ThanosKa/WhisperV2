@@ -47,7 +47,7 @@ afterSign: notarize.js
 # Windows configuration
 win:
   executableName: whisper
-  icon: src/renderer/assets/wlogo.ico
+  icon: src/renderer/assets/app-icon.ico
   target:
     - target: nsis
       arch: x64
@@ -72,7 +72,7 @@ mac:
   # The application category type
   category: public.app-category.utilities
   # Path to the .icns icon file
-  icon: src/renderer/assets/wlogo.icns
+  icon: src/renderer/assets/app-icon.icns
   # Minimum macOS version, written to Info.plist as LSMinimumSystemVersion. Electron 44 and
   # later need macOS 13. The update feed carries the same floor as a Darwin version (see
   # scripts/add-mac-feed-minimum-system-version.js).
@@ -98,7 +98,7 @@ linux:
   # The application category
   category: AudioVideo
   # Path to the icon file
-  icon: src/renderer/assets/wlogo.png
+  icon: src/renderer/assets/app-icon.png
   # Desktop entry configuration (updated for electron-builder v26)
   desktop:
     entry:

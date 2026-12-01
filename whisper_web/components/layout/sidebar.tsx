@@ -15,6 +15,7 @@ import {
   ANIMATION_DURATION,
   useSidebarAnimation,
 } from "./use-sidebar-animation";
+import { BrandMark } from "./brand-mark";
 
 type SidebarProps = {
   isCollapsed: boolean;
@@ -112,7 +113,7 @@ export const Sidebar = ({
       >
         {isCollapsed ? (
           <div className="flex w-full items-center justify-center">
-            <span className="font-semibold text-sidebar-logo">W</span>
+            <BrandMark className="h-5 w-auto text-sidebar-logo" />
             <button
               onClick={toggleSidebar}
               onKeyDown={(event) =>
@@ -132,7 +133,8 @@ export const Sidebar = ({
           </div>
         ) : (
           <>
-            <span className="text-lg font-semibold text-sidebar-logo">
+            <span className="flex items-center gap-2 text-lg font-semibold text-sidebar-logo">
+              <BrandMark className="h-4.5 w-auto" />
               Whisper
             </span>
             <button

@@ -2,7 +2,7 @@
 
 Label: wayfinder:checklist
 
-Written by [Spec: Steps 7 and 8](../step-7-8-direct-soniox-and-docs/spec.md), not yet run. Run by [Spec: Step 9](../step-9-check-and-release/spec.md), which adds the agent's checks between these steps. Do the steps in order. "You" is the owner; "Agent" is Claude. Never push to `main` before step 7 below: a push to `main` publishes a release.
+Written by [Spec: Steps 7 and 8](../step-7-8-direct-soniox-and-docs/spec.md), not yet run. Run by [Spec: Step 9](../step-9-check-and-release/spec.md), which adds the agent's checks between these steps. Do the steps in order. "You" is the owner; "Agent" is Claude. Never push to `main` before step 7 below: a push to `main` that changes the version publishes a release.
 
 ## A. Before anything goes live (you)
 

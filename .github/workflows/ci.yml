@@ -1,15 +1,19 @@
-name: Tests
+name: CI
 
 on:
-  push:
-    branches: ["main"]
   pull_request:
     branches: ["dev", "main"]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: Type-check and test
-    runs-on: macos-latest
+  fast:
+    name: Lint, format and typecheck
+    if: github.base_ref == 'dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -36,6 +40,37 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      # Vitest: the app (main) and dashboard (whisper_web) projects.
-      - name: Test
-        run: pnpm test
+  full:
+    name: Check, integration tests and build
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Fetch the Electron binary once, so parallel test workers do not race to download it.
+      - name: Download Electron
+        run: node -e "require('electron')"
+
+      - name: Check (lint, format, typecheck, tests)
+        run: pnpm check
+
+      - name: Integration tests
+        run: pnpm test:integration
+
+      - name: Build
+        run: pnpm build

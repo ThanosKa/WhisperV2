@@ -21,17 +21,18 @@ pnpm dev               # rebuilds and restarts the app on change
 ## Test it
 
 ```bash
-pnpm lint
-pnpm format:check
-pnpm typecheck
-pnpm test             # Vitest: the app and the dashboard
+pnpm check              # lint, format:check, typecheck, test
+pnpm test               # Vitest: the app's unit tests and the dashboard
+pnpm test:integration   # Vitest: the listen flows against a fake relay
 ```
+
+`pnpm install` turns on a pre-push hook (`.githooks/pre-push`) that runs `pnpm check` before every push.
 
 `pnpm test:e2e` runs the Electron suite (Playwright). It opens real windows, so run it only when you need it.
 
 ## Release
 
-A push to `main` builds and publishes a release through GitHub Actions. `pnpm release` bumps the version, commits, tags and pushes.
+To release, bump the version in `package.json`; the merge into `main` publishes it through GitHub Actions. A merge into `main` that leaves the version alone publishes nothing. `pnpm release` bumps the version, commits, tags and pushes the current branch, so run it on a branch, not on `dev` or `main`.
 
 ## For AI agents
 

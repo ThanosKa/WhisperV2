@@ -8,6 +8,7 @@
     "typeAware": true
   },
   "rules": {
+    "no-empty": "error",
     "typescript/no-misused-promises": "error",
     "typescript/no-deprecated": "error",
     "typescript/only-throw-error": "error",

@@ -14,7 +14,7 @@ beforeEach(() => {
       systemPreferences,
       shell,
       desktopCapturer,
-      platform: process.platform,
+      platform: "darwin",
     }),
   });
 });
@@ -39,7 +39,7 @@ describe("registerPermissionsIpc", () => {
     expect(electronMock.shell.openExternal).not.toHaveBeenCalled();
   });
 
-  describe.runIf(process.platform === "darwin")("on macOS", () => {
+  describe("on macOS", () => {
     test("a missing screen permission asks for the setup", async () => {
       electronMock.systemPreferences.getMediaAccessStatus.mockImplementation(
         (mediaType: string) => (mediaType === "screen" ? "denied" : "granted"),

@@ -15,12 +15,14 @@ The Whisper desktop app: an Electron overlay that listens to a call, transcribes
 
 ## Run it
 
-- `pnpm test` covers unit, integration and the dashboard without opening a window.
+- `pnpm check` (lint, format:check, typecheck, `pnpm test`) is what "done" means; the pre-push hook in `.githooks/` runs it before every push (`pnpm install` turns the hook on).
+- `pnpm test` covers unit tests and the dashboard without opening a window. `pnpm test:integration` runs the listen flows against a fake relay.
 - The Electron suite (`pnpm test:e2e`, `pnpm run package:e2e`) opens windows on the owner's screen and takes the window screenshots. It runs once, at the end of a cleanup or release, when the owner asks; a fix to one window is proven by running that single Electron test alone, when `pnpm test` cannot reach it.
 
 ## Deploy
 
-- A push to `main` publishes a release. Before building, signing or publishing one, read `docs/agents/release.md`.
+- To release, bump the version in `package.json`; the merge into `main` publishes it. Before building, signing or publishing one, read `docs/agents/release.md`.
+- CI: a pull request into `dev` runs lint, format:check and typecheck; a pull request into `main` runs `pnpm check`, `pnpm test:integration` and `pnpm build`. A merge into `dev` runs nothing.
 
 ## Code
 

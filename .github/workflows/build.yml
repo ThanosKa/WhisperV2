@@ -1,15 +1,49 @@
 name: Build and Release
 
+# Publishes only when a push to main changes the version in package.json. Never on pull requests.
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  version:
+    name: Check for a version change
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+      version: ${{ steps.compare.outputs.version }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Compare with the previous commit
+        id: compare
+        run: |
+          current=$(jq -r .version package.json)
+          previous=$(git show HEAD^:package.json | jq -r .version || echo "")
+          echo "version=$current" >> "$GITHUB_OUTPUT"
+          if [ "$current" != "$previous" ]; then
+            echo "Version changed: '$previous' -> '$current'"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version unchanged ($current): nothing to release"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build for ${{ matrix.os }}
+    needs: version
+    if: needs.version.outputs.changed == 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       matrix:
         os: [macos-latest, windows-latest, ubuntu-latest]

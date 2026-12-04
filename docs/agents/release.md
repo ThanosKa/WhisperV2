@@ -1,6 +1,8 @@
 # Releasing Whisper
 
-Read this before you build, package or publish. Never trigger a release yourself: a release is the owner's call (step 9 of the cleanup), and a push to `main` is one.
+Read this before you build, package or publish. Never trigger a release yourself: a release is the owner's call (step 9 of the cleanup), and a merge into `main` that changes the version is one.
+
+To release, bump the version in `package.json`; the merge into `main` publishes it.
 
 ## Pipeline
 
@@ -26,20 +28,20 @@ The feed's minimum must stay `22.0.0`. Without it an older Mac is offered an upd
 
 ## CI
 
-- `.github/workflows/build.yml` ("Build and Release") runs on every **push to `main`**, which builds and publishes a release; pull requests into `main` run the same build and publish too. It runs `macos-latest`, `windows-latest` and `ubuntu-latest` in parallel. macOS runs `pnpm run release:mac`; Windows and Linux run `pnpm run build:all && pnpm exec electron-builder --<os> --publish always`.
+- `.github/workflows/build.yml` ("Build and Release") never runs on pull requests. On a **push to `main`**, a first job compares `version` in `package.json` with the previous commit. Only when it changed does it build and publish a release, on `macos-latest`, `windows-latest` and `ubuntu-latest` in parallel. macOS runs `pnpm run release:mac`; Windows and Linux run `pnpm run build:all && pnpm exec electron-builder --<os> --publish always`.
 - Secrets: `RELEASE_TOKEN` (as `GH_TOKEN`), `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. They are repository secrets of `ThanosKa/WhisperV2`, where the workflow runs, not of `ThanosKa/whisper-desktop`, which only receives the releases.
-- `.github/workflows/ci.yml` ("Tests", `macos-latest`) runs on push to `main` and on pull requests into `dev` and `main`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`. It never runs the Electron suite.
+- `.github/workflows/ci.yml` ("CI", `ubuntu-latest`) runs on pull requests only. Into `dev`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`. Into `main`: `pnpm check`, `pnpm test:integration`, `pnpm build`. It never runs on a push and never runs the Electron suite.
 - Node comes from `.nvmrc`; pnpm from `packageManager` in `package.json`.
 
 ## Where releases go
 
 - Target: GitHub repo `ThanosKa/whisper-desktop`, `releaseType: draft`. CI uploads into a **draft** release named for the version in `package.json`; the owner publishes the draft on GitHub. Until then `releases/latest`, which the app's update check and download link use, does not move.
-- The version is whatever `package.json` says (root `version`). CI does not bump it. Pushing to `main` without a bump uploads into the existing draft of the same version.
-- `pnpm release [major|minor|patch|x.y.z]` (`scripts/auto-release.js`) needs a clean working tree. It bumps `package.json` and `whisper_web/package.json`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, then runs `git push` and pushes the tag. Pushing from `main` starts the release above. It only touches `package-lock.json` files if they exist, and this repo uses `pnpm-lock.yaml`.
+- The version is whatever `package.json` says (root `version`). CI does not bump it. A push to `main` without a bump publishes nothing.
+- `pnpm release [major|minor|patch|x.y.z]` (`scripts/auto-release.js`) needs a clean working tree. It bumps `package.json` and `whisper_web/package.json`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, then runs `git push` and pushes the tag. Run it on a branch, then open the pull request into `dev`; the merge into `main` starts the release above. It only touches `package-lock.json` files if they exist, and this repo uses `pnpm-lock.yaml`.
 
 ## Order for a real release
 
-1. Merge `dev` into `main` only when the owner says so; the push starts the CI build.
+1. Merge `dev` into `main` only when the owner says so; the merge starts the release build when the version changed.
 2. Watch both workflows. Check the macOS log for `Successfully notarized Whisper`.
 3. Open the draft on GitHub and confirm `latest-mac.yml` contains `minimumSystemVersion: 22.0.0` and the dmg, zip and blockmaps are present.
 4. The owner publishes the draft.

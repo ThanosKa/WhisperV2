@@ -17,6 +17,7 @@
     "dist:win": "pnpm run build:all && electron-builder --win --publish never",
     "dist:linux": "pnpm run build:all && electron-builder --linux --publish never",
     "dist:all": "pnpm run build:all && electron-builder --mac --win --linux --publish never",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
@@ -26,15 +27,15 @@
     "build:app": "electron-vite build --ignoreConfigWarning",
     "build:web": "pnpm --filter whisper-frontend run build",
     "build:all": "pnpm run build:web && pnpm run build:app",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:unit": "vitest run --project main tests/unit",
-    "test:integration": "vitest run --project main tests/integration",
+    "test": "vitest run --project main --project whisper_web",
+    "test:watch": "vitest --project main --project whisper_web",
+    "test:integration": "vitest run --project integration",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "PWDEBUG=1 playwright test",
-    "release": "node scripts/auto-release.js"
+    "release": "node scripts/auto-release.js",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "keywords": [
     "whisper",

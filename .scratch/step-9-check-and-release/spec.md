@@ -120,7 +120,7 @@ If any check fails, the run stops there. Before step 7 nothing reaches a user, a
 ### The release (owner merges, agent watches)
 
 - **Version 1.8.0.** A minor bump: nothing changes for the user, but the internals and the macOS floor do. The agent edits `version` in the root and `whisper_web` `package.json` files in a pull request into `dev`. `pnpm release` is not used: it commits, tags and pushes from the current branch, which would push to `dev` directly.
-- **The pull request into `main` starts the upload.** `build.yml` runs on pull requests into `main`, not only on the push, and uploads into the draft for the version in `package.json`. So the bump must be in `dev` before the owner opens that pull request.
+- **The merge into `main` starts the upload.** `build.yml` never runs on pull requests; it runs on the push to `main` only when `version` in `package.json` changed, and uploads into the draft for that version. So the bump must be in `dev` before the owner merges into `main`.
 - The agent watches both workflows (`gh run watch`), checks the macOS log for `Successfully notarized Whisper`, and checks the draft's assets: the dmg, the zip, both blockmaps and `latest-mac.yml` with `minimumSystemVersion: 22.0.0`. It reports any missing piece and stops.
 - The owner publishes the draft. "Worked" is the download page and the in-app update check offering 1.8.0.
 - No git tag is made by hand. electron-builder's draft release carries the tag.

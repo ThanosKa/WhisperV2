@@ -9,5 +9,5 @@
 **Model:** none (owner step).
 
 - [ ] All six release secrets are present (ticket 01's list, ticket 02's additions)
-- [ ] Owner opens the pull request from WhisperV2 `dev` into `main`; opening it already starts `build.yml` and uploads into the 1.8.0 draft
-- [ ] Owner merges it
+- [ ] Owner opens the pull request from WhisperV2 `dev` into `main`; it runs the full CI job, not `build.yml`
+- [ ] Owner merges it; the version changed, so `build.yml` builds and uploads into the 1.8.0 draft

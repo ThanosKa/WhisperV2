@@ -23,5 +23,3 @@ export type SessionPage = InferResponseType<
   typeof client.api.conversations.meetings.$get,
   200
 >;
-
-export type { UserProfile } from "./user-info";

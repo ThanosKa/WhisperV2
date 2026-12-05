@@ -96,10 +96,7 @@ export function createDesktopData({
 
   const userProfile = () => {
     const userId = currentUserId();
-    if (!userId) {
-      log.warn("Cannot get user: not authenticated");
-      return null;
-    }
+    if (!userId) return null;
     return (
       mergeCloudPlan({
         row: repositories.user.getById({ userId }),

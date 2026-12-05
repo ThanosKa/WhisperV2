@@ -1,83 +1,94 @@
-import { render, screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
 import LoginPage from "@/app/login/page";
-import { desktop, makeUser } from "./support/desktop";
+import { desktop, makeUser, server } from "./support/desktop";
+import { navigation } from "./support/navigation";
+import { renderPage } from "./support/render-page";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => import("./support/navigation"));
+
+const open = () => renderPage("/login", <LoginPage />);
+const page = () => within(screen.getByRole("main"));
 
 describe("LoginPage", () => {
-  beforeEach(() => {
-    router.push.mockClear();
-  });
-
-  it("in a plain browser, asks the user to sign in with their account", async () => {
+  it("in a plain browser, tells the user to open the desktop app", async () => {
     desktop.mode = "web";
 
-    render(<LoginPage />);
+    open();
 
     expect(
-      screen.getByRole("heading", { name: /welcome to whisper/i }),
+      await page().findByRole("heading", { name: "Welcome to Whisper" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText(/sign in with your account/i),
+      page().getByText("Open the Whisper desktop app to see your dashboard."),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /sign in with account/i }),
-    ).toBeInTheDocument();
+    expect(page().queryByRole("button")).toBeNull();
   });
 
-  it("in the desktop app, syncs the signed-in desktop user and opens settings", async () => {
-    desktop.user = makeUser({
-      uid: "user-7",
-      display_name: "Desk User",
-      email: "desk@example.com",
-    });
-
-    render(<LoginPage />);
-
-    expect(
-      await screen.findByText(/desktop app detected/i),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByRole("button", { name: /sync complete/i }),
-    ).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem("whisper_user") || "null")).toEqual({
-      uid: "user-7",
-      display_name: "Desk User",
-      email: "desk@example.com",
-    });
-    await vi.waitFor(
-      () => expect(router.push).toHaveBeenCalledWith("/settings"),
-      { timeout: 2000 },
-    );
-  });
-
-  it("in the desktop app with no signed-in user, says so and offers a retry", async () => {
+  it("in the desktop app with no signed-in user, asks the user to sign in there", async () => {
     desktop.user = null;
 
-    render(<LoginPage />);
+    open();
 
     expect(
-      await screen.findByText(/desktop app user not found/i),
+      await page().findByText(
+        "Sign in to the Whisper desktop app, then check again.",
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /retry sync/i }),
+      page().getByRole("button", { name: "Check again" }),
     ).toBeInTheDocument();
   });
 
-  it("syncs on retry once the user has signed in to the desktop app", async () => {
+  it("shows at /login/, the path the static export serves", async () => {
+    desktop.user = null;
+
+    renderPage("/login/", <LoginPage />);
+
+    expect(
+      await page().findByRole("button", { name: "Check again" }),
+    ).toBeInTheDocument();
+    expect(navigation.visited).toEqual([]);
+  });
+
+  it("opens settings once the user has signed in and checks again", async () => {
     desktop.user = null;
     const user = userEvent.setup();
-    render(<LoginPage />);
-    const retry = await screen.findByRole("button", { name: /retry sync/i });
+    open();
+    const checkAgain = await page().findByRole("button", {
+      name: "Check again",
+    });
 
-    desktop.user = makeUser({ display_name: "Retry User" });
-    await user.click(retry);
+    desktop.user = makeUser({ display_name: "Later User" });
+    await user.click(checkAgain);
+
+    await vi.waitFor(() => expect(navigation.visited).toEqual(["/settings"]));
+  });
+
+  it("opens settings when the desktop user is already signed in", async () => {
+    desktop.user = makeUser();
+
+    open();
+
+    await vi.waitFor(() => expect(navigation.visited).toEqual(["/settings"]));
+  });
+
+  it("offers to try again when the desktop fails to answer", async () => {
+    server.use(
+      http.get("/api/me", () =>
+        HttpResponse.json({ error: "x" }, { status: 500 }),
+      ),
+    );
+
+    open();
 
     expect(
-      await screen.findByRole("button", { name: /sync complete/i }),
+      await page().findByText("Could not reach the Whisper desktop app."),
+    ).toBeInTheDocument();
+    expect(
+      page().getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
   });
 });

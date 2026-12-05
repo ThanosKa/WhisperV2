@@ -1,8 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
-import { Toaster } from "@/components/shared/toaster";
 import type { AiMessage, SessionDetails, Transcript } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
@@ -13,13 +12,16 @@ import {
   seedDetails,
   sentRequests,
 } from "./support/desktop";
+import { navigation } from "./support/navigation";
+import { renderPage } from "./support/render-page";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-const query = vi.hoisted(() => ({ current: new URLSearchParams() }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-  useSearchParams: () => query.current,
-}));
+vi.mock("next/navigation", () => import("./support/navigation"));
+
+const openAt = (sessionId: string) =>
+  renderPage(
+    `/activity/details?sessionId=${sessionId}`,
+    <SessionDetailsPage />,
+  );
 
 const NOW = Math.floor(Date.now() / 1000);
 const SESSION_ID = SessionIdSchema.parse("session-1");
@@ -94,20 +96,18 @@ const finishedMeeting = (): SessionDetails => ({
 
 const open = (details: SessionDetails) => {
   seedDetails(details);
-  query.current = new URLSearchParams({ sessionId: details.session.id });
-  return render(<SessionDetailsPage />);
+  return openAt(details.session.id);
 };
 
 describe("SessionDetailsPage", () => {
   beforeEach(() => {
-    router.push.mockClear();
     desktop.user = makeUser();
   });
 
   it("shows a loading state, then the session title and its kind", async () => {
     open(finishedMeeting());
 
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(await screen.findByText("Loading...")).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Team Sync" }),
     ).toBeInTheDocument();
@@ -239,9 +239,7 @@ describe("SessionDetailsPage", () => {
   });
 
   it("says the session was not found when the desktop does not know it", async () => {
-    query.current = new URLSearchParams({ sessionId: "missing" });
-
-    render(<SessionDetailsPage />);
+    openAt("missing");
 
     expect(await screen.findByText("Session not found")).toBeInTheDocument();
     expect(
@@ -254,7 +252,7 @@ describe("SessionDetailsPage", () => {
 
     open(finishedMeeting());
 
-    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(navigation.visited).toEqual(["/login"]));
   });
 
   it("renames the session", async () => {
@@ -281,14 +279,7 @@ describe("SessionDetailsPage", () => {
 
   it("tells the user the title was updated, in a notification", async () => {
     const user = userEvent.setup();
-    seedDetails(finishedMeeting());
-    query.current = new URLSearchParams({ sessionId: "session-1" });
-    render(
-      <>
-        <SessionDetailsPage />
-        <Toaster />
-      </>,
-    );
+    open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
     await user.type(screen.getByPlaceholderText("Untitled session"), " 2");
@@ -326,7 +317,7 @@ describe("SessionDetailsPage", () => {
     if (!confirm) throw new Error("No confirm button");
     await user.click(confirm);
 
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/activity"));
+    await waitFor(() => expect(navigation.visited).toEqual(["/activity"]));
     expect(
       sentRequests.some(
         (request) =>

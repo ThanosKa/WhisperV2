@@ -1,8 +1,7 @@
 "use client";
 
-import { useRedirectIfNotAuth } from "@/lib/auth";
+import { useSignedInUser } from "@/lib/signed-in-user";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { type UserProfile } from "@/lib/api/types";
 import { Loader2 } from "lucide-react";
 import {
   SessionList,
@@ -24,24 +23,9 @@ const getGreeting = () => {
 };
 
 export default function ActivityPage() {
-  const userInfo = useRedirectIfNotAuth();
-  return <ActivityContent key={userInfo?.uid ?? ""} userInfo={userInfo} />;
-}
-
-function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
+  const userInfo = useSignedInUser();
   const activity = useActivitySessions();
   const { activeTab, deletingId, deleteConfirmId } = activity;
-
-  if (!userInfo) {
-    return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
-          <p className="mt-4 text-ink-muted">Loading...</p>
-        </div>
-      </div>
-    );
-  }
 
   const list = activity[activeTab];
 

@@ -4,13 +4,13 @@ import { useState } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { Sidebar } from "@/components/layout/sidebar";
 import { SearchPopup } from "@/components/layout/search-popup";
-import { AuthGuard } from "@/components/layout/auth-guard";
+import { SignInProvider, SignedInOnly } from "@/lib/signed-in-user";
 import { Toaster } from "@/components/shared/toaster";
 import { usePathname } from "next/navigation";
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAuthBypass = pathname === "/login";
+  const isAuthBypass = pathname.replace(/\/$/, "") === "/login";
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -27,21 +27,23 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
   });
 
   return (
-    <div className="flex h-screen">
-      <Sidebar
-        isCollapsed={isSidebarCollapsed}
-        onToggle={setIsSidebarCollapsed}
-        onSearchClick={() => setIsSearchOpen(true)}
-      />
-      <main className="flex-1 overflow-auto bg-surface">
-        {isAuthBypass ? children : <AuthGuard>{children}</AuthGuard>}
-      </main>
+    <SignInProvider>
+      <div className="flex h-screen">
+        <Sidebar
+          isCollapsed={isSidebarCollapsed}
+          onToggle={setIsSidebarCollapsed}
+          onSearchClick={() => setIsSearchOpen(true)}
+        />
+        <main className="flex-1 overflow-auto bg-surface">
+          {isAuthBypass ? children : <SignedInOnly>{children}</SignedInOnly>}
+        </main>
 
-      <SearchPopup
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-      />
-      <Toaster />
-    </div>
+        <SearchPopup
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+        />
+        <Toaster />
+      </div>
+    </SignInProvider>
   );
 }

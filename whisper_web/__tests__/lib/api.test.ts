@@ -1,29 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { deleteSession, getMeetingsPage } from "@/lib/api/conversations";
-import { getUserInfo } from "@/lib/api/user-info";
 import {
   desktop,
   makeMeeting,
   makeQuestion,
 } from "@/__tests__/support/desktop";
-
-describe("the stored user", () => {
-  it.each([
-    { stored: "not json", kept: null },
-    {
-      stored: JSON.stringify({ email: "no-uid@example.com" }),
-      kept: JSON.stringify({ email: "no-uid@example.com" }),
-    },
-  ])(
-    "is no user when it is $stored, and is dropped only when it is not JSON",
-    ({ stored, kept }) => {
-      localStorage.setItem("whisper_user", stored);
-
-      expect(getUserInfo()).toBeNull();
-      expect(localStorage.getItem("whisper_user")).toBe(kept);
-    },
-  );
-});
 
 describe("api on the desktop", () => {
   const seedMeetings = (count: number) => {

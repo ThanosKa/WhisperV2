@@ -1,5 +1,12 @@
 "use client";
 
+import { type ConversationStats } from "@/lib/api/types";
+
+export type StatsLoad =
+  | { kind: "loading" }
+  | { kind: "loaded"; stats: ConversationStats }
+  | { kind: "failed" };
+
 function formatDuration(totalSeconds: number) {
   if (!totalSeconds || totalSeconds <= 0) return "0h 00m";
   const hours = Math.floor(totalSeconds / 3600);
@@ -27,33 +34,43 @@ function StatCard({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-type StatsCardsProps = {
-  isLoading: boolean;
-  totalMeetingSeconds: number;
-  totalQuestions: number;
-};
-
-export function StatsCards({
-  isLoading,
-  totalMeetingSeconds,
-  totalQuestions,
-}: StatsCardsProps) {
+export function StatsCards({ stats }: { stats: StatsLoad }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-12">
-      {isLoading ? (
+      <Totals stats={stats} />
+    </div>
+  );
+}
+
+function Totals({ stats }: { stats: StatsLoad }) {
+  switch (stats.kind) {
+    case "loading":
+      return (
         <>
           <SkeletonStatsCard />
           <SkeletonStatsCard />
         </>
-      ) : (
+      );
+    case "loaded":
+      return (
         <>
           <StatCard
             label="Total time in meetings"
-            value={formatDuration(totalMeetingSeconds)}
+            value={formatDuration(stats.stats.totalMeetingSeconds)}
           />
-          <StatCard label="Whisper Uses" value={totalQuestions} />
+          <StatCard label="Whisper Uses" value={stats.stats.totalQuestions} />
         </>
-      )}
-    </div>
-  );
+      );
+    case "failed":
+      return (
+        <>
+          <StatCard label="Total time in meetings" value="—" />
+          <StatCard label="Whisper Uses" value="—" />
+        </>
+      );
+    default: {
+      const _exhaustive: never = stats;
+      return _exhaustive;
+    }
+  }
 }

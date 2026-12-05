@@ -42,6 +42,29 @@ describe("PersonalizePage", () => {
     expect(page().getByText("Loading...")).toBeInTheDocument();
   });
 
+  it("saves the instructions to the desktop and says Saved", async () => {
+    seedPreset();
+
+    render();
+    fireEvent.change(
+      await page().findByPlaceholderText(
+        "Add your custom instructions here...",
+      ),
+      { target: { value: " Be brief." } },
+    );
+    fireEvent.click(page().getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByText("Saved", {
+        selector: '[data-slot="toast-title"]',
+      }),
+    ).toBeInTheDocument();
+    expect(desktop.presets[0]).toMatchObject({
+      prompt: "Sales call prompt Be brief.",
+      append_text: "",
+    });
+  });
+
   it("says it could not save the instructions when a save fails", async () => {
     seedPreset();
     failPresetSave();

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { InferResponseType } from "hono/client";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { LoadingScreen } from "@/components/shared/loading-screen";
+import { TryAgain } from "@/components/shared/try-again";
 import { client } from "@/lib/api/client";
 
 type Me = InferResponseType<typeof client.api.me.$get, 200>;
@@ -73,12 +74,10 @@ export function GoTo({ href }: { href: string }) {
 export function CouldNotReachDesktop({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center">
-      <div className="text-center">
-        <p className="text-ink">Could not reach the Whisper desktop app.</p>
-        <button className="mt-4 text-info-strong underline" onClick={onRetry}>
-          Try again
-        </button>
-      </div>
+      <TryAgain
+        message="Could not reach the Whisper desktop app."
+        onRetry={onRetry}
+      />
     </div>
   );
 }

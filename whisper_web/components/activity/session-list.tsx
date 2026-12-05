@@ -3,6 +3,7 @@
 import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { Loader2 } from "lucide-react";
 import { type Session } from "@/lib/api/types";
+import { TryAgain } from "@/components/shared/try-again";
 import { type PagedList } from "@/hooks/use-paged-list";
 import { SessionCard } from "./session-card";
 
@@ -36,6 +37,7 @@ type SessionListProps = {
   type: ActivityTab;
   list: PagedList;
   onReachEnd: () => void;
+  onRetry: () => void;
   deletingId: Session["id"] | null;
   onDelete: (id: Session["id"]) => void;
   onRenamed: (session: Session) => void;
@@ -45,6 +47,7 @@ export function SessionList({
   type,
   list,
   onReachEnd,
+  onRetry,
   deletingId,
   onDelete,
   onRenamed,
@@ -56,6 +59,15 @@ export function SessionList({
         <div className="flex flex-col items-center justify-center py-16">
           <Loader2 className="h-8 w-8 text-ink-faint animate-spin mb-4" />
           <p className="text-ink-muted">Loading your activity...</p>
+        </div>
+      );
+    case "failed":
+      return (
+        <div className="bg-surface rounded-lg p-12">
+          <TryAgain
+            message={`Could not load your ${type}.`}
+            onRetry={onRetry}
+          />
         </div>
       );
     case "ready":

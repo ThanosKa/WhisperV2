@@ -29,7 +29,7 @@ export type NavigationItem =
 
 const BASE_BUTTON_CLASSES = `
       group flex items-center rounded-lg px-[12px] py-[10px] text-[14px] text-sidebar-foreground w-full relative
-      transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
+      transition-colors duration-200 ease-out
       focus:outline-hidden
     `;
 
@@ -151,7 +151,7 @@ export function SidebarNavItem({
                         group flex items-center rounded-lg text-[14px] px-[12px] py-[10px] relative
             focus:outline-hidden
             ${stateClasses(isActive)}
-            transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
+            transition-colors duration-200 ease-out
                       `}
         title={title}
         aria-label={item.ariaLabel}

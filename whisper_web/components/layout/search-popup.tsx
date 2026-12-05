@@ -94,6 +94,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
               searchQuery={searchQuery}
               list={results.list}
               onReachEnd={results.loadMore}
+              onRetry={results.retry}
               onSelect={(sessionId) => {
                 router.push(`/activity/details?sessionId=${sessionId}`);
                 onClose();

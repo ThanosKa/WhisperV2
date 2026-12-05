@@ -3,31 +3,11 @@
 import Link from "next/link";
 
 import { LogOut } from "lucide-react";
-import { normalizePathname } from "@/lib/path";
 import {
-  type MatchStrategy,
+  activeSettingsTab,
   SETTINGS_TABS,
 } from "@/components/settings/settings-tabs";
 import { SidebarIcon } from "./sidebar-icon";
-import { ANIMATION_DURATION } from "./use-sidebar-animation";
-
-type SubmenuItem = {
-  name: string;
-  href: string;
-  icon: string;
-  ariaLabel?: string | undefined;
-  matchStrategy?: MatchStrategy | undefined;
-};
-
-const ICON_BY_ID: Record<string, string> = {
-  profile: "/user.svg",
-  privacy: "/privacy.svg",
-};
-
-const ARIA_BY_ID: Record<string, string> = {
-  profile: "Personal profile settings",
-  privacy: "Data and privacy settings",
-};
 
 type SidebarSettingsMenuProps = {
   normalizedPath: string;
@@ -40,13 +20,7 @@ export function SidebarSettingsMenu({
   isAuthenticatedUser,
   style,
 }: SidebarSettingsMenuProps) {
-  const items: SubmenuItem[] = SETTINGS_TABS.map((tab) => ({
-    name: tab.name,
-    href: tab.href,
-    icon: ICON_BY_ID[tab.id] ?? "/user.svg",
-    ariaLabel: ARIA_BY_ID[tab.id],
-    matchStrategy: tab.matchStrategy,
-  }));
+  const active = activeSettingsTab(normalizedPath);
 
   return (
     <section
@@ -56,27 +30,22 @@ export function SidebarSettingsMenu({
       aria-labelledby="settings-button"
     >
       <ul className="mt-[4px] space-y-0 pl-[22px]" role="menu">
-        {items.map((subItem) => {
-          const normalizedHref = normalizePathname(subItem.href);
-          const shouldMatch = subItem.matchStrategy === "exact";
-          const matchesExact = normalizedPath === normalizedHref;
-          const matchesNested =
-            !shouldMatch && normalizedPath.startsWith(`${normalizedHref}/`);
-          const isSubItemActive = matchesExact || matchesNested;
+        {SETTINGS_TABS.map((subItem) => {
+          const isSubItemActive = subItem === active;
 
           return (
-            <li key={subItem.name} role="none">
+            <li key={subItem.id} role="none">
               <Link
                 href={subItem.href}
                 className={`
                                   group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
                       focus:outline-hidden
                                   ${isSubItemActive ? "bg-sidebar-accent text-sidebar-foreground" : "text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-hover"}
-                      transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
+                      transition-colors duration-200 ease-out
                                 `}
                 style={{ willChange: "background-color, color" }}
                 role="menuitem"
-                aria-label={subItem.ariaLabel || subItem.name}
+                aria-label={subItem.ariaLabel}
                 aria-current={isSubItemActive ? "page" : undefined}
               >
                 <SidebarIcon
@@ -96,7 +65,7 @@ export function SidebarSettingsMenu({
               className={`
                                 group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
                                 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-hover w-full
-                                transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
+                                transition-colors duration-200 ease-out
                                 focus:outline-hidden
                             `}
               style={{ willChange: "background-color, color" }}

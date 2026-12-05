@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
 import { type ActivityTab } from "./session-list";
+import { type StatsLoad } from "./stats-cards";
 import { reportError } from "@/lib/report-error";
 
 const PAGE_SIZE = 10;
@@ -19,22 +20,16 @@ export function useActivitySessions() {
   const questions = usePagedList();
   const [activeTab, setActiveTab] = useState<ActivityTab>("meetings");
 
-  const [totalMeetingSeconds, setTotalMeetingSeconds] = useState<number>(0);
-  const [totalQuestions, setTotalQuestions] = useState<number>(0);
-  const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [stats, setStats] = useState<StatsLoad>({ kind: "loading" });
 
   useMountEffect(() => {
-    const fetchStats = async () => {
-      const stats = await getConversationStats().catch((error: unknown) => {
+    getConversationStats().then(
+      (loaded) => setStats({ kind: "loaded", stats: loaded }),
+      (error: unknown) => {
         reportError({ context: "Failed to fetch stats", error });
-        return null;
-      });
-      if (stats) {
-        setTotalMeetingSeconds(stats.totalMeetingSeconds || 0);
-        setTotalQuestions(stats.totalQuestions || 0);
-      }
-      setIsStatsLoading(false);
-    };
+        setStats({ kind: "failed" });
+      },
+    );
     meetings.load({
       fetchPage: (offset) => getMeetingsPage({ offset, limit: PAGE_SIZE }),
       errorContext: "Failed to load meetings",
@@ -43,7 +38,6 @@ export function useActivitySessions() {
       fetchPage: (offset) => getQuestionsPage({ offset, limit: PAGE_SIZE }),
       errorContext: "Failed to load questions",
     });
-    void fetchStats();
   });
 
   const remove = (id: Session["id"]) => {
@@ -54,9 +48,7 @@ export function useActivitySessions() {
   return {
     activeTab,
     setActiveTab,
-    isStatsLoading,
-    totalMeetingSeconds,
-    totalQuestions,
+    stats,
     meetings,
     questions,
     remove,

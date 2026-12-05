@@ -6,14 +6,14 @@ import { usePathname } from "next/navigation";
 import { normalizePathname } from "@/lib/path";
 import { cn } from "@/lib/cn";
 
-export type MatchStrategy = "exact" | "startsWith";
-
 type SettingsTab = {
   id: string;
   name: string;
   heading: string;
   href: string;
-  matchStrategy?: MatchStrategy;
+  icon: string;
+  ariaLabel: string;
+  matchStrategy?: "exact" | "startsWith";
 };
 
 const withTrailingSlash = (href: string) =>
@@ -25,6 +25,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     name: "Personal Profile",
     heading: "Personal Settings",
     href: "/settings",
+    icon: "/user.svg",
+    ariaLabel: "Personal profile settings",
     matchStrategy: "exact",
   },
   {
@@ -32,6 +34,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     name: "Data & Privacy",
     heading: "Data & Privacy",
     href: "/settings/privacy",
+    icon: "/privacy.svg",
+    ariaLabel: "Data and privacy settings",
   },
 ];
 

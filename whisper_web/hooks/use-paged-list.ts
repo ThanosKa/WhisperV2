@@ -14,6 +14,7 @@ type Request = { source: PageSource };
 export type PagedList =
   | { kind: "idle" }
   | { kind: "loading"; request: Request }
+  | { kind: "failed"; request: Request }
   | {
       kind: "ready";
       request: Request;
@@ -65,15 +66,7 @@ export function usePagedList() {
         }),
       (error: unknown) => {
         reportError({ context: request.source.errorContext, error });
-        answer({
-          request,
-          next: () => ({
-            kind: "ready",
-            request,
-            items: [],
-            nextOffset: null,
-          }),
-        });
+        answer({ request, next: () => ({ kind: "failed", request }) });
       },
     );
   };
@@ -150,6 +143,9 @@ export function usePagedList() {
     list,
     load,
     clear: () => setList({ kind: "idle" }),
+    retry: () => {
+      if (list.kind === "failed") load(list.request.source);
+    },
     loadMore,
     remove,
     replace,

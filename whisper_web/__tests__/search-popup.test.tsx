@@ -39,7 +39,7 @@ describe("SearchPopup", () => {
     await waitFor(() => expect(box).toHaveFocus());
   });
 
-  it.fails("says the search failed and searches again on Try again", async () => {
+  it("says the search failed and searches again on Try again", async () => {
     const user = userEvent.setup();
     server.use(
       http.get(

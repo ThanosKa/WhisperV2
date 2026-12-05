@@ -37,11 +37,7 @@ export default function ActivityPage() {
             {getGreeting()}, {userInfo.display_name}
           </h1>
         </div>
-        <StatsCards
-          isLoading={activity.isStatsLoading}
-          totalMeetingSeconds={activity.totalMeetingSeconds}
-          totalQuestions={activity.totalQuestions}
-        />
+        <StatsCards stats={activity.stats} />
         <div>
           <h2 className="text-2xl font-semibold text-ink mb-8 text-center">
             Your Past Activity
@@ -69,6 +65,7 @@ export default function ActivityPage() {
             type={activeTab}
             list={list.list}
             onReachEnd={list.loadMore}
+            onRetry={list.retry}
             deletingId={sessionDelete.deletingId}
             onDelete={sessionDelete.ask}
             onRenamed={list.replace}

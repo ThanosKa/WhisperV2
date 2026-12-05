@@ -4,6 +4,7 @@ import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { Search, MessageSquare, HelpCircle } from "lucide-react";
 import { type Session } from "@/lib/api/types";
 import { sessionDisplay } from "@/components/activity/session-display";
+import { TryAgain } from "@/components/shared/try-again";
 import { type PagedList } from "@/hooks/use-paged-list";
 import { type SearchQuery } from "./search-query";
 
@@ -48,10 +49,17 @@ type ListedProps = {
   searchQuery: string;
   list: PagedList;
   onReachEnd: () => void;
+  onRetry: () => void;
   onSelect: (sessionId: string) => void;
 };
 
-function Listed({ searchQuery, list, onReachEnd, onSelect }: ListedProps) {
+function Listed({
+  searchQuery,
+  list,
+  onReachEnd,
+  onRetry,
+  onSelect,
+}: ListedProps) {
   switch (list.kind) {
     case "loading":
       return (
@@ -62,6 +70,15 @@ function Listed({ searchQuery, list, onReachEnd, onSelect }: ListedProps) {
       );
     case "idle":
       return <NoResults searchQuery={searchQuery} />;
+    case "failed":
+      return (
+        <div className="p-6">
+          <TryAgain
+            message="Could not search your conversations."
+            onRetry={onRetry}
+          />
+        </div>
+      );
     case "ready":
     case "loadingMore":
       break;

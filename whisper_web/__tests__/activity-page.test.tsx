@@ -436,20 +436,7 @@ describe("ActivityPage", () => {
     expect(screen.queryByText(/no meetings yet/i)).not.toBeInTheDocument();
   });
 
-  it("shows the empty state when the meetings fail to load", async () => {
-    server.use(
-      http.get(
-        "/api/conversations/meetings",
-        () => new HttpResponse(null, { status: 500 }),
-      ),
-    );
-
-    render(<ActivityPage />);
-
-    expect(await screen.findByText(/no meetings yet/i)).toBeInTheDocument();
-  });
-
-  it.fails("says the meetings failed to load and loads them again on Try again", async () => {
+  it("says the meetings failed to load and loads them again on Try again", async () => {
     const user = userEvent.setup();
     server.use(
       http.get(
@@ -469,7 +456,7 @@ describe("ActivityPage", () => {
     expect(await screen.findByText("Team Sync")).toBeInTheDocument();
   });
 
-  it.fails("shows no totals, not zeros, when the totals fail to load", async () => {
+  it("shows no totals, not zeros, when the totals fail to load", async () => {
     server.use(
       http.get(
         "/api/conversations/stats",

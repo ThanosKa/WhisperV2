@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2024", "DOM"],
+    "paths": {
+      "@/*": ["../../../whisper_web/*", "../../../src/*"],
+      "@desktop/*": ["../../../src/*"]
+    }
+  },
+  "include": ["*.ts", "stubs/*.ts"]
+}

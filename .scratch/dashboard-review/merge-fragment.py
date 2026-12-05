@@ -17,7 +17,7 @@ for line in frag.read_text().splitlines()[1:]:
         r = index[key]
         r += [""] * (6 - len(r))
         r[1], r[2], r[3] = c[1], c[2], c[3]
-        if r[5] in ("", "pending"):
+        if r[5] in ("", "pending", "pending-verify"):
             r[5] = "verified"
         updated += 1
     else:

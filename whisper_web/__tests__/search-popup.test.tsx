@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { scrollIntoView } from "./support/intersection-observer";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchPopup } from "@/components/layout/search-popup";
@@ -129,5 +130,23 @@ describe("SearchPopup", () => {
 
     expect(input).toHaveValue("");
     expect(screen.queryByText("Team Sync")).not.toBeInTheDocument();
+  });
+  it("loads more results when the user scrolls to the end", async () => {
+    desktop.sessions = Array.from({ length: 12 }, (_, i) =>
+      makeMeeting({
+        id: `meeting-${i + 1}`,
+        title: `Sync ${i + 1}`,
+      }),
+    );
+    const user = userEvent.setup();
+    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
+    expect(await screen.findByText("Sync 10")).toBeInTheDocument();
+    expect(screen.queryByText("Sync 11")).not.toBeInTheDocument();
+
+    scrollIntoView(screen.getByTestId("search-sentinel"));
+
+    expect(await screen.findByText("Sync 12")).toBeInTheDocument();
+    expect(screen.getByText("End.")).toBeInTheDocument();
   });
 });

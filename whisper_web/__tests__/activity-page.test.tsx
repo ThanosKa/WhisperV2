@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ActivityPage from "@/app/activity/page";
 import type { AiMessage } from "@/lib/api/types";
@@ -279,5 +280,65 @@ describe("ActivityPage", () => {
     expect(await screen.findByText("Meeting 12")).toBeInTheDocument();
     expect(screen.getByText("Meeting 11")).toBeInTheDocument();
     expect(screen.getByText("End.")).toBeInTheDocument();
+  });
+  it("loads the next page of questions on the questions tab", async () => {
+    desktop.sessions = Array.from({ length: 12 }, (_, i) =>
+      makeQuestion({
+        id: `question-${i + 1}`,
+        title: `Question ${i + 1}`,
+        hoursAgo: i + 1,
+      }),
+    );
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+    await user.click(await screen.findByRole("button", { name: "Questions" }));
+    expect(await screen.findByText("Question 10")).toBeInTheDocument();
+
+    scrollIntoView(screen.getByTestId("questions-sentinel"));
+
+    expect(await screen.findByText("Question 12")).toBeInTheDocument();
+    expect(screen.getByText("End.")).toBeInTheDocument();
+  });
+
+  it("skips no meeting on the next page after a delete on the first", async () => {
+    desktop.sessions = Array.from({ length: 12 }, (_, i) =>
+      makeMeeting({
+        id: `meeting-${i + 1}`,
+        title: `Meeting ${i + 1}`,
+        hoursAgo: i + 1,
+      }),
+    );
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+    await user.click(
+      (await card("Meeting 1")).getByRole("button", { name: "Delete" }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Meeting 1")).not.toBeInTheDocument(),
+    );
+
+    scrollIntoView(screen.getByTestId("meetings-sentinel"));
+
+    expect(await screen.findByText("Meeting 12")).toBeInTheDocument();
+    expect(screen.getAllByText("Meeting 11")).toHaveLength(1);
+    expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
+  });
+
+  it("shows the empty state when the meetings fail to load", async () => {
+    server.use(
+      http.get(
+        "/api/conversations/meetings",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    render(<ActivityPage />);
+
+    expect(await screen.findByText(/no meetings yet/i)).toBeInTheDocument();
   });
 });

@@ -96,7 +96,7 @@ export function SearchResults({
             </div>
           )}
           {hasMore ? (
-            <LoadMoreSentinel onVisible={onReachEnd} />
+            <LoadMoreSentinel testId="search-sentinel" onVisible={onReachEnd} />
           ) : (
             <div className="text-center py-4 text-muted-foreground text-xs">
               End.

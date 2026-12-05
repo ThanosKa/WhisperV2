@@ -118,6 +118,36 @@ export const server = setupServer(...handlers);
 export const holdApi = (path: string) =>
   http.get(path, () => delay("infinite"));
 
+export const deferApi = ({
+  path,
+  when,
+}: {
+  path: string;
+  when: (url: URL) => boolean;
+}) => {
+  const held: { url: URL; release: () => void; answered: Promise<void> }[] = [];
+  server.use(
+    http.get(path, ({ request }) => {
+      const url = new URL(request.url);
+      if (!when(url)) return app.fetch(request);
+      const { promise, resolve } = Promise.withResolvers<void>();
+      const response = promise.then(() => app.fetch(request));
+      held.push({ url, release: resolve, answered: response.then(() => {}) });
+      return response;
+    }),
+  );
+  return {
+    held,
+    release: (match: (url: URL) => boolean) => {
+      held.filter((request) => match(request.url)).forEach((r) => r.release());
+    },
+    settled: async () => {
+      await Promise.all(held.map((request) => request.answered));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    },
+  };
+};
+
 export const sentRequests: string[] = [];
 server.events.on("request:start", ({ request }) => {
   sentRequests.push(`${request.method} ${request.url}`);

@@ -262,7 +262,7 @@ Only the components the dashboard uses (`components/ui`), installed from Kosmos 
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.
 - **Inputs and selects:** Secondary fill, `--shadow-field`, `rounded-lg`, 34px high.
 - **Dialogs and the drawer:** Popover color, `--shadow-modal`, Scrim behind. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
-- **Toasts:** bottom right, one at a time, closing after 5 seconds; a `destructive` toast shows an error icon.
+- **Toasts:** bottom right, one at a time, closing after 5 seconds; a `destructive` toast shows an error icon. They sit in a `z-60` layer (`components/shared/toaster.tsx`), so a toast fired from the drawer or a dialog shows above it.
 - **Badges:** small `rounded-full` pills: `primary`, `secondary` and Kosmos's colored variants.
 
 ## Do's and Don'ts

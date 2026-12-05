@@ -14,7 +14,6 @@ import type { SessionId } from "@/shared/session-id";
 import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   buildListen,
-  closeListenDatabase,
   closeRelay,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
@@ -114,7 +113,7 @@ beforeEach(() => {
 afterEach(async () => {
   vi.useRealTimers();
   await closeRelay({ relay, listenService: w.listenService });
-  closeListenDatabase();
+  w.closeDatabase();
 });
 
 describe("finding a session left open", () => {
@@ -220,7 +219,7 @@ describe("finding a session left open", () => {
 
   test("a database error while looking offers nothing and does not throw", async () => {
     leaveSessionOpen();
-    closeListenDatabase();
+    w.closeDatabase();
 
     await expect(w.listenService.bootstrapRecovery()).resolves.toBeUndefined();
 

@@ -6,7 +6,7 @@ import {
   createRepositories,
   type Repositories,
 } from "@/main/db/create-repositories";
-import { sqliteClient } from "@/main/db/sqlite-client";
+import { openDatabase } from "@/main/db/database";
 import {
   createListenService,
   type ListenService,
@@ -42,16 +42,12 @@ export type ListenWorld = {
   user: { current: CurrentUser };
   whisperApp: ReturnType<typeof createFakeWhisperApp>;
   restart: () => ListenService;
+  closeDatabase: () => void;
 };
 
-export function openListenDatabase(): Repositories {
-  sqliteClient.connect(":memory:");
-  sqliteClient.initTables();
-  return createRepositories({ db: sqliteClient.getDb() });
-}
-
 export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
-  const repositories = openListenDatabase();
+  const db = openDatabase({ path: ":memory:" });
+  const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ open: ["header", "listen"] });
   const chat = vi.fn<LlmClient["chat"]>(async () => ({ content: "{}" }));
   const user = { current: signedIn };
@@ -104,6 +100,7 @@ export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
     user,
     whisperApp,
     restart: build,
+    closeDatabase: () => db.close(),
   };
 }
 
@@ -120,5 +117,3 @@ export async function closeRelay({
   await new Promise((resolve) => setTimeout(resolve, 20));
   relay.connections.length = 0;
 }
-
-export const closeListenDatabase = (): void => sqliteClient.close();

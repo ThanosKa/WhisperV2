@@ -15,7 +15,6 @@ import type { WindowName } from "@/main/window/window-manager";
 import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   buildListen,
-  closeListenDatabase,
   closeRelay,
   signedIn,
   type ListenWorld,
@@ -55,7 +54,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await closeRelay({ relay, listenService: w.listenService });
-  closeListenDatabase();
+  w.closeDatabase();
 });
 
 describe("Listen button", () => {

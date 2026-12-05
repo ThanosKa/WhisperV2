@@ -14,6 +14,14 @@ The Electron main process. It owns every window, all state, the database, and ev
 - The channel list and payload schemas live in `src/shared/ipc.ts`. A channel exists only there first; `ipc/typed-ipc.ts` (`handle`, `on`) parses each payload with its schema, and `ipc/send-event.ts` sends events. A payload that fails its schema is logged and dropped.
 - A new channel needs three edits: the list in `src/shared/ipc.ts`, the handler in the feature's `*-ipc.ts`, and the preload bridge in `src/preload/`.
 
+## Database
+
+- `db/database.ts` `openDatabase({ path })` opens `userData/whisper.db` (or `":memory:"`) and returns the `better-sqlite3` database; `index.ts` opens it once and hands it to `createRepositories`. Every connection runs with `foreign_keys = ON`. Tests open their own `":memory:"` database each, never a shared one.
+- A schema change is a new file in `db/migrations/`, appended to the list in `migrations.ts`; never edit one that has shipped. A migration's version is its place in the list, kept in `PRAGMA user_version`; all pending ones run in one transaction with foreign keys off, which is rolled back if any step throws or leaves a dangling reference. `001-baseline.ts` brings every released database (and an empty one) to the same schema, by adding what is missing.
+- Before migrating an existing file, `openDatabase` copies it to `whisper.db.backup-v<old version>` and keeps only that newest copy. If the copy fails, it throws `BackupError` and migrates nothing (`index.ts` asks the user to free disk space and quits).
+- A file a newer build migrated (user_version above this build's) opens without migrating or writing while every table and column this build's migrations create is still there and no known table has a new `NOT NULL` column without a default, and is refused with `NewerDatabaseError` otherwise (`index.ts` then asks the user to update and quits). Why: `docs/adr/desktop-database-migrations.md`.
+- `tests/fixtures/db/` holds each release's database and a 0.2.4 dev build's (before `session_insights` and preset overrides existed), built by `scripts/build-db-fixtures.js`; `tests/unit/db/database.test.ts` migrates every one. Rerun the script when a release changes the database code.
+
 ## Recovery and updates
 
 - Crash recovery: a listen session without an end time is stranded. `listen-service.ts` (`bootstrapRecovery`, run at the end of startup in `index.ts`) finds the latest one with transcripts and shows the `recoveryToast` window; the user's choice comes back through `listen:handleRecoveryAction`.

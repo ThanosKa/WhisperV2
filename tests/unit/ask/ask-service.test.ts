@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { token } from "@/tests/support/fake-llm";
-import { SCREENSHOT, closeAskSetup, createAskSetup } from "./ask-setup";
+import { SCREENSHOT, createAskSetup } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
@@ -8,7 +8,7 @@ beforeEach(() => {
   ask = createAskSetup();
 });
 
-afterEach(() => closeAskSetup());
+afterEach(() => ask.close());
 
 const answered = (...pieces: string[]) =>
   ask.llm.answer({ events: [...pieces.map(token), "[DONE]"] });

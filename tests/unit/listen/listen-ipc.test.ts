@@ -16,7 +16,6 @@ import {
 import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
 import {
   buildListen,
-  closeListenDatabase,
   closeRelay,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
@@ -46,7 +45,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await closeRelay({ relay, listenService: w.listenService });
-  closeListenDatabase();
+  w.closeDatabase();
 });
 
 describe("registerListenIpc", () => {

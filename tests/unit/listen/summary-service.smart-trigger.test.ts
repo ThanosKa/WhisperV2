@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { sqliteClient } from "@/main/db/sqlite-client";
+import type Database from "better-sqlite3";
+import { openDatabase } from "@/main/db/database";
 import {
   createRepositories,
   type Repositories,
@@ -68,10 +69,11 @@ const say = async (texts: string[]) => {
   }
 };
 
+let db: Database.Database;
+
 beforeEach(() => {
-  sqliteClient.connect(":memory:");
-  sqliteClient.initTables();
-  repositories = createRepositories({ db: sqliteClient.getDb() });
+  db = openDatabase({ path: ":memory:" });
+  repositories = createRepositories({ db });
   const created = repositories.session.create({
     userId: "user-1",
     type: "listen",
@@ -83,7 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  sqliteClient.close();
+  db.close();
 });
 
 describe("with the smart trigger", () => {

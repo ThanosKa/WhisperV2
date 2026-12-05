@@ -1,4 +1,13 @@
 import type { ClientVersions } from "@/main/whisper-app/whisper-app-fetch";
+import {
+  invalidSessionAnswer,
+  leaseAnswer,
+  leaseEndedAnswer,
+  leaseIdOf,
+  profileAnswer,
+  sessionStatusAnswer,
+  unknownSessionAnswer,
+} from "@/tests/support/whisper-app-answers";
 
 export type FakeProfile = {
   uid: string;
@@ -20,6 +29,8 @@ export type ReceivedRequest = {
   headers: Record<string, string>;
   body: unknown;
 };
+
+export type StreamChunk = string | Uint8Array;
 
 export type FakeWhisperApp = {
   baseUrl: string;
@@ -43,7 +54,7 @@ export type FakeWhisperApp = {
     status?: number;
     body: unknown;
   }) => void;
-  streamOnceWith: ({ chunks }: { chunks: string[] }) => void;
+  streamOnceWith: ({ chunks }: { chunks: StreamChunk[] }) => void;
   refuseLeasesWith: ({
     status,
     body,
@@ -70,11 +81,15 @@ const json = ({ status, body }: { status: number; body: unknown }) =>
 
 const encoder = new TextEncoder();
 
-const eventStream = ({ chunks }: { chunks: string[] }) =>
+const eventStream = ({ chunks }: { chunks: StreamChunk[] }) =>
   new Response(
     new ReadableStream<Uint8Array>({
       start(controller) {
-        chunks.forEach((chunk) => controller.enqueue(encoder.encode(chunk)));
+        chunks.forEach((chunk) =>
+          controller.enqueue(
+            typeof chunk === "string" ? encoder.encode(chunk) : chunk,
+          ),
+        );
         controller.close();
       },
     }),
@@ -89,9 +104,6 @@ const eventStream = ({ chunks }: { chunks: string[] }) =>
     },
   );
 
-const leaseIdOf = (count: number) =>
-  `00000000-0000-4000-8000-${String(count).padStart(12, "0")}`;
-
 const bodyOf = (body: RequestInit["body"]): unknown =>
   typeof body === "string" ? JSON.parse(body) : body;
 
@@ -99,7 +111,7 @@ export function createFakeWhisperApp(): FakeWhisperApp {
   const baseUrl = "https://whisper-app.test";
   const sessions = new Map<string, FakeSession>();
   const overrides = new Map<string, { status: number; body: unknown }[]>();
-  const streams: string[][] = [];
+  const streams: StreamChunk[][] = [];
   const requests: string[] = [];
   const received: ReceivedRequest[] = [];
   let created = 0;
@@ -133,31 +145,14 @@ export function createFakeWhisperApp(): FakeWhisperApp {
     const status = /^\/api\/auth\/session\/([^/]+)$/.exec(path);
     if (method === "GET" && status?.[1]) {
       const session = sessions.get(status[1]);
-      if (!session)
-        return json({
-          status: 404,
-          body: { success: true, data: { status: "not_found" } },
-        });
-      return json({
-        status: 200,
-        body: {
-          success: true,
-          data:
-            session.status === "authenticated"
-              ? { status: session.status, token: "authenticated" }
-              : { status: session.status },
-        },
-      });
+      if (!session) return json(unknownSessionAnswer);
+      return json(sessionStatusAnswer(session.status));
     }
 
     const user = /^\/api\/auth\/user-by-session\/([^/]+)$/.exec(path);
     if (method === "GET" && user?.[1]) {
       const session = sessions.get(user[1]);
-      if (!session)
-        return json({
-          status: 401,
-          body: { success: false, error: "Invalid session", code: 401 },
-        });
+      if (!session) return json(invalidSessionAnswer);
       if (!session.profile || session.status !== "authenticated")
         return json({
           status: 401,
@@ -167,10 +162,7 @@ export function createFakeWhisperApp(): FakeWhisperApp {
             code: 401,
           },
         });
-      return json({
-        status: 200,
-        body: { success: true, data: session.profile },
-      });
+      return json(profileAnswer(session.profile));
     }
 
     if (method === "POST" && path === "/api/llm/chat") {
@@ -195,26 +187,17 @@ export function createFakeWhisperApp(): FakeWhisperApp {
     if (method === "POST" && path === "/api/stt/lease") {
       if (leaseRefusal) return json(leaseRefusal);
       leases += 1;
-      return json({
-        status: 200,
-        body: {
-          ok: true,
+      return json(
+        leaseAnswer({
           leaseId: leaseIdOf(leases),
           leaseSeconds: 300,
-          expiresAt: new Date(Date.now() + 300_000).toISOString(),
           keys: FAKE_LEASE_KEYS,
-          quotaStatus: {
-            audioSecondsUsed: 0,
-            audioSecondsRemaining: 180,
-            audioSecondsLimit: 180,
-            resetAt: new Date(Date.now() + 86_400_000).toISOString(),
-          },
-        },
-      });
+        }),
+      );
     }
 
     if (method === "POST" && /^\/api\/stt\/lease\/[^/]+\/end$/.test(path)) {
-      return json({ status: 200, body: { ok: true, givenBackSeconds: 0 } });
+      return json(leaseEndedAnswer({ givenBackSeconds: 0 }));
     }
 
     return json({ status: 404, body: { success: false, error: "Not found" } });

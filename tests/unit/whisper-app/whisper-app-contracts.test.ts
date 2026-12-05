@@ -61,9 +61,10 @@ const sentTo = (path: string): ReceivedRequest[] =>
   whisperApp.received.filter((request) => request.path === path);
 
 const onlyRequestTo = (path: string): ReceivedRequest => {
-  const [request, ...rest] = sentTo(path);
-  if (!request || rest.length > 0)
-    throw new Error(`expected one request to ${path}, got ${rest.length + 1}`);
+  const requests = sentTo(path);
+  const [request] = requests;
+  if (!request || requests.length > 1)
+    throw new Error(`expected one request to ${path}, got ${requests.length}`);
   return request;
 };
 
@@ -175,6 +176,24 @@ describe("auth, WhisperAPP src/app/api/auth", () => {
       await expect(
         auth.completeSignIn({ sessionUuid: SESSION_UUID }),
       ).rejects.toThrow("HTTP 404: Session validation failed");
+      expect(auth.currentUser()).toEqual({ kind: "signedOut" });
+    });
+
+    test("a malformed id, 400 { success: false, error: 'Invalid UUID format', code: 400 }, refuses the sign-in with WhisperAPP's error and asks for no profile", async () => {
+      const auth = await launch();
+      const malformed = "not-a-uuid";
+      whisperApp.answerOnceWith({
+        path: `/api/auth/session/${malformed}`,
+        status: 400,
+        body: { success: false, error: "Invalid UUID format", code: 400 },
+      });
+
+      await expect(
+        auth.completeSignIn({ sessionUuid: malformed }),
+      ).rejects.toThrow("Invalid UUID format");
+      expect(whisperApp.requests).toEqual([
+        `GET /api/auth/session/${malformed}`,
+      ]);
       expect(auth.currentUser()).toEqual({ kind: "signedOut" });
     });
   });
@@ -396,25 +415,38 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
     });
   });
 
-  test("a { success: false, error, code } answer fails the call with the status only, since the answer has no content", async () => {
-    const llm = createLlmClient({
+  const chatRefusedWith = ({
+    status,
+    error,
+  }: {
+    status: number;
+    error: string;
+  }) => {
+    whisperApp.answerOnceWith({
+      path: "/api/llm/chat",
+      status,
+      body: { success: false, error, code: status },
+    });
+    return createLlmClient({
       apiBaseUrl: whisperApp.baseUrl,
       fetch: desktopFetch(),
       currentUser: () => signedIn,
-    });
-    whisperApp.answerOnceWith({
-      path: "/api/llm/chat",
-      status: 429,
-      body: {
-        success: false,
-        error: "Rate limit exceeded. Please try again later.",
-        code: 429,
-      },
-    });
+    }).chat({ profile: "comprehensive_summary", userContent: "" });
+  };
 
+  test.fails("a 429 { success: false, error, code } rejects with WhisperAPP's error text", async () => {
     await expect(
-      llm.chat({ profile: "comprehensive_summary", userContent: "" }),
-    ).rejects.toThrow(/^LLM chat API error: 429 $/);
+      chatRefusedWith({
+        status: 429,
+        error: "Rate limit exceeded. Please try again later.",
+      }),
+    ).rejects.toThrow("Rate limit exceeded. Please try again later.");
+  });
+
+  test.fails("a session 401 { success: false, error: 'Invalid session', code: 401 } rejects with WhisperAPP's error text", async () => {
+    await expect(
+      chatRefusedWith({ status: 401, error: "Invalid session" }),
+    ).rejects.toThrow("Invalid session");
   });
 });
 
@@ -576,6 +608,18 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
     expect(ask.lastState().currentResponse).toBe("Hello world");
   });
 
+  test.fails("a Greek character whose UTF-8 bytes are split across two chunks reaches the answer intact", async () => {
+    const bytes = new TextEncoder().encode(`${text("Γειά")}${done}`);
+    const insideGamma = bytes.indexOf(0xce) + 1;
+    whisperApp.streamOnceWith({
+      chunks: [bytes.slice(0, insideGamma), bytes.slice(insideGamma)],
+    });
+
+    await typeInAsk({ userPrompt: "Say hello in Greek" });
+
+    expect(ask.lastState().currentResponse).toBe("Γειά");
+  });
+
   test("the X-RateLimit-Limit, -Used and -Remaining headers reach every window as quota:update", async () => {
     await typeInAsk({ userPrompt: "Hi" });
 
@@ -598,6 +642,24 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
     await typeInAsk({ userPrompt: "Hi" });
 
     expect(ask.streamErrors()).toEqual(["quota_exceeded"]);
+  });
+
+  test.fails("a session 401 { success: false, error, code } tells the Ask window WhisperAPP's error text", async () => {
+    whisperApp.answerOnceWith({
+      path: "/api/llm/stream",
+      status: 401,
+      body: {
+        success: false,
+        error: "Invalid or unauthenticated session",
+        code: 401,
+      },
+    });
+
+    await typeInAsk({ userPrompt: "Hi" });
+
+    expect(ask.streamErrors()).toEqual([
+      expect.stringContaining("Invalid or unauthenticated session"),
+    ]);
   });
 });
 
@@ -697,6 +759,17 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
       },
       {
         refusal: {
+          status: 500,
+          body: {
+            ok: false,
+            code: "INTERNAL_ERROR",
+            message: "Failed to issue a lease",
+          },
+        },
+        answer: { kind: "failed", reason: "HTTP 500" },
+      },
+      {
+        refusal: {
           status: 502,
           body: {
             ok: false,
@@ -749,6 +822,43 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
         await leaseClient().end({ leaseId, seconds: { me: 1, them: 1 } }),
       ).toEqual({ kind: "signedOut" });
     });
+
+    test.each([
+      {
+        refusal: {
+          status: 400,
+          body: {
+            ok: false,
+            code: "BAD_REQUEST",
+            message: "seconds.me and seconds.them must be non-negative numbers",
+          },
+        },
+        reason: "HTTP 400",
+      },
+      {
+        refusal: {
+          status: 500,
+          body: {
+            ok: false,
+            code: "INTERNAL_ERROR",
+            message: "Failed to end the lease",
+          },
+        },
+        reason: "HTTP 500",
+      },
+    ])(
+      "reads $refusal.status $refusal.body.code as failed",
+      async ({ refusal, reason }) => {
+        whisperApp.answerOnceWith({
+          path: `/api/stt/lease/${leaseId}/end`,
+          ...refusal,
+        });
+
+        expect(
+          await leaseClient().end({ leaseId, seconds: { me: 1, them: 1 } }),
+        ).toEqual({ kind: "failed", reason });
+      },
+    );
   });
 });
 

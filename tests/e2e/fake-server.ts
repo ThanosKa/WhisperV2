@@ -1,5 +1,17 @@
 import http from "node:http";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
+import {
+  invalidSessionAnswer,
+  leaseAnswer,
+  leaseEndedAnswer,
+  leaseIdOf,
+  leaseSessionNotFoundAnswer,
+  profileAnswer,
+  sessionStatusAnswer,
+  streamInvalidSessionAnswer,
+  unknownSessionAnswer,
+  type WhisperAppAnswer,
+} from "@/tests/support/whisper-app-answers";
 
 export const FAKE_SESSION_UUID = "e2e-session-0001";
 
@@ -26,6 +38,8 @@ export const FAKE_LEASE_KEYS = {
 } as const;
 
 export const FAKE_LEASE_SECONDS = 300;
+
+export const FAKE_LEASE_ID = leaseIdOf(1);
 
 const SONIOX_PATH = "/soniox";
 
@@ -77,30 +91,14 @@ type Route = {
   reply: (request: RouteRequest) => Reply;
 };
 
-const json = ({ status, body }: { status: number; body: unknown }): Reply => ({
+const json = ({ status, body }: WhisperAppAnswer): Reply => ({
   kind: "json",
   status,
   body,
 });
 
-const sessionReply = ({
-  sessionUuid,
-  data,
-}: {
-  sessionUuid: string | undefined;
-  data: unknown;
-}): Reply =>
-  sessionUuid === FAKE_SESSION_UUID
-    ? json({ status: 200, body: { success: true, data } })
-    : json({
-        status: 404,
-        body: { success: false, error: "Session not found" },
-      });
-
 const isFakeSession = ({ headers }: { headers: http.IncomingHttpHeaders }) =>
   headers["x-session-uuid"] === FAKE_SESSION_UUID;
-
-const unauthorized = json({ status: 401, body: { success: false } });
 
 const FAKE_SUMMARY = {
   title: "E2E meeting",
@@ -118,13 +116,21 @@ const ROUTES: Route[] = [
     method: "GET",
     pattern: /^\/api\/auth\/session\/([^/]+)$/,
     reply: ({ match: [, sessionUuid] }) =>
-      sessionReply({ sessionUuid, data: { status: "authenticated" } }),
+      json(
+        sessionUuid === FAKE_SESSION_UUID
+          ? sessionStatusAnswer("authenticated")
+          : unknownSessionAnswer,
+      ),
   },
   {
     method: "GET",
     pattern: /^\/api\/auth\/user-by-session\/([^/]+)$/,
     reply: ({ match: [, sessionUuid] }) =>
-      sessionReply({ sessionUuid, data: FAKE_USER }),
+      json(
+        sessionUuid === FAKE_SESSION_UUID
+          ? profileAnswer(FAKE_USER)
+          : invalidSessionAnswer,
+      ),
   },
   {
     method: "POST",
@@ -133,7 +139,7 @@ const ROUTES: Route[] = [
     reply: ({ headers }) =>
       isFakeSession({ headers })
         ? { kind: "sse", events: answerEvents }
-        : unauthorized,
+        : json(streamInvalidSessionAnswer),
   },
   {
     method: "POST",
@@ -145,7 +151,7 @@ const ROUTES: Route[] = [
             status: 200,
             body: { success: true, content: JSON.stringify(FAKE_SUMMARY) },
           })
-        : unauthorized,
+        : json(invalidSessionAnswer),
   },
   {
     method: "POST",
@@ -153,24 +159,14 @@ const ROUTES: Route[] = [
     lease: "request",
     reply: ({ headers }) =>
       isFakeSession({ headers })
-        ? json({
-            status: 200,
-            body: {
-              leaseId: "e2e-lease-1",
+        ? json(
+            leaseAnswer({
+              leaseId: FAKE_LEASE_ID,
               leaseSeconds: FAKE_LEASE_SECONDS,
-              expiresAt: new Date(
-                Date.now() + FAKE_LEASE_SECONDS * 1000,
-              ).toISOString(),
               keys: FAKE_LEASE_KEYS,
-              quotaStatus: {
-                audioSecondsUsed: 0,
-                audioSecondsRemaining: 180,
-                audioSecondsLimit: 180,
-                resetAt: new Date(Date.now() + 86_400_000).toISOString(),
-              },
-            },
-          })
-        : unauthorized,
+            }),
+          )
+        : json(leaseSessionNotFoundAnswer),
   },
   {
     method: "POST",
@@ -178,8 +174,8 @@ const ROUTES: Route[] = [
     lease: "end",
     reply: ({ headers }) =>
       isFakeSession({ headers })
-        ? json({ status: 200, body: { success: true } })
-        : unauthorized,
+        ? json(leaseEndedAnswer({ givenBackSeconds: 0 }))
+        : json(leaseSessionNotFoundAnswer),
   },
 ];
 

@@ -16,11 +16,8 @@ import { startAutoUpdate } from "./auto-update";
 import { setupDeepLinks } from "./deep-links";
 import { createWindows, windows } from "./window/window-manager";
 import path from "path";
-import {
-  NewerDatabaseError,
-  openDatabase,
-  type OpenDatabase,
-} from "./db/database";
+import type Database from "better-sqlite3";
+import { BackupError, NewerDatabaseError, openDatabase } from "./db/database";
 import { createRepositories } from "./db/create-repositories";
 import { createAskService } from "./ask/ask-service";
 import { captureScreenshot } from "./ask/screen-capture";
@@ -63,14 +60,17 @@ const deepLinks = setupDeepLinks({
 
 let isShuttingDown = false;
 let listenService: ListenService | null = null;
-let database: OpenDatabase | null = null;
+let database: Database.Database | null = null;
+
+const RELEASE_URL =
+  "https://github.com/ThanosKa/whisper-desktop/releases/latest";
 
 void app.whenReady().then(async () => {
   startAutoUpdate({
     updater: autoUpdater,
     windows,
     currentVersion: app.getVersion(),
-    releaseUrl: "https://github.com/ThanosKa/whisper-desktop/releases/latest",
+    releaseUrl: RELEASE_URL,
     isDevelopment,
   });
   handleDisplayMediaRequests({
@@ -84,7 +84,7 @@ void app.whenReady().then(async () => {
       path: path.join(app.getPath("userData"), "whisper.db"),
     });
 
-    const repositories = createRepositories({ db: database.db });
+    const repositories = createRepositories({ db: database });
     const fetchWhisperApp = whisperAppFetch({
       fetch: (input, init) => fetch(input, init),
       versions: {
@@ -209,9 +209,31 @@ void app.whenReady().then(async () => {
   } catch (err) {
     if (err instanceof NewerDatabaseError) {
       log.error({ err }, "Database is from a newer build");
+      const { response } = await dialog.showMessageBox({
+        type: "warning",
+        title: "Update Whisper",
+        message: "Update Whisper to open your conversations",
+        detail:
+          "Your conversations were saved by a newer version of Whisper. Install the latest version to open them.",
+        buttons: ["Open download page", "Quit"],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (response === 0) {
+        await shell
+          .openExternal(RELEASE_URL)
+          .catch((openErr: unknown) =>
+            log.warn({ err: openErr }, "Could not open the download page"),
+          );
+      }
+      app.quit();
+      return;
+    }
+    if (err instanceof BackupError) {
+      log.error({ err }, "Database backup before migrating failed");
       dialog.showErrorBox(
-        "Update Whisper",
-        "Your conversations were saved by a newer version of Whisper. Install the latest version to open them.",
+        "Not enough disk space",
+        "Whisper needs to make a copy of your conversations before it updates them, and the copy could not be saved. Free some disk space, then open Whisper again.",
       );
       app.quit();
       return;

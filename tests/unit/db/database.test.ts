@@ -6,12 +6,14 @@ import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import {
+  BackupError,
   LATEST_VERSION,
   NewerDatabaseError,
   backupPath,
   openDatabase,
-  type OpenDatabase,
 } from "@/main/db/database";
+import { migrations } from "@/main/db/migrations/migrations";
+import { tableColumns } from "@/main/db/table-columns";
 
 const FIXTURES = path.join(import.meta.dirname, "../../fixtures/db");
 const releases = z
@@ -22,12 +24,13 @@ const releases = z
 const fixtures = [
   ...Array.from(new Set(Object.values(releases)), (file) => `releases/${file}`),
   "seeded-v1.7.0.sql",
+  "seeded-dev-0.2.4.sql",
 ];
 
 const NameSchema = z.array(z.object({ name: z.string() }).loose());
 
 let dir: string;
-let opened: OpenDatabase[];
+let opened: Database.Database[];
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-db-"));
@@ -35,14 +38,17 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  for (const database of opened) if (database.db.open) database.close();
+  for (const db of opened) if (db.open) db.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-const open = (file: string) => {
-  const database = openDatabase({ path: file });
-  opened.push(database);
-  return database;
+const open = (
+  file: string,
+  options: Omit<Parameters<typeof openDatabase>[0], "path"> = {},
+) => {
+  const db = openDatabase({ path: file, ...options });
+  opened.push(db);
+  return db;
 };
 
 const restore = (fixture: string) => {
@@ -72,9 +78,7 @@ const tables = (db: Database.Database) =>
   ).map(({ name }) => name);
 
 const columns = (db: Database.Database, table: string) =>
-  NameSchema.parse(db.prepare(`PRAGMA table_info("${table}")`).all()).map(
-    ({ name }) => name,
-  );
+  tableColumns({ db, table }).map(({ name }) => name);
 
 const indexes = (db: Database.Database) =>
   NameSchema.parse(
@@ -132,7 +136,7 @@ const backups = () =>
 
 describe("a new database", () => {
   test("has every table and declared index, at the latest version", () => {
-    const { db } = open(":memory:");
+    const db = open(":memory:");
 
     expect(userVersion(db)).toBe(LATEST_VERSION);
     expect(tables(db)).toEqual([
@@ -152,13 +156,13 @@ describe("a new database", () => {
   });
 
   test("enforces foreign keys on the connection", () => {
-    const { db } = open(":memory:");
+    const db = open(":memory:");
 
     expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
   });
 
   test("has the default user and the five default presets", () => {
-    const { db } = open(":memory:");
+    const db = open(":memory:");
 
     expect(db.prepare("SELECT uid FROM users").pluck().all()).toEqual([
       "default_user",
@@ -183,7 +187,7 @@ describe.each(fixtures)("a database left by %s", (fixture) => {
     const file = restore(fixture);
     const before = readOnly(file, contents);
 
-    const { db } = open(file);
+    const db = open(file);
 
     expect(userVersion(db)).toBe(LATEST_VERSION);
     expect(contents(db, before)).toEqual(before);
@@ -192,8 +196,8 @@ describe.each(fixtures)("a database left by %s", (fixture) => {
   });
 
   test("ends with every table, column and index a new database has", () => {
-    const fresh = open(":memory:").db;
-    const { db } = open(restore(fixture));
+    const fresh = open(":memory:");
+    const db = open(restore(fixture));
 
     expect(shape(db)).toEqual(expect.arrayContaining(shape(fresh)));
     expect(indexes(db)).toEqual(expect.arrayContaining(indexes(fresh)));
@@ -221,7 +225,7 @@ describe("an existing database", () => {
     db.exec("DROP INDEX idx_session_insights_session");
     db.close();
 
-    expect(indexes(open(file).db)).toContain("idx_session_insights_session");
+    expect(indexes(open(file))).toContain("idx_session_insights_session");
   });
 
   test("keeps only the newest backup", () => {
@@ -244,7 +248,7 @@ describe("an existing database", () => {
       contents: contents(db),
     }));
 
-    const { db } = open(file);
+    const db = open(file);
 
     expect(userVersion(db)).toBe(LATEST_VERSION);
     expect({ shape: shape(db), contents: contents(db) }).toEqual(before);
@@ -268,7 +272,7 @@ describe("a database a newer build migrated", () => {
       db.exec("ALTER TABLE sessions ADD COLUMN pinned INTEGER"),
     );
 
-    const { db } = open(file);
+    const db = open(file);
 
     expect(userVersion(db)).toBe(LATEST_VERSION + 5);
     expect(columns(db, "sessions")).toContain("pinned");
@@ -292,5 +296,122 @@ describe("a database a newer build migrated", () => {
       expect({ shape: shape(db), contents: contents(db) }).toEqual(before);
     });
     expect(backups()).toEqual([]);
+  });
+
+  test("opens without writing a row, even the defaults", () => {
+    const file = fromNewerBuild((db) =>
+      db.exec(`
+        DELETE FROM prompt_presets WHERE id = 'school';
+        INSERT INTO sessions (id, uid, session_type) VALUES ('s-empty', 'default_user', 'listen');
+      `),
+    );
+    const before = readOnly(file, (db) => contents(db));
+
+    const db = open(file);
+
+    expect(contents(db)).toEqual(before);
+    expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
+  });
+
+  test("is refused, untouched, when a table gained a column this build cannot fill", () => {
+    const file = fromNewerBuild((db) =>
+      db.exec(`
+        CREATE TABLE shortcuts_next (action TEXT PRIMARY KEY, accelerator TEXT NOT NULL, created_at INTEGER, scope TEXT NOT NULL);
+        DROP TABLE shortcuts;
+        ALTER TABLE shortcuts_next RENAME TO shortcuts;
+      `),
+    );
+    const before = readOnly(file, (db) => ({
+      shape: shape(db),
+      contents: contents(db),
+    }));
+
+    expect(() => open(file)).toThrow(NewerDatabaseError);
+    expect(() => open(file)).toThrow(/shortcuts\.scope/);
+
+    readOnly(file, (db) => {
+      expect({ shape: shape(db), contents: contents(db) }).toEqual(before);
+    });
+  });
+});
+
+describe("a migration that fails", () => {
+  const snapshot = (file: string) =>
+    readOnly(file, (db) => ({
+      version: userVersion(db),
+      shape: shape(db),
+      contents: contents(db),
+    }));
+
+  const expectUntouched = ({
+    file,
+    before,
+  }: {
+    file: string;
+    before: ReturnType<typeof snapshot>;
+  }) => {
+    expect(snapshot(file)).toEqual(before);
+    expect(before.version).toBe(0);
+    expect(backups()).toEqual([
+      path.basename(backupPath({ path: file, version: 0 })),
+    ]);
+    expect(userVersion(open(file))).toBe(LATEST_VERSION);
+  };
+
+  test("leaves the file at its old version when a later step throws", () => {
+    const file = restore("seeded-dev-0.2.4.sql");
+    const before = snapshot(file);
+
+    expect(() =>
+      open(file, {
+        migrations: [
+          ...migrations,
+          {
+            name: "adds-then-throws",
+            up: (db) => {
+              db.exec("ALTER TABLE sessions ADD COLUMN pinned INTEGER");
+              throw new Error("step failed");
+            },
+          },
+        ],
+      }),
+    ).toThrow("step failed");
+
+    expectUntouched({ file, before });
+  });
+
+  test("is refused when it leaves a row pointing at nothing", () => {
+    const file = restore("seeded-dev-0.2.4.sql");
+    const before = snapshot(file);
+
+    expect(() =>
+      open(file, {
+        migrations: [
+          ...migrations,
+          {
+            name: "orphan-row",
+            up: (db) =>
+              db.exec(`
+                CREATE TABLE notes (id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES sessions (id));
+                INSERT INTO notes (id, session_id) VALUES ('n-1', 'no-such-session');
+              `),
+          },
+        ],
+      }),
+    ).toThrow(/foreign key/);
+
+    expectUntouched({ file, before });
+  });
+
+  test("does not start when the backup cannot be written", () => {
+    const file = restore("seeded-v1.7.0.sql");
+    const before = snapshot(file);
+    const backup = backupPath({ path: file, version: 0 });
+    fs.mkdirSync(backup);
+    fs.writeFileSync(path.join(backup, "occupied"), "");
+
+    expect(() => open(file)).toThrow(BackupError);
+
+    expect(snapshot(file)).toEqual(before);
   });
 });

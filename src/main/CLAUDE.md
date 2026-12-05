@@ -16,11 +16,11 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 ## Database
 
-- `db/database.ts` `openDatabase({ path })` opens `userData/whisper.db` (or `":memory:"`) and returns `{ db, close }`; `index.ts` opens it once and hands `db` to `createRepositories`. Every connection runs with `foreign_keys = ON`. Tests open their own `":memory:"` database each, never a shared one.
-- A schema change is a new file in `db/migrations/`, appended to the list in `migrations.ts`; never edit one that has shipped. A migration's version is its place in the list, kept in `PRAGMA user_version`; each runs in one transaction with foreign keys off, and is refused if it leaves a dangling reference. `001-baseline.ts` brings every released database (and an empty one) to the same schema, by adding what is missing.
-- Before migrating an existing file, `openDatabase` copies it to `whisper.db.backup-v<old version>` and keeps only that newest copy.
-- A file a newer build migrated (user_version above this build's) opens without migrating while every table and column this build's migrations create is still there, and is refused with `NewerDatabaseError` otherwise (`index.ts` then asks the user to update and quits). Why: `docs/adr/desktop-database-migrations.md`.
-- `tests/fixtures/db/` holds each release's database, built by `scripts/build-db-fixtures.js`; `tests/unit/db/database.test.ts` migrates every one. Rerun the script when a release changes the database code.
+- `db/database.ts` `openDatabase({ path })` opens `userData/whisper.db` (or `":memory:"`) and returns the `better-sqlite3` database; `index.ts` opens it once and hands it to `createRepositories`. Every connection runs with `foreign_keys = ON`. Tests open their own `":memory:"` database each, never a shared one.
+- A schema change is a new file in `db/migrations/`, appended to the list in `migrations.ts`; never edit one that has shipped. A migration's version is its place in the list, kept in `PRAGMA user_version`; all pending ones run in one transaction with foreign keys off, which is rolled back if any step throws or leaves a dangling reference. `001-baseline.ts` brings every released database (and an empty one) to the same schema, by adding what is missing.
+- Before migrating an existing file, `openDatabase` copies it to `whisper.db.backup-v<old version>` and keeps only that newest copy. If the copy fails, it throws `BackupError` and migrates nothing (`index.ts` asks the user to free disk space and quits).
+- A file a newer build migrated (user_version above this build's) opens without migrating or writing while every table and column this build's migrations create is still there and no known table has a new `NOT NULL` column without a default, and is refused with `NewerDatabaseError` otherwise (`index.ts` then asks the user to update and quits). Why: `docs/adr/desktop-database-migrations.md`.
+- `tests/fixtures/db/` holds each release's database and a 0.2.4 dev build's (before `session_insights` and preset overrides existed), built by `scripts/build-db-fixtures.js`; `tests/unit/db/database.test.ts` migrates every one. Rerun the script when a release changes the database code.
 
 ## Recovery and updates
 

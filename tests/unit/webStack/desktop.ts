@@ -1,4 +1,3 @@
-import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import {
@@ -18,8 +17,7 @@ type PresetNotice = {
 };
 
 export function createDesktop() {
-  const database = openDatabase({ path: ":memory:" });
-  const db: Database.Database = database.db;
+  const db = openDatabase({ path: ":memory:" });
   const repositories = {
     session: createSessionRepository({ db }),
     user: createUserRepository({ db }),
@@ -72,7 +70,7 @@ export function createDesktop() {
     presetNotices,
     seedSession,
     signIn,
-    close: database.close,
+    close: () => db.close(),
   };
 }
 

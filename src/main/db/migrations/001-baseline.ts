@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { z } from "zod";
+import { tableColumns } from "@/main/db/table-columns";
 import type { Migration } from "./migrations";
 
 const TABLES: Record<
@@ -128,17 +128,13 @@ const INDEXES = [
   "CREATE INDEX IF NOT EXISTS idx_session_insights_session ON session_insights (session_id, analysis_round)",
 ];
 
-const ColumnNamesSchema = z.array(z.object({ name: z.string() }).loose());
-
 export const baseline: Migration = {
   name: "baseline",
   up: (db: Database.Database) => {
     for (const [table, { columns, constraints = [] }] of Object.entries(
       TABLES,
     )) {
-      const existing = ColumnNamesSchema.parse(
-        db.prepare(`PRAGMA table_info("${table}")`).all(),
-      ).map((column) => column.name);
+      const existing = tableColumns({ db, table }).map((column) => column.name);
       if (existing.length === 0) {
         db.exec(
           `CREATE TABLE "${table}" (${[

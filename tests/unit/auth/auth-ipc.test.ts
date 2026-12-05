@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import Store from "electron-store";
-import { openDatabase, type OpenDatabase } from "@/main/db/database";
+import type Database from "better-sqlite3";
+import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import { createUserRepository } from "@/main/db/repositories/user";
 import { startAuth, type Auth } from "@/main/auth/auth";
@@ -23,11 +24,10 @@ let auth: Auth;
 let windows: WindowsRecorder;
 let opened: string[];
 
-let database: OpenDatabase;
+let db: Database.Database;
 
 beforeEach(async () => {
-  database = openDatabase({ path: ":memory:" });
-  const db = database.db;
+  db = openDatabase({ path: ":memory:" });
   whisperApp = createFakeWhisperApp();
   opened = [];
   auth = await startAuth({
@@ -43,7 +43,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  database.close();
+  db.close();
 });
 
 const invoke = (channel: string, ...args: unknown[]) =>

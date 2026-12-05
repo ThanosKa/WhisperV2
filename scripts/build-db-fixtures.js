@@ -7,6 +7,7 @@ const out = path.join(root, "tests", "fixtures", "db");
 const work = path.join(root, "node_modules", ".cache", "db-fixtures");
 const FIXED_NOW_MS = Date.UTC(2025, 11, 1);
 const PRE_RELEASE_DEV = "6406d1f^";
+const DEV_BEFORE_PRESETS_CHANGE = "c949d41^";
 
 const git = (args) =>
   execFileSync("git", args, { cwd: root, encoding: "utf8" });
@@ -111,6 +112,30 @@ const seedConversations = (file) => {
   db.close();
 };
 
+const seedBeforePresets = (file) => {
+  const Database = require("better-sqlite3");
+  const db = new Database(file);
+  const t = FIXED_NOW_MS / 1000;
+  db.exec(`
+    INSERT INTO users (uid, display_name, email, created_at, auto_update_enabled, has_migrated_to_firebase)
+      VALUES ('user-1', 'Ann Example', 'ann@example.com', ${t}, 1, 0);
+    INSERT INTO sessions (id, uid, title, session_type, started_at, ended_at, sync_state, updated_at) VALUES
+      ('s-listen', 'user-1', 'Standup', 'listen', ${t}, ${t + 300}, 'clean', ${t + 300});
+    INSERT INTO transcripts (id, session_id, start_at, end_at, speaker, text, lang, created_at, sync_state) VALUES
+      ('t-1', 's-listen', ${t + 5}, NULL, 'me', 'Morning, all.', NULL, ${t + 5}, 'clean');
+    INSERT INTO ai_messages (id, session_id, sent_at, role, content, tokens, model, created_at, sync_state) VALUES
+      ('a-1', 's-listen', ${t + 20}, 'user', 'Summarise so far', NULL, 'unknown', ${t + 20}, 'clean');
+    INSERT INTO summaries (session_id, generated_at, model, text, tldr, bullet_json, action_json, tokens_used, updated_at, sync_state) VALUES
+      ('s-listen', ${t + 300}, 'comprehensive_summary', '', 'Short standup', '["Nothing blocked"]', '[]', NULL, ${t + 300}, 'clean');
+    INSERT INTO prompt_presets (id, uid, title, prompt, is_default, created_at, sync_state) VALUES
+      ('custom-1', 'user-1', 'My calls', 'Keep it short.', 0, ${t}, 'clean');
+    INSERT INTO provider_settings (provider, api_key, selected_llm_model, is_active_llm, created_at, updated_at)
+      VALUES ('openai', NULL, 'gpt-4.1', 1, ${t}, ${t});
+    INSERT INTO permissions (uid, keychain_completed) VALUES ('user-1', 1);
+  `);
+  db.close();
+};
+
 const build = async ({ steps, file, seed }) => {
   fs.rmSync(file, { force: true });
   for (const rev of steps) await runReleaseInit({ rev, file });
@@ -149,6 +174,13 @@ const main = async () => {
     seed: seedConversations,
   });
   fs.writeFileSync(path.join(out, "seeded-v1.7.0.sql"), seeded);
+
+  const beforePresets = await build({
+    steps: [DEV_BEFORE_PRESETS_CHANGE],
+    file: scratch,
+    seed: seedBeforePresets,
+  });
+  fs.writeFileSync(path.join(out, "seeded-dev-0.2.4.sql"), beforePresets);
   process.stdout.write(
     `${Object.keys(releases).length} tags, ${new Set(Object.values(releases)).size} distinct schema(s), seeded fixture written to ${out}\n`,
   );

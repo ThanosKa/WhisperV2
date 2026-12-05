@@ -3,7 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
-import { openDatabase, type OpenDatabase } from "@/main/db/database";
+import type Database from "better-sqlite3";
+import { openDatabase } from "@/main/db/database";
 import { createSettingsRepository } from "@/main/settings/settings-repository";
 import { createSettingsService } from "@/main/settings/settings-service";
 import { registerSettingsIpc } from "@/main/settings/settings-ipc";
@@ -20,10 +21,10 @@ const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
 
 let storeDir: string;
 
-let database: OpenDatabase;
+let db: Database.Database;
 
 beforeEach(() => {
-  database = openDatabase({ path: ":memory:" });
+  db = openDatabase({ path: ":memory:" });
   storeDir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-settings-ipc-"));
   registerSettingsIpc({
     settingsService: createSettingsService({
@@ -31,7 +32,7 @@ beforeEach(() => {
         name: "whisper-settings",
         cwd: storeDir,
       }),
-      repository: createSettingsRepository({ db: database.db }),
+      repository: createSettingsRepository({ db }),
       currentUser: () => ({
         kind: "signedIn",
         sessionUuid: "ann-session",
@@ -43,7 +44,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  database.close();
+  db.close();
   fs.rmSync(storeDir, { recursive: true, force: true });
 });
 

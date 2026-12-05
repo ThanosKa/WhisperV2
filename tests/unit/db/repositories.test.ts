@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type Database from "better-sqlite3";
-import { openDatabase, type OpenDatabase } from "@/main/db/database";
+import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import {
   createUserRepository,
@@ -15,15 +15,12 @@ import { createSettingsRepository } from "@/main/settings/settings-repository";
 
 let db: Database.Database;
 
-let database: OpenDatabase;
-
 beforeEach(() => {
-  database = openDatabase({ path: ":memory:" });
-  db = database.db;
+  db = openDatabase({ path: ":memory:" });
 });
 
 afterEach(() => {
-  database.close();
+  db.close();
 });
 
 const newUser = (uid: string) => ({

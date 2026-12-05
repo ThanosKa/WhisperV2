@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
 import type Database from "better-sqlite3";
-import { openDatabase, type OpenDatabase } from "@/main/db/database";
+import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import { createUserRepository } from "@/main/db/repositories/user";
 import { startAuth } from "@/main/auth/auth";
@@ -23,18 +23,15 @@ let storeDir: string;
 let whisperApp: FakeWhisperApp;
 let opened: string[];
 
-let database: OpenDatabase;
-
 beforeEach(() => {
-  database = openDatabase({ path: ":memory:" });
-  db = database.db;
+  db = openDatabase({ path: ":memory:" });
   storeDir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-auth-"));
   whisperApp = createFakeWhisperApp();
   opened = [];
 });
 
 afterEach(() => {
-  database.close();
+  db.close();
   fs.rmSync(storeDir, { recursive: true, force: true });
 });
 

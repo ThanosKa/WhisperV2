@@ -46,8 +46,8 @@ export type ListenWorld = {
 };
 
 export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
-  const database = openDatabase({ path: ":memory:" });
-  const repositories = createRepositories({ db: database.db });
+  const db = openDatabase({ path: ":memory:" });
+  const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ open: ["header", "listen"] });
   const chat = vi.fn<LlmClient["chat"]>(async () => ({ content: "{}" }));
   const user = { current: signedIn };
@@ -100,7 +100,7 @@ export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
     user,
     whisperApp,
     restart: build,
-    closeDatabase: database.close,
+    closeDatabase: () => db.close(),
   };
 }
 

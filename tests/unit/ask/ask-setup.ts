@@ -20,8 +20,8 @@ export const ann: CurrentUser = {
 export const SCREENSHOT = "c2NyZWVuc2hvdA==";
 
 export function createAskSetup() {
-  const database = openDatabase({ path: ":memory:" });
-  const repositories = createRepositories({ db: database.db });
+  const db = openDatabase({ path: ":memory:" });
+  const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ visible: ["ask", "header"] });
   const llm = createFakeLlm();
 
@@ -103,6 +103,6 @@ export function createAskSetup() {
     lastState,
     streamErrors,
     savedSessions,
-    close: database.close,
+    close: () => db.close(),
   };
 }

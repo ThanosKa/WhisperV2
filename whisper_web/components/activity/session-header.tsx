@@ -5,18 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type Session } from "@/lib/api/types";
 import { sessionDisplay } from "@/components/activity/session-display";
+import { useSessionRename } from "@/components/activity/use-session-rename";
 
 type SessionHeaderProps = {
   session: Session;
-  editingTitle: boolean;
-  savingTitle: boolean;
   deleting: boolean;
-  newTitle: string;
-  onTitleChange: (title: string) => void;
-  onStartEdit: () => void;
-  onSaveTitle: () => void;
-  onCancelEdit: () => void;
   onDelete: () => void;
+  onRenamed: (session: Session) => void;
+  onNotFound: () => void;
 };
 
 const focusAtEnd = (input: HTMLInputElement | null) => {
@@ -28,33 +24,30 @@ const focusAtEnd = (input: HTMLInputElement | null) => {
 
 export function SessionHeader({
   session,
-  editingTitle,
-  savingTitle,
   deleting,
-  newTitle,
-  onTitleChange,
-  onStartEdit,
-  onSaveTitle,
-  onCancelEdit,
   onDelete,
+  onRenamed,
+  onNotFound,
 }: SessionHeaderProps) {
+  const rename = useSessionRename({ session, onRenamed, onNotFound });
+  const { edit } = rename;
   const display = sessionDisplay(session);
   return (
     <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
       <div className="flex-1 space-y-4">
         <div>
-          {editingTitle ? (
+          {edit.kind !== "viewing" ? (
             <Input
               ref={focusAtEnd}
               className="w-full border border-transparent bg-transparent p-0 text-3xl! font-semibold text-session-ink focus-visible:outline-hidden focus-visible:ring-0"
-              value={newTitle}
-              onChange={(event) => onTitleChange(event.target.value)}
-              placeholder="Untitled session"
+              value={edit.draft}
+              onChange={(event) => rename.change(event.target.value)}
+              placeholder="Enter title..."
               onKeyDown={(event) => {
-                if (event.key === "Enter") onSaveTitle();
-                if (event.key === "Escape") onCancelEdit();
+                if (event.key === "Enter") void rename.save();
+                if (event.key === "Escape") rename.cancel();
               }}
-              disabled={savingTitle}
+              disabled={edit.kind === "saving"}
             />
           ) : (
             <h1 className="text-3xl font-semibold leading-tight text-session-ink">
@@ -85,27 +78,27 @@ export function SessionHeader({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        {editingTitle ? (
+        {edit.kind !== "viewing" ? (
           <>
             <Button
-              onClick={onSaveTitle}
+              onClick={() => void rename.save()}
               size="sm"
-              disabled={savingTitle || !newTitle.trim()}
+              disabled={edit.kind === "saving" || !edit.draft.trim()}
             >
-              {savingTitle ? "Saving…" : "Save"}
+              {edit.kind === "saving" ? "Saving…" : "Save"}
             </Button>
             <Button
-              onClick={onCancelEdit}
+              onClick={rename.cancel}
               variant="outline"
               size="sm"
-              disabled={savingTitle}
+              disabled={edit.kind === "saving"}
             >
               Cancel
             </Button>
           </>
         ) : (
           <>
-            <Button onClick={onStartEdit} variant="outline" size="sm">
+            <Button onClick={rename.start} variant="outline" size="sm">
               Edit
             </Button>
             <Button

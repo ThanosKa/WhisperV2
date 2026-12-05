@@ -428,7 +428,7 @@ describe("SessionDetailsPage", () => {
     open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    const input = screen.getByPlaceholderText("Untitled session");
+    const input = screen.getByPlaceholderText("Enter title...");
     await user.clear(input);
     await user.type(input, "Launch Sync");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -450,7 +450,7 @@ describe("SessionDetailsPage", () => {
     open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    await user.type(screen.getByPlaceholderText("Untitled session"), " 2");
+    await user.type(screen.getByPlaceholderText("Enter title..."), " 2");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Title updated")).toBeInTheDocument();
@@ -474,7 +474,7 @@ describe("SessionDetailsPage", () => {
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
       takeAway();
-      await user.type(screen.getByPlaceholderText("Untitled session"), " 2");
+      await user.type(screen.getByPlaceholderText("Enter title..."), " 2");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
       expect(await screen.findByText("Session not found")).toBeInTheDocument();
@@ -493,7 +493,7 @@ describe("SessionDetailsPage", () => {
     open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    const input = screen.getByPlaceholderText("Untitled session");
+    const input = screen.getByPlaceholderText("Enter title...");
     await user.type(input, " 2");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -507,7 +507,7 @@ describe("SessionDetailsPage", () => {
     open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    await user.type(screen.getByPlaceholderText("Untitled session"), " extra");
+    await user.type(screen.getByPlaceholderText("Enter title..."), " extra");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(

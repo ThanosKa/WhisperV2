@@ -5,11 +5,7 @@ import { useMountEffect } from "@/hooks/use-mount-effect";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import {
-  getSessionDetails,
-  deleteSession,
-  updateSessionTitle,
-} from "@/lib/api/conversations";
+import { getSessionDetails, deleteSession } from "@/lib/api/conversations";
 import { type SessionDetails } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
 import { TranscriptViewer } from "@/components/activity/transcript-viewer";
@@ -90,16 +86,12 @@ function SessionDetailsContent() {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [savingTitle, setSavingTitle] = useState(false);
-  const [newTitle, setNewTitle] = useState("");
   const [showTranscriptSidebar, setShowTranscriptSidebar] = useState(false);
   const { toast } = useToast();
 
   const showLoadedDetails = (details: SessionDetails | null) => {
     if (details) {
       setSessionDetails(details);
-      setNewTitle(details.session.title || "");
     }
     setIsLoading(false);
   };
@@ -119,41 +111,6 @@ function SessionDetailsContent() {
       toast({ title: "Error", variant: "destructive" });
       setDeleting(false);
     }
-  };
-
-  const handleSaveTitle = async () => {
-    if (!sessionId || savingTitle) return;
-    const t = (newTitle || "").trim();
-    if (!t) return;
-
-    setSavingTitle(true);
-    try {
-      const result = await updateSessionTitle({ sessionId, title: t });
-      switch (result) {
-        case "renamed":
-          setSessionDetails((prev) =>
-            prev ? { ...prev, session: { ...prev.session, title: t } } : prev,
-          );
-          setEditingTitle(false);
-          toast({ title: "Title updated" });
-          break;
-        case "notFound":
-          setSessionDetails(null);
-          break;
-        default: {
-          const _exhaustive: never = result;
-          return _exhaustive;
-        }
-      }
-    } catch {
-      toast({ title: "Error", variant: "destructive" });
-    }
-    setSavingTitle(false);
-  };
-
-  const handleCancelEdit = () => {
-    setEditingTitle(false);
-    setNewTitle(sessionDetails?.session.title || "");
   };
 
   const askMessages = sessionDetails?.ai_messages ?? [];
@@ -199,15 +156,12 @@ function SessionDetailsContent() {
             <div className="space-y-8">
               <SessionHeader
                 session={sessionDetails.session}
-                editingTitle={editingTitle}
-                savingTitle={savingTitle}
                 deleting={deleting}
-                newTitle={newTitle}
-                onTitleChange={setNewTitle}
-                onStartEdit={() => setEditingTitle(true)}
-                onSaveTitle={() => void handleSaveTitle()}
-                onCancelEdit={handleCancelEdit}
                 onDelete={() => setShowDeleteConfirm(true)}
+                onRenamed={(session) =>
+                  setSessionDetails((prev) => prev && { ...prev, session })
+                }
+                onNotFound={() => setSessionDetails(null)}
               />
 
               {isMeeting &&

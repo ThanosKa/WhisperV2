@@ -8,6 +8,8 @@ const boom = (name: string) => () => {
 export const failingData = (): DashboardData => ({
   profile: boom("profile"),
   sessions: boom("sessions"),
+  questionCount: boom("questionCount"),
+  meetingSummaries: boom("meetingSummaries"),
   sessionDetails: boom("sessionDetails"),
   presets: boom("presets"),
   renameSession: boom("renameSession"),

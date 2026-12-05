@@ -777,13 +777,13 @@ describe("routes on SQLite only", () => {
       });
     });
 
-    test.fails("stats fail when the questions cannot be read", async () => {
+    test("stats fail when the questions cannot be read", async () => {
       desktop.breakTable("ai_messages");
 
       expect((await call("/api/conversations/stats")).status).toBe(500);
     });
 
-    test.fails("summary search fails when the summaries cannot be read", async () => {
+    test("summary search fails when the summaries cannot be read", async () => {
       desktop.breakTable("summaries");
 
       expect(

@@ -31,14 +31,29 @@ export function createMemoryDashboardData(
       (s) => s.id === sessionId && !!desktop.user && s.uid === desktop.user.uid,
     ) ?? null;
 
+  const sessions = () =>
+    desktop.user
+      ? desktop.sessions
+          .filter((s) => s.uid === desktop.user?.uid)
+          .sort(newestFirst)
+      : [];
+
   return {
     profile: () => desktop.user,
-    sessions: () =>
-      desktop.user
-        ? desktop.sessions
-            .filter((s) => s.uid === desktop.user?.uid)
-            .sort(newestFirst)
-        : [],
+    sessions,
+    questionCount: () =>
+      sessions().reduce(
+        (count, s) =>
+          count +
+          (desktop.content[s.id]?.ai_messages ?? []).filter(
+            (m) => m.role === "user",
+          ).length,
+        0,
+      ),
+    meetingSummaries: () =>
+      sessions()
+        .filter((s) => s.session_type === "listen")
+        .flatMap((s) => desktop.content[s.id]?.summary ?? []),
     sessionDetails: (sessionId) => {
       const session = ownSession(sessionId);
       if (!session) return null;

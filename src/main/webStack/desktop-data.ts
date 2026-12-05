@@ -48,6 +48,21 @@ export function createDesktopData({
   const sessions = () =>
     repositories.session.getAllByUserId({ userId: currentUserId() });
 
+  const questionCount = () =>
+    sessions().reduce(
+      (count, s) =>
+        count +
+        repositories.ask
+          .getAllAiMessagesBySessionId(s.id)
+          .filter((m) => m.role === "user").length,
+      0,
+    );
+
+  const meetingSummaries = () =>
+    sessions()
+      .filter((s) => s.session_type === "listen")
+      .flatMap((s) => repositories.summary.getSummaryBySessionId(s.id) ?? []);
+
   const sessionDetails = (sessionId: SessionId) => {
     const session = ownSession({ sessionId, action: "details" });
     if (!session) return null;
@@ -79,6 +94,8 @@ export function createDesktopData({
   return {
     profile: userProfile,
     sessions,
+    questionCount,
+    meetingSummaries,
     sessionDetails,
     presets,
     renameSession: ({ sessionId, title }) =>

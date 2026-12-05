@@ -52,15 +52,6 @@ export function conversationRoutes({
   data: DashboardData;
   log: Pick<Logger, "warn">;
 }) {
-  const detailsOrNull = (sessionId: SessionId) => {
-    try {
-      return data.sessionDetails(sessionId);
-    } catch (err) {
-      log.warn({ err, sessionId }, "Failed to load session details");
-      return null;
-    }
-  };
-
   const stringList = ({
     json,
     sessionId,
@@ -98,25 +89,16 @@ export function conversationRoutes({
     }),
   });
 
-  const summaryMatches = ({
-    sessions,
-    needle,
-  }: {
-    sessions: SessionRow[];
-    needle: string;
-  }) =>
+  const summaryMatches = (needle: string) =>
     new Set(
-      sessions
-        .filter((s) => s.session_type === "listen")
-        .filter((s) => {
-          const summary = detailsOrNull(s.id)?.summary;
-          return (
-            !!summary &&
-            (includesText({ text: summary.tldr, needle }) ||
-              includesText({ text: summary.text, needle }))
-          );
-        })
-        .map((s) => s.id),
+      data
+        .meetingSummaries()
+        .filter(
+          (summary) =>
+            includesText({ text: summary.tldr, needle }) ||
+            includesText({ text: summary.text, needle }),
+        )
+        .map((summary) => summary.session_id),
     );
 
   const ofType = (type: "listen" | "ask") =>
@@ -163,14 +145,10 @@ export function conversationRoutes({
               : sum,
           0,
         );
-      const totalQuestions = sessions.reduce(
-        (sum, s) =>
-          sum +
-          (detailsOrNull(s.id)?.ai_messages.filter((m) => m.role === "user")
-            .length ?? 0),
-        0,
+      return c.json(
+        { totalMeetingSeconds, totalQuestions: data.questionCount() },
+        200,
       );
-      return c.json({ totalMeetingSeconds, totalQuestions }, 200);
     })
     .get("/search/page", zValidator("query", SearchPageQuerySchema), (c) => {
       const { q, scope, limit, offset } = c.req.valid("query");
@@ -180,7 +158,7 @@ export function conversationRoutes({
       switch (scope) {
         case "all": {
           if (!q) return c.json(page(sessions), 200);
-          const bySummary = summaryMatches({ sessions, needle: q });
+          const bySummary = summaryMatches(q);
           return c.json(
             page(
               sessions.filter(

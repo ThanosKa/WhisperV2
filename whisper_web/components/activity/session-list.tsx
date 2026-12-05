@@ -36,8 +36,8 @@ type SessionListProps = {
   type: ActivityTab;
   list: PagedList;
   onReachEnd: () => void;
-  deletingId: string | null;
-  onDelete: (id: string) => void;
+  deletingId: Session["id"] | null;
+  onDelete: (id: Session["id"]) => void;
   onRenamed: (session: Session) => void;
 };
 

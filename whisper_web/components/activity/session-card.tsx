@@ -10,8 +10,8 @@ import { useSessionRename } from "@/components/activity/use-session-rename";
 
 type SessionCardProps = {
   session: Session;
-  onDelete: (id: string) => void;
-  deletingId: string | null;
+  onDelete: (id: Session["id"]) => void;
+  deletingId: Session["id"] | null;
   onRenamed: (session: Session) => void;
 };
 

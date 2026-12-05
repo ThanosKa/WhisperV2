@@ -1,11 +1,13 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
 import type { AiMessage, Transcript } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
+import { ClientLayout } from "@/components/layout/client-layout";
 import {
+  deferApi,
   desktop,
   makeMeeting,
   makeQuestion,
@@ -407,6 +409,43 @@ describe("SessionDetailsPage", () => {
     ).toHaveAttribute("href", "/activity");
   });
 
+  it("A01: says the session was not found when the address has no session id", async () => {
+    renderPage("/activity/details", <SessionDetailsPage />);
+
+    expect(await screen.findByText("Session not found")).toBeInTheDocument();
+  });
+
+  it("shows the session the user opened last, when the one they left answers late", async () => {
+    seedDetails(finishedMeeting());
+    seedDetails({
+      ...finishedMeeting(),
+      session: makeMeeting({ id: "session-2", title: "Launch Review" }),
+    });
+    const first = deferApi({
+      path: "/api/conversations/:id",
+      when: (url) => url.pathname.endsWith("/session-1"),
+    });
+    const { rerender } = openAt("session-1");
+    await waitFor(() => expect(first.held).toHaveLength(1));
+
+    navigation.search = new URLSearchParams({ sessionId: "session-2" });
+    rerender(
+      <ClientLayout>
+        <SessionDetailsPage />
+      </ClientLayout>,
+    );
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Launch Review" }),
+    ).toBeInTheDocument();
+    first.release(() => true);
+    await first.settled();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Launch Review" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Team Sync")).not.toBeInTheDocument();
+  });
+
   it("does not report a missing session as an error", async () => {
     const consoleError = vi.spyOn(console, "error");
     openAt("missing");
@@ -539,6 +578,55 @@ describe("SessionDetailsPage", () => {
           request.endsWith("/api/conversations/session-1"),
       ),
     ).toBe(true);
+  });
+
+  it("S17: keeps the confirm dialog open with Please wait while the delete runs", async () => {
+    server.use(http.delete("/api/conversations/:id", () => delay("infinite")));
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    expect(
+      await within(screen.getByRole("dialog")).findByRole("button", {
+        name: /please wait/i,
+      }),
+    ).toBeDisabled();
+  });
+
+  it("says Error and stays on the session when the delete fails", async () => {
+    server.use(
+      http.delete(
+        "/api/conversations/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    expect(await screen.findByText("Error")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Delete" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Team Sync" }),
+    ).toBeInTheDocument();
+    expect(navigation.visited).toEqual([]);
   });
 
   it("Y11: says the session was not found when it was deleted before the confirm, and goes back", async () => {

@@ -188,11 +188,11 @@ const VISITS: Visit[] = [
     ready: textVisible("Session not found"),
   },
   {
-    // The brief said ?id=. The page reads ?sessionId=, so ?id= shows no session.
+    // The page reads ?sessionId=, so ?id= has no session id: "Session not found" (A01).
     name: "details--wrong-param-id",
     scenario: "full",
     path: `/activity/details/?id=${MEETING_ID}`,
-    allowSpinner: true,
+    ready: textVisible("Session not found"),
   },
 
   // Personalize, settings, login, static pages

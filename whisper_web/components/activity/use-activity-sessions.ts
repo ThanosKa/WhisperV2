@@ -4,12 +4,11 @@ import { useState } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { usePagedList } from "@/hooks/use-paged-list";
 import {
-  deleteSession,
   getConversationStats,
   getMeetingsPage,
   getQuestionsPage,
 } from "@/lib/api/conversations";
-import { useToast } from "@/hooks/use-toast";
+import { type Session } from "@/lib/api/types";
 import { type ActivityTab } from "./session-list";
 import { reportError } from "@/lib/report-error";
 
@@ -20,12 +19,9 @@ export function useActivitySessions() {
   const questions = usePagedList();
   const [activeTab, setActiveTab] = useState<ActivityTab>("meetings");
 
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [totalMeetingSeconds, setTotalMeetingSeconds] = useState<number>(0);
   const [totalQuestions, setTotalQuestions] = useState<number>(0);
   const [isStatsLoading, setIsStatsLoading] = useState(true);
-  const { toast } = useToast();
 
   useMountEffect(() => {
     const fetchStats = async () => {
@@ -50,22 +46,9 @@ export function useActivitySessions() {
     void fetchStats();
   });
 
-  const handleDelete = async (sessionId: string) => {
-    setDeletingId(sessionId);
-    try {
-      const result = await deleteSession(sessionId);
-      meetings.remove(sessionId);
-      questions.remove(sessionId);
-      toast({
-        title: { deleted: "Activity deleted", notFound: "Session not found" }[
-          result
-        ],
-      });
-    } catch {
-      toast({ title: "Error", variant: "destructive" });
-    }
-    setDeletingId(null);
-    setDeleteConfirmId(null);
+  const remove = (id: Session["id"]) => {
+    meetings.remove(id);
+    questions.remove(id);
   };
 
   return {
@@ -76,9 +59,6 @@ export function useActivitySessions() {
     totalQuestions,
     meetings,
     questions,
-    deletingId,
-    deleteConfirmId,
-    setDeleteConfirmId,
-    handleDelete,
+    remove,
   };
 }

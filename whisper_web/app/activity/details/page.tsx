@@ -4,10 +4,8 @@ import { useState, Suspense } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { getSessionDetails, deleteSession } from "@/lib/api/conversations";
+import { getSessionDetails } from "@/lib/api/conversations";
 import { type SessionDetails } from "@/lib/api/types";
-import { useToast } from "@/hooks/use-toast";
 import { TranscriptViewer } from "@/components/activity/transcript-viewer";
 import { TranscriptSidebar } from "@/components/activity/transcript-sidebar";
 import { SessionHeader } from "@/components/activity/session-header";
@@ -15,6 +13,7 @@ import { SessionSummary } from "@/components/activity/session-summary";
 import { QaList } from "@/components/activity/qa-list";
 import { pairQuestions } from "@/components/activity/qa-pairs";
 import { sessionDisplay } from "@/components/activity/session-display";
+import { useSessionDelete } from "@/components/activity/use-session-delete";
 import { reportError } from "@/lib/report-error";
 
 function LoadingScreen({ background }: { background: string }) {
@@ -51,117 +50,66 @@ function SessionNotFound() {
   );
 }
 
-function SessionDetailsLoader({
-  sessionId,
-  onLoading,
-  onLoaded,
-}: {
-  sessionId: string;
-  onLoading: () => void;
-  onLoaded: (details: SessionDetails | null) => void;
-}) {
-  useMountEffect(() => {
-    const fetchDetails = async () => {
-      onLoading();
-      const details = await getSessionDetails(sessionId).catch(
-        (error: unknown) => {
-          reportError({ context: "Failed to load session details", error });
-          return null;
-        },
-      );
-      onLoaded(details);
-    };
-    void fetchDetails();
-  });
-  return null;
-}
+type DetailsLoad =
+  | { kind: "loading" }
+  | { kind: "notFound" }
+  | { kind: "loaded"; details: SessionDetails };
 
-function SessionDetailsContent() {
-  const [sessionDetails, setSessionDetails] = useState<SessionDetails | null>(
-    null,
-  );
-  const [isLoading, setIsLoading] = useState(true);
-  const searchParams = useSearchParams();
-  const sessionId = searchParams.get("sessionId");
+function SessionDetailsContent({ sessionId }: { sessionId: string }) {
   const router = useRouter();
-  const [deleting, setDeleting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [load, setLoad] = useState<DetailsLoad>({ kind: "loading" });
   const [showTranscriptSidebar, setShowTranscriptSidebar] = useState(false);
-  const { toast } = useToast();
+  const sessionDelete = useSessionDelete({
+    onDeleted: () => router.push("/activity"),
+  });
 
-  const showLoadedDetails = (details: SessionDetails | null) => {
-    if (details) {
-      setSessionDetails(details);
+  useMountEffect(() => {
+    void getSessionDetails(sessionId)
+      .catch((error: unknown) => {
+        reportError({ context: "Failed to load session details", error });
+        return null;
+      })
+      .then((details) =>
+        setLoad(details ? { kind: "loaded", details } : { kind: "notFound" }),
+      );
+  });
+
+  switch (load.kind) {
+    case "loading":
+      return <LoadingScreen background="bg-canvas" />;
+    case "notFound":
+      return <SessionNotFound />;
+    case "loaded":
+      break;
+    default: {
+      const _exhaustive: never = load;
+      return _exhaustive;
     }
-    setIsLoading(false);
-  };
+  }
 
-  const handleDelete = async () => {
-    if (!sessionId) return;
-    setDeleting(true);
-    try {
-      const result = await deleteSession(sessionId);
-      toast({
-        title: { deleted: "Activity deleted", notFound: "Session not found" }[
-          result
-        ],
-      });
-      router.push("/activity");
-    } catch {
-      toast({ title: "Error", variant: "destructive" });
-      setDeleting(false);
-    }
-  };
-
-  const askMessages = sessionDetails?.ai_messages ?? [];
-  const transcripts = sessionDetails?.transcripts ?? [];
+  const { details } = load;
+  const { session, transcripts, ai_messages: askMessages } = details;
   const pairs = pairQuestions(askMessages);
-
-  const loader = sessionId ? (
-    <SessionDetailsLoader
-      key={sessionId}
-      sessionId={sessionId}
-      onLoading={() => setIsLoading(true)}
-      onLoaded={showLoadedDetails}
-    />
-  ) : null;
-
-  if (isLoading) {
-    return (
-      <>
-        {loader}
-        <LoadingScreen background="bg-canvas" />
-      </>
-    );
-  }
-
-  if (!sessionDetails) {
-    return (
-      <>
-        {loader}
-        <SessionNotFound />
-      </>
-    );
-  }
-
-  const isMeeting = sessionDisplay(sessionDetails.session).kind === "meeting";
-  const isActiveSession = !sessionDetails.session.ended_at;
+  const isMeeting = sessionDisplay(session).kind === "meeting";
+  const isActiveSession = !session.ended_at;
 
   return (
     <>
-      {loader}
       <div className="min-h-screen bg-linear-to-br from-session-canvas via-info-wash/30 to-session-well text-session-ink">
         <div className="mx-auto flex max-w-4xl flex-col gap-10 px-6 pb-16 pt-8">
           <section className="rounded-lg border border-session-line bg-surface px-6 py-6">
             <div className="space-y-8">
               <SessionHeader
-                session={sessionDetails.session}
-                deleting={deleting}
-                onDelete={() => setShowDeleteConfirm(true)}
-                onRenamed={(session) =>
-                  setSessionDetails((prev) => prev && { ...prev, session })
+                session={session}
+                deleting={sessionDelete.deletingId !== null}
+                onDelete={() => sessionDelete.ask(session.id)}
+                onRenamed={(renamed) =>
+                  setLoad({
+                    kind: "loaded",
+                    details: { ...details, session: renamed },
+                  })
                 }
-                onNotFound={() => setSessionDetails(null)}
+                onNotFound={() => setLoad({ kind: "notFound" })}
               />
 
               {isMeeting &&
@@ -178,8 +126,8 @@ function SessionDetailsContent() {
               {isMeeting && (
                 <SessionSummary
                   isActiveSession={isActiveSession}
-                  insights={sessionDetails.insights}
-                  summary={sessionDetails.summary}
+                  insights={details.insights}
+                  summary={details.summary}
                 />
               )}
 
@@ -196,28 +144,21 @@ function SessionDetailsContent() {
         pairs={pairs}
       />
 
-      <ConfirmDialog
-        open={showDeleteConfirm}
-        onOpenChange={setShowDeleteConfirm}
-        title="Delete"
-        description="Are you sure you want to delete this activity? This cannot be undone."
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        variant="destructive"
-        loading={deleting}
-        onConfirm={() => {
-          void handleDelete();
-          setShowDeleteConfirm(false);
-        }}
-      />
+      {sessionDelete.dialog}
     </>
   );
+}
+
+function SessionDetailsRoute() {
+  const sessionId = useSearchParams().get("sessionId");
+  if (!sessionId) return <SessionNotFound />;
+  return <SessionDetailsContent key={sessionId} sessionId={sessionId} />;
 }
 
 export default function SessionDetailsPage() {
   return (
     <Suspense fallback={<LoadingScreen background="bg-session-loading" />}>
-      <SessionDetailsContent />
+      <SessionDetailsRoute />
     </Suspense>
   );
 }

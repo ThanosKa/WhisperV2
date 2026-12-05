@@ -397,6 +397,45 @@ describe("ActivityPage", () => {
     expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
   });
 
+  it("keeps the meetings it has when the next page fails, and asks again on the next scroll", async () => {
+    desktop.sessions = Array.from({ length: 12 }, (_, i) =>
+      makeMeeting({
+        id: `meeting-${i + 1}`,
+        title: `Meeting ${i + 1}`,
+        hoursAgo: i + 1,
+      }),
+    );
+    let nextPageFailures = 0;
+    server.use(
+      http.get("/api/conversations/meetings", ({ request }) => {
+        const offset = new URL(request.url).searchParams.get("offset");
+        if (offset !== "10" || nextPageFailures > 0) return undefined;
+        nextPageFailures += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const nextPageRequests = () =>
+      sentRequests.filter(
+        (request) =>
+          request.includes("/api/conversations/meetings") &&
+          request.includes("offset=10"),
+      ).length;
+    render(<ActivityPage />);
+    await screen.findByText("Meeting 10");
+
+    scrollIntoView(screen.getByTestId("meetings-sentinel"));
+    await waitFor(() => expect(nextPageFailures).toBe(1));
+    await waitFor(() => {
+      const sentinel = screen.queryByTestId("meetings-sentinel");
+      if (sentinel) scrollIntoView(sentinel);
+      expect(nextPageRequests()).toBe(2);
+    });
+
+    expect(await screen.findByText("Meeting 12")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(12);
+    expect(screen.queryByText(/no meetings yet/i)).not.toBeInTheDocument();
+  });
+
   it("shows the empty state when the meetings fail to load", async () => {
     server.use(
       http.get(

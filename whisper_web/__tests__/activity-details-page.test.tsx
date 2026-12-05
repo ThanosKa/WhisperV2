@@ -541,6 +541,36 @@ describe("SessionDetailsPage", () => {
     ).toBe(true);
   });
 
+  it("says Error and stays on the session when the delete fails", async () => {
+    server.use(
+      http.delete(
+        "/api/conversations/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    expect(await screen.findByText("Error")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Delete" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Team Sync" }),
+    ).toBeInTheDocument();
+    expect(navigation.visited).toEqual([]);
+  });
+
   it("Y11: says the session was not found when it was deleted before the confirm, and goes back", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());

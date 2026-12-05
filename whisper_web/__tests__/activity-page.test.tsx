@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ActivityPage from "@/app/activity/page";
 import type { AiMessage } from "@/lib/api/types";
@@ -170,6 +170,55 @@ describe("ActivityPage", () => {
     );
     expect(screen.getByText("Product Review")).toBeInTheDocument();
     expect(desktop.sessions.map((s) => s.id)).not.toContain("meeting-1");
+  });
+
+  it("keeps the dialog open with Please wait, and the card says Deleting..., while a delete runs", async () => {
+    server.use(http.delete("/api/conversations/:id", () => delay("infinite")));
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Delete" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Delete" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(
+      await within(dialog).findByRole("button", { name: "Please wait..." }),
+    ).toBeDisabled();
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toBeDisabled();
+    expect(
+      (await card("Team Sync")).getByText("Deleting..."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the session and says Error when the delete fails", async () => {
+    server.use(
+      http.delete(
+        "/api/conversations/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Delete" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Error")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "Delete" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      (await card("Team Sync")).getByRole("button", { name: "Delete" }),
+    ).toBeEnabled();
   });
 
   it("keeps the session when the user cancels the delete", async () => {

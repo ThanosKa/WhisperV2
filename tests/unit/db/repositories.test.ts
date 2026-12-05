@@ -348,16 +348,6 @@ describe("ask, stt, summary and insights repositories", () => {
 });
 
 describe("settings repository", () => {
-  test("auto update is kept per user and defaults to on", () => {
-    const settings = createSettingsRepository({ db });
-    createUserRepository({ db }).findOrCreate(newUser("ann"));
-
-    expect(settings.getAutoUpdate({ userId: "ann" })).toBe(true);
-    settings.setAutoUpdate({ userId: "ann", isEnabled: false });
-    expect(settings.getAutoUpdate({ userId: "ann" })).toBe(false);
-    expect(settings.getAutoUpdate({ userId: "bob" })).toBe(true);
-  });
-
   test("presets are the defaults plus the asking user's own", () => {
     const settings = createSettingsRepository({ db });
     db.prepare(

@@ -27,14 +27,11 @@ export type AnalysisResult = {
   summary: string[];
   actions: string[];
   followUps: string[];
-  rawLLMOutput?: unknown;
   sections?: unknown[];
 };
 
 type AnalysisRound = {
-  timestamp: number;
   data: AnalysisResult;
-  conversationLength: number;
 };
 
 type AnalysisHistoryEntry = AnalysisRound | InsightPayload;
@@ -172,7 +169,6 @@ export function parseAnalysisAnswer({
     summary: previousResult ? [...previousResult.summary] : [],
     actions: [],
     followUps: [],
-    rawLLMOutput: null,
   };
 
   const trimmedResponse = responseText.trim();
@@ -246,7 +242,6 @@ export function parseAnalysisAnswer({
   if (structuredData.summary.length === 0 && previousResult) {
     structuredData.summary = previousResult.summary;
   }
-  structuredData.rawLLMOutput = jsonData;
   structuredData.followUps.push(...DEFAULT_FOLLOW_UPS);
   return structuredData;
 }
@@ -366,11 +361,7 @@ export function createSummaryService({
       }
 
       previousAnalysisResult = structuredData;
-      analysisHistory.push({
-        timestamp: Date.now(),
-        data: structuredData,
-        conversationLength: conversationTexts.length,
-      });
+      analysisHistory.push({ data: structuredData });
       if (analysisHistory.length > 10) analysisHistory.shift();
       log.info({ sessionId, round: analysisRound }, "Analysis round ended");
       return structuredData;

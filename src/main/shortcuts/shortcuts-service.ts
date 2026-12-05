@@ -20,7 +20,6 @@ export type ShortcutsServiceDependencies = {
     | "moveToEdge"
     | "setIgnoreMouseEvents"
     | "send"
-    | "executeJavaScript"
   >;
   ask: Pick<AskService, "toggleAskButton">;
 };
@@ -36,7 +35,6 @@ const DEFAULT_KEYBINDS: Keybinds = {
   toggleVisibility: `${MODIFIER}+\\`,
   toggleClickThrough: `${MODIFIER}+M`,
   nextStep: `${MODIFIER}+Enter`,
-  manualScreenshot: `${MODIFIER}+Shift+S`,
 };
 
 const EDGE_SNAPS: { key: string; direction: Direction }[] = [
@@ -69,19 +67,8 @@ export function createShortcutsService({
         window: "header",
         ignore: mouseEventsIgnored,
       });
-      windows.send({
-        window: "header",
-        channel: "click-through-toggled",
-        args: [mouseEventsIgnored],
-      });
     },
     nextStep: () => void ask.toggleAskButton({ fromShortcut: true }),
-    manualScreenshot: () => {
-      void windows.executeJavaScript({
-        window: "header",
-        code: "window.captureManualScreenshot && window.captureManualScreenshot();",
-      });
-    },
   };
 
   function register({

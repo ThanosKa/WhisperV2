@@ -91,7 +91,6 @@ export function createListenService({
   let currentSessionId: SessionId | null = null;
   let isInitializingSession = false;
   let strandedSession: StrandedSession | null = null;
-  let isRecoveryDismissed = false;
 
   const sendToListen = <C extends EventChannel>({
     channel,
@@ -199,7 +198,6 @@ export function createListenService({
 
     try {
       await sttService.closeSessions();
-      sttService.stopMacOSAudioCapture();
     } catch (err) {
       log.error(
         { err, sessionId: currentSessionId },
@@ -368,7 +366,6 @@ export function createListenService({
       args: [{ status: "stop" }],
     });
     await sttService.closeSessions();
-    sttService.stopMacOSAudioCapture();
 
     if (currentSessionId) {
       const endedSessionId = currentSessionId;
@@ -576,7 +573,6 @@ export function createListenService({
     );
 
     strandedSession = null;
-    isRecoveryDismissed = false;
 
     await connectSttWithRetry({
       language: "en",
@@ -634,7 +630,6 @@ export function createListenService({
     log.info({ sessionId }, "Finalizing stranded session in the background");
 
     strandedSession = null;
-    isRecoveryDismissed = false;
 
     void (async () => {
       await generateAndSaveComprehensiveSummary(sessionId);
@@ -688,7 +683,7 @@ export function createListenService({
     async bootstrapRecovery(): Promise<void> {
       log.info("Recovery: bootstrap starting");
       strandedSession = await findStrandedSession();
-      if (strandedSession && !isRecoveryDismissed) {
+      if (strandedSession) {
         log.info(
           { sessionId: strandedSession.session.id },
           "Recovery: notifying header",
@@ -707,7 +702,7 @@ export function createListenService({
       action,
       sessionId,
     }: {
-      action: RecoveryAction | "dismiss";
+      action: RecoveryAction;
       sessionId: string;
     }): Promise<ListenResult> {
       const stranded = strandedSession;
@@ -725,10 +720,6 @@ export function createListenService({
             return await resumeStrandedSession(stranded);
           case "finalize":
             return finalizeStrandedSession(stranded);
-          case "dismiss":
-            isRecoveryDismissed = true;
-            strandedSession = null;
-            return { success: true };
         }
       } catch (err) {
         log.error({ err, sessionId, action }, "Recovery action failed");
@@ -769,7 +760,7 @@ export function createListenService({
               'changeSession to "Listen"',
             );
 
-            if (strandedSession && !isRecoveryDismissed) {
+            if (strandedSession) {
               log.info(
                 { strandedSessionId: strandedSession.session.id },
                 "Blocking Listen: stranded session must be resolved",
@@ -915,7 +906,6 @@ export function createListenService({
           args: [{ status: "stop" }],
         });
         await sttService.closeSessions();
-        sttService.stopMacOSAudioCapture();
       } catch (err) {
         log.error(
           { err, sessionId: currentSessionId },

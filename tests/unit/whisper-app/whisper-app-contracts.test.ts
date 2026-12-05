@@ -686,14 +686,8 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
         lease: {
           leaseId: "00000000-0000-4000-8000-000000000001",
           leaseSeconds: 300,
-          expiresAt: expect.any(String),
           keys: FAKE_LEASE_KEYS,
-          quotaStatus: {
-            audioSecondsUsed: 0,
-            audioSecondsRemaining: 180,
-            audioSecondsLimit: 180,
-            resetAt: expect.any(String),
-          },
+          quotaStatus: { audioSecondsRemaining: 180 },
         },
       });
     });

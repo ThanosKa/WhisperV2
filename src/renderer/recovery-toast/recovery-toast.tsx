@@ -88,10 +88,6 @@ export function RecoveryToast() {
     channel: "recovery-toast:show",
     listener: (session) => dispatch({ kind: "show", session }),
   });
-  useIpcEvent({
-    channel: "recovery-toast:hide",
-    listener: () => dispatch({ kind: "fadeOut" }),
-  });
 
   if (state.kind === "hidden") return null;
 

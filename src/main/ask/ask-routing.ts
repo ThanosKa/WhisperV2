@@ -164,21 +164,17 @@ export function resolveProfileForIntent({
 }
 
 export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
-  try {
-    const raw = (prompt || "")
-      .replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, "")
-      .trim();
-    if (!raw) return "";
-    const sentence = raw.split(/(?<=[.!?])\s+/)[0] || raw;
-    const words = sentence.split(/\s+/).slice(0, 12).join(" ");
-    const cleaned = words
-      .replace(/[\r\n]+/g, " ")
-      .replace(/\s{2,}/g, " ")
-      .trim();
-    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  } catch {
-    return "";
-  }
+  const raw = (prompt || "")
+    .replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, "")
+    .trim();
+  if (!raw) return "";
+  const sentence = raw.split(/(?<=[.!?])\s+/)[0] || raw;
+  const words = sentence.split(/\s+/).slice(0, 12).join(" ");
+  const cleaned = words
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
 export function expandInsightRequest({

@@ -26,13 +26,8 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
   };
 
   const reset = () => {
-    window.api.common
-      .resetAuthState()
-      .then(() => {
-        setLoggingIn(false);
-        setRefreshShown(false);
-      })
-      .catch(() => undefined);
+    setLoggingIn(false);
+    setRefreshShown(false);
   };
 
   useIpcEvent({

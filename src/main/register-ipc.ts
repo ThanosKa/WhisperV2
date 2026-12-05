@@ -12,7 +12,6 @@ type IpcDependencies = Parameters<typeof registerAppIpc>[0] &
   Parameters<typeof registerAuthIpc>[0] &
   Parameters<typeof registerPermissionsIpc>[0] &
   Parameters<typeof registerAutoUpdateIpc>[0] &
-  Parameters<typeof registerSettingsIpc>[0] &
   Parameters<typeof registerShortcutsIpc>[0] &
   Parameters<typeof registerAskIpc>[0] &
   Parameters<typeof registerListenIpc>[0] &
@@ -35,7 +34,7 @@ export function registerIpc({
   registerAuthIpc({ auth, windows });
   registerPermissionsIpc({ permissionService });
   registerAutoUpdateIpc({ updater, windows, isDevelopment });
-  registerSettingsIpc({ settingsService });
+  registerSettingsIpc();
   registerShortcutsIpc({ shortcutsService });
   registerAskIpc({ askService });
   registerListenIpc({ listenService, settingsService });

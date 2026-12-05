@@ -160,24 +160,24 @@ describe("settingsService", () => {
     });
   });
 
-  test("tells the Settings window and a visible Listen window once the debounce ends, once per burst", async () => {
+  test("tells the Settings window and a visible Listen window once the debounce ends, once per burst", () => {
     const settingsService = launch();
-    await settingsService.saveSettings({ fontSize: 17 });
-    await settingsService.saveSettings({ fontSize: 18 });
+    settingsService.notifyPresetUpdate({ action: "updated", presetId: "a1" });
+    settingsService.notifyPresetUpdate({ action: "updated", presetId: "a2" });
     expect(windows.eventsTo("settings")).toEqual([]);
 
     vi.advanceTimersByTime(300);
 
-    const updated = ["settings-updated", { fontSize: 18 }];
+    const updated = ["presets-updated", { action: "updated", presetId: "a2" }];
     expect(windows.eventsTo("settings")).toEqual([updated]);
     expect(windows.eventsTo("listen")).toEqual([updated]);
     expect(windows.eventsTo("header")).toEqual([]);
   });
 
-  test("skips a hidden Listen window", async () => {
+  test("skips a hidden Listen window", () => {
     windows.setVisibility({ window: "listen", visible: false });
 
-    await launch().saveSettings({ fontSize: 18 });
+    launch().notifyPresetUpdate({ action: "updated", presetId: "a1" });
     vi.advanceTimersByTime(300);
 
     expect(windows.eventsTo("settings")).toHaveLength(1);
@@ -199,19 +199,6 @@ describe("settingsService", () => {
     const signedOut = await settingsService.getPresets();
     expect(signedOut.length).toBeGreaterThan(0);
     expect(signedOut.every((preset) => preset.is_default === 1)).toBe(true);
-  });
-
-  test("keeps each user's auto-update choice, enabled until they turn it off", async () => {
-    const settingsService = launch();
-    expect(await settingsService.getAutoUpdateSetting()).toBe(true);
-
-    expect(
-      await settingsService.setAutoUpdateSetting({ isEnabled: false }),
-    ).toEqual({ success: true });
-
-    expect(await settingsService.getAutoUpdateSetting()).toBe(false);
-    user = bob;
-    expect(await settingsService.getAutoUpdateSetting()).toBe(true);
   });
 
   test("tells the Settings window about a preset change, with its title only when it has one", () => {

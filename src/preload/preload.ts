@@ -61,8 +61,6 @@ const api = {
   platform: {
     isLinux: process.platform === "linux",
     isMacOS: process.platform === "darwin",
-    isWindows: process.platform === "win32",
-    platform: process.platform,
   },
 
   env: {
@@ -72,7 +70,6 @@ const api = {
   common: {
     getCurrentUser: () => invoke({ channel: "get-current-user", args: [] }),
     startWebappAuth: () => invoke({ channel: "start-webapp-auth", args: [] }),
-    resetAuthState: () => invoke({ channel: "reset-auth-state", args: [] }),
 
     quitApplication: () => invoke({ channel: "quit-application", args: [] }),
     openExternal: (url: string) =>
@@ -115,8 +112,6 @@ const api = {
 
   settings: {
     show: () => send({ channel: "show-settings-window", args: [] }),
-    cancelHide: () =>
-      send({ channel: "cancel-hide-settings-window", args: [] }),
     hide: () => send({ channel: "hide-settings-window", args: [] }),
     getAppVersion: () =>
       invoke({ channel: "settings:get-app-version", args: [] }),
@@ -195,11 +190,6 @@ const api = {
     }: {
       pane: InvokeArgs["open-system-preferences"][0];
     }) => invoke({ channel: "open-system-preferences", args: [pane] }),
-  },
-
-  model: {
-    reInitializeState: () =>
-      invoke({ channel: "model:re-initialize-state", args: [] }),
   },
 
   listen: {

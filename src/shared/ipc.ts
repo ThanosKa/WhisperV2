@@ -33,11 +33,6 @@ const audioContent = z.object({ data: z.string(), mimeType: z.string() });
 const strandedSessionInfo = StrandedSessionInfoSchema.loose();
 
 const invoke = {
-  "settings:get-auto-update": { args: none, result: result<boolean>() },
-  "settings:set-auto-update": {
-    args: z.tuple([z.boolean()]),
-    result: result<Outcome>(),
-  },
   "settings:get-app-version": { args: none, result: result<string>() },
   "settings:open-db-path": { args: none, result: result<Outcome>() },
   "settings:getCurrentShortcuts": { args: none, result: result<Keybinds>() },
@@ -45,10 +40,6 @@ const invoke = {
   "quit-application": { args: none, result: result<void>() },
   "app:check-for-updates": { args: none, result: result<Outcome>() },
   "app:install-update": { args: none, result: result<Outcome>() },
-  "model:re-initialize-state": {
-    args: none,
-    result: result<{ success: true }>(),
-  },
 
   "check-system-permissions": {
     args: none,
@@ -65,7 +56,6 @@ const invoke = {
 
   "get-current-user": { args: none, result: result<UserState>() },
   "start-webapp-auth": { args: none, result: result<SignInStart>() },
-  "reset-auth-state": { args: none, result: result<{ success: true }>() },
   "sign-out": { args: none, result: result<{ success: true }>() },
 
   "ask:sendQuestionFromAsk": {
@@ -164,7 +154,6 @@ const invoke = {
 const send = {
   "show-settings-window": { args: none },
   "hide-settings-window": { args: none },
-  "cancel-hide-settings-window": { args: none },
   "show-screenshot-window": {
     args: z.tuple([
       z.object({
@@ -181,9 +170,6 @@ const send = {
   "hide-plan-window": { args: none },
   "cancel-hide-plan-window": { args: none },
   "header-state-changed": { args: z.tuple([z.string()]) },
-  "header-animation-finished": {
-    args: z.tuple([z.enum(["hidden", "visible"])]),
-  },
   "auth-started": { args: none },
 };
 
@@ -198,7 +184,6 @@ const event = {
   "auth-failed": { args: z.tuple([z.object({ message: z.string() })]) },
   "auth-started": { args: none },
   "header:force-show-permission": { args: none },
-  "click-through-toggled": { args: z.tuple([z.boolean()]) },
 
   "listen:changeSessionResult": {
     args: z.tuple([
@@ -269,13 +254,11 @@ const event = {
       }),
     ]),
   },
-  "settings-updated": { args: z.tuple([z.record(z.string(), z.unknown())]) },
 
   "ask:stateUpdate": { args: z.tuple([result<AskState>()]) },
   "ask-response-stream-error": {
     args: z.tuple([z.object({ error: z.string() })]),
   },
-  "ask:showTextInput": { args: none },
   "quota:update": {
     args: z.tuple([
       z.object({
@@ -288,7 +271,6 @@ const event = {
   "screenshot:data": { args: z.tuple([z.string()]) },
 
   "recovery-toast:show": { args: z.tuple([strandedSessionInfo]) },
-  "recovery-toast:hide": { args: none },
 
   "app:update-available": {
     args: z.tuple([updateInfo.extend({ releaseUrl: z.string().optional() })]),

@@ -58,8 +58,6 @@ describe("registerWindowIpc", () => {
     expect(channelsRegisteredWith("on")).toEqual([
       "cancel-hide-plan-window",
       "cancel-hide-screenshot-window",
-      "cancel-hide-settings-window",
-      "header-animation-finished",
       "header-state-changed",
       "hide-plan-window",
       "hide-screenshot-window",

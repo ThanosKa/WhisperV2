@@ -95,7 +95,6 @@ export function buildListen({
         sonioxUrl,
         timing: productionSttTiming,
         maxUtteranceChars: config.maxUtteranceChars,
-        languageOverride: undefined,
         systemAudioPath: () => "/no/SystemAudioDump",
         windows,
       }),

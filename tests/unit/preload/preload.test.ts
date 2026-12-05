@@ -20,12 +20,11 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
 };
 
 const expectedShape = {
-  platform: ["isLinux", "isMacOS", "isWindows", "platform"],
+  platform: ["isLinux", "isMacOS"],
   env: ["API_BASE_URL"],
   common: [
     "getCurrentUser",
     "startWebappAuth",
-    "resetAuthState",
     "quitApplication",
     "openExternal",
   ],
@@ -34,7 +33,6 @@ const expectedShape = {
   plan: ["cancelHide", "hide", "setVisible"],
   settings: [
     "show",
-    "cancelHide",
     "hide",
     "getAppVersion",
     "checkForUpdates",
@@ -61,7 +59,6 @@ const expectedShape = {
   header: ["getPosition", "moveTo", "resize", "notifyState"],
   auth: ["notifyStarted"],
   permissions: ["check", "requestMicrophone", "openSystemPreferences"],
-  model: ["reInitializeState"],
   listen: [
     "changeSession",
     "isWindowVisible",
@@ -96,8 +93,8 @@ describe("window.api", () => {
   });
 
   test("carries platform and the API base URL main passed in", () => {
-    expect(api.platform).toMatchObject({
-      platform: process.platform,
+    expect(api.platform).toEqual({
+      isLinux: process.platform === "linux",
       isMacOS: process.platform === "darwin",
     });
     expect(api.env).toEqual({ API_BASE_URL: "https://www.app-whisper.com" });
@@ -191,7 +188,6 @@ describe("window.api", () => {
       "open-system-preferences",
       ["screen-recording"],
     ],
-    ["model", "reInitializeState", [], "model:re-initialize-state", []],
     [
       "recovery",
       "handleAction",
@@ -309,7 +305,6 @@ describe("window.api", () => {
     ["settings", "show", [], "show-settings-window", []],
     ["plan", "cancelHide", [], "cancel-hide-plan-window", []],
     ["plan", "hide", [], "hide-plan-window", []],
-    ["settings", "cancelHide", [], "cancel-hide-settings-window", []],
     ["settings", "hide", [], "hide-settings-window", []],
     ["screenshot", "cancelHide", [], "cancel-hide-screenshot-window", []],
     ["screenshot", "hide", [], "hide-screenshot-window", []],
@@ -356,17 +351,17 @@ describe("window.api", () => {
 
     test("returns the function that removes that listener, and no other", () => {
       const unsubscribe = method({ namespace: "events", name: "on" })({
-        channel: "recovery-toast:hide",
+        channel: "auth-started",
         listener: vi.fn(),
       });
       if (typeof unsubscribe !== "function")
         throw new Error("events.on returned no unsubscribe function");
-      const registered = registeredListener("recovery-toast:hide");
+      const registered = registeredListener("auth-started");
 
       Reflect.apply(unsubscribe, undefined, []);
 
       expect(electronMock.ipcRenderer.removeListener.mock.calls).toEqual([
-        ["recovery-toast:hide", registered],
+        ["auth-started", registered],
       ]);
       expect(
         electronMock.ipcRenderer.removeAllListeners,

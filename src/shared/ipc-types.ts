@@ -48,7 +48,6 @@ export const KEYBIND_ACTIONS = [
   "toggleVisibility",
   "toggleClickThrough",
   "nextStep",
-  "manualScreenshot",
 ] as const;
 export type KeybindAction = (typeof KEYBIND_ACTIONS)[number];
 export type Keybinds = Record<KeybindAction, string>;
@@ -56,7 +55,6 @@ export type Keybinds = Record<KeybindAction, string>;
 export type ScreenshotData = { base64: string; timestamp: number };
 
 export type AskState = {
-  isVisible: boolean;
   isLoading: boolean;
   isStreaming: boolean;
   currentQuestion: string;

@@ -6,13 +6,10 @@ import {
 } from "@/tests/support/from-renderer";
 
 describe("registerAppIpc", () => {
-  test("registers quit and the model reset", () => {
+  test("registers quit", () => {
     registerAppIpc({ quit: () => undefined });
 
-    expect(channelsRegisteredWith("handle")).toEqual([
-      "model:re-initialize-state",
-      "quit-application",
-    ]);
+    expect(channelsRegisteredWith("handle")).toEqual(["quit-application"]);
   });
 
   test("the quit button quits the app", async () => {
@@ -26,13 +23,5 @@ describe("registerAppIpc", () => {
     await fromRenderer({ method: "handle", channel: "quit-application" });
 
     expect(quits).toBe(1);
-  });
-
-  test("the model reset answers success and does nothing else: the models live on the server", async () => {
-    registerAppIpc({ quit: () => undefined });
-
-    await expect(
-      fromRenderer({ method: "handle", channel: "model:re-initialize-state" }),
-    ).resolves.toEqual({ success: true });
   });
 });

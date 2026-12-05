@@ -13,12 +13,7 @@ const log = logger.child({ module: "ScreenCapture" });
 const execFile = util.promisify(execFileCallback);
 
 export type ScreenshotResult =
-  | {
-      success: true;
-      base64: string;
-      width: number | null | undefined;
-      height: number | null | undefined;
-    }
+  | { success: true; base64: string }
   | { success: false; error: string };
 
 const sharpLoading = import("sharp").then(
@@ -51,14 +46,7 @@ async function captureWithScreencapture(): Promise<ScreenshotResult> {
           .resize({ height: 384 })
           .jpeg({ quality: 80 })
           .toBuffer();
-        const base64 = resizedBuffer.toString("base64");
-        const metadata = await sharp(resizedBuffer).metadata();
-        return {
-          success: true,
-          base64,
-          width: metadata.width,
-          height: metadata.height,
-        };
+        return { success: true, base64: resizedBuffer.toString("base64") };
       } catch (sharpError) {
         log.warn(
           { err: sharpError },
@@ -68,12 +56,7 @@ async function captureWithScreencapture(): Promise<ScreenshotResult> {
     }
 
     log.info("Using fallback image processing (no resize/compression)");
-    return {
-      success: true,
-      base64: imageBuffer.toString("base64"),
-      width: null,
-      height: null,
-    };
+    return { success: true, base64: imageBuffer.toString("base64") };
   } catch (error) {
     log.error({ err: error }, "Failed to capture screenshot");
     return { success: false, error: errorMessage(error) };
@@ -118,14 +101,8 @@ async function captureWithDesktopCapturer({
       }
     }
     const buffer = source.thumbnail.toJPEG(70);
-    const size = source.thumbnail.getSize();
 
-    return {
-      success: true,
-      base64: buffer.toString("base64"),
-      width: size.width,
-      height: size.height,
-    };
+    return { success: true, base64: buffer.toString("base64") };
   } catch (error) {
     log.error(
       { err: error },

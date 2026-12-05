@@ -214,7 +214,7 @@ Colors were merged only where the eye cannot tell them apart: a CIEDE2000 differ
 | `--foreground`        | `#ffffff`                   | text and icons: the main text color                                    |
 | `--muted-foreground`  | `rgba(255, 255, 255, 0.6)`  | secondary text                                                         |
 | `--border`            | `rgba(255, 255, 255, 0.1)`  | dividers and the edges of controls; also hover fills                   |
-| `--destructive`       | `#ef4444`                   | error text (Ask's character limit)                                     |
+| `--destructive`       | `#ef4444`                   | error text (Ask's character limit, Settings' failed update)            |
 | `--success`           | `rgba(34, 197, 94, 0.95)`   | the granted state in the permission setup                              |
 | `--warning`           | `#ffaa00`                   | the recovery toast's status dot                                        |
 | `--foreground-soft`   | `#e5e5e7`                   | the default text color of the content windows                          |

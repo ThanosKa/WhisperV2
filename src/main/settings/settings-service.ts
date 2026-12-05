@@ -25,7 +25,7 @@ const StoredSettingsSchema = z.record(z.string(), z.unknown());
 const NOTIFIED_WINDOWS: WindowName[] = ["settings", "listen"];
 const NOTICE_DEBOUNCE_MS = 300;
 
-type SettingsEvent = "settings-updated" | "presets-updated";
+type SettingsEvent = "presets-updated";
 
 const DEFAULT_KEYBINDS = {
   moveUp: "Cmd+Up",
@@ -35,7 +35,6 @@ const DEFAULT_KEYBINDS = {
   toggleVisibility: "Cmd+\\",
   toggleClickThrough: "Cmd+M",
   nextStep: "Cmd+Enter",
-  manualScreenshot: "Cmd+Shift+S",
 } satisfies Keybinds;
 
 const DEFAULT_ANALYSIS_PRESET_ID = "meetings";
@@ -148,7 +147,6 @@ export function createSettingsService({
         ...settings,
       };
       store.set(key, newSettings);
-      notify({ event: "settings-updated", args: [newSettings] });
       return { success: true };
     } catch (error) {
       log.error({ err: error }, "Error saving settings to store");
@@ -162,29 +160,6 @@ export function createSettingsService({
     } catch (error) {
       log.error({ err: error }, "Error getting presets");
       return [];
-    }
-  }
-
-  async function getAutoUpdateSetting(): Promise<boolean> {
-    try {
-      return repository.getAutoUpdate({ userId: uid() });
-    } catch (error) {
-      log.error({ err: error }, "Error getting auto update setting");
-      return true;
-    }
-  }
-
-  async function setAutoUpdateSetting({
-    isEnabled,
-  }: {
-    isEnabled: boolean;
-  }): Promise<Outcome> {
-    try {
-      repository.setAutoUpdate({ userId: uid(), isEnabled });
-      return { success: true };
-    } catch (error) {
-      log.error({ err: error }, "Error setting auto update setting");
-      return { success: false, error: errorMessage(error) };
     }
   }
 
@@ -209,8 +184,6 @@ export function createSettingsService({
     getSettings,
     saveSettings,
     getPresets,
-    getAutoUpdateSetting,
-    setAutoUpdateSetting,
     notifyPresetUpdate,
   };
 }

@@ -42,6 +42,17 @@ describe("LoginPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows at /login/, the path the static export serves", async () => {
+    desktop.user = null;
+
+    renderPage("/login/", <LoginPage />);
+
+    expect(
+      await page().findByRole("button", { name: "Check again" }),
+    ).toBeInTheDocument();
+    expect(navigation.visited).toEqual([]);
+  });
+
   it("opens settings once the user has signed in and checks again", async () => {
     desktop.user = null;
     const user = userEvent.setup();

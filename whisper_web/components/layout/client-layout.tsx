@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation";
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAuthBypass = pathname === "/login";
+  const isAuthBypass = pathname.replace(/\/$/, "") === "/login";
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 

@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { searchConversationsPage } from "@/lib/api/conversations";
-import { type Session, type SessionPage } from "@/lib/api/types";
+import { usePagedList } from "@/hooks/use-paged-list";
 import {
   Dialog,
   DialogBody,
@@ -21,7 +21,6 @@ import {
   SearchShortcutHint,
   useActiveShortcut,
 } from "./search-shortcut-hint";
-import { reportError } from "@/lib/report-error";
 
 type SearchPopupProps = {
   isOpen: boolean;
@@ -43,11 +42,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<Session[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState<boolean>(false);
-  const [nextOffset, setNextOffset] = useState<number | null>(0);
+  const results = usePagedList();
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const { activeShortcut, setActiveShortcut } = useActiveShortcut({ isOpen });
@@ -57,68 +52,23 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
     node?.focus();
   };
 
-  const handleSearch = async (query: string) => {
-    const { trimmed, query: q, scope } = parseQuery(query || "");
-
+  const handleSearch = (rawQuery: string) => {
+    const { trimmed, query, scope } = parseQuery(rawQuery);
     if (!trimmed) {
-      setIsLoading(false);
-      setSearchResults([]);
-      setHasMore(false);
-      setNextOffset(0);
+      results.clear();
       return;
     }
-
-    setIsLoading(true);
-    try {
-      const page: SessionPage = await searchConversationsPage({
-        query: q,
-        scope,
-        offset: 0,
-        limit: 10,
-      });
-      setSearchResults(page.items);
-      setHasMore(page.nextOffset !== null);
-      setNextOffset(page.nextOffset);
-    } catch {
-      setSearchResults([]);
-      setHasMore(false);
-      setNextOffset(0);
-    }
-    setIsLoading(false);
-  };
-
-  const loadMore = async () => {
-    if (isLoadingMore || !hasMore || nextOffset === null) return;
-    const { trimmed, query: q, scope } = parseQuery(searchQuery || "");
-    if (!trimmed) return;
-
-    setIsLoadingMore(true);
-    const page = await searchConversationsPage({
-      query: q,
-      scope,
-      offset: nextOffset || 0,
-      limit: 10,
-    }).catch((error: unknown) => {
-      reportError({ context: "Failed to load more search results", error });
-      return null;
+    results.load({
+      fetchPage: (offset) =>
+        searchConversationsPage({ query, scope, offset, limit: 10 }),
+      errorContext: "Failed to search conversations",
     });
-    if (page) {
-      setSearchResults((prev) => [...prev, ...page.items]);
-      setHasMore(page.nextOffset !== null);
-      setNextOffset(page.nextOffset);
-    }
-    setIsLoadingMore(false);
   };
 
   const updateQuery = (query: string) => {
     setSearchQuery(query);
-    setHasMore(false);
-    setNextOffset(0);
     const trimmedQuery = query.trim();
-    if (!trimmedQuery || trimmedQuery === "?") {
-      setIsLoading(false);
-      setSearchResults([]);
-    }
+    if (!trimmedQuery || trimmedQuery === "?") results.clear();
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,7 +89,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
         <ResetAfter
           key={searchQuery}
           ms={SEARCH_DEBOUNCE_MS}
-          onElapsed={() => void handleSearch(searchQuery)}
+          onElapsed={() => handleSearch(searchQuery)}
         />
       )}
       <DialogContent className="max-w-lg">
@@ -178,11 +128,8 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
           {searchQuery && (
             <SearchResults
               searchQuery={searchQuery}
-              results={searchResults}
-              isLoading={isLoading}
-              isLoadingMore={isLoadingMore}
-              hasMore={hasMore}
-              onReachEnd={() => void loadMore()}
+              list={results.list}
+              onReachEnd={results.loadMore}
               onSelect={(sessionId) => {
                 router.push(`/activity/details?sessionId=${sessionId}`);
                 onClose();

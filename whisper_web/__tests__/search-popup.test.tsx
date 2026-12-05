@@ -150,7 +150,7 @@ describe("SearchPopup", () => {
     expect(await screen.findByText("Sync 12")).toBeInTheDocument();
     expect(screen.getByText("End.")).toBeInTheDocument();
   });
-  it.fails("S15: a late answer for an older query does not replace the newer results", async () => {
+  it("S15: a late answer for an older query does not replace the newer results", async () => {
     desktop.sessions = [
       makeMeeting({ id: "meeting-1", title: "Team Sync" }),
       makeMeeting({ id: "meeting-2", title: "Tech review" }),

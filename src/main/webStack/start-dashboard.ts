@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Auth } from "@/main/auth/auth";
 import type { Repositories } from "@/main/db/create-repositories";
-import type { SettingsService } from "@/main/settings/settings-service";
+import type { Presets } from "@/main/presets/presets";
 import { logger } from "@/main/logger/logger";
 import { createDesktopData } from "./desktop-data";
 import { createWebApp } from "./web-app";
@@ -23,7 +23,7 @@ export async function startDashboard({
 }: {
   auth: Pick<Auth, "currentUser">;
   repositories: Repositories;
-  settingsService: Pick<SettingsService, "notifyPresetUpdate">;
+  settingsService: Pick<Presets, "notifyPresetUpdate">;
 }): Promise<string | null> {
   log.info("Starting web stack");
 

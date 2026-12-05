@@ -39,7 +39,7 @@ beforeEach(() => {
   w = buildListen({ sonioxUrl: soniox.url });
   registerListenIpc({
     listenService: w.listenService,
-    settingsService: w.settingsService,
+    presets: w.presets,
   });
 });
 

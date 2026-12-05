@@ -41,7 +41,7 @@ const defaultTriggers: SummaryServiceDependencies["triggers"] = {
 const build = (
   triggers = defaultTriggers,
   presets: SummaryServiceDependencies["presets"] = {
-    getPresets: async () => [],
+    list: () => [],
   },
 ) => {
   summary = createSummaryService({
@@ -224,7 +224,7 @@ describe("the analysis preset", () => {
   };
 
   test("an unknown preset after a known one sends the meeting profile and no role (B21)", async () => {
-    build(defaultTriggers, { getPresets: async () => [sales] });
+    build(defaultTriggers, { list: () => [sales] });
 
     expect(await summary.setAnalysisPreset({ presetId: "sales" })).toEqual({
       success: true,

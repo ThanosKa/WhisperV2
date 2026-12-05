@@ -19,7 +19,8 @@ import {
 } from "./stt/stt-repository";
 import type { Insight } from "./summary/insights-repository";
 import type { LlmClient } from "@/main/llm/llm-client";
-import type { SettingsService } from "@/main/settings/settings-service";
+import { DEFAULT_PRESET_ID } from "@/main/presets/default-presets";
+import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import { logger } from "@/main/logger/logger";
 import type { SessionId } from "@/shared/session-id";
@@ -88,7 +89,7 @@ export type ListenServiceDependencies = {
       "getAllInsightsBySessionId" | "saveSummary"
     >;
   };
-  settings: Pick<SettingsService, "getSettings">;
+  presets: Pick<Presets, "selected">;
   llm: Pick<LlmClient, "chat">;
   windows: Pick<Windows, "send" | "setVisibility" | "isOpen">;
   currentUser: ReadCurrentUser;
@@ -102,7 +103,7 @@ export function createListenService({
   createAudioStreams,
   summaryService,
   repositories,
-  settings,
+  presets,
   llm,
   windows,
   currentUser,
@@ -294,9 +295,8 @@ export function createListenService({
       summaryService.resetConversationHistory();
 
       try {
-        const currentSettings = await settings.getSettings();
         await summaryService.setAnalysisPreset({
-          presetId: currentSettings.analysisPresetId || "meetings",
+          presetId: presets.selected() || DEFAULT_PRESET_ID,
         });
       } catch (e) {
         log.warn(

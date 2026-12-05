@@ -1,14 +1,14 @@
 import { handle } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
-import type { SettingsService } from "@/main/settings/settings-service";
+import type { Presets } from "@/main/presets/presets";
 import type { ListenService } from "./listen-service";
 
 const log = logger.child({ module: "ListenIpc" });
 
 export function registerListenIpc({
   listenService,
-  settingsService,
+  presets,
 }: {
   listenService: Pick<
     ListenService,
@@ -22,10 +22,7 @@ export function registerListenIpc({
     | "handleRecoveryAction"
     | "getStrandedSessionInfo"
   >;
-  settingsService: Pick<
-    SettingsService,
-    "getPresets" | "getSettings" | "saveSettings"
-  >;
+  presets: Pick<Presets, "list" | "selected" | "select">;
 }) {
   handle({
     channel: "listen:sendMicAudio",
@@ -68,22 +65,18 @@ export function registerListenIpc({
 
   handle({
     channel: "listen:listAnalysisPresets",
-    handler: () => settingsService.getPresets(),
+    handler: () => presets.list(),
   });
   handle({
     channel: "listen:getAnalysisPreset",
-    handler: async () => {
-      const current = await settingsService.getSettings();
-      return { presetId: current.analysisPresetId || null };
-    },
+    handler: () => ({ presetId: presets.selected() || null }),
   });
   handle({
     channel: "listen:setAnalysisPreset",
     handler: async ({ presetId }) => {
       try {
-        await settingsService.saveSettings({
-          analysisPresetId: presetId || null,
-        });
+        const saved = presets.select({ presetId: presetId || null });
+        if (!saved.success) return saved;
         await listenService.setAnalysisPreset({ presetId: presetId || null });
         return { success: true };
       } catch (error) {

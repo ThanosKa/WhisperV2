@@ -161,18 +161,15 @@ describe("a new database", () => {
     expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
   });
 
-  test("has the default user and the five default presets", () => {
+  test("has the default user and no preset rows (presets are code)", () => {
     const db = open(":memory:");
 
     expect(db.prepare("SELECT uid FROM users").pluck().all()).toEqual([
       "default_user",
     ]);
-    expect(
-      db
-        .prepare("SELECT id FROM prompt_presets WHERE is_default = 1")
-        .pluck()
-        .all(),
-    ).toHaveLength(5);
+    expect(db.prepare("SELECT id FROM prompt_presets").pluck().all()).toEqual(
+      [],
+    );
   });
 
   test("a fresh file gets no backup", () => {
@@ -301,7 +298,7 @@ describe("a database a newer build migrated", () => {
   test("opens without writing a row, even the defaults", () => {
     const file = fromNewerBuild((db) =>
       db.exec(`
-        DELETE FROM prompt_presets WHERE id = 'school';
+        DELETE FROM users WHERE uid = 'default_user';
         INSERT INTO sessions (id, uid, session_type) VALUES ('s-empty', 'default_user', 'listen');
       `),
     );

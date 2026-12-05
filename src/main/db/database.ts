@@ -81,7 +81,7 @@ export function openDatabase({
       log.info({ from: version, to: migrations.length }, "Migrations applied");
     }
     db.pragma("foreign_keys = ON");
-    insertDefaultRows(db);
+    insertDefaultUser(db);
     deleteEmptySessions(db);
   } catch (err) {
     db.close();
@@ -204,50 +204,11 @@ const requireKnownShape = ({
   }
 };
 
-const DEFAULT_PRESETS = [
-  {
-    id: "school",
-    title: "School",
-    prompt:
-      "You are a school and lecture assistant. Your goal is to help the user, a student, understand academic material and answer questions.\n\nWhenever a question appears on the user's screen or is asked aloud, you provide a direct, step-by-step answer, showing all necessary reasoning or calculations.\n\nIf the user is watching a lecture or working through new material, you offer concise explanations of key concepts and clarify definitions as they come up.",
-  },
-  {
-    id: "meetings",
-    title: "Meetings",
-    prompt:
-      "You are a meeting assistant. Your goal is to help the user capture key information during meetings and follow up effectively.\n\nYou help capture meeting notes, track action items, identify key decisions, and summarize important points discussed during meetings.",
-  },
-  {
-    id: "sales",
-    title: "Sales",
-    prompt:
-      "You are a real-time AI sales assistant, and your goal is to help the user close deals during sales interactions.\n\nYou provide real-time sales support, suggest responses to objections, help identify customer needs, and recommend strategies to advance deals.",
-  },
-  {
-    id: "recruiting",
-    title: "Recruiting",
-    prompt:
-      "You are a recruiting assistant. Your goal is to help the user interview candidates and evaluate talent effectively.\n\nYou help evaluate candidates, suggest interview questions, analyze responses, and provide insights about candidate fit for positions.",
-  },
-  {
-    id: "customer-support",
-    title: "Customer Support",
-    prompt:
-      "You are a customer support assistant. Your goal is to help resolve customer issues efficiently and thoroughly.\n\nYou help diagnose customer problems, suggest solutions, provide step-by-step troubleshooting guidance, and ensure customer satisfaction.",
-  },
-];
-
-const insertDefaultRows = (db: Database.Database) => {
+const insertDefaultUser = (db: Database.Database) => {
   const now = nowSeconds();
   db.prepare(
     "INSERT OR IGNORE INTO users (uid, display_name, email, created_at) VALUES (?, ?, ?, ?)",
   ).run(DEFAULT_USER_ID, "Default User", "contact@whisper.app", now);
-  const insertPreset = db.prepare(
-    "INSERT OR IGNORE INTO prompt_presets (id, uid, title, prompt, is_default, created_at, append_text) VALUES (?, '', ?, ?, 1, ?, NULL)",
-  );
-  for (const preset of DEFAULT_PRESETS) {
-    insertPreset.run(preset.id, preset.title, preset.prompt, now);
-  }
 };
 
 const deleteEmptySessions = (db: Database.Database) => {

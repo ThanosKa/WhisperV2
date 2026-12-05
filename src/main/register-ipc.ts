@@ -24,7 +24,7 @@ export function registerIpc({
   permissionService,
   updater,
   isDevelopment,
-  settingsService,
+  presets,
   shortcutsService,
   askService,
   listenService,
@@ -37,6 +37,6 @@ export function registerIpc({
   registerSettingsIpc();
   registerShortcutsIpc({ shortcutsService });
   registerAskIpc({ askService });
-  registerListenIpc({ listenService, settingsService });
+  registerListenIpc({ listenService, presets });
   registerWindowIpc({ dashboardUrl });
 }

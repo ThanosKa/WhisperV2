@@ -17,10 +17,7 @@ import { createSystemAudioDump } from "@/main/listen/stt/system-audio-dump";
 import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import { createSummaryService } from "@/main/listen/summary/summary-service";
 import { createLlmClient, type LlmClient } from "@/main/llm/llm-client";
-import {
-  createSettingsService,
-  type SettingsService,
-} from "@/main/settings/settings-service";
+import { createPresets, type Presets } from "@/main/presets/presets";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import type { FakeSoniox } from "./fake-soniox";
 import { CLIENT_VERSIONS, createFakeWhisperApp } from "./fake-whisper-app";
@@ -38,7 +35,7 @@ export const signedIn: CurrentUser = {
 export type ListenWorld = {
   listenService: ListenService;
   repositories: Repositories;
-  settingsService: SettingsService;
+  presets: Presets;
   windows: WindowsRecorder;
   chat: ReturnType<typeof vi.fn<LlmClient["chat"]>>;
   user: { current: CurrentUser };
@@ -68,9 +65,9 @@ export function buildListen({
   const chat = vi.fn<LlmClient["chat"]>(async () => ({ content: "{}" }));
   const user = { current: signedIn };
   const currentUser = () => user.current;
-  const settingsService = createSettingsService({
+  const presets = createPresets({
+    repository: repositories.preset,
     store: new Store(),
-    repository: repositories.settings,
     currentUser,
     windows,
   });
@@ -106,12 +103,12 @@ export function buildListen({
         llm,
         sessions: repositories.session,
         summaries: repositories.summary,
-        presets: settingsService,
+        presets,
         windows,
         triggers: config,
       }),
       repositories,
-      settings: settingsService,
+      presets,
       llm,
       windows,
       currentUser,
@@ -120,7 +117,7 @@ export function buildListen({
   return {
     listenService: build(),
     repositories,
-    settingsService,
+    presets,
     windows,
     chat,
     user,

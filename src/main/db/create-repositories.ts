@@ -3,7 +3,6 @@ import { createAskRepository } from "@/main/ask/ask-repository";
 import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
 import { createSttRepository } from "@/main/listen/stt/stt-repository";
 import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
-import { createSettingsRepository } from "@/main/settings/settings-repository";
 import { createPresetRepository } from "./repositories/preset";
 import { createSessionRepository } from "./repositories/session";
 import { createUserRepository } from "./repositories/user";
@@ -19,7 +18,6 @@ export function createRepositories({ db }: { db: Database.Database }) {
       ...createSummaryRepository({ db }),
       ...createInsightsRepository({ db }),
     },
-    settings: createSettingsRepository({ db }),
   };
 }
 

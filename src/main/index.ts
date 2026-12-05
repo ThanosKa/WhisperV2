@@ -24,7 +24,7 @@ import { captureScreenshot } from "./ask/screen-capture";
 import { createLlmClient } from "./llm/llm-client";
 import { startAuth } from "./auth/auth";
 import { createPermissionService } from "./permissions/permission-service";
-import { createSettingsService } from "./settings/settings-service";
+import { createPresets } from "./presets/presets";
 import { createShortcutsService } from "./shortcuts/shortcuts-service";
 import { config } from "./config/config";
 import {
@@ -107,12 +107,12 @@ void app.whenReady().then(async () => {
       currentUser: auth.currentUser,
     });
 
-    const settingsService = createSettingsService({
+    const presets = createPresets({
+      repository: repositories.preset,
       store: new Store<Record<string, unknown>>({
         name: "whisper-settings",
         defaults: { users: {} },
       }),
-      repository: repositories.settings,
       currentUser: auth.currentUser,
       windows,
     });
@@ -134,7 +134,7 @@ void app.whenReady().then(async () => {
         llm,
         sessions: repositories.session,
         summaries: repositories.summary,
-        presets: settingsService,
+        presets,
         windows,
         triggers: {
           analysisStep: config.get("analysisStep"),
@@ -143,7 +143,7 @@ void app.whenReady().then(async () => {
         },
       }),
       repositories,
-      settings: settingsService,
+      presets,
       llm,
       windows,
       currentUser: auth.currentUser,
@@ -166,7 +166,7 @@ void app.whenReady().then(async () => {
     const dashboardUrl = await startDashboard({
       auth,
       repositories,
-      settingsService,
+      settingsService: presets,
     });
     log.info({ dashboardUrl }, "Dashboard listening");
 
@@ -182,7 +182,7 @@ void app.whenReady().then(async () => {
       }),
       updater: autoUpdater,
       isDevelopment,
-      settingsService,
+      presets,
       shortcutsService,
       askService,
       listenService: listen,

@@ -413,7 +413,7 @@ describe("resume", () => {
   });
 
   test("shows the analysis rounds with the preset in use", async () => {
-    await w.settingsService.saveSettings({ analysisPresetId: "sales" });
+    w.presets.select({ presetId: "sales" });
     await w.listenService.setAnalysisPreset({ presetId: "sales" });
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();

@@ -17,25 +17,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MessageBubble } from "./message-bubble";
-import { type Transcript, type AiMessage } from "@/lib/api/types";
-
-type UsageEntry = {
-  question: AiMessage;
-  answer?: AiMessage | undefined;
-};
+import { type QaPair } from "./qa-pairs";
+import { type Transcript } from "@/lib/api/types";
 
 type TranscriptSidebarProps = {
   isOpen: boolean;
   onClose: () => void;
   transcripts: Transcript[];
-  aiMessages: AiMessage[];
+  pairs: QaPair[];
 };
 
 export function TranscriptSidebar({
   isOpen,
   onClose,
   transcripts,
-  aiMessages,
+  pairs,
 }: TranscriptSidebarProps) {
   const [speakerFilter, setSpeakerFilter] = useState<string>("all");
 
@@ -51,21 +47,6 @@ export function TranscriptSidebar({
         label: speaker,
       })),
     ];
-  })();
-
-  const usageEntries: UsageEntry[] = (() => {
-    const entries: UsageEntry[] = [];
-    for (let index = 0; index < aiMessages.length; index += 1) {
-      const current = aiMessages[index];
-      if (!current || current.role !== "user") continue;
-
-      const nextMessage = aiMessages[index + 1];
-      const answer =
-        nextMessage?.role === "assistant" ? nextMessage : undefined;
-
-      entries.push({ question: current, answer });
-    }
-    return entries;
   })();
 
   const filteredTranscripts = (() => {
@@ -105,7 +86,7 @@ export function TranscriptSidebar({
                 value="usage"
                 className="rounded-none px-0 py-3 text-sm font-medium text-session-ink-muted data-active:text-session-ink"
               >
-                Usage ({usageEntries.length})
+                Usage ({pairs.length})
               </TabsTrigger>
             </TabsList>
 
@@ -156,8 +137,8 @@ export function TranscriptSidebar({
             </TabsContent>
 
             <TabsContent value="usage" className="m-0 p-6 space-y-4">
-              {usageEntries.length > 0 ? (
-                usageEntries.map((entry) => (
+              {pairs.length > 0 ? (
+                pairs.map((entry) => (
                   <div key={entry.question.id} className="space-y-3">
                     <MessageBubble
                       content={entry.question.content}

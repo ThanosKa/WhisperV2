@@ -201,7 +201,7 @@ describe("SessionDetailsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it.fails("S7: a question with no answer of its own gets no answer in the Q&A list or the sidebar", async () => {
+  it("S7: a question with no answer of its own gets no answer in the Q&A list or the sidebar", async () => {
     const user = userEvent.setup();
     const meeting = finishedMeeting();
     meeting.ai_messages = [

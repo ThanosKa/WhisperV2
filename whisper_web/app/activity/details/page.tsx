@@ -17,6 +17,7 @@ import { TranscriptSidebar } from "@/components/activity/transcript-sidebar";
 import { SessionHeader } from "@/components/activity/session-header";
 import { SessionSummary } from "@/components/activity/session-summary";
 import { QaList } from "@/components/activity/qa-list";
+import { pairQuestions } from "@/components/activity/qa-pairs";
 import { reportError } from "@/lib/report-error";
 
 function LoadingScreen({ background }: { background: string }) {
@@ -182,9 +183,7 @@ function SessionDetailsContent() {
 
   const askMessages = sessionDetails?.ai_messages ?? [];
   const transcripts = sessionDetails?.transcripts ?? [];
-  const userAskMessages = askMessages.filter(
-    (message) => message.role === "user",
-  );
+  const pairs = pairQuestions(askMessages);
 
   const loader = sessionId ? (
     <SessionDetailsLoader
@@ -242,7 +241,7 @@ function SessionDetailsContent() {
                     <TranscriptViewer
                       onClick={() => setShowTranscriptSidebar(true)}
                       transcriptCount={transcripts.length}
-                      messageCount={userAskMessages.length}
+                      messageCount={pairs.length}
                     />
                   </div>
                 )}
@@ -257,7 +256,7 @@ function SessionDetailsContent() {
 
               {askMessages.length > 0 && (
                 <QaList
-                  messages={askMessages}
+                  pairs={pairs}
                   copiedMessages={copiedMessages}
                   onCopy={(args) => void handleCopyToClipboard(args)}
                 />
@@ -271,7 +270,7 @@ function SessionDetailsContent() {
         isOpen={showTranscriptSidebar}
         onClose={() => setShowTranscriptSidebar(false)}
         transcripts={transcripts}
-        aiMessages={askMessages}
+        pairs={pairs}
       />
 
       <ConfirmDialog

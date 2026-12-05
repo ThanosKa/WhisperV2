@@ -17,7 +17,7 @@ describe("MessageBubble", () => {
     expect(screen.getByText(/\d{1,2}:\d{2}/)).toBeInTheDocument();
   });
 
-  it.fails("Y14: drops a transcript line that is only a speech tag", () => {
+  it("Y14: drops a transcript line that is only a speech tag", () => {
     render(<MessageBubble content={"Shall we start?\n<fin>"} isTranscript />);
 
     expect(screen.getByText("Shall we start?")).toBeInTheDocument();

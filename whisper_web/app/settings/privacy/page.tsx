@@ -9,65 +9,52 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 
 export default function PrivacySettingsPage() {
   return (
-    <div className="bg-settings-canvas min-h-screen">
-      <div className="px-8 py-8">
-        <div className="mb-6">
-          <p className="text-xs text-ink-subtle mb-1">Settings</p>
-          <h1 className="text-3xl font-bold text-ink">Data & Privacy</h1>
-        </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <Card className="flex flex-col">
+        <CardHeader className="grow">
+          <CardTitle className="text-lg">Privacy Policy</CardTitle>
+          <CardDescription>
+            Understand how we collect, use, and protect your personal
+            information.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <Button
+            variant="outline"
+            className="w-full"
+            href="https://www.app-whisper.com/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View Privacy Policy
+            <ExternalLink className="ml-2 h-4 w-4" />
+          </Button>
+        </CardContent>
+      </Card>
 
-        <SettingsTabs className="mb-8" />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="flex flex-col">
-            <CardHeader className="grow">
-              <CardTitle className="text-lg">Privacy Policy</CardTitle>
-              <CardDescription>
-                Understand how we collect, use, and protect your personal
-                information.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <Button
-                variant="outline"
-                className="w-full"
-                href="https://www.app-whisper.com/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View Privacy Policy
-                <ExternalLink className="ml-2 h-4 w-4" />
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card className="flex flex-col">
-            <CardHeader className="grow">
-              <CardTitle className="text-lg">Terms of Service</CardTitle>
-              <CardDescription>
-                Understand your rights and responsibilities when using our
-                platform.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <Button
-                variant="outline"
-                className="w-full"
-                href="https://www.app-whisper.com/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View Terms of Service
-                <ExternalLink className="ml-2 h-4 w-4" />
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <Card className="flex flex-col">
+        <CardHeader className="grow">
+          <CardTitle className="text-lg">Terms of Service</CardTitle>
+          <CardDescription>
+            Understand your rights and responsibilities when using our platform.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <Button
+            variant="outline"
+            className="w-full"
+            href="https://www.app-whisper.com/terms"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View Terms of Service
+            <ExternalLink className="ml-2 h-4 w-4" />
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import SettingsLayout from "@/app/settings/layout";
 import SettingsPage from "@/app/settings/page";
 import PrivacySettingsPage from "@/app/settings/privacy/page";
 import { SETTINGS_TABS } from "@/components/settings/settings-tabs";
@@ -15,7 +16,7 @@ const SETTINGS_ROUTES = {
 };
 
 const renderSettings = (path: keyof typeof SETTINGS_ROUTES) =>
-  renderPage(path, SETTINGS_ROUTES[path]);
+  renderPage(path, <SettingsLayout>{SETTINGS_ROUTES[path]}</SettingsLayout>);
 
 const page = () => within(screen.getByRole("main"));
 

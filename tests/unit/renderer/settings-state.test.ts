@@ -3,7 +3,10 @@ import type { UserState } from "@/shared/ipc-types";
 import {
   accountLabel,
   accountOf,
+  nextUpdateStatus,
   shortcutKeys,
+  type UpdateEvent,
+  type UpdateStatus,
 } from "@/renderer/settings/settings-state";
 
 const userState = ({
@@ -107,5 +110,29 @@ describe("shortcutKeys", () => {
     expect(
       shortcutKeys({ accelerator: "CommandOrControl+↕", isMac: true }),
     ).toEqual(["⌘", "", "↕"]);
+  });
+});
+
+describe("nextUpdateStatus", () => {
+  const after = (events: UpdateEvent[]): UpdateStatus =>
+    events.reduce<UpdateStatus>(
+      (current, event) => nextUpdateStatus({ current, event }),
+      "idle",
+    );
+
+  test("an update error shows the failed state", () => {
+    expect(after(["app:update-error"])).toBe("failed");
+    expect(after(["app:update-available", "app:update-error"])).toBe("failed");
+  });
+
+  test("a later check clears the failed state", () => {
+    expect(after(["app:update-error", "app:update-not-available"])).toBe(
+      "idle",
+    );
+    expect(after(["app:update-error", "app:update-downloaded"])).toBe("ready");
+  });
+
+  test("an error after a finished download keeps Update & Restart", () => {
+    expect(after(["app:update-downloaded", "app:update-error"])).toBe("ready");
   });
 });

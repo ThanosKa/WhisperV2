@@ -5,8 +5,11 @@ import type { DisplayList, Keybinds } from "@/shared/ipc-types";
 import {
   accountLabel,
   accountOf,
+  nextUpdateStatus,
   shortcutKeys,
   type Account,
+  type UpdateEvent,
+  type UpdateStatus,
 } from "./settings-state";
 
 const SHORTCUT_NAMES = [
@@ -38,7 +41,7 @@ export function Settings() {
   const [shortcuts, setShortcuts] = useState<Partial<Keybinds>>({});
   const [displayList, setDisplayList] = useState<DisplayList>(NO_DISPLAYS);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [updateReady, setUpdateReady] = useState(false);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
   const [appVersion, setAppVersion] = useState<string | null>(null);
 
   const loadDisplays = () =>
@@ -77,17 +80,23 @@ export function Settings() {
       void loadData();
     },
   });
+  const onUpdateEvent = (event: UpdateEvent) => () =>
+    setUpdateStatus((current) => nextUpdateStatus({ current, event }));
   useIpcEvent({
     channel: "app:update-available",
-    listener: () => setUpdateReady(false),
+    listener: onUpdateEvent("app:update-available"),
   });
   useIpcEvent({
     channel: "app:update-downloaded",
-    listener: () => setUpdateReady(true),
+    listener: onUpdateEvent("app:update-downloaded"),
   });
   useIpcEvent({
     channel: "app:update-not-available",
-    listener: () => setUpdateReady(false),
+    listener: onUpdateEvent("app:update-not-available"),
+  });
+  useIpcEvent({
+    channel: "app:update-error",
+    listener: onUpdateEvent("app:update-error"),
   });
 
   const loadOnMount = useEffectEvent(() => {
@@ -358,7 +367,7 @@ export function Settings() {
           </button>
         </div>
 
-        {updateReady ? (
+        {updateStatus === "ready" ? (
           <button
             className={`${BUTTON_PRIMARY} w-full`}
             onClick={installUpdate}
@@ -368,6 +377,9 @@ export function Settings() {
         ) : (
           <div className="version-info m-0 mt-4 text-center text-caption text-white-a70">
             Version {appVersion || "Loading..."}
+            {updateStatus === "failed" && (
+              <span className="text-destructive"> · Update failed</span>
+            )}
           </div>
         )}
       </div>

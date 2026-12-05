@@ -411,7 +411,7 @@ describe("SessionDetailsPage", () => {
     ).toHaveAttribute("href", "/activity");
   });
 
-  it.fails("A03: says the session could not load, not that it was not found, when the read fails, and loads it on Try again", async () => {
+  it("A03: says the session could not load, not that it was not found, when the read fails, and loads it on Try again", async () => {
     const user = userEvent.setup();
     const consoleError = vi
       .spyOn(console, "error")

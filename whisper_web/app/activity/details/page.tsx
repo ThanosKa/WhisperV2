@@ -15,6 +15,7 @@ import { pairQuestions } from "@/components/activity/qa-pairs";
 import { sessionDisplay } from "@/components/activity/session-display";
 import { useSessionDelete } from "@/components/activity/use-session-delete";
 import { LoadingScreen } from "@/components/shared/loading-screen";
+import { TryAgain } from "@/components/shared/try-again";
 import { reportError } from "@/lib/report-error";
 
 function SessionNotFound() {
@@ -41,6 +42,7 @@ function SessionNotFound() {
 type DetailsLoad =
   | { kind: "loading" }
   | { kind: "notFound" }
+  | { kind: "failed" }
   | { kind: "loaded"; details: SessionDetails };
 
 function SessionDetailsContent({ sessionId }: { sessionId: string }) {
@@ -51,15 +53,18 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
     onDeleted: () => router.push("/activity"),
   });
 
-  useMountEffect(() => {
-    void getSessionDetails(sessionId)
-      .catch((error: unknown) => {
-        reportError({ context: "Failed to load session details", error });
-        return null;
-      })
+  const read = () =>
+    getSessionDetails(sessionId)
       .then((details) =>
         setLoad(details ? { kind: "loaded", details } : { kind: "notFound" }),
-      );
+      )
+      .catch((error: unknown) => {
+        reportError({ context: "Failed to load session details", error });
+        setLoad({ kind: "failed" });
+      });
+
+  useMountEffect(() => {
+    void read();
   });
 
   switch (load.kind) {
@@ -67,6 +72,18 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
       return <LoadingScreen />;
     case "notFound":
       return <SessionNotFound />;
+    case "failed":
+      return (
+        <div className="min-h-screen bg-canvas flex items-center justify-center">
+          <TryAgain
+            message="Could not load this session."
+            onRetry={() => {
+              setLoad({ kind: "loading" });
+              void read();
+            }}
+          />
+        </div>
+      );
     case "loaded":
       break;
     default: {

@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { useState } from "react";
-import { useAuth } from "@/lib/auth";
+import { useSignIn } from "@/lib/signed-in-user";
 import { normalizePathname } from "@/lib/path";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarNavItem, type NavigationItem } from "./sidebar-nav-item";
@@ -30,7 +30,9 @@ export const Sidebar = ({
   const [isSettingsExpanded, setIsSettingsExpanded] = useState(
     pathname.startsWith("/settings"),
   );
-  const { user: userInfo, isLoading: authLoading } = useAuth();
+  const { state: signIn } = useSignIn();
+  const authLoading = signIn.kind === "checking";
+  const userInfo = signIn.kind === "signedIn" ? signIn.user : null;
   const animation = useSidebarAnimation(isCollapsed);
   const { sidebarContainerStyle, getTextContainerStyle, getUniformTextStyle } =
     animation;

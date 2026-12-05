@@ -17,9 +17,9 @@ The dashboard is a Next.js 16 / React 19 site (package `whisper-frontend`) that 
 
 ## Signed-in state
 
-- The dashboard works both in the desktop and in a plain browser tab, and `isServedByDesktop()` (`lib/api/auth.ts`) tells them apart: only the desktop answers `/api/auth/status` with something other than 404. Branch on that, not on the user agent.
-- Inside the desktop, the user comes from `/api/user/profile`. In a browser tab it comes from `localStorage` key `whisper_user`, read and validated by `lib/api/user-info.ts`.
-- In `useAuth`, `mode: "webapp"` means "signed in", not "running in a browser".
+- `lib/signed-in-user.tsx` is the one place that knows who is signed in. `SignInProvider` (in `ClientLayout`) reads `GET /api/me` once per page load into a `SignInState`: `checking`, `signedIn`, `signedOut`, `noDesktop` (404: a plain browser tab) or `failed` (any other error). Switch on `kind`, with a `never` default.
+- Pages other than `/login` render inside `SignedInOnly`: they call `useSignedInUser()` and never see a missing user. Signed out and no desktop go to `/login`; a failed read shows a "Try again" screen. The login page and the sidebar read `useSignIn()`.
+- The dashboard keeps no user of its own (no `localStorage`) and signs no one in: the user signs in to the desktop app.
 
 ## Look: tokens only
 

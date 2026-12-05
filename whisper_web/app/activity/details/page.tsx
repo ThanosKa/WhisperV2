@@ -2,7 +2,6 @@
 
 import { useState, Suspense } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
-import { useRedirectIfNotAuth } from "@/lib/auth";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -80,7 +79,6 @@ function SessionDetailsLoader({
 }
 
 function SessionDetailsContent() {
-  const userInfo = useRedirectIfNotAuth();
   const [sessionDetails, setSessionDetails] = useState<SessionDetails | null>(
     null,
   );
@@ -173,17 +171,16 @@ function SessionDetailsContent() {
     (message) => message.role === "user",
   );
 
-  const loader =
-    userInfo && sessionId ? (
-      <SessionDetailsLoader
-        key={`${userInfo.uid}|${sessionId}`}
-        sessionId={sessionId}
-        onLoading={() => setIsLoading(true)}
-        onLoaded={showLoadedDetails}
-      />
-    ) : null;
+  const loader = sessionId ? (
+    <SessionDetailsLoader
+      key={sessionId}
+      sessionId={sessionId}
+      onLoading={() => setIsLoading(true)}
+      onLoaded={showLoadedDetails}
+    />
+  ) : null;
 
-  if (!userInfo || isLoading) {
+  if (isLoading) {
     return (
       <>
         {loader}

@@ -1,13 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import SettingsPage from "@/app/settings/page";
 import { desktop, holdApi, makeUser, server } from "./support/desktop";
+import { navigation } from "./support/navigation";
+import { renderPage } from "./support/render-page";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-  usePathname: () => "/settings",
-}));
+vi.mock("next/navigation", () => import("./support/navigation"));
+
+const render = (element: React.ReactNode) => renderPage("/settings", element);
+const page = () => within(screen.getByRole("main"));
 
 const detail = async (label: RegExp) => {
   const row = (await screen.findByText(label)).parentElement;
@@ -16,16 +17,12 @@ const detail = async (label: RegExp) => {
 };
 
 describe("SettingsPage", () => {
-  beforeEach(() => {
-    router.push.mockClear();
-  });
-
   it("shows a loading state until the desktop answers", async () => {
-    server.use(holdApi("/api/user/profile"));
+    server.use(holdApi("/api/me"));
 
     render(<SettingsPage />);
 
-    expect(screen.getByText(/loading/i)).toBeInTheDocument();
+    expect(page().getByText(/loading/i)).toBeInTheDocument();
   });
 
   it("sends the user to login when the desktop has no signed-in user", async () => {
@@ -33,7 +30,7 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage />);
 
-    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(navigation.visited).toEqual(["/login"]));
   });
 
   it("in a plain browser with no stored user, sends the user to login", async () => {
@@ -41,28 +38,7 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage />);
 
-    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/login"));
-  });
-
-  it("in a plain browser, shows the user stored by the last sign-in", async () => {
-    desktop.mode = "web";
-    localStorage.setItem(
-      "whisper_user",
-      JSON.stringify({
-        uid: "user-9",
-        display_name: "Stored User",
-        email: "stored@example.com",
-      }),
-    );
-
-    render(<SettingsPage />);
-
-    expect(
-      (await detail(/display name/i)).getByText("Stored User"),
-    ).toBeInTheDocument();
-    expect(
-      (await detail(/primary email/i)).getByText("stored@example.com"),
-    ).toBeInTheDocument();
+    await waitFor(() => expect(navigation.visited).toEqual(["/login"]));
   });
 
   it("shows the desktop user's profile", async () => {
@@ -98,7 +74,7 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage />);
 
-    expect(await screen.findByText("JD")).toBeInTheDocument();
+    expect(await page().findByText("JD")).toBeInTheDocument();
   });
 
   it("shows the first initial of a single name in the avatar", async () => {
@@ -106,7 +82,7 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage />);
 
-    expect(await screen.findByText("J")).toBeInTheDocument();
+    expect(await page().findByText("J")).toBeInTheDocument();
   });
 
   it("uses the email for the name and avatar when the display name is empty", async () => {
@@ -114,7 +90,7 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage />);
 
-    expect(await screen.findByText("J")).toBeInTheDocument();
+    expect(await page().findByText("J")).toBeInTheDocument();
     expect(
       (await detail(/display name/i)).getByText("john@example.com"),
     ).toBeInTheDocument();

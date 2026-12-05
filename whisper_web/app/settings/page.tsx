@@ -9,29 +9,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useAuth } from "@/lib/auth";
+import { useSignedInUser } from "@/lib/signed-in-user";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
-import { useRouter } from "next/navigation";
 
 export default function SettingsPage() {
-  const { user: userInfo, isLoading } = useAuth();
-  const router = useRouter();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
-          <p className="mt-4 text-ink-muted">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!userInfo) {
-    router.push("/login");
-    return null;
-  }
+  const userInfo = useSignedInUser();
 
   const deriveInitials = (value: string) => {
     const trimmedValue = value.trim();

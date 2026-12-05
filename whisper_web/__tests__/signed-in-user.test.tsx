@@ -135,21 +135,21 @@ describe("signed out on the desktop", () => {
     expect(navigation.visited.at(-1)).toBe("/login");
   });
 
-  it.fails("S12: sends settings to /login once", async () => {
+  it("S12: sends settings to /login once", async () => {
     open("/settings");
 
     await landsAt("/login");
     expect(navigation.visited).toEqual(["/login"]);
   });
 
-  it.fails("Y1: reads no desktop data before sending activity to /login", async () => {
+  it("Y1: reads no desktop data before sending activity to /login", async () => {
     open("/activity");
 
     await landsAt("/login");
     expect(requests()).toEqual(["GET /api/me"]);
   });
 
-  it.fails("S9: asks the user to sign in to the desktop, then checks again", async () => {
+  it("S9: asks the user to sign in to the desktop, then checks again", async () => {
     const user = userEvent.setup();
     open("/login");
     const checkAgain = await screen.findByRole("button", {
@@ -178,14 +178,14 @@ describe("a plain browser tab, with no desktop behind it", () => {
     await landsAt("/login");
   });
 
-  it.fails("A04: sends / to /login", async () => {
+  it("A04: sends / to /login", async () => {
     open("/");
 
     await landsAt("/login");
     expect(navigation.visited).not.toContain("/personalize");
   });
 
-  it.fails("S9, J30: tells the user to open the desktop app, with no sign-in link", async () => {
+  it("S9, J30: tells the user to open the desktop app, with no sign-in link", async () => {
     open("/login");
 
     expect(
@@ -207,7 +207,7 @@ describe("A05: a desktop that fails to answer", () => {
     );
   });
 
-  it.fails("says it could not reach the desktop and offers to try again", async () => {
+  it("says it could not reach the desktop and offers to try again", async () => {
     const user = userEvent.setup();
     open("/activity");
 
@@ -262,7 +262,7 @@ describe("Y1, S8: one read of the signed-in user per page load", () => {
   ];
 
   for (const { path, ready, sent } of cases) {
-    it.fails(`at ${path}`, async () => {
+    it(`at ${path}`, async () => {
       open(path);
 
       await ready();
@@ -271,7 +271,7 @@ describe("Y1, S8: one read of the signed-in user per page load", () => {
     });
   }
 
-  it.fails("S3: asks for the meetings once on the activity page", async () => {
+  it("S3: asks for the meetings once on the activity page", async () => {
     open("/activity");
 
     await screen.findByText("Team Sync");

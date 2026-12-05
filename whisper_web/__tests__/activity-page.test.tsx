@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ActivityPage from "@/app/activity/page";
@@ -14,9 +14,12 @@ import {
   server,
 } from "./support/desktop";
 import { scrollIntoView } from "./support/intersection-observer";
+import { navigation } from "./support/navigation";
+import { renderPage } from "./support/render-page";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => import("./support/navigation"));
+
+const render = (element: React.ReactNode) => renderPage("/activity", element);
 
 const askMessage = ({
   id,
@@ -44,7 +47,6 @@ const card = async (title: string) => {
 
 describe("ActivityPage", () => {
   beforeEach(() => {
-    router.push.mockClear();
     desktop.user = makeUser({ display_name: "Test User" });
     desktop.sessions = [
       makeMeeting({
@@ -94,7 +96,7 @@ describe("ActivityPage", () => {
 
     render(<ActivityPage />);
 
-    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(navigation.visited).toEqual(["/login"]));
   });
 
   it("shows the total meeting time and the number of questions", async () => {

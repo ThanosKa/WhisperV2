@@ -1,20 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { render as renderInto, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "@/components/layout/sidebar";
+import { SignInProvider } from "@/lib/signed-in-user";
 import { desktop, makeUser } from "./support/desktop";
+import { navigation, startAt } from "./support/navigation";
 
-const router = vi.hoisted(() => ({ push: vi.fn() }));
-const location = vi.hoisted(() => ({ pathname: "/activity" }));
-vi.mock("next/navigation", () => ({
-  useRouter: () => router,
-  usePathname: () => location.pathname,
-}));
+vi.mock("next/navigation", () => import("./support/navigation"));
+
+const render = (sidebar: React.ReactElement) =>
+  renderInto(sidebar, { wrapper: SignInProvider });
 
 describe("Sidebar", () => {
   beforeEach(() => {
-    router.push.mockClear();
-    location.pathname = "/activity";
+    startAt("/activity");
     desktop.user = makeUser({ display_name: "Test User" });
   });
 
@@ -93,7 +92,7 @@ describe("Sidebar", () => {
   });
 
   it("starts with the settings submenu open on a settings page and marks the current page", () => {
-    location.pathname = "/settings/privacy";
+    startAt("/settings/privacy");
     render(<Sidebar isCollapsed={false} onToggle={vi.fn()} />);
 
     expect(
@@ -116,7 +115,7 @@ describe("Sidebar", () => {
     });
     await user.click(avatar);
 
-    expect(router.push).toHaveBeenCalledWith("/settings");
+    expect(navigation.visited).toEqual(["/settings"]);
   });
 
   it("sends a guest to login from the avatar", async () => {
@@ -127,6 +126,6 @@ describe("Sidebar", () => {
     const avatar = await screen.findByRole("button", { name: "User: Guest" });
     await user.click(avatar);
 
-    expect(router.push).toHaveBeenCalledWith("/login");
+    expect(navigation.visited).toEqual(["/login"]);
   });
 });

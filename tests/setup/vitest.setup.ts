@@ -1,5 +1,5 @@
 import { beforeEach, vi } from "vitest";
-import { mockStoreInstances, mockWindows } from "./electron-mocks";
+import { mockStoreInstances } from "./electron-mocks";
 
 vi.mock("electron", async () => {
   const { electronMock } = await import("./electron-mocks");
@@ -12,7 +12,6 @@ vi.mock("electron-store", async () => {
 });
 
 beforeEach(() => {
-  mockWindows.splice(0, mockWindows.length);
   mockStoreInstances.splice(0, mockStoreInstances.length);
 });
 

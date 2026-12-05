@@ -105,12 +105,6 @@ describe("shortcutKeys", () => {
       shortcutKeys({ accelerator: "CommandOrControl+Enter", isMac: false }),
     ).toEqual(["Ctrl", "↵"]);
   });
-
-  test("puts the up-down arrow last (the Lit view kept the empty key the plus left behind)", () => {
-    expect(
-      shortcutKeys({ accelerator: "CommandOrControl+↕", isMac: true }),
-    ).toEqual(["⌘", "", "↕"]);
-  });
 });
 
 describe("nextUpdateStatus", () => {

@@ -42,6 +42,22 @@ function edit({ file, id, changes }) {
   write({ file, text });
 }
 
+function insertAfter({ file, id, anchor, text }) {
+  const current = read(file);
+  if (current.includes(text)) {
+    log.push({ id, file, status: "already applied" });
+    return;
+  }
+  const found = count({ text: current, needle: anchor });
+  if (found !== 1) {
+    throw new Error(
+      `${id} ${file}: expected exactly one anchor, found ${found} for:\n${anchor}`,
+    );
+  }
+  write({ file, text: current.replace(anchor, () => anchor + text) });
+  log.push({ id, file, status: "applied" });
+}
+
 function dropLines({ file, id, start, end = start, before }) {
   const lines = read(file).split("\n");
   const first = lines.flatMap((line, index) =>
@@ -79,7 +95,7 @@ function deleteFile({ file, id }) {
 }
 
 function replaceFile({ file, id, text }) {
-  const same = read(file) === text;
+  const same = fs.existsSync(path.join(root, file)) && read(file) === text;
   if (!same) write({ file, text });
   log.push({ id, file, status: same ? "already applied" : "applied" });
 }
@@ -104,4 +120,11 @@ function finish() {
   process.stdout.write(`${JSON.stringify(summary)}\n`);
 }
 
-module.exports = { edit, dropLines, deleteFile, replaceFile, finish };
+module.exports = {
+  edit,
+  insertAfter,
+  dropLines,
+  deleteFile,
+  replaceFile,
+  finish,
+};

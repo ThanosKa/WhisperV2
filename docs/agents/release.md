@@ -11,7 +11,7 @@ To release, bump the version in `package.json`; the merge into `main` publishes 
    - macOS: universal `dmg` and `zip`, hardened runtime, `entitlements.plist`, identity `Thanos Kazakis (GJ3U78VY54)`.
    - Windows: NSIS, x64. Linux: AppImage, deb, rpm, x64 and arm64. Neither is signed or notarized.
 3. **Sign** (macOS): electron-builder signs with the certificate in `CSC_LINK` / `CSC_KEY_PASSWORD`.
-4. **Notarize** (macOS): `afterSign: notarize.js` (`build/after-sign.js` re-exports it) notarizes only the final universal `.app`. It skips quietly, and the build still succeeds, when the app is a per-architecture temp build or when `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` or `APPLE_TEAM_ID` is missing. An unnotarized macOS release therefore shows up only in the build log (`Skipping notarization`).
+4. **Notarize** (macOS): `afterSign: notarize.js` notarizes only the final universal `.app`. It skips quietly, and the build still succeeds, when the app is a per-architecture temp build or when `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` or `APPLE_TEAM_ID` is missing. An unnotarized macOS release therefore shows up only in the build log (`Skipping notarization`).
 5. **Feed floor** (macOS): `scripts/add-mac-feed-minimum-system-version.js` adds `minimumSystemVersion` to `dist/latest-mac.yml`.
 6. **Publish**: `scripts/release-mac.js` uploads `latest-mac.yml`, the `dmg`, the `-mac.zip` and their blockmaps to the GitHub release. It fails when any of the five kinds is missing. Windows and Linux upload through `electron-builder --publish always`.
 

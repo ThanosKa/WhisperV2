@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { AskState } from "@/shared/ipc-types";
 import {
-  answerCitations,
   askHeader,
   askIndicators,
   askReducer,
@@ -12,8 +11,6 @@ import {
   isTypingDue,
   parseCitations,
   streamErrorText,
-  shownAnswers,
-  typewriterDelay,
   wordsDue,
   type AskAction,
   type AskView,
@@ -27,6 +24,20 @@ const run = ({
   from?: AskView;
 }): AskView =>
   actions.reduce((state, action) => askReducer({ state, action }), from);
+
+const shownAnswers = ({ state }: { state: AskView }) =>
+  state.thread.flatMap((item) =>
+    item.kind === "answer"
+      ? [{ id: item.id, text: item.text.slice(0, item.shown), done: item.done }]
+      : [],
+  );
+
+const answerCitations = ({ state }: { state: AskView }) =>
+  state.thread.flatMap((item) =>
+    item.kind === "answer"
+      ? [{ id: item.id, sources: item.sources, links: item.citationLinks }]
+      : [],
+  );
 
 const mainState = (changes: Partial<AskState> = {}): AskAction => ({
   kind: "main-state",
@@ -288,11 +299,6 @@ describe("the answer", () => {
     expect(
       [1, 3, 4, 9, 40].map((elapsedMs) => wordsDue({ elapsedMs })),
     ).toEqual([1, 1, 1, 2, 10]);
-  });
-
-  test("types fast: 1 ms for the first word, falling off with each word", () => {
-    expect(typewriterDelay({ wordIndex: 0 })).toBe(1);
-    expect(typewriterDelay({ wordIndex: 30 })).toBeCloseTo(0.3679, 4);
   });
 });
 

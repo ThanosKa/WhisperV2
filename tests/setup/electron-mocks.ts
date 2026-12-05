@@ -1,21 +1,5 @@
 import { vi } from "vitest";
 
-export type MockWindow = {
-  id: number;
-  webContents: {
-    send: ReturnType<typeof vi.fn>;
-    executeJavaScript: ReturnType<typeof vi.fn>;
-    reloadIgnoringCache: ReturnType<typeof vi.fn>;
-  };
-  isDestroyed: ReturnType<typeof vi.fn>;
-  isVisible: ReturnType<typeof vi.fn>;
-  hide: ReturnType<typeof vi.fn>;
-  show: ReturnType<typeof vi.fn>;
-  close: ReturnType<typeof vi.fn>;
-  getBounds: ReturnType<typeof vi.fn>;
-  setResizable: ReturnType<typeof vi.fn>;
-};
-
 export type MockStore = {
   get: ReturnType<typeof vi.fn>;
   set: ReturnType<typeof vi.fn>;
@@ -23,38 +7,17 @@ export type MockStore = {
   clear: ReturnType<typeof vi.fn>;
 };
 
-const createMockWindow = (): MockWindow => ({
-  id: Math.floor(Math.random() * 10000),
-  webContents: {
-    send: vi.fn(),
-    executeJavaScript: vi.fn(() => Promise.resolve()),
-    reloadIgnoringCache: vi.fn(),
-  },
-  isDestroyed: vi.fn(() => false),
-  isVisible: vi.fn(() => true),
-  hide: vi.fn(),
-  show: vi.fn(),
-  close: vi.fn(),
-  getBounds: vi.fn(() => ({ x: 0, y: 0, width: 800, height: 600 })),
-  setResizable: vi.fn(),
-});
-
 const createMocks = () => {
-  const mockWindows: MockWindow[] = [];
   const mockStoreInstances: MockStore[] = [];
 
   const BrowserWindowMock = Object.assign(
     vi.fn(function BrowserWindow(): object {
-      const win = createMockWindow();
-      mockWindows.push(win);
-      return win;
+      return {};
     }),
     {
-      getAllWindows: vi.fn((): unknown[] => mockWindows),
-      fromId: vi.fn(
-        (id: number) => mockWindows.find((win) => win.id === id) ?? null,
-      ),
-      getFocusedWindow: vi.fn(() => mockWindows[0] ?? null),
+      getAllWindows: vi.fn((): unknown[] => []),
+      fromId: vi.fn((_id: number) => null),
+      getFocusedWindow: vi.fn(() => null),
     },
   );
 
@@ -111,19 +74,6 @@ const createMocks = () => {
       openPath: vi.fn((): Promise<string> => Promise.resolve("")),
       showItemInFolder: vi.fn(),
     },
-    dialog: {
-      showErrorBox: vi.fn(),
-      showMessageBox: vi.fn(() => Promise.resolve({})),
-      showOpenDialog: vi.fn(() => Promise.resolve({})),
-    },
-    nativeTheme: {
-      shouldUseDarkColors: false,
-      on: vi.fn(),
-    },
-    Menu: {
-      buildFromTemplate: vi.fn(() => ({ popup: vi.fn(), closePopup: vi.fn() })),
-      setApplicationMenu: vi.fn(),
-    },
   };
 
   const ElectronStoreMock = vi.fn(function ElectronStore() {
@@ -147,7 +97,6 @@ const createMocks = () => {
   });
 
   return {
-    mockWindows,
     mockStoreInstances,
     BrowserWindowMock,
     electronMock,
@@ -162,7 +111,6 @@ declare global {
 const mocks = (globalThis.__whisperElectronMocks ??= createMocks());
 
 export const {
-  mockWindows,
   mockStoreInstances,
   BrowserWindowMock,
   electronMock,

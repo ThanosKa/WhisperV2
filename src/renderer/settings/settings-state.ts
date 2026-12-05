@@ -72,8 +72,5 @@ export function shortcutKeys({
     "CommandOrControl",
     isMac ? "Cmd" : "Ctrl",
   );
-  const keys = processed.includes("↕")
-    ? [...processed.replace("↕", "").split("+"), "↕"]
-    : processed.split("+");
-  return keys.map((key) => KEY_SYMBOLS[key] ?? key);
+  return processed.split("+").map((key) => KEY_SYMBOLS[key] ?? key);
 }

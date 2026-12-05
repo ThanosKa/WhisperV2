@@ -3,8 +3,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { z } from "zod";
 
 const SCRIPT = path.resolve(__dirname, "../../../scripts/auto-release.js");
+
+const Package = z.object({ version: z.string() });
 
 const GIT_ENV = {
   ...process.env,
@@ -83,7 +86,7 @@ describe("pnpm release", () => {
     ).toBe("Release v1.0.1");
     for (const file of ["package.json", "whisper_web/package.json"]) {
       const committed = git({ cwd: repo, args: ["show", `HEAD:${file}`] });
-      expect(JSON.parse(committed).version).toBe("1.0.1");
+      expect(Package.parse(JSON.parse(committed)).version).toBe("1.0.1");
     }
   });
 });

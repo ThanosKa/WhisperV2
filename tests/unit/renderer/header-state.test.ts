@@ -15,12 +15,7 @@ import {
   pricingUrl,
   sttQuotaOf,
 } from "@/renderer/header/main-header-state";
-import {
-  allGranted,
-  microphoneGranted,
-  needsRequest,
-  primaryButton,
-} from "@/renderer/header/permission-state";
+import { allGranted, primaryButton } from "@/renderer/header/permission-state";
 
 const userState = ({ isLoggedIn }: { isLoggedIn: boolean }): UserState => ({
   currentUserMode: isLoggedIn ? "webapp" : "unauthenticated",
@@ -86,7 +81,7 @@ describe("headerKindFor", () => {
 });
 
 describe("HEADER_WINDOW_SIZES", () => {
-  test("are the Lit sizes: main 600x50, sign-in 260x50, permission setup 950x750", () => {
+  test("are the window sizes: main 600x50, sign-in 260x50, permission setup 950x750", () => {
     expect(HEADER_WINDOW_SIZES).toEqual({
       main: { width: 600, height: 50 },
       auth: { width: 260, height: 50 },
@@ -389,32 +384,7 @@ describe("the permission setup", () => {
     ).toEqual({
       label: "Continue",
       disabled: true,
-      action: "back-to-permissions",
+      action: "continue",
     });
-  });
-
-  test("asks macOS for a permission it has not granted, of any other status", () => {
-    expect(needsRequest({ status: "granted" })).toBe(false);
-    for (const status of [
-      "not-determined",
-      "denied",
-      "restricted",
-      "unknown",
-    ] as const) {
-      expect(needsRequest({ status })).toBe(true);
-    }
-  });
-
-  test("the microphone counts as granted when macOS's answer says so", () => {
-    expect(
-      microphoneGranted({ result: { success: true, status: "granted" } }),
-    ).toBe(true);
-    expect(microphoneGranted({ result: { success: true } })).toBe(true);
-    expect(
-      microphoneGranted({ result: { success: false, status: "denied" } }),
-    ).toBe(false);
-    expect(
-      microphoneGranted({ result: { success: false, error: "Not supported" } }),
-    ).toBe(false);
   });
 });

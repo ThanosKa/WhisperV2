@@ -1,6 +1,6 @@
 @import "../styles/tailwind.css";
 
-/* The page, as the Lit page (recovery-toast.html) set it */
+/* The page: transparent, fills the window, no scroll. */
 html,
 body {
   margin: 0;
@@ -15,7 +15,7 @@ body {
   font-family: var(--font-sans);
 }
 
-/* The Lit component's host element: `:host { display: block; width: 100%; height: 100% }`, and the page's `* { box-sizing: border-box }` */
+/* The window's root fills the window. */
 #root {
   display: block;
   width: 100%;
@@ -23,7 +23,7 @@ body {
   box-sizing: border-box;
 }
 
-/* The toast's own motion, as the Lit CSS had it: `animate-toast-in`, `animate-status-pulse`, ... */
+/* The toast's own motion: `animate-toast-in`, `animate-status-pulse`, ... */
 @theme {
   --animate-toast-in: toast-slide-in-up var(--transition-duration-slow)
     var(--ease-css-out);
@@ -31,7 +31,7 @@ body {
     var(--ease-css-out) forwards;
   --animate-status-pulse: toast-status-pulse var(--animation-duration-breathe)
     var(--ease-css-in-out) infinite;
-  /* Lit: `transform: scale(0)` on the element and no `forwards`; both leave the ripple invisible when it ends */
+  /* `forwards` holds the last frame, so the ripple stays invisible once it ends */
   --animate-ripple: toast-ripple var(--transition-duration-ripple)
     var(--ease-css-out) forwards;
   --animate-spinner-ring: toast-spinner-ring var(--animation-duration-ripple)

@@ -12,7 +12,6 @@ export type SonioxMessage =
 
 export type SonioxConnection = {
   stream: Stream | "unknown";
-  headers: Record<string, string | string[] | undefined>;
   closed: Promise<void>;
   received: SonioxMessage[];
   send: (message: Record<string, unknown>) => void;
@@ -26,7 +25,6 @@ export type SonioxConnection = {
 export type FakeRelay = {
   url: string;
   connections: SonioxConnection[];
-  latest: () => SonioxConnection;
   latestOf: (stream: Stream) => SonioxConnection;
   partial: ({ stream, text }: { stream: Stream; text: string }) => void;
   endTurn: ({ stream }: { stream: Stream }) => void;
@@ -58,11 +56,6 @@ export async function startFakeRelay(): Promise<FakeRelay> {
   const relay: FakeRelay = {
     url: `ws://127.0.0.1:${address.port}`,
     connections: [],
-    latest: () => {
-      const connection = relay.connections.at(-1);
-      if (!connection) throw new Error("No connection to the fake Soniox yet");
-      return connection;
-    },
     latestOf: (stream) => {
       const connection = relay.connections.findLast(
         (candidate) => candidate.stream === stream,
@@ -87,7 +80,6 @@ export async function startFakeRelay(): Promise<FakeRelay> {
   server.on("connection", (socket: WebSocket, request) => {
     const connection: SonioxConnection = {
       stream: streamOfKey(request.headers.authorization),
-      headers: request.headers,
       closed: new Promise<void>((resolve) =>
         socket.once("close", () => resolve()),
       ),

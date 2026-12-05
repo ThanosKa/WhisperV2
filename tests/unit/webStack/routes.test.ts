@@ -327,6 +327,21 @@ describe.each(DASHBOARDS)(
         });
       });
 
+      test("stats leave out another user's questions", async () => {
+        seedTwoUsers();
+        desktop.addAiMessage({
+          sessionId: "q1",
+          role: "user",
+          content: "mine",
+        });
+        desktop.addAiMessage({ sessionId: "b1", role: "user", content: "bob" });
+
+        expect((await call("/api/conversations/stats")).body).toEqual({
+          totalMeetingSeconds: HOUR + 1800,
+          totalQuestions: 1,
+        });
+      });
+
       describe("search page", () => {
         const page = async (query: string) => {
           const { status, body } = await call(
@@ -376,6 +391,14 @@ describe.each(DASHBOARDS)(
             nextOffset: null,
             total: 1,
           });
+        });
+
+        test("all scope searches only the signed-in user's meeting summaries", async () => {
+          for (const sessionId of ["m1", "q1", "b1"]) {
+            desktop.saveSummary({ sessionId, tldr: "zebra", text: "notes" });
+          }
+
+          expect((await page("?scope=all&q=zebra")).ids).toEqual(["m1"]);
         });
 
         test("all scope without a query lists every session", async () => {

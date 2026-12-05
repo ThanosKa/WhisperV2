@@ -19,7 +19,9 @@ export const ann: CurrentUser = {
 
 export const SCREENSHOT = "c2NyZWVuc2hvdA==";
 
-export function createAskSetup() {
+export function createAskSetup({
+  llm: client,
+}: { llm?: AskServiceDependencies["llm"] } = {}) {
   const db = openDatabase({ path: ":memory:" });
   const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ visible: ["ask", "header"] });
@@ -61,7 +63,7 @@ export function createAskSetup() {
 
   const askService = createAskService({
     repositories,
-    llm: llm.llm,
+    llm: client ?? llm.llm,
     windows,
     currentUser: () => ann,
     listenHistory,

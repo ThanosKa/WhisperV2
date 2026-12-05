@@ -15,13 +15,14 @@ import { createLeaseClient } from "@/main/listen/stt/lease-client";
 import { createSttService } from "@/main/listen/stt/stt-service";
 import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import { createSummaryService } from "@/main/listen/summary/summary-service";
-import type { LlmClient } from "@/main/llm/llm-client";
+import { createLlmClient, type LlmClient } from "@/main/llm/llm-client";
 import {
   createSettingsService,
   type SettingsService,
 } from "@/main/settings/settings-service";
+import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import type { FakeRelay } from "./fake-relay";
-import { createFakeWhisperApp } from "./fake-whisper-app";
+import { CLIENT_VERSIONS, createFakeWhisperApp } from "./fake-whisper-app";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
@@ -45,7 +46,21 @@ export type ListenWorld = {
   closeDatabase: () => void;
 };
 
-export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
+export function openListenDatabase(): {
+  repositories: Repositories;
+  close: () => void;
+} {
+  const db = openDatabase({ path: ":memory:" });
+  return { repositories: createRepositories({ db }), close: () => db.close() };
+}
+
+export function buildListen({
+  sonioxUrl,
+  chatThrough = "mock",
+}: {
+  sonioxUrl: string;
+  chatThrough?: "mock" | "whisperApp";
+}): ListenWorld {
   const db = openDatabase({ path: ":memory:" });
   const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ open: ["header", "listen"] });
@@ -60,13 +75,21 @@ export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
   });
   const config = settingsFromUserConfig({ userConfig: undefined });
   const whisperApp = createFakeWhisperApp();
+  const fetch = whisperAppFetch({
+    fetch: whisperApp.fetch,
+    versions: CLIENT_VERSIONS,
+  });
+  const llm =
+    chatThrough === "whisperApp"
+      ? createLlmClient({ apiBaseUrl: whisperApp.baseUrl, fetch, currentUser })
+      : { chat };
 
   const build = () =>
     createListenService({
       sttService: createSttService({
         leaseClient: createLeaseClient({
           apiBaseUrl: whisperApp.baseUrl,
-          fetch: whisperApp.fetch,
+          fetch,
           currentUser,
         }),
         sonioxUrl,
@@ -77,7 +100,7 @@ export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
         windows,
       }),
       summaryService: createSummaryService({
-        llm: { chat },
+        llm,
         sessions: repositories.session,
         summaries: repositories.summary,
         presets: settingsService,
@@ -86,7 +109,7 @@ export function buildListen({ sonioxUrl }: { sonioxUrl: string }): ListenWorld {
       }),
       repositories,
       settings: settingsService,
-      llm: { chat },
+      llm,
       windows,
       currentUser,
     });

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { WebSocket } from "ws";
 import {
+  FAKE_LEASE_ID,
   FAKE_LEASE_KEYS,
   FAKE_SESSION_UUID,
   FAKE_TRANSCRIPT,
@@ -57,24 +58,30 @@ test("the lease route answers a lease with a key per stream and records the requ
 
   expect(response.status).toBe(200);
   expect(await response.json()).toMatchObject({
-    leaseId: "e2e-lease-1",
+    ok: true,
+    leaseId: FAKE_LEASE_ID,
     leaseSeconds: 300,
     keys: FAKE_LEASE_KEYS,
   });
   expect(fakeServer.leaseRequests).toHaveLength(1);
 });
 
-test("the lease route refuses a request without the fake session", async () => {
+test("the lease route answers 404 NOT_FOUND to a request without the fake session", async () => {
   const response = await fetch(`${fakeServer.url}/api/stt/lease`, {
     method: "POST",
   });
 
-  expect(response.status).toBe(401);
+  expect(response.status).toBe(404);
+  expect(await response.json()).toEqual({
+    ok: false,
+    code: "NOT_FOUND",
+    message: "Session not found",
+  });
 });
 
 test("ending a lease is recorded with the desktop's seconds", async () => {
   const response = await fetch(
-    `${fakeServer.url}/api/stt/lease/e2e-lease-1/end`,
+    `${fakeServer.url}/api/stt/lease/${FAKE_LEASE_ID}/end`,
     {
       method: "POST",
       headers: { "X-Session-UUID": FAKE_SESSION_UUID },
@@ -83,8 +90,9 @@ test("ending a lease is recorded with the desktop's seconds", async () => {
   );
 
   expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ ok: true, givenBackSeconds: 0 });
   expect(fakeServer.leaseEnds).toEqual([
-    { leaseId: "e2e-lease-1", body: { seconds: { me: 3, them: 3 } } },
+    { leaseId: FAKE_LEASE_ID, body: { seconds: { me: 3, them: 3 } } },
   ]);
   expect(fakeServer.unknownRequests).toEqual([]);
 });

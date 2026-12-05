@@ -4,6 +4,7 @@ import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { Search, MessageSquare, HelpCircle } from "lucide-react";
 import { type Session } from "@/lib/api/types";
 import { type PagedList } from "@/hooks/use-paged-list";
+import { type SearchQuery } from "./search-query";
 
 function SearchResultRow({
   result,
@@ -47,19 +48,14 @@ function SearchResultRow({
   );
 }
 
-type SearchResultsProps = {
+type ListedProps = {
   searchQuery: string;
   list: PagedList;
   onReachEnd: () => void;
   onSelect: (sessionId: string) => void;
 };
 
-function Listed({
-  searchQuery,
-  list,
-  onReachEnd,
-  onSelect,
-}: SearchResultsProps) {
+function Listed({ searchQuery, list, onReachEnd, onSelect }: ListedProps) {
   switch (list.kind) {
     case "loading":
       return (
@@ -112,10 +108,13 @@ function NoResults({ searchQuery }: { searchQuery: string }) {
   );
 }
 
-export function SearchResults(props: SearchResultsProps) {
+export function SearchResults({
+  query,
+  ...listed
+}: ListedProps & { query: Exclude<SearchQuery, { kind: "empty" }> }) {
   return (
     <div className="max-h-[400px] overflow-y-auto">
-      {props.searchQuery.trim() === "?" ? (
+      {query.kind === "help" ? (
         <div className="p-6 text-center">
           <HelpCircle className="h-8 w-8 text-muted-foreground/60 mx-auto mb-3" />
           <h3 className="font-medium text-base mb-2">Help with searching</h3>
@@ -124,7 +123,7 @@ export function SearchResults(props: SearchResultsProps) {
           </p>
         </div>
       ) : (
-        <Listed {...props} />
+        <Listed {...listed} />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { searchConversationsPage } from "@/lib/api/conversations";
@@ -16,80 +16,50 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ResetAfter } from "@/components/shared/reset-after";
 import { SearchResults } from "./search-results";
-import {
-  ActiveShortcutListener,
-  SearchShortcutHint,
-  useActiveShortcut,
-} from "./search-shortcut-hint";
+import { SearchShortcutHint } from "./search-shortcut-hint";
+import { parseQuery, type SearchQuery } from "./search-query";
 
 type SearchPopupProps = {
   isOpen: boolean;
   onClose: () => void;
 };
 
-const parseQuery = (rawQuery: string) => {
-  const trimmed = rawQuery.trim();
-  const isSummaryScope = trimmed.startsWith("#");
-  const scope: "all" | "title" = isSummaryScope ? "all" : "title";
-  return {
-    trimmed,
-    query: isSummaryScope ? trimmed.slice(1).trim() : trimmed,
-    scope,
-  };
+const SEARCH_DEBOUNCE_MS = 300;
+
+const focusInput = (node: HTMLInputElement | null) => {
+  node?.focus();
 };
 
-const SEARCH_DEBOUNCE_MS = 300;
+const searchFor = (query: Extract<SearchQuery, { kind: "title" | "all" }>) => ({
+  fetchPage: (offset: number) =>
+    searchConversationsPage({
+      query: query.text,
+      scope: query.kind,
+      offset,
+      limit: 10,
+    }),
+  errorContext: "Failed to search conversations",
+});
 
 export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const results = usePagedList();
-  const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const { activeShortcut, setActiveShortcut } = useActiveShortcut({ isOpen });
+  const query = parseQuery(searchQuery);
 
-  const focusInput = (node: HTMLInputElement | null) => {
-    inputRef.current = node;
-    node?.focus();
+  const updateQuery = (raw: string) => {
+    setSearchQuery(raw);
+    const next = parseQuery(raw);
+    if (next.kind === "empty" || next.kind === "help") results.clear();
   };
-
-  const handleSearch = (rawQuery: string) => {
-    const { trimmed, query, scope } = parseQuery(rawQuery);
-    if (!trimmed) {
-      results.clear();
-      return;
-    }
-    results.load({
-      fetchPage: (offset) =>
-        searchConversationsPage({ query, scope, offset, limit: 10 }),
-      errorContext: "Failed to search conversations",
-    });
-  };
-
-  const updateQuery = (query: string) => {
-    setSearchQuery(query);
-    const trimmedQuery = query.trim();
-    if (!trimmedQuery || trimmedQuery === "?") results.clear();
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    updateQuery(e.target.value);
-  };
-
-  const searchable = searchQuery.trim() !== "" && searchQuery.trim() !== "?";
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      {isOpen && (
-        <ActiveShortcutListener
-          inputRef={inputRef}
-          onShortcutChange={setActiveShortcut}
-        />
-      )}
-      {searchable && (
+      {(query.kind === "title" || query.kind === "all") && (
         <ResetAfter
           key={searchQuery}
           ms={SEARCH_DEBOUNCE_MS}
-          onElapsed={() => handleSearch(searchQuery)}
+          onElapsed={() => results.load(searchFor(query))}
         />
       )}
       <DialogContent className="max-w-lg">
@@ -109,24 +79,18 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
                 type="text"
                 placeholder="Search conversations..."
                 value={searchQuery}
-                onChange={handleInputChange}
+                onChange={(e) => updateQuery(e.target.value)}
                 className="pl-8"
               />
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                updateQuery("");
-                setActiveShortcut(null);
-              }}
-            >
+            <Button variant="ghost" size="sm" onClick={() => updateQuery("")}>
               <X className="h-4 w-4" />
             </Button>
           </div>
 
-          {searchQuery && (
+          {query.kind !== "empty" && (
             <SearchResults
+              query={query}
               searchQuery={searchQuery}
               list={results.list}
               onReachEnd={results.loadMore}
@@ -137,7 +101,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
             />
           )}
 
-          <SearchShortcutHint activeShortcut={activeShortcut} />
+          <SearchShortcutHint query={query} />
         </DialogBody>
       </DialogContent>
     </Dialog>

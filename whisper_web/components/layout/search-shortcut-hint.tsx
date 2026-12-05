@@ -1,63 +1,15 @@
 "use client";
 
-import { useState, type RefObject } from "react";
-import { useMountEffect } from "@/hooks/use-mount-effect";
+import { type SearchQuery } from "./search-query";
 
 type SearchShortcut = "#" | "?";
 
-const toShortcut = (char: string): SearchShortcut | null => {
-  if (char === "#") return "#";
-  if (char === "?") return "?";
-  return null;
-};
-
-export function useActiveShortcut({ isOpen }: { isOpen: boolean }) {
-  const [activeShortcut, setActiveShortcut] = useState<SearchShortcut | null>(
-    null,
-  );
-
-  if (!isOpen && activeShortcut !== null) {
-    setActiveShortcut(null);
-  }
-
-  return { activeShortcut, setActiveShortcut };
-}
-
-export function ActiveShortcutListener({
-  inputRef,
-  onShortcutChange,
-}: {
-  inputRef: RefObject<HTMLInputElement | null>;
-  onShortcutChange: (shortcut: SearchShortcut | null) => void;
-}) {
-  useMountEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!inputRef.current) return;
-      const isAtStart =
-        inputRef.current.selectionStart === 0 &&
-        inputRef.current.selectionEnd === 0;
-      const pressedShortcut = toShortcut(e.key);
-      if (pressedShortcut && isAtStart) {
-        onShortcutChange(pressedShortcut);
-      } else if (e.key.length === 1) {
-        const nextFirstChar = e.key;
-        if (nextFirstChar !== "#" && nextFirstChar !== "?") {
-          onShortcutChange(null);
-        }
-      } else if (e.key === "Backspace" || e.key === "Delete") {
-        setTimeout(() => {
-          const val = inputRef.current?.value || "";
-          const first = val.charAt(0);
-          onShortcutChange(toShortcut(first));
-        }, 0);
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  });
-  return null;
-}
+const ACTIVE_SHORTCUT = {
+  empty: null,
+  help: "?",
+  title: null,
+  all: "#",
+} satisfies Record<SearchQuery["kind"], SearchShortcut | null>;
 
 function ShortcutKey({
   shortcut,
@@ -79,11 +31,8 @@ function ShortcutKey({
   );
 }
 
-export function SearchShortcutHint({
-  activeShortcut,
-}: {
-  activeShortcut: SearchShortcut | null;
-}) {
+export function SearchShortcutHint({ query }: { query: SearchQuery }) {
+  const activeShortcut = ACTIVE_SHORTCUT[query.kind];
   return (
     <div className="px-3 py-2 bg-muted/50 rounded-md">
       <div className="flex items-center text-sm text-muted-foreground">

@@ -194,6 +194,22 @@ describe("ActivityPage", () => {
     ).toBeInTheDocument();
   });
 
+  it.fails("keeps the delete dialog open on Escape while the delete runs", async () => {
+    server.use(http.delete("/api/conversations/:id", () => delay("infinite")));
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Delete" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Delete" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await within(dialog).findByRole("button", { name: "Please wait..." });
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("dialog", { name: "Delete" })).toBeInTheDocument();
+  });
+
   it("keeps the session and says Error when the delete fails", async () => {
     server.use(
       http.delete(

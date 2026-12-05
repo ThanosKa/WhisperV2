@@ -54,8 +54,6 @@ type Visit = {
   path: string;
   // Where the page ends up when it redirects.
   landsAt?: RegExp;
-  // Seeds the signed-in user the way a plain browser keeps it.
-  storedUser?: boolean;
   allowSpinner?: boolean;
   // Waits until the page has finished drawing its state.
   ready?: (page: Page) => Promise<void>;
@@ -68,6 +66,11 @@ const textVisible = (text: string | RegExp) => async (page: Page) => {
 };
 
 const LOGIN = /\/login\/?$/;
+const SIGN_IN_ON_DESKTOP = textVisible("Check again");
+const OPEN_THE_DESKTOP = textVisible(
+  "Open the Whisper desktop app to see your dashboard.",
+);
+const COULD_NOT_REACH = textVisible("Could not reach the Whisper desktop app.");
 
 const openSearch = async (page: Page) => {
   await page.getByRole("button", { name: "Open search" }).click();
@@ -125,13 +128,14 @@ const VISITS: Visit[] = [
     scenario: "signedout",
     path: "/",
     landsAt: LOGIN,
-    ready: textVisible("Welcome to Whisper"),
+    ready: SIGN_IN_ON_DESKTOP,
   },
   {
     name: "root--plain-browser",
     scenario: "plain",
     path: "/",
-    landsAt: /\/personalize\/?$/,
+    landsAt: LOGIN,
+    ready: OPEN_THE_DESKTOP,
   },
 
   // Activity
@@ -214,7 +218,7 @@ const VISITS: Visit[] = [
     name: "login--default",
     scenario: "signedout",
     path: "/login/",
-    ready: textVisible("Welcome to Whisper"),
+    ready: SIGN_IN_ON_DESKTOP,
   },
   {
     // The page shows "Sync Complete!" and, 1s later, pushes /settings.
@@ -270,30 +274,30 @@ const VISITS: Visit[] = [
     done: /No results found/,
   }),
 
-  // Every read fails: the profile read fails too, so the dashboard sees a signed-out user
+  // Every read fails, the signed-in user too: the page offers to try again
   {
     name: "activity--api-fail-all",
     scenario: "fail",
     path: "/activity/",
-    landsAt: LOGIN,
+    ready: COULD_NOT_REACH,
   },
   {
     name: "details--api-fail-all",
     scenario: "fail",
     path: `/activity/details/?sessionId=${MEETING_ID}`,
-    landsAt: LOGIN,
+    ready: COULD_NOT_REACH,
   },
   {
     name: "settings--api-fail-all",
     scenario: "fail",
     path: "/settings/",
-    landsAt: LOGIN,
+    ready: COULD_NOT_REACH,
   },
   {
     name: "personalize--api-fail-all",
     scenario: "fail",
     path: "/personalize/",
-    landsAt: LOGIN,
+    ready: COULD_NOT_REACH,
   },
 
   // Signed in, but sessions, presets and details fail
@@ -328,12 +332,14 @@ const VISITS: Visit[] = [
     scenario: "signedout",
     path: "/activity/",
     landsAt: LOGIN,
+    ready: SIGN_IN_ON_DESKTOP,
   },
   {
     name: "settings--signed-out",
     scenario: "signedout",
     path: "/settings/",
     landsAt: LOGIN,
+    ready: SIGN_IN_ON_DESKTOP,
   },
 
   // Plain browser: only static files, /api/* answers 404
@@ -341,37 +347,19 @@ const VISITS: Visit[] = [
     name: "login--plain-browser",
     scenario: "plain",
     path: "/login/",
-    ready: textVisible("Welcome to Whisper"),
+    ready: OPEN_THE_DESKTOP,
   },
   {
-    name: "activity--plain-browser-signed-out",
+    name: "activity--plain-browser",
     scenario: "plain",
     path: "/activity/",
     landsAt: LOGIN,
-  },
-  {
-    name: "activity--plain-browser-signed-in",
-    scenario: "plain",
-    path: "/activity/",
-    storedUser: true,
-    ready: textVisible("Your Past Activity"),
+    ready: OPEN_THE_DESKTOP,
   },
 ];
 
 for (const visit of VISITS) {
   test(visit.name, async ({ page }) => {
-    if (visit.storedUser) {
-      await page.addInitScript(() => {
-        localStorage.setItem(
-          "whisper_user",
-          JSON.stringify({
-            uid: "dev_user",
-            display_name: "Dev User",
-            email: "dev@example.com",
-          }),
-        );
-      });
-    }
     await page.goto(urlOf(visit));
     if (visit.landsAt) await page.waitForURL(visit.landsAt);
     await settle(page, { allowSpinner: visit.allowSpinner ?? false });

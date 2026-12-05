@@ -29,7 +29,7 @@ async function readStoredAuth(): Promise<UserProfile | null> {
       return null;
     }
     const profile = getUserInfo();
-    if (profile && profile.uid && profile.uid !== "default_user") {
+    if (profile?.uid) {
       return profile;
     }
     return null;

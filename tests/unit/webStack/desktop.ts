@@ -11,12 +11,7 @@ import { createSttRepository } from "@/main/listen/stt/stt-repository";
 import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
 import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
 
-export type Target = {
-  request: (path: string, init?: RequestInit) => Promise<Response>;
-  close: () => Promise<void>;
-};
-
-export type PresetNotice = {
+type PresetNotice = {
   action: string;
   presetId: string;
   title?: string | null;
@@ -73,7 +68,6 @@ export function createDesktop() {
   };
 
   return {
-    db,
     repositories,
     signedIn,
     presetNotices,

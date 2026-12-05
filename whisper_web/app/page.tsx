@@ -20,7 +20,7 @@ function RedirectHome({
       const isElectronMode = await isServedByDesktop();
 
       if (isElectronMode) {
-        if (user && user.uid !== "default_user" && mode === "webapp") {
+        if (user && mode === "webapp") {
           router.push("/personalize");
         } else {
           router.push("/login");

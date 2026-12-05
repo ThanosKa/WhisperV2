@@ -34,13 +34,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         onSearchClick={() => setIsSearchOpen(true)}
       />
       <main className="flex-1 overflow-auto bg-surface">
-        {isAuthBypass ? (
-          children
-        ) : (
-          <AuthGuard requireAuth redirectTo="/login">
-            {children}
-          </AuthGuard>
-        )}
+        {isAuthBypass ? children : <AuthGuard>{children}</AuthGuard>}
       </main>
 
       <SearchPopup

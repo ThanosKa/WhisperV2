@@ -1,33 +1,14 @@
-import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import {
   deleteSession,
   getConversationStats,
   getMeetingsPage,
 } from "@/lib/api/conversations";
-import { getUserProfile } from "@/lib/api/user";
-import { desktop, makeUser, server } from "@/__tests__/support/desktop";
+import { getUserInfo } from "@/lib/api/user-info";
+import { desktop } from "@/__tests__/support/desktop";
 import { fixtureState } from "@/__tests__/support/fixture";
 
-describe("api against the desktop", () => {
-  it("sends the stored user's id, which the desktop's backend reads as the user", async () => {
-    localStorage.setItem(
-      "whisper_user",
-      JSON.stringify(makeUser({ uid: "user-42" })),
-    );
-    let sentUserId: string | null = null;
-    server.use(
-      http.get("/api/user/profile", ({ request }) => {
-        sentUserId = request.headers.get("X-User-ID");
-        return HttpResponse.json(makeUser({ uid: "user-42" }));
-      }),
-    );
-
-    await getUserProfile();
-
-    expect(sentUserId).toBe("user-42");
-  });
-
+describe("the stored user", () => {
   it.each([
     { stored: "not json", kept: null },
     {
@@ -35,20 +16,11 @@ describe("api against the desktop", () => {
       kept: JSON.stringify({ email: "no-uid@example.com" }),
     },
   ])(
-    "sends no user id when the stored user is $stored, and drops it only when it is not JSON",
-    async ({ stored, kept }) => {
+    "is no user when it is $stored, and is dropped only when it is not JSON",
+    ({ stored, kept }) => {
       localStorage.setItem("whisper_user", stored);
-      let sentUserId: string | null = "not read";
-      server.use(
-        http.get("/api/user/profile", ({ request }) => {
-          sentUserId = request.headers.get("X-User-ID");
-          return HttpResponse.json(makeUser({ uid: "desktop-user" }));
-        }),
-      );
 
-      await getUserProfile();
-
-      expect(sentUserId).toBeNull();
+      expect(getUserInfo()).toBeNull();
       expect(localStorage.getItem("whisper_user")).toBe(kept);
     },
   );

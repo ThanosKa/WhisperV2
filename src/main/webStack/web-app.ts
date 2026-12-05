@@ -26,15 +26,15 @@ export function createWebApp(
   const data = createDesktopData(dependencies);
 
   const api = new Hono()
-    .route("/auth", authRoutes({ data, log }))
-    .route("/user", userRoutes({ data, ...dependencies }))
+    .route("/auth", authRoutes({ data }))
+    .route("/user", userRoutes({ data }))
     .route("/conversations", conversationRoutes({ data, ...dependencies }))
     .route("/presets", presetRoutes({ data, ...dependencies }));
 
   const app = new Hono()
     .use(async (c, next) => {
       await next();
-      if (c.res.status >= 400) {
+      if (c.res.status >= 400 && c.res.status < 500) {
         log.warn(
           { method: c.req.method, path: c.req.path, status: c.res.status },
           "Dashboard request failed",

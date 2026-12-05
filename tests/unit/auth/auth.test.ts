@@ -135,7 +135,7 @@ describe("auth", () => {
 
     await expect(
       auth.completeSignIn({ sessionUuid: "never-signed-in" }),
-    ).rejects.toThrow("Session not found");
+    ).rejects.toThrow("HTTP 404: Session validation failed");
     whisperApp.signInInBrowser({
       sessionUuid: "bad-profile-0000",
       profile: bob,

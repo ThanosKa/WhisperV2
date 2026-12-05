@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createDesktop, type Desktop } from "./desktop";
 import { createWebApp } from "@/main/webStack/web-app";
+import { createDesktopData } from "@/main/webStack/desktop-data";
 import { logger } from "@/main/logger/logger";
 
 let desktop: Desktop;
@@ -10,9 +11,12 @@ let app: ReturnType<typeof createWebApp>;
 beforeEach(async () => {
   desktop = createDesktop();
   app = createWebApp({
-    repositories: desktop.repositories,
-    currentUserId: () => desktop.signedIn.id,
-    currentCloudUser: () => desktop.signedIn.cloud,
+    data: createDesktopData({
+      repositories: desktop.repositories,
+      currentUserId: () => desktop.signedIn.id,
+      currentCloudUser: () => desktop.signedIn.cloud,
+      log: logger,
+    }),
     notifyPresetUpdate: (notice) => desktop.presetNotices.push(notice),
     log: logger,
     staticDir: null,

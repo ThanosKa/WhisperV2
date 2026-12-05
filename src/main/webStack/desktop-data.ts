@@ -1,11 +1,11 @@
 import type { Repositories } from "@/main/db/create-repositories";
 import { mergeCloudPlan, type CloudPlan } from "@/main/db/repositories/user";
 import type { Logger } from "@/main/logger/logger";
-import type { SettingsService } from "@/main/settings/settings-service";
+import type { DashboardData } from "@/main/webStack/dashboard-data";
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { SessionId } from "@/shared/session-id";
 
-export type WebAppDependencies = {
+type DesktopDataInputs = {
   repositories: Pick<Repositories, "session" | "user" | "preset"> & {
     ask: Pick<Repositories["ask"], "getAllAiMessagesBySessionId">;
     stt: Pick<Repositories["stt"], "getAllTranscriptsBySessionId">;
@@ -16,7 +16,6 @@ export type WebAppDependencies = {
   };
   currentUserId: () => string | null;
   currentCloudUser: () => CloudPlan | null;
-  notifyPresetUpdate: SettingsService["notifyPresetUpdate"];
   log: Logger;
 };
 
@@ -25,7 +24,7 @@ export function createDesktopData({
   currentUserId,
   currentCloudUser,
   log,
-}: WebAppDependencies) {
+}: DesktopDataInputs): DashboardData {
   const isCurrentUsersSession = ({
     sessionOwner,
   }: {
@@ -101,16 +100,33 @@ export function createDesktopData({
       log.warn("Cannot get user: not authenticated");
       return null;
     }
-    return mergeCloudPlan({
-      row: repositories.user.getById({ userId }),
-      cloud: currentCloudUser(),
-    });
+    return (
+      mergeCloudPlan({
+        row: repositories.user.getById({ userId }),
+        cloud: currentCloudUser(),
+      }) ?? null
+    );
   };
 
   const presets = () =>
     repositories.preset.getPresets({ userId: currentUserId() });
 
-  return { ownSession, sessions, sessionDetails, userProfile, presets };
+  return {
+    profile: userProfile,
+    sessions,
+    sessionDetails,
+    presets,
+    renameSession: ({ sessionId, title }) =>
+      ownSession({ sessionId, action: "rename" })
+        ? repositories.session.updateTitle({ id: sessionId, title })
+        : null,
+    deleteSession: (sessionId) => {
+      if (ownSession({ sessionId, action: "delete" })) {
+        repositories.session.deleteWithRelatedData(sessionId);
+      }
+    },
+    updatePreset: ({ id, changes }) => {
+      repositories.preset.update({ id, changes, userId: currentUserId() });
+    },
+  };
 }
-
-export type DesktopData = ReturnType<typeof createDesktopData>;

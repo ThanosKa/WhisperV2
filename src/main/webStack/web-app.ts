@@ -3,7 +3,9 @@ import path from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { createDesktopData, type WebAppDependencies } from "./desktop-data";
+import type { Logger } from "@/main/logger/logger";
+import type { SettingsService } from "@/main/settings/settings-service";
+import type { DashboardData } from "./dashboard-data";
 import { authRoutes } from "./routes/auth";
 import { conversationRoutes } from "./routes/conversations";
 import { presetRoutes } from "./routes/presets";
@@ -17,17 +19,22 @@ const isDirectory = (file: string) => {
   }
 };
 
-export function createWebApp(
-  dependencies: WebAppDependencies & { staticDir: string | null },
-) {
-  const { staticDir, log } = dependencies;
-  const data = createDesktopData(dependencies);
-
+export function createWebApp({
+  data,
+  notifyPresetUpdate,
+  log,
+  staticDir,
+}: {
+  data: DashboardData;
+  notifyPresetUpdate: SettingsService["notifyPresetUpdate"];
+  log: Pick<Logger, "warn" | "error">;
+  staticDir: string | null;
+}) {
   const api = new Hono()
     .route("/auth", authRoutes({ data }))
     .route("/user", userRoutes({ data }))
-    .route("/conversations", conversationRoutes({ data, ...dependencies }))
-    .route("/presets", presetRoutes({ data, ...dependencies }));
+    .route("/conversations", conversationRoutes({ data, log }))
+    .route("/presets", presetRoutes({ data, notifyPresetUpdate }));
 
   const app = new Hono()
     .use(async (c, next) => {

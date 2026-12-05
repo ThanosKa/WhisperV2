@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createDesktop, type Desktop } from "./desktop";
 import { createWebApp } from "@/main/webStack/web-app";
+import { createDesktopData } from "@/main/webStack/desktop-data";
 import { logger } from "@/main/logger/logger";
 
 let desktop: Desktop;
@@ -11,9 +12,12 @@ const T0 = 1_700_000_000;
 beforeEach(() => {
   desktop = createDesktop();
   const app = createWebApp({
-    repositories: desktop.repositories,
-    currentUserId: () => desktop.signedIn.id,
-    currentCloudUser: () => desktop.signedIn.cloud,
+    data: createDesktopData({
+      repositories: desktop.repositories,
+      currentUserId: () => desktop.signedIn.id,
+      currentCloudUser: () => desktop.signedIn.cloud,
+      log: logger,
+    }),
     notifyPresetUpdate: () => undefined,
     log: logger,
     staticDir: null,

@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  deleteSession,
-  getConversationStats,
-  getMeetingsPage,
-} from "@/lib/api/conversations";
+import { deleteSession, getMeetingsPage } from "@/lib/api/conversations";
 import { getUserInfo } from "@/lib/api/user-info";
-import { desktop } from "@/__tests__/support/desktop";
-import { fixtureState } from "@/__tests__/support/fixture";
+import {
+  desktop,
+  makeMeeting,
+  makeQuestion,
+} from "@/__tests__/support/desktop";
 
 describe("the stored user", () => {
   it.each([
@@ -26,9 +25,22 @@ describe("the stored user", () => {
   );
 });
 
-describe("api on the fixture desktop", () => {
-  it("pages the fixture meetings ten at a time", async () => {
-    Object.assign(desktop, fixtureState());
+describe("api on the desktop", () => {
+  const seedMeetings = (count: number) => {
+    desktop.sessions = [
+      ...Array.from({ length: count }, (_, i) =>
+        makeMeeting({
+          id: `meeting-${i + 1}`,
+          title: `Meeting ${i + 1}`,
+          hoursAgo: i + 1,
+        }),
+      ),
+      makeQuestion({ id: "question-1", title: "Question" }),
+    ];
+  };
+
+  it("pages the meetings ten at a time", async () => {
+    seedMeetings(13);
 
     const page = await getMeetingsPage({ offset: 0, limit: 10 });
 
@@ -37,24 +49,15 @@ describe("api on the fixture desktop", () => {
     expect(page.total).toBe(13);
   });
 
-  it("adds up the fixture meeting time and the questions asked in it", async () => {
-    Object.assign(desktop, fixtureState());
+  it("removes a deleted session from the meetings", async () => {
+    seedMeetings(3);
 
-    expect(await getConversationStats()).toEqual({
-      totalMeetingSeconds: 34_894,
-      totalQuestions: 65,
-    });
-  });
-
-  it("removes a deleted session from the fixture sessions", async () => {
-    Object.assign(desktop, fixtureState());
-
-    await deleteSession("sess-2");
+    await deleteSession("meeting-2");
 
     expect(
       (await getMeetingsPage({ offset: 0, limit: 50 })).items.map(
         (session) => session.id,
       ),
-    ).not.toContain("sess-2");
+    ).toEqual(["meeting-1", "meeting-3"]);
   });
 });

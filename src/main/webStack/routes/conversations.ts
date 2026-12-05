@@ -4,10 +4,8 @@ import { z } from "zod";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { nowSeconds } from "@/main/db/now-seconds";
 import type { SessionRow } from "@/main/db/repositories/session";
-import type {
-  DesktopData,
-  WebAppDependencies,
-} from "@/main/webStack/desktop-data";
+import type { Logger } from "@/main/logger/logger";
+import type { DashboardData } from "@/main/webStack/dashboard-data";
 import { PageQuerySchema, paged } from "@/main/webStack/inputs";
 
 const SessionParamSchema = z.object({ session_id: SessionIdSchema });
@@ -38,9 +36,11 @@ const includesText = ({
 
 export function conversationRoutes({
   data,
-  repositories,
   log,
-}: { data: DesktopData } & Pick<WebAppDependencies, "repositories" | "log">) {
+}: {
+  data: DashboardData;
+  log: Pick<Logger, "warn">;
+}) {
   const detailsOrNull = (sessionId: SessionId) => {
     try {
       return data.sessionDetails(sessionId);
@@ -89,23 +89,19 @@ export function conversationRoutes({
       }),
       (c) => {
         const { session_id: sessionId } = c.req.valid("param");
-        if (!data.ownSession({ sessionId, action: "rename" })) {
+        const renamed = data.renameSession({
+          sessionId,
+          title: c.req.valid("json").title,
+        });
+        if (!renamed) {
           return c.json({ success: false, error: "Unauthorized" }, 200);
         }
-        return c.json(
-          repositories.session.updateTitle({
-            id: sessionId,
-            title: c.req.valid("json").title,
-          }),
-          200,
-        );
+        return c.json(renamed, 200);
       },
     )
     .delete("/:session_id", zValidator("param", SessionParamSchema), (c) => {
       const { session_id: sessionId } = c.req.valid("param");
-      if (data.ownSession({ sessionId, action: "delete" })) {
-        repositories.session.deleteWithRelatedData(sessionId);
-      }
+      data.deleteSession(sessionId);
       return c.json({ message: "Session deleted successfully" }, 200);
     })
     .get("/stats", (c) => {

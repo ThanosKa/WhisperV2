@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchPopup } from "@/components/layout/search-popup";
+import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
   desktop,
   makeMeeting,
@@ -70,12 +71,27 @@ describe("SearchPopup", () => {
   });
 
   it("searches the summaries too when the query starts with a hash", async () => {
+    desktop.content["meeting-2"] = {
+      summary: {
+        session_id: SessionIdSchema.parse("meeting-2"),
+        generated_at: 0,
+        model: null,
+        text: "Notes",
+        tldr: "We agreed on the launch plan",
+        bullet_json: "[]",
+        action_json: "[]",
+        tokens_used: null,
+        updated_at: 0,
+        sync_state: "clean",
+      },
+    };
     const user = userEvent.setup();
     render(<SearchPopup isOpen onClose={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "#plan");
 
     await screen.findByText("Product Review");
+    expect(screen.queryByText("Team Sync")).not.toBeInTheDocument();
     expect(
       sentRequests.some(
         (request) =>

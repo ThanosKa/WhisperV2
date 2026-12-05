@@ -6,6 +6,7 @@ import { userIdOf } from "@/main/db/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { SettingsService } from "@/main/settings/settings-service";
 import { logger } from "@/main/logger/logger";
+import { createDesktopData } from "./desktop-data";
 import { createWebApp } from "./web-app";
 import { startWebStack } from "./web-stack";
 
@@ -38,12 +39,15 @@ export async function startDashboard({
   }
 
   const webApp = createWebApp({
-    repositories,
-    currentUserId: () => userIdOf(auth.currentUser()),
-    currentCloudUser: () => {
-      const user = auth.currentUser();
-      return user.kind === "signedIn" ? user.profile : null;
-    },
+    data: createDesktopData({
+      repositories,
+      currentUserId: () => userIdOf(auth.currentUser()),
+      currentCloudUser: () => {
+        const user = auth.currentUser();
+        return user.kind === "signedIn" ? user.profile : null;
+      },
+      log,
+    }),
     notifyPresetUpdate: settingsService.notifyPresetUpdate,
     log,
     staticDir: dir,

@@ -14,7 +14,8 @@
     ],
     "paths": {
       "@/*": ["./*", "../src/*"],
-      "@desktop/*": ["../src/*"]
+      "@desktop/*": ["../src/*"],
+      "@desktop-tests/*": ["../tests/*"]
     },
     "target": "ES2017"
   },

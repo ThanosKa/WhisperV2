@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createLogger } from "@/main/logger/logger";
 import { createWebApp } from "@/main/webStack/web-app";
+import { createDesktopData } from "@/main/webStack/desktop-data";
 import { startWebStack } from "@/main/webStack/web-stack";
 import { createDesktop, type Desktop } from "./desktop";
 
@@ -17,19 +18,24 @@ const write = (file: string, text: string) => {
   fs.writeFileSync(path.join(staticDir, file), text);
 };
 
-const buildApp = () =>
-  createWebApp({
-    repositories: desktop.repositories,
-    currentUserId: () => desktop.signedIn.id,
-    currentCloudUser: () => desktop.signedIn.cloud,
-    notifyPresetUpdate: () => undefined,
-    log: createLogger({
-      level: "info",
-      pretty: false,
-      destination: { write: (line) => logLines.push(line) },
+const buildApp = () => {
+  const log = createLogger({
+    level: "info",
+    pretty: false,
+    destination: { write: (line) => logLines.push(line) },
+  });
+  return createWebApp({
+    data: createDesktopData({
+      repositories: desktop.repositories,
+      currentUserId: () => desktop.signedIn.id,
+      currentCloudUser: () => desktop.signedIn.cloud,
+      log,
     }),
+    notifyPresetUpdate: () => undefined,
+    log,
     staticDir,
   });
+};
 
 beforeEach(() => {
   desktop = createDesktop();

@@ -302,6 +302,50 @@ describe("preset repository", () => {
       presets.getById({ id: defaultPreset.id, userId: "bob" })?.append_text,
     ).toBe("");
   });
+
+  test("a title change on a default preset changes it for no one (B11)", () => {
+    const presets = createPresetRepository({ db });
+
+    presets.update({
+      id: "sales",
+      changes: { title: "Renamed" },
+      userId: "ann",
+    });
+
+    const titleFor = (userId: string) =>
+      presets.getPresets({ userId }).find((preset) => preset.id === "sales")
+        ?.title;
+    expect(titleFor("ann")).toBe("Sales");
+    expect(titleFor("bob")).toBe("Sales");
+  });
+
+  test("a default preset's prompt is the shipped text, whatever an older release stored (B12)", () => {
+    db.prepare(
+      "UPDATE prompt_presets SET prompt = 'old' WHERE id = 'sales'",
+    ).run();
+
+    const sales = createPresetRepository({ db })
+      .getPresets({ userId: "ann" })
+      .find((preset) => preset.id === "sales");
+
+    expect(sales?.prompt).toMatch(/^You are a real-time AI sales assistant/);
+  });
+
+  test("a custom preset row is never offered (B21)", () => {
+    addCustom({ id: "a1", uid: "ann", title: "Ann preset" });
+
+    expect(
+      createPresetRepository({ db })
+        .getPresets({ userId: "ann" })
+        .map((preset) => preset.id),
+    ).toEqual([
+      "customer-support",
+      "meetings",
+      "recruiting",
+      "sales",
+      "school",
+    ]);
+  });
 });
 
 describe("ask, stt, summary and insights repositories", () => {

@@ -38,7 +38,12 @@ const defaultTriggers: SummaryServiceDependencies["triggers"] = {
   },
 };
 
-const build = (triggers = defaultTriggers) => {
+const build = (
+  triggers = defaultTriggers,
+  presets: SummaryServiceDependencies["presets"] = {
+    getPresets: async () => [],
+  },
+) => {
   summary = createSummaryService({
     llm: {
       chat: async (payload) => {
@@ -48,7 +53,7 @@ const build = (triggers = defaultTriggers) => {
     },
     sessions: repositories.session,
     summaries: repositories.summary,
-    presets: { getPresets: async () => [] },
+    presets,
     windows,
     triggers,
   });
@@ -203,5 +208,37 @@ describe("each turn", () => {
         }),
       }),
     ]);
+  });
+});
+
+describe("the analysis preset", () => {
+  const sales = {
+    id: "sales",
+    uid: "",
+    title: "Sales",
+    prompt: "You are a real-time AI sales assistant.",
+    is_default: 1,
+    created_at: null,
+    sync_state: null,
+    append_text: "",
+  };
+
+  test("an unknown preset after a known one sends the meeting profile and no role (B21)", async () => {
+    build(defaultTriggers, { getPresets: async () => [sales] });
+
+    expect(await summary.setAnalysisPreset({ presetId: "sales" })).toEqual({
+      success: true,
+    });
+    expect(
+      await summary.setAnalysisPreset({ presetId: "no-such-preset" }),
+    ).toEqual({ success: false, error: "preset_not_found" });
+    await say([short, short, long]);
+
+    expect(requests).toMatchObject([{ profile: "meeting_analysis", role: "" }]);
+    expect(summary.getCurrentContext()).toEqual({
+      analysisProfile: "meeting_analysis",
+      selectedPresetId: null,
+      roleText: "",
+    });
   });
 });

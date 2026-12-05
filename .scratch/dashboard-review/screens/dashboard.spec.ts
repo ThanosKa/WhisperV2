@@ -1,8 +1,5 @@
 import { expect, test as base, type Page } from "@playwright/test";
-import {
-  FIXTURE_NOW,
-  fixtureState,
-} from "../../../whisper_web/__tests__/support/fixture";
+import { FIXTURE_NOW, fixtureState } from "./dataset";
 import type { Scenario } from "./scenarios";
 
 const port = Number(process.env["SCREENS_PORT"]);

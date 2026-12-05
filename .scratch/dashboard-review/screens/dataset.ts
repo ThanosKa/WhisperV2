@@ -1,8 +1,10 @@
-import type { PromptPreset, Session } from "@/lib/api/types";
+// The fixed desktop the screenshots are taken on: the same pages on every run.
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import type { MemoryDesktop } from "@desktop-tests/support/memory-dashboard-data";
 
 type DesktopUser = NonNullable<MemoryDesktop["user"]>;
+type PromptPreset = MemoryDesktop["presets"][number];
+type Session = MemoryDesktop["sessions"][number];
 
 export const FIXTURE_NOW = 1_768_478_400;
 

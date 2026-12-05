@@ -4,10 +4,8 @@ import { useState, Suspense } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { getSessionDetails, deleteSession } from "@/lib/api/conversations";
+import { getSessionDetails } from "@/lib/api/conversations";
 import { type SessionDetails } from "@/lib/api/types";
-import { useToast } from "@/hooks/use-toast";
 import { TranscriptViewer } from "@/components/activity/transcript-viewer";
 import { TranscriptSidebar } from "@/components/activity/transcript-sidebar";
 import { SessionHeader } from "@/components/activity/session-header";
@@ -15,6 +13,7 @@ import { SessionSummary } from "@/components/activity/session-summary";
 import { QaList } from "@/components/activity/qa-list";
 import { pairQuestions } from "@/components/activity/qa-pairs";
 import { sessionDisplay } from "@/components/activity/session-display";
+import { useSessionDelete } from "@/components/activity/use-session-delete";
 import { reportError } from "@/lib/report-error";
 
 function LoadingScreen({ background }: { background: string }) {
@@ -84,33 +83,16 @@ function SessionDetailsContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("sessionId");
   const router = useRouter();
-  const [deleting, setDeleting] = useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showTranscriptSidebar, setShowTranscriptSidebar] = useState(false);
-  const { toast } = useToast();
+  const sessionDelete = useSessionDelete({
+    onDeleted: () => router.push("/activity"),
+  });
 
   const showLoadedDetails = (details: SessionDetails | null) => {
     if (details) {
       setSessionDetails(details);
     }
     setIsLoading(false);
-  };
-
-  const handleDelete = async () => {
-    if (!sessionId) return;
-    setDeleting(true);
-    try {
-      const result = await deleteSession(sessionId);
-      toast({
-        title: { deleted: "Activity deleted", notFound: "Session not found" }[
-          result
-        ],
-      });
-      router.push("/activity");
-    } catch {
-      toast({ title: "Error", variant: "destructive" });
-      setDeleting(false);
-    }
   };
 
   const askMessages = sessionDetails?.ai_messages ?? [];
@@ -156,8 +138,8 @@ function SessionDetailsContent() {
             <div className="space-y-8">
               <SessionHeader
                 session={sessionDetails.session}
-                deleting={deleting}
-                onDelete={() => setShowDeleteConfirm(true)}
+                deleting={sessionDelete.deletingId !== null}
+                onDelete={() => sessionDelete.ask(sessionDetails.session.id)}
                 onRenamed={(session) =>
                   setSessionDetails((prev) => prev && { ...prev, session })
                 }
@@ -196,20 +178,7 @@ function SessionDetailsContent() {
         pairs={pairs}
       />
 
-      <ConfirmDialog
-        open={showDeleteConfirm}
-        onOpenChange={setShowDeleteConfirm}
-        title="Delete"
-        description="Are you sure you want to delete this activity? This cannot be undone."
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        variant="destructive"
-        loading={deleting}
-        onConfirm={() => {
-          void handleDelete();
-          setShowDeleteConfirm(false);
-        }}
-      />
+      {sessionDelete.dialog}
     </>
   );
 }

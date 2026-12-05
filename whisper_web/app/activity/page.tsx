@@ -1,13 +1,13 @@
 "use client";
 
 import { useSignedInUser } from "@/lib/signed-in-user";
-import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   SessionList,
   type ActivityTab,
 } from "@/components/activity/session-list";
 import { StatsCards } from "@/components/activity/stats-cards";
 import { useActivitySessions } from "@/components/activity/use-activity-sessions";
+import { useSessionDelete } from "@/components/activity/use-session-delete";
 
 const TABS = [
   { id: "meetings", label: "Meetings" },
@@ -24,7 +24,8 @@ const getGreeting = () => {
 export default function ActivityPage() {
   const userInfo = useSignedInUser();
   const activity = useActivitySessions();
-  const { activeTab, deletingId, deleteConfirmId } = activity;
+  const { activeTab } = activity;
+  const sessionDelete = useSessionDelete({ onDeleted: activity.remove });
 
   const list = activity[activeTab];
 
@@ -68,28 +69,14 @@ export default function ActivityPage() {
             type={activeTab}
             list={list.list}
             onReachEnd={list.loadMore}
-            deletingId={deletingId}
-            onDelete={activity.setDeleteConfirmId}
+            deletingId={sessionDelete.deletingId}
+            onDelete={sessionDelete.ask}
             onRenamed={list.replace}
           />
         </div>
       </div>
 
-      <ConfirmDialog
-        open={!!deleteConfirmId}
-        onOpenChange={(open) =>
-          activity.setDeleteConfirmId(open ? deleteConfirmId : null)
-        }
-        title="Delete"
-        description="Are you sure you want to delete this activity? This cannot be undone."
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        variant="destructive"
-        loading={!!deletingId && deleteConfirmId === deletingId}
-        onConfirm={() => {
-          if (deleteConfirmId) void activity.handleDelete(deleteConfirmId);
-        }}
-      />
+      {sessionDelete.dialog}
     </div>
   );
 }

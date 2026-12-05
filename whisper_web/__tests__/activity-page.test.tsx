@@ -194,7 +194,7 @@ describe("ActivityPage", () => {
     ).toBeInTheDocument();
   });
 
-  it.fails("keeps the delete dialog open on Escape while the delete runs", async () => {
+  it("keeps the delete dialog open on Escape while the delete runs", async () => {
     server.use(http.delete("/api/conversations/:id", () => delay("infinite")));
     const user = userEvent.setup();
     render(<ActivityPage />);

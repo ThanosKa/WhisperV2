@@ -580,7 +580,7 @@ describe("SessionDetailsPage", () => {
     ).toBe(true);
   });
 
-  it.fails("S17: keeps the confirm dialog open with Please wait while the delete runs", async () => {
+  it("S17: keeps the confirm dialog open with Please wait while the delete runs", async () => {
     server.use(http.delete("/api/conversations/:id", () => delay("infinite")));
     const user = userEvent.setup();
     open(finishedMeeting());

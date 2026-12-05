@@ -1,61 +1,40 @@
+import { parseResponse } from "hono/client";
 import { client } from "./client";
-import type { ConversationStats, SessionDetails, SessionPage } from "./types";
+import type { SessionDetails } from "./types";
 
-export const searchConversationsPage = async (params: {
+const pageQuery = ({ offset, limit }: { offset: number; limit: number }) => ({
+  offset: String(offset),
+  limit: String(limit),
+});
+
+export const searchConversationsPage = ({
+  query,
+  scope,
+  ...page
+}: {
   query: string;
   scope: "title" | "all";
   offset: number;
   limit: number;
-}): Promise<SessionPage> => {
-  const { query, scope, offset, limit } = params;
+}) =>
+  parseResponse(
+    client.api.conversations.search.page.$get({
+      query: { q: query, scope, ...pageQuery(page) },
+    }),
+  );
 
-  const response = await client.api.conversations.search.page.$get({
-    query: {
-      q: query,
-      scope,
-      offset: String(offset),
-      limit: String(limit),
-    },
-  });
-  if (!response.ok) {
-    throw new Error("Failed to search conversations (page)");
-  }
-  return response.json();
-};
+export const getMeetingsPage = (page: { offset: number; limit: number }) =>
+  parseResponse(
+    client.api.conversations.meetings.$get({ query: pageQuery(page) }),
+  );
 
-export const getMeetingsPage = async ({
-  offset,
-  limit,
-}: {
-  offset: number;
-  limit: number;
-}): Promise<SessionPage> => {
-  const response = await client.api.conversations.meetings.$get({
-    query: { offset: String(offset), limit: String(limit) },
-  });
-  if (!response.ok) throw new Error("Failed to fetch meetings page");
-  return response.json();
-};
+export const getQuestionsPage = (page: { offset: number; limit: number }) =>
+  parseResponse(
+    client.api.conversations.questions.$get({ query: pageQuery(page) }),
+  );
 
-export const getQuestionsPage = async ({
-  offset,
-  limit,
-}: {
-  offset: number;
-  limit: number;
-}): Promise<SessionPage> => {
-  const response = await client.api.conversations.questions.$get({
-    query: { offset: String(offset), limit: String(limit) },
-  });
-  if (!response.ok) throw new Error("Failed to fetch questions page");
-  return response.json();
-};
-
-export const getConversationStats = async (): Promise<ConversationStats> => {
-  const response = await client.api.conversations.stats.$get();
-  if (!response.ok) throw new Error("Failed to fetch conversation stats");
-  return response.json();
-};
+export const getConversationStats = () =>
+  parseResponse(client.api.conversations.stats.$get());
 
 export const getSessionDetails = async (
   sessionId: string,

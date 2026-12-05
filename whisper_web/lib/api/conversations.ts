@@ -59,10 +59,11 @@ export const getConversationStats = async (): Promise<ConversationStats> => {
 
 export const getSessionDetails = async (
   sessionId: string,
-): Promise<SessionDetails> => {
+): Promise<SessionDetails | null> => {
   const response = await client.api.conversations[":session_id"].$get({
     param: { session_id: sessionId },
   });
+  if (response.status === 404) return null;
   if (!response.ok) throw new Error("Failed to fetch session details");
   return response.json();
 };
@@ -73,20 +74,26 @@ export const updateSessionTitle = async ({
 }: {
   sessionId: string;
   title: string;
-}): Promise<void> => {
+}): Promise<"renamed" | "notFound"> => {
   const response = await client.api.conversations[":session_id"].$put({
     param: { session_id: sessionId },
     json: { title },
   });
+  if (response.status === 404) return "notFound";
   if (!response.ok) {
     const text = await response.text();
     throw new Error(`Failed to update title: ${response.status} ${text}`);
   }
+  return "renamed";
 };
 
-export const deleteSession = async (sessionId: string): Promise<void> => {
+export const deleteSession = async (
+  sessionId: string,
+): Promise<"deleted" | "notFound"> => {
   const response = await client.api.conversations[":session_id"].$delete({
     param: { session_id: sessionId },
   });
+  if (response.status === 404) return "notFound";
   if (!response.ok) throw new Error("Failed to delete session");
+  return "deleted";
 };

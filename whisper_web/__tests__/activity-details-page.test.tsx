@@ -266,7 +266,7 @@ describe("SessionDetailsPage", () => {
     ).toHaveAttribute("href", "/activity");
   });
 
-  it.fails("does not report a missing session as an error", async () => {
+  it("does not report a missing session as an error", async () => {
     const consoleError = vi.spyOn(console, "error");
     openAt("missing");
 
@@ -315,7 +315,7 @@ describe("SessionDetailsPage", () => {
     expect(await screen.findByText("Title updated")).toBeInTheDocument();
   });
 
-  it.fails.each([
+  it.each([
     ["deleted in another window", () => (desktop.sessions = [])],
     [
       "now another user's",
@@ -380,7 +380,7 @@ describe("SessionDetailsPage", () => {
     ).toBe(true);
   });
 
-  it.fails("Y11: says the session was not found when it was deleted before the confirm, and goes back", async () => {
+  it("Y11: says the session was not found when it was deleted before the confirm, and goes back", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 

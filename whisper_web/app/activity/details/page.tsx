@@ -107,8 +107,12 @@ function SessionDetailsContent() {
     if (!sessionId) return;
     setDeleting(true);
     try {
-      await deleteSession(sessionId);
-      toast({ title: "Activity deleted" });
+      const result = await deleteSession(sessionId);
+      toast({
+        title: { deleted: "Activity deleted", notFound: "Session not found" }[
+          result
+        ],
+      });
       router.push("/activity");
     } catch {
       toast({ title: "Error", variant: "destructive" });
@@ -123,12 +127,23 @@ function SessionDetailsContent() {
 
     setSavingTitle(true);
     try {
-      await updateSessionTitle({ sessionId, title: t });
-      setSessionDetails((prev) =>
-        prev ? { ...prev, session: { ...prev.session, title: t } } : prev,
-      );
-      setEditingTitle(false);
-      toast({ title: "Title updated" });
+      const result = await updateSessionTitle({ sessionId, title: t });
+      switch (result) {
+        case "renamed":
+          setSessionDetails((prev) =>
+            prev ? { ...prev, session: { ...prev.session, title: t } } : prev,
+          );
+          setEditingTitle(false);
+          toast({ title: "Title updated" });
+          break;
+        case "notFound":
+          setSessionDetails(null);
+          break;
+        default: {
+          const _exhaustive: never = result;
+          return _exhaustive;
+        }
+      }
     } catch {
       toast({ title: "Error", variant: "destructive" });
     }

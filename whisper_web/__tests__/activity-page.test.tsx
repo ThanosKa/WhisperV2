@@ -228,7 +228,7 @@ describe("ActivityPage", () => {
     );
   });
 
-  it.fails("S5: a rename of a session another window deleted says not found and keeps the old title", async () => {
+  it("S5: a rename of a session another window deleted says not found and keeps the old title", async () => {
     const user = userEvent.setup();
     render(<ActivityPage />);
 
@@ -246,7 +246,7 @@ describe("ActivityPage", () => {
     expect(screen.queryByText("Title updated")).not.toBeInTheDocument();
   });
 
-  it.fails("Y11: deleting a session another window deleted says not found and drops the card", async () => {
+  it("Y11: deleting a session another window deleted says not found and drops the card", async () => {
     const user = userEvent.setup();
     render(<ActivityPage />);
 

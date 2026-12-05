@@ -116,13 +116,17 @@ export function useActivitySessions() {
   const handleDelete = async (sessionId: string) => {
     setDeletingId(sessionId);
     try {
-      await deleteSession(sessionId);
+      const result = await deleteSession(sessionId);
       setMeetings((meetings) => meetings.filter((s) => s.id !== sessionId));
       setQuestions((questions) => questions.filter((s) => s.id !== sessionId));
 
       await fetchSessions();
 
-      toast({ title: "Activity deleted" });
+      toast({
+        title: { deleted: "Activity deleted", notFound: "Session not found" }[
+          result
+        ],
+      });
     } catch {
       toast({ title: "Error", variant: "destructive" });
     }

@@ -53,11 +53,26 @@ export function SessionCard({
     setSaving(true);
 
     try {
-      await updateSessionTitle({ sessionId: session.id, title: t });
+      const result = await updateSessionTitle({
+        sessionId: session.id,
+        title: t,
+      });
       setIsEditing(false);
-      if (onTitleUpdate) onTitleUpdate();
-
-      toast({ title: "Title updated" });
+      switch (result) {
+        case "renamed":
+          if (onTitleUpdate) onTitleUpdate();
+          toast({ title: "Title updated" });
+          break;
+        case "notFound":
+          setOptimisticTitle(previousTitle);
+          setTitle(previousTitle);
+          toast({ title: "Session not found" });
+          break;
+        default: {
+          const _exhaustive: never = result;
+          return _exhaustive;
+        }
+      }
     } catch {
       setOptimisticTitle(previousTitle);
       toast({ title: "Error", variant: "destructive" });

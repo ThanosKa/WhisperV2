@@ -29,7 +29,13 @@ fi
 
 # The server runs the real createWebApp. electron's logger is swapped for a silent one;
 # nothing else is stubbed, and better-sqlite3 is never loaded.
-node_modules/.bin/esbuild "$here/server.ts" --bundle --platform=node --format=esm \
+# The lockfile has no esbuild since #48, so fall back to a one-off pnpm dlx that leaves package.json alone.
+if [ -x node_modules/.bin/esbuild ]; then
+  esbuild=(node_modules/.bin/esbuild)
+else
+  esbuild=(pnpm dlx esbuild@0.28.2)
+fi
+"${esbuild[@]}" "$here/server.ts" --bundle --platform=node --format=esm \
   --target=node26 --packages=external --tsconfig="$here/tsconfig.json" \
   --alias:@/main/logger/logger="$here/stubs/logger.ts" \
   --outfile="$here/.build/server.mjs" --log-level=warning

@@ -3,6 +3,8 @@
 import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { Search, MessageSquare, HelpCircle } from "lucide-react";
 import { type Session } from "@/lib/api/types";
+import { type PagedList } from "@/hooks/use-paged-list";
+import { type SearchQuery } from "./search-query";
 
 function SearchResultRow({
   result,
@@ -46,28 +48,73 @@ function SearchResultRow({
   );
 }
 
-type SearchResultsProps = {
+type ListedProps = {
   searchQuery: string;
-  results: Session[];
-  isLoading: boolean;
-  isLoadingMore: boolean;
-  hasMore: boolean;
+  list: PagedList;
   onReachEnd: () => void;
   onSelect: (sessionId: string) => void;
 };
 
+function Listed({ searchQuery, list, onReachEnd, onSelect }: ListedProps) {
+  switch (list.kind) {
+    case "loading":
+      return (
+        <div className="p-6 text-center">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-3"></div>
+          <p className="text-muted-foreground text-sm">Searching...</p>
+        </div>
+      );
+    case "idle":
+      return <NoResults searchQuery={searchQuery} />;
+    case "ready":
+    case "loadingMore":
+      break;
+    default: {
+      const _exhaustive: never = list;
+      return _exhaustive;
+    }
+  }
+  if (list.items.length === 0) return <NoResults searchQuery={searchQuery} />;
+  return (
+    <div className="divide-y">
+      {list.items.map((result) => (
+        <SearchResultRow key={result.id} result={result} onSelect={onSelect} />
+      ))}
+      {list.kind === "loadingMore" && (
+        <div className="p-4 text-center">
+          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary mx-auto mb-2"></div>
+          <p className="text-muted-foreground text-xs">Loading more...</p>
+        </div>
+      )}
+      {list.nextOffset === null ? (
+        <div className="text-center py-4 text-muted-foreground text-xs">
+          End.
+        </div>
+      ) : (
+        <LoadMoreSentinel testId="search-sentinel" onVisible={onReachEnd} />
+      )}
+    </div>
+  );
+}
+
+function NoResults({ searchQuery }: { searchQuery: string }) {
+  return (
+    <div className="p-6 text-center">
+      <Search className="h-8 w-8 text-muted-foreground/50 mx-auto mb-3" />
+      <p className="text-muted-foreground text-sm">
+        No results found for &quot;{searchQuery}&quot;
+      </p>
+    </div>
+  );
+}
+
 export function SearchResults({
-  searchQuery,
-  results,
-  isLoading,
-  isLoadingMore,
-  hasMore,
-  onReachEnd,
-  onSelect,
-}: SearchResultsProps) {
+  query,
+  ...listed
+}: ListedProps & { query: Exclude<SearchQuery, { kind: "empty" }> }) {
   return (
     <div className="max-h-[400px] overflow-y-auto">
-      {searchQuery.trim() === "?" ? (
+      {query.kind === "help" ? (
         <div className="p-6 text-center">
           <HelpCircle className="h-8 w-8 text-muted-foreground/60 mx-auto mb-3" />
           <h3 className="font-medium text-base mb-2">Help with searching</h3>
@@ -75,41 +122,8 @@ export function SearchResults({
             Use this tool to quickly search for activity across Whisper.
           </p>
         </div>
-      ) : isLoading ? (
-        <div className="p-6 text-center">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mx-auto mb-3"></div>
-          <p className="text-muted-foreground text-sm">Searching...</p>
-        </div>
-      ) : results.length > 0 ? (
-        <div className="divide-y">
-          {results.map((result) => (
-            <SearchResultRow
-              key={result.id}
-              result={result}
-              onSelect={onSelect}
-            />
-          ))}
-          {isLoadingMore && (
-            <div className="p-4 text-center">
-              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary mx-auto mb-2"></div>
-              <p className="text-muted-foreground text-xs">Loading more...</p>
-            </div>
-          )}
-          {hasMore ? (
-            <LoadMoreSentinel onVisible={onReachEnd} />
-          ) : (
-            <div className="text-center py-4 text-muted-foreground text-xs">
-              End.
-            </div>
-          )}
-        </div>
       ) : (
-        <div className="p-6 text-center">
-          <Search className="h-8 w-8 text-muted-foreground/50 mx-auto mb-3" />
-          <p className="text-muted-foreground text-sm">
-            No results found for &quot;{searchQuery}&quot;
-          </p>
-        </div>
+        <Listed {...listed} />
       )}
     </div>
   );

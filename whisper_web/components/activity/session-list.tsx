@@ -3,6 +3,7 @@
 import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { Loader2 } from "lucide-react";
 import { type Session } from "@/lib/api/types";
+import { type PagedList } from "@/hooks/use-paged-list";
 import { SessionCard } from "./session-card";
 
 export type ActivityTab = "meetings" | "questions";
@@ -33,47 +34,60 @@ function EmptyState({ type }: { type: ActivityTab }) {
 
 type SessionListProps = {
   type: ActivityTab;
-  sessions: Session[];
-  isLoadingMore: boolean;
-  hasMore: boolean;
+  list: PagedList;
   onReachEnd: () => void;
   deletingId: string | null;
   onDelete: (id: string) => void;
-  onTitleUpdate: () => void;
+  onRenamed: (session: Session) => void;
 };
 
 export function SessionList({
   type,
-  sessions,
-  isLoadingMore,
-  hasMore,
+  list,
   onReachEnd,
   deletingId,
   onDelete,
-  onTitleUpdate,
+  onRenamed,
 }: SessionListProps) {
-  if (sessions.length === 0) return <EmptyState type={type} />;
+  switch (list.kind) {
+    case "idle":
+    case "loading":
+      return (
+        <div className="flex flex-col items-center justify-center py-16">
+          <Loader2 className="h-8 w-8 text-ink-faint animate-spin mb-4" />
+          <p className="text-ink-muted">Loading your activity...</p>
+        </div>
+      );
+    case "ready":
+    case "loadingMore":
+      break;
+    default: {
+      const _exhaustive: never = list;
+      return _exhaustive;
+    }
+  }
+  if (list.items.length === 0) return <EmptyState type={type} />;
 
   return (
     <div className="space-y-4">
-      {sessions.map((session) => (
+      {list.items.map((session) => (
         <SessionCard
           key={session.id}
           session={session}
           onDelete={onDelete}
           deletingId={deletingId}
-          onTitleUpdate={onTitleUpdate}
+          onRenamed={onRenamed}
         />
       ))}
-      {isLoadingMore && (
+      {list.kind === "loadingMore" && (
         <div className="flex justify-center py-8">
           <Loader2 className="h-6 w-6 text-ink-faint animate-spin" />
         </div>
       )}
-      {hasMore ? (
-        <LoadMoreSentinel testId={`${type}-sentinel`} onVisible={onReachEnd} />
-      ) : (
+      {list.nextOffset === null ? (
         <div className="text-center py-8 text-ink-subtle text-sm">End.</div>
+      ) : (
+        <LoadMoreSentinel testId={`${type}-sentinel`} onVisible={onReachEnd} />
       )}
     </div>
   );

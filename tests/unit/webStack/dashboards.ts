@@ -40,7 +40,13 @@ export type DashboardDriver = {
     speaker: string;
     text: string;
   }) => void;
-  saveSummary: (s: { sessionId: string; tldr: string; text: string }) => void;
+  saveSummary: (s: {
+    sessionId: string;
+    tldr: string;
+    text: string;
+    bulletJson?: string;
+    actionJson?: string;
+  }) => void;
   saveInsight: (i: {
     sessionId: string;
     analysisRound: number;
@@ -77,13 +83,19 @@ const sqliteDashboard = (): DashboardDriver => {
         speaker,
         text,
       }),
-    saveSummary: ({ sessionId, tldr, text }) =>
+    saveSummary: ({
+      sessionId,
+      tldr,
+      text,
+      bulletJson = "[]",
+      actionJson = "[]",
+    }) =>
       void repositories.summary.saveSummary({
         sessionId: SessionIdSchema.parse(sessionId),
         tldr,
         text,
-        bullet_json: "[]",
-        action_json: "[]",
+        bullet_json: bulletJson,
+        action_json: actionJson,
       }),
     saveInsight: ({ sessionId, analysisRound, payload }) =>
       void repositories.summary.saveInsight({
@@ -179,15 +191,21 @@ const memoryDashboard = (): DashboardDriver => {
         },
       ];
     },
-    saveSummary: ({ sessionId, tldr, text }) => {
+    saveSummary: ({
+      sessionId,
+      tldr,
+      text,
+      bulletJson = "[]",
+      actionJson = "[]",
+    }) => {
       contentOf(sessionId).summary = {
         session_id: SessionIdSchema.parse(sessionId),
         generated_at: 0,
         model: null,
         text,
         tldr,
-        bullet_json: "[]",
-        action_json: "[]",
+        bullet_json: bulletJson,
+        action_json: actionJson,
         tokens_used: null,
         updated_at: 0,
         sync_state: "clean",

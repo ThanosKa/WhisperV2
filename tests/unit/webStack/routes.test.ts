@@ -283,6 +283,29 @@ describe.each(DASHBOARDS)(
         expect((await call("/api/conversations/b1")).status).toBe(200);
       });
 
+      test("characterization: delete of a missing session deletes nothing", async () => {
+        seedTwoUsers();
+
+        await call("/api/conversations/nope", { method: "DELETE" });
+
+        expect(
+          itemIdsOf((await call("/api/conversations/meetings")).body),
+        ).toEqual(["m2", "m1"]);
+      });
+
+      test("characterization: signed out, rename and delete change nothing", async () => {
+        seedTwoUsers();
+        desktop.signOut();
+
+        await call("/api/conversations/m1", json({ title: "Kickoff" }, "PUT"));
+        await call("/api/conversations/m1", { method: "DELETE" });
+
+        desktop.signIn({ uid: "ann", name: "Ann" });
+        expect((await call("/api/conversations/m1")).body).toMatchObject({
+          session: { title: "Planning sync" },
+        });
+      });
+
       test("stats add up the meeting time and the questions asked", async () => {
         seedTwoUsers();
         desktop.addAiMessage({ sessionId: "q1", role: "user", content: "one" });

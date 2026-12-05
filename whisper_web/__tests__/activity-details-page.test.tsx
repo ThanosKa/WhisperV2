@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
 import type { AiMessage, Transcript } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
@@ -127,12 +127,9 @@ describe("SessionDetailsPage", () => {
     expect(screen.getByText("Write the announcement")).toBeInTheDocument();
   });
 
-  it.fails.each(["not json", JSON.stringify([{ topic: "Launch" }])])(
+  it.each(["not json", JSON.stringify([{ topic: "Launch" }])])(
     "S6: shows the rest of a finished meeting when its key points are stored as %s",
     async (broken) => {
-      const swallowCrash = (event: ErrorEvent) => event.preventDefault();
-      window.addEventListener("error", swallowCrash);
-      onTestFinished(() => window.removeEventListener("error", swallowCrash));
       const details = finishedMeeting();
       if (details.summary) details.summary.bullet_json = broken;
       open(details);

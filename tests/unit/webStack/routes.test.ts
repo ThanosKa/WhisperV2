@@ -440,7 +440,7 @@ describe.each(DASHBOARDS)(
         });
       });
 
-      test.fails("Y14: details give the summary's key points and action items as lists", async () => {
+      test("Y14: details give the summary's key points and action items as lists", async () => {
         seedTwoUsers();
         desktop.saveSummary({
           sessionId: "m1",
@@ -462,7 +462,7 @@ describe.each(DASHBOARDS)(
         expect(body).not.toHaveProperty("summary.bullet_json");
       });
 
-      test.fails.each(["not json", JSON.stringify([{ topic: "x" }]), '"one"'])(
+      test.each(["not json", JSON.stringify([{ topic: "x" }]), '"one"'])(
         "S6: a summary list stored as %s comes back empty, the rest intact",
         async (broken) => {
           seedTwoUsers();

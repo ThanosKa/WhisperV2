@@ -1,9 +1,6 @@
 "use client";
 
-import { z } from "zod";
 import { type SessionDetails } from "@/lib/api/types";
-
-const stringList = z.array(z.string());
 
 type BulletListProps = {
   heading: string;
@@ -47,21 +44,18 @@ function FinishedSummary({
 }: {
   summary: NonNullable<SessionDetails["summary"]>;
 }) {
-  const keyPoints = summary.bullet_json
-    ? stringList.parse(JSON.parse(summary.bullet_json))
-    : [];
-  const actionItems = summary.action_json
-    ? stringList.parse(JSON.parse(summary.action_json))
-    : [];
-
   return (
     <>
       <p className="leading-7 text-session-ink mb-6">{summary.tldr}</p>
-      {keyPoints.length > 0 && (
-        <BulletList heading="Key points" items={keyPoints} spaced />
+      {summary.key_points.length > 0 && (
+        <BulletList heading="Key points" items={summary.key_points} spaced />
       )}
-      {actionItems.length > 0 && (
-        <BulletList heading="Action items" items={actionItems} spaced={false} />
+      {summary.action_items.length > 0 && (
+        <BulletList
+          heading="Action items"
+          items={summary.action_items}
+          spaced={false}
+        />
       )}
     </>
   );

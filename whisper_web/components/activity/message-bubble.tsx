@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Copy, Check, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { reportError } from "@/lib/report-error";
+import { CopyButton } from "@/components/activity/copy-button";
 import { Markdown } from "@/components/activity/markdown";
 
 type MessageBubbleProps = {
@@ -23,7 +22,6 @@ export function MessageBubble({
 }: MessageBubbleProps) {
   const isUser = role === "user" || (speaker && speaker.toLowerCase() === "me");
   const isSpeaker = isTranscript && speaker;
-  const [copied, setCopied] = useState(false);
 
   const filterSonioxTags = (text: string) => {
     if (!isTranscript) return text;
@@ -41,16 +39,6 @@ export function MessageBubble({
       hour: "2-digit",
       minute: "2-digit",
     });
-  };
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(filteredContent);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      reportError({ context: "Failed to copy message", error });
-    }
   };
 
   return (
@@ -109,23 +97,7 @@ export function MessageBubble({
           ) : null}
         </div>
 
-        <button
-          onClick={() => void handleCopy()}
-          className={cn(
-            "opacity-0 transition-all duration-200 p-1.5 rounded-lg shrink-0",
-            "group-hover/msg:opacity-100",
-            copied
-              ? "bg-positive-tint text-positive"
-              : "hover:bg-well text-ink-faint hover:text-ink-muted",
-          )}
-          title="Copy message"
-        >
-          {copied ? (
-            <Check className="h-4 w-4" />
-          ) : (
-            <Copy className="h-4 w-4" />
-          )}
-        </button>
+        <CopyButton text={filteredContent} look="bubble" />
       </div>
     </div>
   );

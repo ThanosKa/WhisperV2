@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { scrollIntoView } from "./support/intersection-observer";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,6 +47,27 @@ describe("SearchPopup", () => {
     expect(screen.getByText("Sync question")).toBeInTheDocument();
     expect(screen.queryByText("Product Review")).not.toBeInTheDocument();
     expect(screen.getByText("End.")).toBeInTheDocument();
+  });
+
+  it("shows each result's kind and when it started", async () => {
+    const user = userEvent.setup();
+    render(<SearchPopup isOpen onClose={vi.fn()} />);
+
+    await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
+
+    for (const [title, kind] of [
+      ["Team Sync", "Meeting"],
+      ["Sync question", "Question"],
+    ] as const) {
+      const row = (await screen.findByText(title)).closest("button");
+      if (!row) throw new Error(`No result row around ${title}`);
+      const session = desktop.sessions.find((s) => s.title === title);
+      const startedAt = new Date((session?.started_at ?? 0) * 1000);
+      expect(within(row).getByText(kind)).toBeInTheDocument();
+      expect(
+        within(row).getByText(startedAt.toLocaleString()),
+      ).toBeInTheDocument();
+    }
   });
 
   it("says so when nothing matches", async () => {
@@ -100,6 +121,32 @@ describe("SearchPopup", () => {
           request.includes("/search/page") && request.includes("scope=all"),
       ),
     ).toBe(true);
+  });
+
+  it("Y6: names an untitled result by its kind and day, as its card does", async () => {
+    const meeting = makeMeeting({ id: "meeting-2", title: "" });
+    desktop.sessions = [{ ...meeting, title: null }];
+    desktop.content["meeting-2"] = {
+      summary: {
+        session_id: SessionIdSchema.parse("meeting-2"),
+        generated_at: 0,
+        model: null,
+        text: "Notes",
+        tldr: "We agreed on the launch plan",
+        bullet_json: "[]",
+        action_json: "[]",
+        tokens_used: null,
+        updated_at: 0,
+        sync_state: "clean",
+      },
+    };
+    const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString();
+    const user = userEvent.setup();
+    render(<SearchPopup isOpen onClose={vi.fn()} />);
+
+    await user.type(screen.getByPlaceholderText(PLACEHOLDER), "#plan");
+
+    expect(await screen.findByText(`Meeting - ${day}`)).toBeInTheDocument();
   });
 
   it("opens the chosen session and closes the popup", async () => {

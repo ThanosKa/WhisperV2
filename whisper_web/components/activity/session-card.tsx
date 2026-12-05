@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Mic, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { updateSessionTitle } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
+import { sessionDisplay } from "@/components/activity/session-display";
 import { useToast } from "@/hooks/use-toast";
+import { useSessionRename } from "@/components/activity/use-session-rename";
 
 type SessionCardProps = {
   session: Session;
@@ -33,64 +32,13 @@ export function SessionCard({
   onRenamed,
 }: SessionCardProps) {
   const { toast } = useToast();
-  const typeLabel = session.session_type === "listen" ? "Meeting" : "Question";
-  const TypeIcon = session.session_type === "listen" ? Mic : MessageSquare;
-  const typeColor =
-    session.session_type === "listen"
-      ? "bg-info-tint text-info-ink"
-      : "bg-positive-tint text-positive-ink";
-  const [isEditing, setIsEditing] = useState(false);
-  const [title, setTitle] = useState(session.title || "");
-  const [saving, setSaving] = useState(false);
-  const [optimisticTitle, setOptimisticTitle] = useState(session.title || "");
-
-  const save = async () => {
-    const t = (title || "").trim();
-    if (!t || saving) return;
-
-    const previousTitle = optimisticTitle;
-    setOptimisticTitle(t);
-    setSaving(true);
-
-    try {
-      const result = await updateSessionTitle({
-        sessionId: session.id,
-        title: t,
-      });
-      setIsEditing(false);
-      switch (result) {
-        case "renamed":
-          onRenamed({ ...session, title: t });
-          toast({ title: "Title updated" });
-          break;
-        case "notFound":
-          setOptimisticTitle(previousTitle);
-          setTitle(previousTitle);
-          toast({ title: "Session not found" });
-          break;
-        default: {
-          const _exhaustive: never = result;
-          return _exhaustive;
-        }
-      }
-    } catch {
-      setOptimisticTitle(previousTitle);
-      toast({ title: "Error", variant: "destructive" });
-    }
-    setSaving(false);
-  };
-
-  const cancelEdit = () => {
-    setIsEditing(false);
-    setTitle(optimisticTitle);
-  };
-
-  const [seenTitle, setSeenTitle] = useState(session.title);
-  if (seenTitle !== session.title) {
-    setSeenTitle(session.title);
-    setOptimisticTitle(session.title || "");
-    setTitle(session.title || "");
-  }
+  const display = sessionDisplay(session);
+  const rename = useSessionRename({
+    session,
+    onRenamed,
+    onNotFound: () => toast({ title: "Session not found" }),
+  });
+  const { edit } = rename;
 
   return (
     <Link
@@ -101,41 +49,40 @@ export function SessionCard({
         <div className="min-w-0 flex-1">
           <div className="flex justify-between items-start">
             <div className="flex-1 min-w-0">
-              {isEditing ? (
+              {edit.kind !== "viewing" ? (
                 <Input
                   ref={focusInput}
                   className="w-full bg-transparent border border-transparent p-0 h-auto text-lg font-medium text-ink hover:underline truncate block focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden md:text-lg"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  value={edit.draft}
+                  onChange={(e) => rename.change(e.target.value)}
                   placeholder="Enter title..."
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") void save();
-                    if (e.key === "Escape") cancelEdit();
+                    if (e.key === "Enter") void rename.save();
+                    if (e.key === "Escape") rename.cancel();
                   }}
                   onClick={(e) => e.preventDefault()}
                 />
               ) : (
                 <div className="text-lg font-medium text-ink hover:underline truncate block">
-                  {optimisticTitle ||
-                    `${typeLabel} - ${new Date((session.started_at ?? 0) * 1000).toLocaleDateString()}`}
+                  {display.title}
                 </div>
               )}
             </div>
             <div className="flex items-center gap-2 ml-4 shrink-0">
-              {isEditing ? (
+              {edit.kind !== "viewing" ? (
                 <>
                   <Button
-                    onClick={withoutNavigation(() => void save())}
+                    onClick={withoutNavigation(() => void rename.save())}
                     size="sm"
-                    disabled={saving || !title.trim()}
+                    disabled={edit.kind === "saving" || !edit.draft.trim()}
                   >
-                    {saving ? "Saving..." : "Save"}
+                    {edit.kind === "saving" ? "Saving..." : "Save"}
                   </Button>
                   <Button
-                    onClick={withoutNavigation(cancelEdit)}
+                    onClick={withoutNavigation(rename.cancel)}
                     variant="outline"
                     size="sm"
-                    disabled={saving}
+                    disabled={edit.kind === "saving"}
                   >
                     Cancel
                   </Button>
@@ -143,10 +90,9 @@ export function SessionCard({
               ) : (
                 <>
                   <Button
-                    onClick={withoutNavigation(() => setIsEditing(true))}
+                    onClick={withoutNavigation(rename.start)}
                     variant="outline"
                     size="sm"
-                    disabled={saving}
                   >
                     Edit
                   </Button>
@@ -163,15 +109,15 @@ export function SessionCard({
             </div>
           </div>
           <div className="text-sm text-ink-subtle">
-            {new Date((session.started_at ?? 0) * 1000).toLocaleString()}
+            {display.started?.dateTime}
           </div>
         </div>
       </div>
       <span
-        className={`capitalize inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${typeColor}`}
+        className={`capitalize inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${display.tint} ${display.ink}`}
       >
-        <TypeIcon className="h-3 w-3" />
-        {typeLabel}
+        <display.Icon className="h-3 w-3" />
+        {display.label}
       </span>
     </Link>
   );

@@ -1,5 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
 import type { AiMessage, Transcript } from "@/lib/api/types";
@@ -11,6 +12,7 @@ import {
   makeUser,
   seedDetails,
   sentRequests,
+  server,
   type StoredSession,
 } from "./support/desktop";
 import { navigation } from "./support/navigation";
@@ -199,6 +201,148 @@ describe("SessionDetailsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("S7: a question with no answer of its own gets no answer in the Q&A list or the sidebar", async () => {
+    const user = userEvent.setup();
+    const meeting = finishedMeeting();
+    meeting.ai_messages = [
+      makeAiMessage({ id: "m1", role: "user", content: "Q1" }),
+      makeAiMessage({ id: "m2", role: "user", content: "Q2" }),
+      makeAiMessage({ id: "m3", role: "assistant", content: "A2" }),
+    ];
+    open(meeting);
+
+    expect(await screen.findAllByText("Your Question")).toHaveLength(2);
+    expect(screen.getAllByText("Q2")).toHaveLength(1);
+    expect(screen.getAllByText("AI Response")).toHaveLength(1);
+    expect(await screen.findByText("A2")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Timeline & Usage"));
+    await user.click(await screen.findByRole("tab", { name: "Usage (2)" }));
+    expect(await screen.findAllByText("Q2")).toHaveLength(2);
+    expect(screen.getAllByText("A2")).toHaveLength(2);
+  });
+
+  it("copies a question and its answer from the Q&A list", async () => {
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    const qa = (await screen.findByRole("heading", { name: "Q&A" }))
+      .parentElement;
+    if (!qa) throw new Error("No Q&A section");
+    const [copyQuestion, copyAnswer] = within(qa).getAllByRole("button");
+    if (!copyQuestion || !copyAnswer) throw new Error("No copy buttons");
+
+    await user.click(copyQuestion);
+    expect(await navigator.clipboard.readText()).toBe("What did we decide?");
+    expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
+
+    await user.click(copyAnswer);
+    expect(await navigator.clipboard.readText()).toBe(
+      "You decided to ship on Friday.",
+    );
+  });
+
+  it("copies a transcript line from the sidebar without its speech tags", async () => {
+    const user = userEvent.setup();
+    const meeting = finishedMeeting();
+    meeting.transcripts = [
+      makeTranscript({
+        id: "t1",
+        speaker: "Alice",
+        text: "Shall we start?<end>",
+      }),
+    ];
+    open(meeting);
+
+    await user.click(await screen.findByText("Timeline & Usage"));
+    await user.click(
+      await screen.findByRole("button", { name: "Copy message" }),
+    );
+
+    expect(await navigator.clipboard.readText()).toBe("Shall we start?");
+  });
+
+  it("Y8: says Copied to clipboard after a copy from the sidebar, as the Q&A list does", async () => {
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByText("Timeline & Usage"));
+    await user.click(
+      await screen.findByRole("button", { name: "Copy message" }),
+    );
+
+    expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
+  });
+
+  it("Y8: says Error when the clipboard refuses a copy from the sidebar", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+      new Error("denied"),
+    );
+    open(finishedMeeting());
+
+    await user.click(await screen.findByText("Timeline & Usage"));
+    await user.click(
+      await screen.findByRole("button", { name: "Copy message" }),
+    );
+
+    expect(await screen.findByText("Error")).toBeInTheDocument();
+  });
+
+  it("shows the day, time and kind of the session in the header", async () => {
+    const meeting = finishedMeeting();
+    const startedAt = new Date((meeting.session.started_at ?? 0) * 1000);
+    open(meeting);
+
+    await screen.findByRole("heading", { level: 1, name: "Team Sync" });
+    expect(
+      screen.getByText(
+        startedAt.toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        startedAt.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Meeting")).toBeInTheDocument();
+  });
+
+  it("Y6: names an untitled session by its kind and day, as its card does", async () => {
+    const meeting = finishedMeeting();
+    meeting.session = { ...meeting.session, title: null };
+    const day = new Date(
+      (meeting.session.started_at ?? 0) * 1000,
+    ).toLocaleDateString();
+    open(meeting);
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: `Meeting - ${day}`,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("Y6: shows no 1970 date for a session with no start time", async () => {
+    const meeting = finishedMeeting();
+    meeting.session = { ...meeting.session, title: null, started_at: null };
+    open(meeting);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Meeting" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/1969|1970/)).not.toBeInTheDocument();
+  });
+
   it("shows a question session without the summary or the transcript card", async () => {
     open({
       session: makeQuestion({ id: "session-1", title: "Quick question" }),
@@ -284,7 +428,7 @@ describe("SessionDetailsPage", () => {
     open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    const input = screen.getByPlaceholderText("Untitled session");
+    const input = screen.getByPlaceholderText("Enter title...");
     await user.clear(input);
     await user.type(input, "Launch Sync");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -306,7 +450,7 @@ describe("SessionDetailsPage", () => {
     open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    await user.type(screen.getByPlaceholderText("Untitled session"), " 2");
+    await user.type(screen.getByPlaceholderText("Enter title..."), " 2");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Title updated")).toBeInTheDocument();
@@ -330,7 +474,7 @@ describe("SessionDetailsPage", () => {
 
       await user.click(await screen.findByRole("button", { name: "Edit" }));
       takeAway();
-      await user.type(screen.getByPlaceholderText("Untitled session"), " 2");
+      await user.type(screen.getByPlaceholderText("Enter title..."), " 2");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
       expect(await screen.findByText("Session not found")).toBeInTheDocument();
@@ -338,12 +482,32 @@ describe("SessionDetailsPage", () => {
     },
   );
 
+  it("keeps the title editor open with the typed title when the rename fails", async () => {
+    server.use(
+      http.put(
+        "/api/conversations/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const input = screen.getByPlaceholderText("Enter title...");
+    await user.type(input, " 2");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(input).toHaveValue("Team Sync 2");
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
   it("cancels a rename without saving", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
     await user.click(await screen.findByRole("button", { name: "Edit" }));
-    await user.type(screen.getByPlaceholderText("Untitled session"), " extra");
+    await user.type(screen.getByPlaceholderText("Enter title..."), " extra");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(

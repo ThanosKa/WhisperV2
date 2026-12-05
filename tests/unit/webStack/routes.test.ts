@@ -713,8 +713,7 @@ describe("routes on SQLite only", () => {
     call = appOver({
       data: createDesktopData({
         repositories: desktop.repositories,
-        currentUserId: () => desktop.signedIn.id,
-        currentCloudUser: () => desktop.signedIn.cloud,
+        currentUser: desktop.currentUser,
         log: logger,
       }),
       presetNotices: [],
@@ -726,12 +725,12 @@ describe("routes on SQLite only", () => {
   });
 
   test("me names the plan from WhisperAPP", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-    desktop.signedIn.cloud = {
+    desktop.signIn({
       uid: "ann",
+      name: "Ann",
       plan: "pro",
       apiQuota: { daily: 100 },
-    };
+    });
 
     expect((await call("/api/me")).body).toEqual({
       kind: "signedIn",

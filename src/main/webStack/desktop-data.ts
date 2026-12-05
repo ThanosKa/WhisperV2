@@ -1,5 +1,6 @@
 import type { Repositories } from "@/main/db/create-repositories";
-import { mergeCloudPlan, type CloudPlan } from "@/main/db/repositories/user";
+import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
+import { mergeCloudPlan } from "@/main/db/repositories/user";
 import type { Logger } from "@/main/logger/logger";
 import type { DashboardData } from "@/main/webStack/dashboard-data";
 import type { SessionId } from "@/shared/session-id";
@@ -13,17 +14,17 @@ type DesktopDataInputs = {
       "getSummaryBySessionId" | "getAllInsightsBySessionId"
     >;
   };
-  currentUserId: () => string | null;
-  currentCloudUser: () => CloudPlan | null;
+  currentUser: ReadCurrentUser;
   log: Logger;
 };
 
 export function createDesktopData({
   repositories,
-  currentUserId,
-  currentCloudUser,
+  currentUser,
   log,
 }: DesktopDataInputs): DashboardData {
+  const currentUserId = () => userIdOf(currentUser());
+
   const ownSession = ({
     sessionId,
     action,
@@ -62,12 +63,12 @@ export function createDesktopData({
   };
 
   const userProfile = () => {
-    const userId = currentUserId();
-    if (!userId) return null;
+    const user = currentUser();
+    if (user.kind !== "signedIn") return null;
     return (
       mergeCloudPlan({
-        row: repositories.user.getById({ userId }),
-        cloud: currentCloudUser(),
+        row: repositories.user.getById({ userId: user.profile.uid }),
+        cloud: user.profile,
       }) ?? null
     );
   };

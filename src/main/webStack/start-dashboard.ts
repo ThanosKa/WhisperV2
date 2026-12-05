@@ -2,7 +2,6 @@ import { app } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import type { Auth } from "@/main/auth/auth";
-import { userIdOf } from "@/main/db/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { SettingsService } from "@/main/settings/settings-service";
 import { logger } from "@/main/logger/logger";
@@ -41,11 +40,7 @@ export async function startDashboard({
   const webApp = createWebApp({
     data: createDesktopData({
       repositories,
-      currentUserId: () => userIdOf(auth.currentUser()),
-      currentCloudUser: () => {
-        const user = auth.currentUser();
-        return user.kind === "signedIn" ? user.profile : null;
-      },
+      currentUser: auth.currentUser,
       log,
     }),
     notifyPresetUpdate: settingsService.notifyPresetUpdate,

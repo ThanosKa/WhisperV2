@@ -449,6 +449,40 @@ describe("ActivityPage", () => {
     expect(await screen.findByText(/no meetings yet/i)).toBeInTheDocument();
   });
 
+  it.fails("says the meetings failed to load and loads them again on Try again", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(
+        "/api/conversations/meetings",
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+
+    render(<ActivityPage />);
+
+    expect(
+      await screen.findByText("Could not load your meetings."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no meetings yet/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Team Sync")).toBeInTheDocument();
+  });
+
+  it.fails("shows no totals, not zeros, when the totals fail to load", async () => {
+    server.use(
+      http.get(
+        "/api/conversations/stats",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    render(<ActivityPage />);
+
+    expect(await screen.findAllByText("—")).toHaveLength(2);
+    expect(screen.queryByText("0h 00m")).not.toBeInTheDocument();
+  });
+
   it("shows each card's kind and when it started", async () => {
     const user = userEvent.setup();
     const startedAt = (id: string) =>

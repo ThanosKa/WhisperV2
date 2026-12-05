@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { scrollIntoView } from "./support/intersection-observer";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchPopup } from "@/components/layout/search-popup";
 import { SessionIdSchema } from "@desktop/shared/session-id";
@@ -10,6 +11,7 @@ import {
   makeMeeting,
   makeQuestion,
   sentRequests,
+  server,
 } from "./support/desktop";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -35,6 +37,26 @@ describe("SearchPopup", () => {
 
     const box = await screen.findByPlaceholderText(PLACEHOLDER);
     await waitFor(() => expect(box).toHaveFocus());
+  });
+
+  it.fails("says the search failed and searches again on Try again", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(
+        "/api/conversations/search/page",
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+    render(<SearchPopup isOpen onClose={vi.fn()} />);
+
+    await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
+
+    expect(
+      await screen.findByText("Could not search your conversations."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Team Sync")).toBeInTheDocument();
   });
 
   it("lists the sessions whose title matches what the user types", async () => {

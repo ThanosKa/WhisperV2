@@ -6,6 +6,7 @@ import type { InsightPayload } from "@/main/listen/summary/insights-repository";
 import { SessionIdSchema } from "@/shared/session-id";
 import {
   createMemoryDashboardData,
+  defaultPresetRows,
   type MemoryDesktop,
 } from "@/tests/support/memory-dashboard-data";
 import { createDesktop } from "./desktop";
@@ -109,7 +110,8 @@ const memoryDashboard = (): DashboardDriver => {
     user: null,
     sessions: [],
     content: {},
-    presets: [],
+    presets: defaultPresetRows(),
+    appendTexts: {},
   };
   let clock = 0;
   const tick = () => (clock += 1);

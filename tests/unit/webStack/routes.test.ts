@@ -4,6 +4,7 @@ import { createWebApp } from "@/main/webStack/web-app";
 import { createDesktopData } from "@/main/webStack/desktop-data";
 import type { DashboardData } from "@/main/webStack/dashboard-data";
 import { logger } from "@/main/logger/logger";
+import { DEFAULT_PRESETS } from "@/main/presets/default-presets";
 import { DASHBOARDS, type DashboardDriver } from "./dashboards";
 import { createDesktop, type Desktop } from "./desktop";
 
@@ -36,6 +37,16 @@ const json = (body: unknown, method = "POST"): RequestInit => ({
 });
 
 const Rows = z.array(z.looseObject({ id: z.string() }));
+const PresetSchema = z.strictObject({
+  id: z.string(),
+  uid: z.string(),
+  title: z.string(),
+  prompt: z.string(),
+  is_default: z.literal(1),
+  created_at: z.null(),
+  sync_state: z.null(),
+  append_text: z.string(),
+});
 const idsOf = (body: unknown) => Rows.parse(body).map((row) => row.id);
 const PageSchema = z.object({
   items: z.unknown(),
@@ -527,16 +538,10 @@ describe.each(DASHBOARDS)(
     describe("presets", () => {
       test("update stores the user's append text and tells the windows", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedPreset({
-          id: "p-default",
-          uid: "default_user",
-          title: "Zeta",
-          isDefault: true,
-        });
 
         expect(
           await call(
-            "/api/presets/p-default",
+            "/api/presets/meetings",
             json({ append_text: "Be brief" }, "PUT"),
           ),
         ).toEqual({
@@ -546,25 +551,19 @@ describe.each(DASHBOARDS)(
         const presets = z
           .array(z.looseObject({ id: z.string(), append_text: z.string() }))
           .parse((await call("/api/presets")).body);
-        expect(presets.find((p) => p.id === "p-default")?.append_text).toBe(
+        expect(presets.find((p) => p.id === "meetings")?.append_text).toBe(
           "Be brief",
         );
         expect(presetNotices).toEqual([
-          { action: "updated", presetId: "p-default", title: null },
+          { action: "updated", presetId: "meetings", title: null },
         ]);
       });
 
       test("update with a title that is not a string is a 400", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedPreset({
-          id: "p-default",
-          uid: "default_user",
-          title: "Zeta",
-          isDefault: true,
-        });
 
         const { status } = await call(
-          "/api/presets/p-default",
+          "/api/presets/meetings",
           json({ title: 7 }, "PUT"),
         );
 
@@ -607,12 +606,6 @@ describe.each(DASHBOARDS)(
           title: "Mine",
           isDefault: false,
         });
-        desktop.seedPreset({
-          id: "p-default",
-          uid: "default_user",
-          title: "Zeta",
-          isDefault: true,
-        });
         desktop.signOut();
         expect(
           itemIdsOf((await call("/api/conversations/meetings")).body),
@@ -623,7 +616,7 @@ describe.each(DASHBOARDS)(
           ),
         ).toEqual([]);
         expect((await call("/api/conversations/m1")).status).toBe(404);
-        expect(idsOf((await call("/api/presets")).body)).toContain("p-default");
+        expect(idsOf((await call("/api/presets")).body)).toContain("meetings");
         expect(idsOf((await call("/api/presets")).body)).not.toContain("p-ann");
       });
 
@@ -636,14 +629,8 @@ describe.each(DASHBOARDS)(
 
       test("M11: a default preset's prompt cannot change", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedPreset({
-          id: "p-default",
-          uid: "default_user",
-          title: "Zeta",
-          isDefault: true,
-        });
         expect(
-          (await call("/api/presets/p-default", json({ prompt: "new" }, "PUT")))
+          (await call("/api/presets/meetings", json({ prompt: "new" }, "PUT")))
             .status,
         ).toBe(500);
         expect(presetNotices).toEqual([]);
@@ -668,37 +655,45 @@ describe.each(DASHBOARDS)(
         ).toBe(500);
       });
 
-      test("M13: presets are the defaults plus the user's own, defaults first then by title", async () => {
+      test("M13: presets are the 5 defaults in DEFAULT_PRESETS order, with this user's append text and not another user's", async () => {
         desktop.signIn({ uid: "bob", name: "Bob" });
-        desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedPreset({
-          id: "p-ann-b",
-          uid: "ann",
-          title: "B mine",
-          isDefault: false,
-        });
         desktop.seedPreset({
           id: "p-bob",
           uid: "bob",
           title: "A bobs",
           isDefault: false,
         });
+        await call(
+          "/api/presets/sales",
+          json({ append_text: "Bob note" }, "PUT"),
+        );
+        desktop.signIn({ uid: "ann", name: "Ann" });
         desktop.seedPreset({
-          id: "p-ann-a",
+          id: "p-ann",
           uid: "ann",
           title: "A mine",
           isDefault: false,
         });
-        desktop.seedPreset({
-          id: "p-default",
-          uid: "default_user",
-          title: "Zeta",
-          isDefault: true,
-        });
-        const ids = idsOf((await call("/api/presets")).body).filter((id) =>
-          id.startsWith("p-"),
+        await call(
+          "/api/presets/meetings",
+          json({ append_text: "Ann note" }, "PUT"),
         );
-        expect(ids).toEqual(["p-default", "p-ann-a", "p-ann-b"]);
+
+        const appendTextsOf = async () =>
+          z
+            .array(PresetSchema)
+            .parse((await call("/api/presets")).body)
+            .map((p) => [p.id, p.append_text]);
+        const withAppend = (presetId: string, text: string) =>
+          DEFAULT_PRESETS.map((p) => [p.id, p.id === presetId ? text : ""]);
+
+        expect(await appendTextsOf()).toEqual(
+          withAppend("meetings", "Ann note"),
+        );
+        desktop.signIn({ uid: "bob", name: "Bob" });
+        expect(await appendTextsOf()).toEqual(withAppend("sales", "Bob note"));
+        desktop.signOut();
+        expect(await appendTextsOf()).toEqual(withAppend("none", ""));
       });
     });
   },

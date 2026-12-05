@@ -12,15 +12,16 @@ const page = () => within(screen.getByRole("main"));
 
 const seedPreset = ({ append_text = "" }: { append_text?: string } = {}) => {
   desktop.presets.push({
-    id: "preset-1",
-    uid: "user-1",
+    id: "sales",
+    uid: "",
     title: "Sales call",
     prompt: "Sales call prompt",
-    is_default: 0,
-    created_at: 0,
-    sync_state: "clean",
-    append_text,
+    is_default: 1,
+    created_at: null,
+    sync_state: null,
+    append_text: "",
   });
+  desktop.appendTexts = { "user-1": { sales: append_text } };
 };
 
 const failPresetSave = () =>
@@ -59,10 +60,7 @@ describe("PersonalizePage", () => {
         selector: '[data-slot="toast-title"]',
       }),
     ).toBeInTheDocument();
-    expect(desktop.presets[0]).toMatchObject({
-      prompt: "Sales call prompt Be brief.",
-      append_text: "",
-    });
+    expect(desktop.appendTexts).toEqual({ "user-1": { sales: " Be brief." } });
   });
 
   it("says it could not save the instructions when a save fails", async () => {

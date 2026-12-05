@@ -4,6 +4,7 @@ import type {
   SessionDetails,
 } from "@/main/webStack/dashboard-data";
 import type { SessionRow } from "@/main/db/repositories/session";
+import { DEFAULT_PRESETS } from "@/main/presets/default-presets";
 import type { ResolvedPreset } from "@/shared/preset";
 
 export type SessionContent = Omit<SessionDetails, "session">;
@@ -13,6 +14,7 @@ export type MemoryDesktop = {
   sessions: SessionRow[];
   content: Record<string, Partial<SessionContent>>;
   presets: ResolvedPreset[];
+  appendTexts?: Record<string, Record<string, string>>;
 };
 
 const newestFirst = (a: SessionRow, b: SessionRow) =>
@@ -23,9 +25,22 @@ const byDefaultThenTitle = (a: ResolvedPreset, b: ResolvedPreset) =>
   b.is_default - a.is_default ||
   (a.title < b.title ? -1 : a.title > b.title ? 1 : 0);
 
+export const defaultPresetRows = (): ResolvedPreset[] =>
+  DEFAULT_PRESETS.map(({ id, title, prompt }) => ({
+    id,
+    uid: "",
+    title,
+    prompt,
+    is_default: 1,
+    created_at: null,
+    sync_state: null,
+    append_text: "",
+  }));
+
 export function createMemoryDashboardData(
   desktop: MemoryDesktop,
 ): DashboardData {
+  const defaults = () => desktop.presets.filter((p) => p.is_default === 1);
   const ownSession = (sessionId: string) =>
     desktop.sessions.find(
       (s) => s.id === sessionId && !!desktop.user && s.uid === desktop.user.uid,
@@ -66,14 +81,17 @@ export function createMemoryDashboardData(
         insights: session.ended_at ? null : (content.insights ?? []),
       };
     },
-    presets: () =>
-      desktop.presets
-        .filter(
-          (p) =>
-            p.is_default === 1 ||
-            (!!desktop.user && p.uid === desktop.user.uid),
-        )
-        .sort(byDefaultThenTitle),
+    presets: () => {
+      const appended = desktop.user
+        ? desktop.appendTexts?.[desktop.user.uid]
+        : undefined;
+      return defaults()
+        .sort(byDefaultThenTitle)
+        .map((p) => ({
+          ...p,
+          append_text: appended?.[p.id] ?? p.append_text,
+        }));
+    },
     renameSession: ({ sessionId, title }) => {
       const session = ownSession(sessionId);
       if (!session) return null;
@@ -87,21 +105,21 @@ export function createMemoryDashboardData(
       return { success: true };
     },
     updatePreset: ({ id, changes }) => {
-      const preset = desktop.presets.find((p) => p.id === id);
+      const preset = defaults().find((p) => p.id === id);
       if (!preset) throw new Error("Preset not found");
-      if (preset.is_default === 1) {
-        if (changes.prompt !== undefined && changes.prompt !== preset.prompt) {
-          throw new Error("Cannot modify prompt for default presets");
-        }
-      } else if (!desktop.user || preset.uid !== desktop.user.uid) {
-        throw new Error("Preset not found or permission denied.");
+      if (changes.prompt !== undefined && changes.prompt !== preset.prompt) {
+        throw new Error("Cannot modify prompt for default presets");
       }
-      if (changes.title !== undefined) preset.title = changes.title;
-      if (changes.prompt !== undefined) preset.prompt = changes.prompt;
-      if (changes.append_text !== undefined) {
-        preset.append_text = changes.append_text ?? "";
-      }
-      preset.sync_state = "dirty";
+      if (changes.append_text === undefined) return;
+      if (!desktop.user) throw new Error("Not signed in");
+      const { uid } = desktop.user;
+      desktop.appendTexts = {
+        ...desktop.appendTexts,
+        [uid]: {
+          ...desktop.appendTexts?.[uid],
+          [id]: changes.append_text ?? "",
+        },
+      };
     },
   };
 }

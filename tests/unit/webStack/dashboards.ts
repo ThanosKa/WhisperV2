@@ -61,14 +61,11 @@ const sqliteDashboard = (): DashboardDriver => {
   return {
     data: createDesktopData({
       repositories,
-      currentUserId: () => desktop.signedIn.id,
-      currentCloudUser: () => desktop.signedIn.cloud,
+      currentUser: desktop.currentUser,
       log: logger,
     }),
     signIn: desktop.signIn,
-    signOut: () => {
-      desktop.signedIn.id = null;
-    },
+    signOut: desktop.signOut,
     seedSession: desktop.seedSession,
     seedPreset: desktop.seedPreset,
     addAiMessage: ({ sessionId, role, content }) =>

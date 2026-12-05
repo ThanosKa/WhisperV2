@@ -1,9 +1,7 @@
 import { openDatabase } from "@/main/db/database";
+import type { CurrentUser, UserProfile } from "@/main/db/current-user";
 import { createSessionRepository } from "@/main/db/repositories/session";
-import {
-  createUserRepository,
-  type CloudPlan,
-} from "@/main/db/repositories/user";
+import { createUserRepository } from "@/main/db/repositories/user";
 import { createPresetRepository } from "@/main/db/repositories/preset";
 import { createAskRepository } from "@/main/ask/ask-repository";
 import { createSttRepository } from "@/main/listen/stt/stt-repository";
@@ -29,10 +27,7 @@ export function createDesktop() {
       ...createInsightsRepository({ db }),
     },
   };
-  const signedIn: { id: string | null; cloud: CloudPlan | null } = {
-    id: null,
-    cloud: null,
-  };
+  let user: CurrentUser = { kind: "signedOut" };
   const presetNotices: PresetNotice[] = [];
 
   const seedSession = ({
@@ -71,22 +66,37 @@ export function createDesktop() {
     ).run(id, uid, title, `${title} prompt`, isDefault ? 1 : 0, 0);
   };
 
-  const signIn = ({ uid, name }: { uid: string; name: string }) => {
-    repositories.user.findOrCreate({
-      uid,
-      displayName: name,
-      email: `${uid}@example.com`,
-    });
-    signedIn.id = uid;
+  const signIn = ({
+    uid,
+    name,
+    plan,
+    apiQuota,
+  }: { uid: string; name: string } & Pick<
+    UserProfile,
+    "plan" | "apiQuota"
+  >) => {
+    const email = `${uid}@example.com`;
+    repositories.user.findOrCreate({ uid, displayName: name, email });
+    user = {
+      kind: "signedIn",
+      profile: { uid, displayName: name, email, plan, apiQuota },
+      sessionUuid: `session-${uid}`,
+    };
   };
 
   return {
     repositories,
-    signedIn,
+    currentUser: (): CurrentUser => user,
+    signOut: () => {
+      user = { kind: "signedOut" };
+    },
     presetNotices,
     seedSession,
     seedPreset,
     signIn,
+    breakTable: (table: "ai_messages" | "summaries") => {
+      db.exec(`DROP TABLE ${table}`);
+    },
     close: () => db.close(),
   };
 }

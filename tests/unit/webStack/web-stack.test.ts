@@ -27,8 +27,7 @@ const buildApp = () => {
   return createWebApp({
     data: createDesktopData({
       repositories: desktop.repositories,
-      currentUserId: () => desktop.signedIn.id,
-      currentCloudUser: () => desktop.signedIn.cloud,
+      currentUser: desktop.currentUser,
       log,
     }),
     notifyPresetUpdate: () => undefined,

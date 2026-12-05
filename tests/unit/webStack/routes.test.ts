@@ -327,6 +327,21 @@ describe.each(DASHBOARDS)(
         });
       });
 
+      test("stats leave out another user's questions", async () => {
+        seedTwoUsers();
+        desktop.addAiMessage({
+          sessionId: "q1",
+          role: "user",
+          content: "mine",
+        });
+        desktop.addAiMessage({ sessionId: "b1", role: "user", content: "bob" });
+
+        expect((await call("/api/conversations/stats")).body).toEqual({
+          totalMeetingSeconds: HOUR + 1800,
+          totalQuestions: 1,
+        });
+      });
+
       describe("search page", () => {
         const page = async (query: string) => {
           const { status, body } = await call(
@@ -376,6 +391,14 @@ describe.each(DASHBOARDS)(
             nextOffset: null,
             total: 1,
           });
+        });
+
+        test("all scope searches only the signed-in user's meeting summaries", async () => {
+          for (const sessionId of ["m1", "q1", "b1"]) {
+            desktop.saveSummary({ sessionId, tldr: "zebra", text: "notes" });
+          }
+
+          expect((await page("?scope=all&q=zebra")).ids).toEqual(["m1"]);
         });
 
         test("all scope without a query lists every session", async () => {
@@ -690,8 +713,7 @@ describe("routes on SQLite only", () => {
     call = appOver({
       data: createDesktopData({
         repositories: desktop.repositories,
-        currentUserId: () => desktop.signedIn.id,
-        currentCloudUser: () => desktop.signedIn.cloud,
+        currentUser: desktop.currentUser,
         log: logger,
       }),
       presetNotices: [],
@@ -703,12 +725,12 @@ describe("routes on SQLite only", () => {
   });
 
   test("me names the plan from WhisperAPP", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-    desktop.signedIn.cloud = {
+    desktop.signIn({
       uid: "ann",
+      name: "Ann",
       plan: "pro",
       apiQuota: { daily: 100 },
-    };
+    });
 
     expect((await call("/api/me")).body).toEqual({
       kind: "signedIn",
@@ -741,6 +763,33 @@ describe("routes on SQLite only", () => {
     expect(blocked()).toBe(0);
     await call("/api/conversations/b1", { method: "DELETE" });
     expect(blocked()).toBe(1);
+  });
+
+  describe("a failed read is an error, not an empty account", () => {
+    beforeEach(() => {
+      desktop.signIn({ uid: "ann", name: "Ann" });
+      desktop.seedSession({
+        id: "m1",
+        uid: "ann",
+        type: "listen",
+        title: "Planning",
+        startedAt: T0,
+      });
+    });
+
+    test("stats fail when the questions cannot be read", async () => {
+      desktop.breakTable("ai_messages");
+
+      expect((await call("/api/conversations/stats")).status).toBe(500);
+    });
+
+    test("summary search fails when the summaries cannot be read", async () => {
+      desktop.breakTable("summaries");
+
+      expect(
+        (await call("/api/conversations/search/page?scope=all&q=plan")).status,
+      ).toBe(500);
+    });
   });
 
   test("list holds the default presets", async () => {

@@ -23,6 +23,8 @@ export type SessionDetails = {
 export type DashboardData = {
   profile: () => DashboardProfile | null;
   sessions: () => SessionRow[];
+  questionCount: () => number;
+  meetingSummaries: () => SummaryRow[];
   sessionDetails: (sessionId: SessionId) => SessionDetails | null;
   presets: () => ResolvedPreset[];
   renameSession: (rename: {

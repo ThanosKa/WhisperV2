@@ -37,7 +37,7 @@ The feed's minimum must stay `22.0.0`. Without it an older Mac is offered an upd
 
 - Target: GitHub repo `ThanosKa/whisper-desktop`, `releaseType: draft`. CI uploads into a **draft** release named for the version in `package.json`; the owner publishes the draft on GitHub. Until then `releases/latest`, which the app's update check and download link use, does not move.
 - The version is whatever `package.json` says (root `version`). CI does not bump it. A push to `main` without a bump publishes nothing.
-- `pnpm release [major|minor|patch|x.y.z]` (`scripts/auto-release.js`) needs a clean working tree. It bumps `package.json` and `whisper_web/package.json`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, then runs `git push` and pushes the tag. Run it on a branch, then open the pull request into `dev`; the merge into `main` starts the release above. It only touches `package-lock.json` files if they exist, and this repo uses `pnpm-lock.yaml`.
+- `pnpm release [major|minor|patch|x.y.z]` (`scripts/auto-release.js`) needs a clean working tree. It bumps `package.json` and `whisper_web/package.json`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, then runs `git push` and pushes the tag. Run it on a branch, then open the pull request into `dev`; the merge into `main` starts the release above. It bumps and stages a `package-lock.json` only if one exists; this repo uses `pnpm-lock.yaml`, which holds no version, so the two `package.json` files are all it stages.
 
 ## Order for a real release
 

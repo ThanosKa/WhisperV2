@@ -2,7 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
+const { execSync, execFileSync } = require("child_process");
 
 const rootDir = path.join(__dirname, "..");
 const webDir = path.join(rootDir, "whisper_web");
@@ -90,9 +90,10 @@ function main() {
   updatePackageJson({ file: webPkgPath, newVersion, space: 4 });
   updatePackageLock({ file: webLockPath, newVersion });
 
-  run({
-    cmd: `git add ${rootPkgPath} ${rootLockPath} ${webPkgPath} ${webLockPath}`,
-  });
+  const bumped = [rootPkgPath, rootLockPath, webPkgPath, webLockPath].filter(
+    (file) => fs.existsSync(file),
+  );
+  execFileSync("git", ["add", ...bumped], { stdio: "inherit", cwd: rootDir });
   run({ cmd: `git commit -m "Release v${newVersion}"` });
   run({ cmd: `git tag v${newVersion}` });
   run({ cmd: "git push" });

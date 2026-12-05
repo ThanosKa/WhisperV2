@@ -89,7 +89,7 @@ export function MessageBubble({
             {role === "assistant" && !isTranscript ? (
               <Markdown
                 content={content ?? ""}
-                className="prose-sm prose-gray max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+                className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
               />
             ) : (
               <p className="whitespace-pre-wrap wrap-break-word">
@@ -97,7 +97,7 @@ export function MessageBubble({
               </p>
             )}
           </div>
-          {timestamp && (
+          {timestamp ? (
             <p
               className={cn(
                 "text-xs font-medium text-ink-subtle",
@@ -106,7 +106,7 @@ export function MessageBubble({
             >
               {formatTime(timestamp)}
             </p>
-          )}
+          ) : null}
         </div>
 
         <button

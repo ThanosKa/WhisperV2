@@ -8,7 +8,7 @@ import { oneDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 
 function textOf({ children }: { children: React.ReactNode }): string {
   if (typeof children === "string") return children;
-  if (typeof children === "number") return textOf({ children });
+  if (typeof children === "number") return String(children);
   if (Array.isArray(children))
     return children
       .map((child: React.ReactNode) => textOf({ children: child }))
@@ -23,7 +23,7 @@ type MarkdownProps = {
 
 export function Markdown({ content, className }: MarkdownProps) {
   return (
-    <div className={`prose prose-gray max-w-none ${className || ""}`}>
+    <div className={className}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

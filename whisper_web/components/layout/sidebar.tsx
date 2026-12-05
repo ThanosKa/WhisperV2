@@ -179,26 +179,26 @@ export const Sidebar = ({
           </li>
         </ul>
 
-        <button
-          onClick={toggleSidebar}
-          onKeyDown={(event) =>
-            handleActivationKey({ event, action: toggleSidebar })
-          }
-          className={`${
-            isCollapsed ? "" : "opacity-0"
-          } "absolute inset-0 flex items-center justify-center w-full h-[36px] mb-[8px] flex justify-center items-center text-ink-subtle hover:text-ink-body rounded-md scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 ease-out focus:outline-hidden`}
-          aria-label="Open sidebar"
-        >
-          <div className="w-[36px] h-[36px] flex items-center justify-center bg-sidebar-hover rounded-sidebar-toggle">
-            <Image
-              src="/unfold.svg"
-              alt="Open"
-              width={18}
-              height={18}
-              className="h-4.5 w-4.5"
-            />
-          </div>
-        </button>
+        {isCollapsed ? (
+          <button
+            onClick={toggleSidebar}
+            onKeyDown={(event) =>
+              handleActivationKey({ event, action: toggleSidebar })
+            }
+            className="flex w-full h-[36px] mb-[8px] items-center justify-center text-ink-subtle hover:text-ink-body rounded-md scale-90 transition-all duration-300 ease-out focus:outline-hidden"
+            aria-label="Open sidebar"
+          >
+            <div className="w-[36px] h-[36px] flex items-center justify-center bg-sidebar-hover rounded-sidebar-toggle">
+              <Image
+                src="/unfold.svg"
+                alt="Open"
+                width={18}
+                height={18}
+                className="h-4.5 w-4.5"
+              />
+            </div>
+          </button>
+        ) : null}
 
         <nav className="mt-auto space-y-0" aria-label="Additional links" />
 

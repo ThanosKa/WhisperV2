@@ -87,7 +87,7 @@ export function QaList({ messages, copiedMessages, onCopy }: QaListProps) {
                   </div>
                   <Markdown
                     content={answer.content ?? ""}
-                    className="prose prose-sm max-w-none text-session-ink-secondary prose-p:leading-relaxed prose-p:m-0"
+                    className="text-session-ink-secondary"
                   />
                 </div>
               )}

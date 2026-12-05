@@ -100,6 +100,32 @@ describe.each(DASHBOARDS)(
       });
     };
 
+    describe("me", () => {
+      test.fails("S11, J14: signed out is a normal answer", async () => {
+        expect(await call("/api/me")).toEqual({
+          status: 200,
+          body: { kind: "signedOut" },
+        });
+      });
+
+      test.fails("signed in names the user and nothing else", async () => {
+        desktop.signIn({ uid: "ann", name: "Ann" });
+
+        expect(await call("/api/me")).toEqual({
+          status: 200,
+          body: {
+            kind: "signedIn",
+            user: {
+              uid: "ann",
+              display_name: "Ann",
+              email: "ann@example.com",
+              plan: null,
+            },
+          },
+        });
+      });
+    });
+
     describe("auth", () => {
       test("status names the signed-in user", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
@@ -648,6 +674,25 @@ describe("routes on SQLite only", () => {
 
   afterEach(() => {
     desktop.close();
+  });
+
+  test.fails("me names the plan from WhisperAPP", async () => {
+    desktop.signIn({ uid: "ann", name: "Ann" });
+    desktop.signedIn.cloud = {
+      uid: "ann",
+      plan: "pro",
+      apiQuota: { daily: 100 },
+    };
+
+    expect((await call("/api/me")).body).toEqual({
+      kind: "signedIn",
+      user: {
+        uid: "ann",
+        display_name: "Ann",
+        email: "ann@example.com",
+        plan: "pro",
+      },
+    });
   });
 
   test("profile adds the plan and quota from WhisperAPP", async () => {

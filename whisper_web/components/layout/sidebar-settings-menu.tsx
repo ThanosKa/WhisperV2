@@ -8,7 +8,6 @@ import {
   SETTINGS_TABS,
 } from "@/components/settings/settings-tabs";
 import { SidebarIcon } from "./sidebar-icon";
-import { ANIMATION_DURATION } from "./use-sidebar-animation";
 
 type SidebarSettingsMenuProps = {
   normalizedPath: string;
@@ -42,7 +41,7 @@ export function SidebarSettingsMenu({
                                   group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
                       focus:outline-hidden
                                   ${isSubItemActive ? "bg-sidebar-accent text-sidebar-foreground" : "text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-hover"}
-                      transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
+                      transition-colors duration-200 ease-out
                                 `}
                 style={{ willChange: "background-color, color" }}
                 role="menuitem"
@@ -66,7 +65,7 @@ export function SidebarSettingsMenu({
               className={`
                                 group flex items-center rounded-lg px-[12px] py-[8px] text-[13px] gap-x-[9px]
                                 text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-hover w-full
-                                transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
+                                transition-colors duration-200 ease-out
                                 focus:outline-hidden
                             `}
               style={{ willChange: "background-color, color" }}

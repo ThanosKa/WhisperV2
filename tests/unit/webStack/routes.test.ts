@@ -126,52 +126,6 @@ describe.each(DASHBOARDS)(
       });
     });
 
-    describe("auth", () => {
-      test("status names the signed-in user", async () => {
-        desktop.signIn({ uid: "ann", name: "Ann" });
-
-        expect(await call("/api/auth/status")).toEqual({
-          status: 200,
-          body: { authenticated: true, user: { id: "ann", name: "Ann" } },
-        });
-      });
-
-      test("status without a signed-in user is a 500", async () => {
-        expect(await call("/api/auth/status")).toEqual({
-          status: 500,
-          body: { error: "Default user not initialized" },
-        });
-      });
-    });
-
-    describe("user", () => {
-      test("profile is the local row", async () => {
-        desktop.signIn({ uid: "ann", name: "Ann" });
-
-        const { status, body } = await call("/api/user/profile");
-
-        expect(status).toBe(200);
-        expect(body).toMatchObject({
-          uid: "ann",
-          display_name: "Ann",
-          email: "ann@example.com",
-          auto_update_enabled: 1,
-        });
-        expect(body).not.toHaveProperty("plan");
-      });
-
-      test("profile without a signed-in user is 404 User not found", async () => {
-        expect(await call("/api/user/profile")).toEqual({
-          status: 404,
-          body: {
-            error: "User not found",
-            details:
-              "User profile not found in local database. Authentication may be required.",
-          },
-        });
-      });
-    });
-
     describe("conversations", () => {
       test("a session row is the signed-in user’s, newest first", async () => {
         seedTwoUsers();
@@ -692,21 +646,6 @@ describe("routes on SQLite only", () => {
         email: "ann@example.com",
         plan: "pro",
       },
-    });
-  });
-
-  test("profile adds the plan and quota from WhisperAPP", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-    desktop.signedIn.cloud = {
-      uid: "ann",
-      plan: "pro",
-      apiQuota: { daily: 100 },
-    };
-
-    expect((await call("/api/user/profile")).body).toMatchObject({
-      uid: "ann",
-      plan: "pro",
-      apiQuota: { daily: 100 },
     });
   });
 

@@ -83,9 +83,10 @@ describe("the web app", () => {
   test("serves the API beside the pages", async () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
 
-    expect(await (await buildApp().request("/api/auth/status")).json()).toEqual(
-      { authenticated: true, user: { id: "ann", name: "Ann" } },
-    );
+    expect(await (await buildApp().request("/api/me")).json()).toMatchObject({
+      kind: "signedIn",
+      user: { uid: "ann", display_name: "Ann" },
+    });
   });
 
   test("S11: answers signed out without a log line", async () => {
@@ -97,7 +98,7 @@ describe("the web app", () => {
 
   test("logs each failed request with its method, path and status", async () => {
     const app = buildApp();
-    await app.request("/api/user/profile");
+    await app.request("/api/conversations/missing");
     await app.request("/api/conversations/x", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -110,7 +111,7 @@ describe("the web app", () => {
       .parse(logLines.map((line): unknown => JSON.parse(line)))
       .filter((entry) => entry.msg === "Dashboard request failed");
     expect(failures).toMatchObject([
-      { method: "GET", path: "/api/user/profile", status: 404 },
+      { method: "GET", path: "/api/conversations/missing", status: 404 },
       { method: "PUT", path: "/api/conversations/x", status: 400 },
     ]);
   });
@@ -154,10 +155,10 @@ describe("the web stack", () => {
     try {
       const { port } = new URL(stack.url);
       expect(Number(port)).toBeGreaterThan(0);
-      const res = await fetch(`http://127.0.0.1:${port}/api/auth/status`);
-      expect(await res.json()).toEqual({
-        authenticated: true,
-        user: { id: "ann", name: "Ann" },
+      const res = await fetch(`http://127.0.0.1:${port}/api/me`);
+      expect(await res.json()).toMatchObject({
+        kind: "signedIn",
+        user: { uid: "ann", display_name: "Ann" },
       });
     } finally {
       await stack.close();

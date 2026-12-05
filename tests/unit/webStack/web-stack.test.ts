@@ -139,9 +139,9 @@ describe("the web stack", () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
     const stack = await startWebStack({ app: buildApp() });
     try {
-      expect(stack.url).toBe(`http://localhost:${stack.port}`);
-      expect(stack.port).toBeGreaterThan(0);
-      const res = await fetch(`http://127.0.0.1:${stack.port}/api/auth/status`);
+      const { port } = new URL(stack.url);
+      expect(Number(port)).toBeGreaterThan(0);
+      const res = await fetch(`http://127.0.0.1:${port}/api/auth/status`);
       expect(await res.json()).toEqual({
         authenticated: true,
         user: { id: "ann", name: "Ann" },

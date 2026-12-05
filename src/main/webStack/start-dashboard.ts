@@ -51,9 +51,5 @@ export async function startDashboard({
   const stack = await startWebStack({ app: webApp });
   app.once("before-quit", () => void stack.close());
 
-  log.info(
-    { url: stack.url, staticDir: dir },
-    "Dashboard and API served on one port",
-  );
   return stack.url;
 }

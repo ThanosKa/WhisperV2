@@ -1,15 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Sparkles, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Markdown } from "@/components/activity/markdown";
 import { type AiMessage } from "@/lib/api/types";
-
-const Markdown = dynamic(
-  () =>
-    import("@/components/activity/markdown").then((module) => module.Markdown),
-  { ssr: false },
-);
 
 type CopyButtonProps = {
   copied: boolean;

@@ -11,7 +11,7 @@ function RedirectHome({
   mode,
 }: {
   user: UserProfile | null;
-  mode: "local" | "webapp" | null;
+  mode: "webapp" | null;
 }) {
   const router = useRouter();
 

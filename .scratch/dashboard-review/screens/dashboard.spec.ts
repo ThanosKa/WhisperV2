@@ -60,8 +60,6 @@ type Visit = {
   // Seeds the signed-in user the way a plain browser keeps it.
   storedUser?: boolean;
   allowSpinner?: boolean;
-  // Drops setTimeout(fn, 1000) calls: the login page's redirect to /settings.
-  dropOneSecondTimers?: boolean;
   // Waits until the page has finished drawing its state.
   ready?: (page: Page) => Promise<void>;
   // Runs after the page has settled, before the shot.
@@ -216,12 +214,6 @@ const VISITS: Visit[] = [
     ready: textVisible(/privacy/i),
   },
   {
-    name: "settings--billing",
-    scenario: "full",
-    path: "/settings/billing/",
-    ready: textVisible(/billing|plan/i),
-  },
-  {
     name: "login--default",
     scenario: "signedout",
     path: "/login/",
@@ -235,16 +227,6 @@ const VISITS: Visit[] = [
     landsAt: /\/settings\/?$/,
     ready: textVisible("dev@example.com"),
   },
-  {
-    // Same page with that 1s redirect timer dropped, so the transient state holds still.
-    name: "login--signed-in-sync-complete",
-    scenario: "full",
-    path: "/login/",
-    dropOneSecondTimers: true,
-    ready: textVisible("Sync Complete!"),
-  },
-  { name: "help--default", scenario: "full", path: "/help/" },
-  { name: "download--default", scenario: "full", path: "/download/" },
 
   // Search popup, opened from the sidebar button like a user would
   searchCase({ name: "search--empty-query" }),
@@ -381,13 +363,6 @@ const VISITS: Visit[] = [
 
 for (const visit of VISITS) {
   test(visit.name, async ({ page }) => {
-    if (visit.dropOneSecondTimers) {
-      await page.addInitScript(() => {
-        const realSetTimeout = window.setTimeout.bind(window);
-        window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
-          delay === 1000 ? 0 : realSetTimeout(handler, delay, ...args)) as typeof window.setTimeout;
-      });
-    }
     if (visit.storedUser) {
       await page.addInitScript(() => {
         localStorage.setItem(

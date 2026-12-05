@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster } from "@/components/shared/toaster";
 import type { AiMessage, SessionDetails, Transcript } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {

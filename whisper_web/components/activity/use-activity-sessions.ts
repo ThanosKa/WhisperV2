@@ -73,18 +73,6 @@ export function useActivitySessions() {
       await Promise.all([fetchSessions(), fetchStats()]);
     };
     void loadInitialData();
-
-    const handleSessionUpdate = () => {
-      setIsStatsLoading(true);
-      void fetchSessions();
-      void fetchStats();
-    };
-
-    window.addEventListener("sessionUpdated", handleSessionUpdate);
-
-    return () => {
-      window.removeEventListener("sessionUpdated", handleSessionUpdate);
-    };
   });
 
   const loadMoreMeetings = async () => {

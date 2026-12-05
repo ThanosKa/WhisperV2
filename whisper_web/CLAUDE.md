@@ -1,6 +1,6 @@
 # Dashboard (`whisper_web`)
 
-The dashboard is a Next.js 16 / React 19 site (package `whisper-frontend`) that the desktop app shows inside its header window: activity, session details, personalize, settings, help, download and login. It is not a deployed site.
+The dashboard is a Next.js 16 / React 19 site (package `whisper-frontend`) that the desktop app shows inside its header window: activity, session details, personalize, settings and login. It is not a deployed site.
 
 ## How it runs
 

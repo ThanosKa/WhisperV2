@@ -1,4 +1,5 @@
 import type { InferResponseType } from "hono/client";
+import { z } from "zod";
 import type { client } from "@/lib/api/client";
 import type {
   PromptPreset,
@@ -303,14 +304,8 @@ export const fixtureState = (): FixtureState => {
   };
 };
 
-export const fixtureStoredUser = () => ({
-  uid: FIXTURE_UID,
-  display_name: "Dev User",
-  email: "dev@example.com",
-});
-
-export type ApiRequest = { method: string; url: URL; body: unknown };
-export type ApiAnswer =
+type ApiRequest = { method: string; url: URL; body: unknown };
+type ApiAnswer =
   | {
       status: number;
       json:
@@ -357,10 +352,11 @@ const isTitleBody = (body: unknown): body is { title: string } =>
   "title" in body &&
   typeof body.title === "string";
 
-const isPresetBody = (
-  body: unknown,
-): body is { title?: string; prompt?: string; append_text?: string } =>
-  typeof body === "object" && body !== null && !Array.isArray(body);
+const PresetBodySchema = z.object({
+  title: z.string().optional(),
+  prompt: z.string().optional(),
+  append_text: z.string().optional(),
+});
 
 export const answerApi = ({
   state,
@@ -414,12 +410,13 @@ export const answerApi = ({
     const preset = state.presets.find(
       (p) => p.id === path.slice("/api/presets/".length),
     );
-    if (!isPresetBody(body))
-      return { status: 400, json: { error: "Bad Request" } };
+    const patch = PresetBodySchema.safeParse(body);
+    if (!patch.success) return { status: 400, json: { error: "Bad Request" } };
     if (preset) {
-      if (body.title !== undefined) preset.title = body.title;
-      if (body.prompt !== undefined) preset.prompt = body.prompt;
-      if (body.append_text !== undefined) preset.append_text = body.append_text;
+      if (patch.data.title !== undefined) preset.title = patch.data.title;
+      if (patch.data.prompt !== undefined) preset.prompt = patch.data.prompt;
+      if (patch.data.append_text !== undefined)
+        preset.append_text = patch.data.append_text;
     }
     return {
       status: 200,

@@ -786,7 +786,7 @@ const openLoginPage = ({ dashboardUrl }: { dashboardUrl: string | null }) => {
     log.warn("Dashboard not started, not opening the personalization page");
     return;
   }
-  const personalizeUrl = `${dashboardUrl}/personalize?desktop=true`;
+  const personalizeUrl = `${dashboardUrl}/personalize`;
   void shell.openExternal(personalizeUrl);
   log.info({ personalizeUrl }, "Opening personalization page");
 };

@@ -5,7 +5,7 @@ import { useMountEffect } from "@/hooks/use-mount-effect";
 import { useRedirectIfNotAuth } from "@/lib/auth";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   getSessionDetails,
   deleteSession,
@@ -130,9 +130,6 @@ function SessionDetailsContent() {
         prev ? { ...prev, session: { ...prev.session, title: t } } : prev,
       );
       setEditingTitle(false);
-      window.dispatchEvent(
-        new CustomEvent("sessionUpdated", { detail: { sessionId, title: t } }),
-      );
       toast({ title: "Title updated" });
     } catch {
       toast({ title: "Error", variant: "destructive" });
@@ -270,7 +267,7 @@ function SessionDetailsContent() {
         onOpenChange={setShowDeleteConfirm}
         title="Delete"
         description="Are you sure you want to delete this activity? This cannot be undone."
-        confirmLabel={deleting ? "Deleting..." : "Delete"}
+        confirmLabel="Delete"
         cancelLabel="Cancel"
         variant="destructive"
         loading={deleting}

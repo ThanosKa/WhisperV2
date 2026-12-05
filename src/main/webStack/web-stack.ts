@@ -3,7 +3,6 @@ import { serve } from "@hono/node-server";
 import type { AppType } from "./web-app";
 
 export type WebStack = {
-  port: number;
   url: string;
   close: () => Promise<void>;
 };
@@ -14,7 +13,6 @@ export function startWebStack({ app }: { app: AppType }): Promise<WebStack> {
       { fetch: app.fetch, hostname: "127.0.0.1", port: 0 },
       ({ port }: AddressInfo) => {
         resolve({
-          port,
           url: `http://localhost:${port}`,
           close: () =>
             new Promise<void>((done, fail) =>

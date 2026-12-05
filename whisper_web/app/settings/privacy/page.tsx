@@ -47,11 +47,10 @@ export default function PrivacySettingsPage() {
             </CardHeader>
             <CardContent className="pt-0">
               <Button
-                onClick={() =>
-                  window.open("https://www.app-whisper.com/privacy", "_blank")
-                }
                 variant="outline"
                 className="w-full"
+                href="https://www.app-whisper.com/privacy"
+                target="_blank"
                 rel="noopener noreferrer"
               >
                 View Privacy Policy
@@ -70,11 +69,10 @@ export default function PrivacySettingsPage() {
             </CardHeader>
             <CardContent className="pt-0">
               <Button
-                onClick={() =>
-                  window.open("https://www.app-whisper.com/terms", "_blank")
-                }
                 variant="outline"
                 className="w-full"
+                href="https://www.app-whisper.com/terms"
+                target="_blank"
                 rel="noopener noreferrer"
               >
                 View Terms of Service

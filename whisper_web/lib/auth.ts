@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { isServedByDesktop } from "./api/auth";
@@ -9,7 +9,7 @@ import type { UserProfile } from "./api/types";
 type AuthState = {
   user: UserProfile | null;
   isLoading: boolean;
-  mode: "local" | "webapp" | null;
+  mode: "webapp" | null;
 };
 
 async function readStoredAuth(): Promise<UserProfile | null> {
@@ -47,7 +47,6 @@ const useAuthState = ({
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [mode, setMode] = useState<AuthState["mode"]>(null);
-  const lastSyncTimeRef = useRef(0);
 
   useMountEffect(() => {
     const checkStoredAuth = async () => {
@@ -58,7 +57,7 @@ const useAuthState = ({
       } else {
         setMode(null);
         setUser(null);
-        setUserInfo({ userInfo: null });
+        setUserInfo({ userInfo: null, skipEvents: true });
         if (redirectWhenSignedOut) router.push("/login");
       }
       setIsLoading(false);
@@ -73,11 +72,6 @@ const useAuthState = ({
     };
 
     const handleUserInfoChanged = () => {
-      const now = Date.now();
-      if (now - lastSyncTimeRef.current < 100) {
-        return;
-      }
-      lastSyncTimeRef.current = now;
       void checkStoredAuth();
     };
 

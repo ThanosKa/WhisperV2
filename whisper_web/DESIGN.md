@@ -19,7 +19,6 @@ colors:
   accent: "#f5f5f5"
   accent-foreground: "#171717"
   destructive: "#ef4444"
-  destructive-foreground: "#fafafa"
   border: "#e5e5e5"
   input: "#e5e5e5"
   ring: "#0a0a0a"
@@ -28,8 +27,6 @@ colors:
   chart-3: "#274754"
   chart-4: "#e8c468"
   chart-5: "#f4a462"
-  subtle-bg: "#f8f7f4"
-  subtle-active-bg: "#e7e5e4"
   avatar-fallback: "#aa47bd"
   scrim: "rgb(0 0 0 / 0.8)"
   surface: "#ffffff"
@@ -195,7 +192,7 @@ components:
 
 # Whisper Dashboard
 
-The look of the web dashboard in `whisper_web`: activity, settings, personalize, help and download pages. The values below are today's; this file records them and does not change them.
+The look of the web dashboard in `whisper_web`: activity, settings and personalize pages. The values below are today's; this file records them and does not change them.
 
 **The theme file is the one place for values.** Every color, radius, shadow and Tailwind default listed here lives in `app/theme.css`, under the variable names of Kosmos's `tokens` item (`--background`, `--primary`, `--border`, `--ring`, ...). Components never write a color, radius or shadow value themselves: they use Tailwind classes that read the theme (`bg-card`, `text-muted-foreground`, `rounded-lg`). To change a look, change the theme file, then this file in the same change.
 
@@ -214,16 +211,14 @@ Light values; the dark values follow in the table. All names come from Kosmos. N
 - **Destructive (#ef4444):** delete and sign-out confirmations, error text.
 - **Border and Input (#e5e5e5):** every divider and field edge. **Ring (#0a0a0a):** the focus ring.
 - **Chart 1 to 5:** the series colors, in this order.
-- **Subtle background (#f8f7f4) and Subtle active background (#e7e5e4):** Whisper's own warm gray for the sidebar. Kosmos has no such name, so these keep their own, in Kosmos's naming style.
-- **Destructive Foreground:** Kosmos has no such variable. The dashboard keeps it (#fafafa light, same in dark) for text on a destructive fill.
 - **Default focus-ring color:** `rgb(59 130 246 / 0.5)`, what Tailwind 3 drew for a bare `ring-*` class. Kept so older pages look the same.
 - **Avatar fallback (#aa47bd):** the fill behind a user's initials (`bg-avatar-fallback`). Whisper's own name; the shadcn avatar used to write it inline.
 - **Primary hover:** Primary at 90%, as shadcn's `hover:bg-primary/90`. **Scrim:** black at 80%, the backdrop behind dialogs and the drawer.
-- **Success, Warning, the six tints (gray, blue, green, amber, red, violet) and the scrollbar thumb:** Kosmos's own values, light and dark. The dashboard had none; Kosmos's toast, alert and badge variants read them.
+- **Success, Warning, the six tints (gray, blue, green, amber, red, violet) and the scrollbar thumb:** Kosmos's own values, light and dark. The dashboard had none; Kosmos's toast and badge variants read them.
 
 ### Page colors
 
-The pages (activity, session details, settings, personalize, help, download, login) and the sidebar have their own look, older than the shadcn tokens: Tailwind 3's gray, slate and stone, a few colored families and some hex values. Each is a named token in the theme's last `@theme` block, with its value unchanged; a page reads it by name (`bg-canvas`, `text-ink-subtle`, `border-session-line`). Two roles may share a value (Surface and On solid are both white). These are light only, as the pages have always been: they have no `.dark` partner.
+The pages (activity, session details, settings, personalize, login) and the sidebar have their own look, older than the shadcn tokens: Tailwind 3's gray, slate and stone, a few colored families and some hex values. Each is a named token in the theme's last `@theme` block, with its value unchanged; a page reads it by name (`bg-canvas`, `text-ink-subtle`, `border-session-line`). Two roles may share a value (Surface and On solid are both white). These are light only, as the pages have always been: they have no `.dark` partner.
 
 - **Page neutrals:** Surface (#ffffff, cards and the main area), Canvas (#f9fafb, page backgrounds, table heads, row hover), Well (#f3f4f6, skeletons, inline code, quiet chips), Line (#e5e7eb, card edges and dividers, and the default border color in `globals.css`), Line strong (#d1d5db, field edges and hover edges). Text steps down from Ink (#111827, titles and values) through Ink body (#1f2937), Ink secondary (#374151), Ink muted (#4b5563, also the page spinners) and Ink subtle (#6b7280) to Ink faint (#9ca3af, also the input placeholder). On solid (#ffffff) is text on a colored fill.
 - **Code blocks:** Code (#111827) with Code foreground (#f3f4f6).
@@ -231,7 +226,7 @@ The pages (activity, session details, settings, personalize, help, download, log
 - **Settings canvas (#fafaf9):** the settings pages' background.
 - **Sidebar (Kosmos's sidebar names):** Sidebar (#ffffff), Sidebar foreground (#282828), Sidebar accent (#f2f2f2, the current item), Sidebar hover (#f7f7f7), Sidebar border (#e5e5e5), Sidebar separator (#d9d9d9), Sidebar logo (#000000).
 - **Bubbles:** Bubble user (#007aff) and Bubble other (#e5e5ea) in transcripts.
-- **Status and accents:** Info (#2563eb, links and the desktop download button) with Info wash, tint, border, accent, strong and ink (#eff6ff, #dbeafe, #93c5fd, #3b82f6, #1d4ed8, #1e40af); Positive (#16a34a) with wash, tint, border, strong and ink (#f0fdf4, #dcfce7, #86efac, #15803d, #166534); Plan check (#22c55e) and Plan check custom (#4ade80) on the billing page; Negative (#dc2626) with wash, soft border, border, strong and ink (#fef2f2, #fecaca, #fca5a5, #b91c1c, #7f1d1d); Violet (#9333ea, hover #7e22ce); Caution tint and ink (#fef9c3, #854d0e).
+- **Status and accents:** Info (#2563eb, links) with Info wash, tint, border, accent, strong and ink (#eff6ff, #dbeafe, #93c5fd, #3b82f6, #1d4ed8, #1e40af); Positive (#16a34a) with wash, tint, border, strong and ink (#f0fdf4, #dcfce7, #86efac, #15803d, #166534); Negative (#dc2626) with wash, soft border, border, strong and ink (#fef2f2, #fecaca, #fca5a5, #b91c1c, #7f1d1d); Violet (#9333ea, hover #7e22ce); Caution tint and ink (#fef9c3, #854d0e).
 
 Dark values:
 
@@ -259,11 +254,11 @@ Spacing is Tailwind 4's scale, a 4px unit, with quarter steps allowed. Cards (Ko
 
 ## Elevation & Depth
 
-Almost flat. Hierarchy comes from 1px borders in Border and from small shadows. Kosmos draws a part's edge as a 1px ring inside its shadow token, so each token is the old shadcn border plus Tailwind's default shadow: `--shadow-control` and `--shadow-field` (Input ring, `shadow-xs`) on secondary buttons, badges, fields and selects; `--shadow-primary` (`shadow-sm`, no ring) on primary buttons; `--shadow-card` (Border ring, `shadow-sm`) on cards and the neutral alert; `--shadow-popover` (Border ring, `shadow-md`) on select menus and toasts; `--shadow-modal` (Border ring, `shadow-lg`) on dialogs and the drawer. Page code uses `shadow-xs`, `shadow-md` and `shadow-lg`, declared in the theme at Tailwind's values, and `shadow-session-notice` (`0 30px 90px -50px rgba(15, 23, 42, 0.45)`) on the "Session not found" card.
+Almost flat. Hierarchy comes from 1px borders in Border and from small shadows. Kosmos draws a part's edge as a 1px ring inside its shadow token, so each token is the old shadcn border plus Tailwind's default shadow: `--shadow-control` and `--shadow-field` (Input ring, `shadow-xs`) on secondary buttons, badges, fields and selects; `--shadow-primary` (`shadow-sm`, no ring) on primary buttons; `--shadow-card` (Border ring, `shadow-sm`) on cards; `--shadow-popover` (Border ring, `shadow-md`) on select menus and toasts; `--shadow-modal` (Border ring, `shadow-lg`) on dialogs and the drawer. Page code uses `shadow-xs`, `shadow-md` and `shadow-lg`, declared in the theme at Tailwind's values, and `shadow-session-notice` (`0 30px 90px -50px rgba(15, 23, 42, 0.45)`) on the "Session not found" card.
 
 ## Shapes
 
-Soft but not round. **Cards:** `rounded-2xl` (16px). **Dialogs, the drawer, toasts and alerts:** `rounded-xl` (12px). **Buttons, inputs, selects, tabs:** `rounded-lg` (8px, the theme's `--radius`). Page code also uses `rounded-md` (6px). **Small chips and indicators:** `rounded-sm` (4px). **Avatars and pills:** `rounded-full`. The ladder is derived from one `--radius` (0.5rem): lg is the radius, md is 2px less, sm is 4px less. Above it, `rounded-xl` (12px), `rounded-2xl` (16px) and `rounded-3xl` (24px, the drawer's docked edge and "Session not found") are declared in the theme at Tailwind's values, and `rounded-sidebar-toggle` (20px) rounds the collapsed sidebar's open button.
+Soft but not round. **Cards:** `rounded-2xl` (16px). **Dialogs, the drawer and toasts:** `rounded-xl` (12px). **Buttons, inputs, selects, tabs:** `rounded-lg` (8px, the theme's `--radius`). Page code also uses `rounded-md` (6px). **Small chips and indicators:** `rounded-sm` (4px). **Avatars and pills:** `rounded-full`. The ladder is derived from one `--radius` (0.5rem): lg is the radius, md is 2px less, sm is 4px less. Above it, `rounded-xl` (12px), `rounded-2xl` (16px) and `rounded-3xl` (24px, the drawer's docked edge and "Session not found") are declared in the theme at Tailwind's values, and `rounded-sidebar-toggle` (20px) rounds the collapsed sidebar's open button.
 
 ## Motion
 
@@ -271,7 +266,7 @@ Short and plain. Color changes on buttons and rows use Tailwind's `transition-co
 
 ## Components
 
-Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme file: button, card, input, badge, alert, avatar, dialog, drawer, select, tabs, separator, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them are `confirm-dialog`, `input-dialog` and `toaster` (with `hooks/use-toast.ts`).
+Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme file: button, card, input, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `toaster` (with `hooks/use-toast.ts`), next to `reset-after` and `load-more-sentinel`.
 
 - **Buttons:** `primary` (alias `default`), `secondary` (alias `outline`), `destructive` (Secondary fill, Destructive text), `ghost`, `link`. Height 30px (`sm` 24px, `lg` 36px), medium 14px text. Hover moves primary to Primary hover and secondary to Muted. Focus shows a 2px Ring outline. A Button with `href` renders a link.
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.

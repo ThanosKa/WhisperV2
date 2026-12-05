@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { getPresets, updatePreset } from "@/lib/api/presets";
 import { type PromptPreset } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
@@ -292,7 +292,7 @@ export default function PersonalizePage() {
         onOpenChange={setShowResetConfirm}
         title="Reset to Original"
         description="This will remove all your custom instructions and reset back to the original prompt. Continue?"
-        confirmLabel={saving ? "Resetting..." : "Yes, Reset"}
+        confirmLabel="Yes, Reset"
         cancelLabel="No, Keep"
         variant="destructive"
         loading={saving}

@@ -9,7 +9,6 @@ import { useMountEffect } from "@/hooks/use-mount-effect";
 
 export default function SyncPage() {
   const router = useRouter();
-  const [isLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isElectronMode, setIsElectronMode] = useState(false);
   const [syncStatus, setSyncStatus] = useState<
@@ -23,33 +22,23 @@ export default function SyncPage() {
     setErrorMessage("");
 
     try {
-      try {
-        const user = await getUserProfile();
+      const user = await getUserProfile();
 
-        const userProfile = {
-          uid: user.uid,
-          display_name: user.display_name,
-          email: user.email,
-        };
+      const userProfile = {
+        uid: user.uid,
+        display_name: user.display_name,
+        email: user.email,
+      };
 
-        localStorage.setItem("whisper_user", JSON.stringify(userProfile));
-        window.dispatchEvent(new Event("userInfoChanged"));
+      localStorage.setItem("whisper_user", JSON.stringify(userProfile));
+      window.dispatchEvent(new Event("userInfoChanged"));
 
-        setSyncStatus("success");
-
-        setTimeout(() => {
-          router.push("/settings");
-        }, 1000);
-      } catch {
-        setSyncStatus("error");
-        setErrorMessage(
-          "Desktop app user not found. Please ensure you are logged in to the desktop app.",
-        );
-      }
+      setSyncStatus("success");
+      router.push("/settings");
     } catch {
       setSyncStatus("error");
       setErrorMessage(
-        "Unable to connect to desktop app. Please ensure the desktop app is running.",
+        "Desktop app user not found. Please ensure you are logged in to the desktop app.",
       );
     }
     setIsSyncing(false);
@@ -83,16 +72,13 @@ export default function SyncPage() {
               Sync with your authenticated desktop app account.
             </p>
             <p className="text-sm text-info mt-1 font-medium">
-              🖥️ Desktop app detected
+              Desktop app detected
             </p>
           </>
         ) : (
           <>
             <p className="text-ink-muted mt-2">
               Sign in with your account to sync your data across all devices.
-            </p>
-            <p className="text-sm text-ink-subtle mt-1">
-              Local mode will run if you don&apos;t sign in.
             </p>
           </>
         )}
@@ -147,13 +133,10 @@ export default function SyncPage() {
                 signInUrl.searchParams.set("mode", "electron");
                 window.location.href = signInUrl.toString();
               }}
-              disabled={isLoading}
               className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-line-strong rounded-md shadow-xs text-sm font-medium text-ink-secondary bg-surface hover:bg-canvas focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-info-accent disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <User className="h-5 w-5" />
-              <span>
-                {isLoading ? "Redirecting..." : "Sign in with Account"}
-              </span>
+              <span>Sign in with Account</span>
             </button>
           )}
 

@@ -9,8 +9,6 @@ const UserProfileSchema = z.object({
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
-const userInfoListeners: Array<(userInfo: UserProfile | null) => void> = [];
-
 export const getUserInfo = (): UserProfile | null => {
   if (typeof window === "undefined") return null;
 
@@ -43,29 +41,6 @@ export const setUserInfo = ({
   }
 
   if (!skipEvents) {
-    userInfoListeners.forEach((listener) => listener(userInfo));
-
     window.dispatchEvent(new Event("userInfoChanged"));
   }
-};
-
-export const onUserInfoChange = (
-  listener: (userInfo: UserProfile | null) => void,
-) => {
-  userInfoListeners.push(listener);
-
-  return () => {
-    const index = userInfoListeners.indexOf(listener);
-    if (index > -1) {
-      userInfoListeners.splice(index, 1);
-    }
-  };
-};
-
-export const logout = async () => {
-  setUserInfo({ userInfo: null });
-  localStorage.removeItem("openai_api_key");
-  localStorage.removeItem("user_info");
-
-  window.location.href = new URL("/login", window.location.origin).toString();
 };

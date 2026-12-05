@@ -2,7 +2,6 @@
 
 import { useSignedInUser } from "@/lib/signed-in-user";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { Loader2 } from "lucide-react";
 import {
   SessionList,
   type ActivityTab,
@@ -65,25 +64,14 @@ export default function ActivityPage() {
             </div>
           </div>
 
-          {activity.isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16">
-              <Loader2 className="h-8 w-8 text-ink-faint animate-spin mb-4" />
-              <p className="text-ink-muted">Loading your activity...</p>
-            </div>
-          ) : (
-            <div>
-              <SessionList
-                type={activeTab}
-                sessions={list.sessions}
-                isLoadingMore={list.isLoadingMore}
-                hasMore={list.hasMore}
-                onReachEnd={() => void list.loadMore()}
-                deletingId={deletingId}
-                onDelete={activity.setDeleteConfirmId}
-                onTitleUpdate={() => void activity.fetchSessions()}
-              />
-            </div>
-          )}
+          <SessionList
+            type={activeTab}
+            list={list.list}
+            onReachEnd={list.loadMore}
+            deletingId={deletingId}
+            onDelete={activity.setDeleteConfirmId}
+            onRenamed={list.replace}
+          />
         </div>
       </div>
 

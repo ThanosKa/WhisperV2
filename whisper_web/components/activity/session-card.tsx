@@ -13,7 +13,7 @@ type SessionCardProps = {
   session: Session;
   onDelete: (id: string) => void;
   deletingId: string | null;
-  onTitleUpdate?: () => void;
+  onRenamed: (session: Session) => void;
 };
 
 const withoutNavigation = (action: () => void) => (e: React.MouseEvent) => {
@@ -30,7 +30,7 @@ export function SessionCard({
   session,
   onDelete,
   deletingId,
-  onTitleUpdate,
+  onRenamed,
 }: SessionCardProps) {
   const { toast } = useToast();
   const typeLabel = session.session_type === "listen" ? "Meeting" : "Question";
@@ -60,7 +60,7 @@ export function SessionCard({
       setIsEditing(false);
       switch (result) {
         case "renamed":
-          if (onTitleUpdate) onTitleUpdate();
+          onRenamed({ ...session, title: t });
           toast({ title: "Title updated" });
           break;
         case "notFound":

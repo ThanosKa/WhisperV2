@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
+import { usePagedList } from "@/hooks/use-paged-list";
 import {
   deleteSession,
   getConversationStats,
   getMeetingsPage,
   getQuestionsPage,
 } from "@/lib/api/conversations";
-import { type Session } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
 import { type ActivityTab } from "./session-list";
 import { reportError } from "@/lib/report-error";
@@ -16,16 +16,9 @@ import { reportError } from "@/lib/report-error";
 const PAGE_SIZE = 10;
 
 export function useActivitySessions() {
-  const [meetings, setMeetings] = useState<Session[]>([]);
-  const [questions, setQuestions] = useState<Session[]>([]);
+  const meetings = usePagedList();
+  const questions = usePagedList();
   const [activeTab, setActiveTab] = useState<ActivityTab>("meetings");
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMoreMeetings, setIsLoadingMoreMeetings] = useState(false);
-  const [isLoadingMoreQuestions, setIsLoadingMoreQuestions] = useState(false);
-  const [meetingsOffset, setMeetingsOffset] = useState<number>(0);
-  const [questionsOffset, setQuestionsOffset] = useState<number>(0);
-  const [hasMoreMeetings, setHasMoreMeetings] = useState<boolean>(true);
-  const [hasMoreQuestions, setHasMoreQuestions] = useState<boolean>(true);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -34,94 +27,35 @@ export function useActivitySessions() {
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const { toast } = useToast();
 
-  const fetchSessions = async () => {
-    const pages = await Promise.all([
-      getMeetingsPage({ offset: 0, limit: PAGE_SIZE }),
-      getQuestionsPage({ offset: 0, limit: PAGE_SIZE }),
-    ]).catch((error: unknown) => {
-      reportError({ context: "Failed to fetch conversations", error });
-      return null;
-    });
-    if (pages) {
-      const [meetingsPage, questionsPage] = pages;
-      setMeetings(meetingsPage.items);
-      setQuestions(questionsPage.items);
-      setMeetingsOffset(meetingsPage.nextOffset ?? meetingsPage.items.length);
-      setQuestionsOffset(
-        questionsPage.nextOffset ?? questionsPage.items.length,
-      );
-      setHasMoreMeetings(meetingsPage.nextOffset !== null);
-      setHasMoreQuestions(questionsPage.nextOffset !== null);
-    }
-    setIsLoading(false);
-  };
-
-  const fetchStats = async () => {
-    const stats = await getConversationStats().catch((error: unknown) => {
-      reportError({ context: "Failed to fetch stats", error });
-      return null;
-    });
-    if (stats) {
-      setTotalMeetingSeconds(stats.totalMeetingSeconds || 0);
-      setTotalQuestions(stats.totalQuestions || 0);
-    }
-    setIsStatsLoading(false);
-  };
-
   useMountEffect(() => {
-    const loadInitialData = async () => {
-      await Promise.all([fetchSessions(), fetchStats()]);
+    const fetchStats = async () => {
+      const stats = await getConversationStats().catch((error: unknown) => {
+        reportError({ context: "Failed to fetch stats", error });
+        return null;
+      });
+      if (stats) {
+        setTotalMeetingSeconds(stats.totalMeetingSeconds || 0);
+        setTotalQuestions(stats.totalQuestions || 0);
+      }
+      setIsStatsLoading(false);
     };
-    void loadInitialData();
+    meetings.load({
+      fetchPage: (offset) => getMeetingsPage({ offset, limit: PAGE_SIZE }),
+      errorContext: "Failed to load meetings",
+    });
+    questions.load({
+      fetchPage: (offset) => getQuestionsPage({ offset, limit: PAGE_SIZE }),
+      errorContext: "Failed to load questions",
+    });
+    void fetchStats();
   });
-
-  const loadMoreMeetings = async () => {
-    if (isLoadingMoreMeetings || !hasMoreMeetings) return;
-    setIsLoadingMoreMeetings(true);
-    const page = await getMeetingsPage({
-      offset: meetingsOffset,
-      limit: PAGE_SIZE,
-    }).catch((error: unknown) => {
-      reportError({ context: "Failed to load more meetings", error });
-      return null;
-    });
-    if (page) {
-      setMeetings((prev) => [...prev, ...page.items]);
-      setMeetingsOffset(page.nextOffset ?? meetingsOffset + page.items.length);
-      setHasMoreMeetings(page.nextOffset !== null);
-    }
-    setIsLoadingMoreMeetings(false);
-  };
-
-  const loadMoreQuestions = async () => {
-    if (isLoadingMoreQuestions || !hasMoreQuestions) return;
-    setIsLoadingMoreQuestions(true);
-    const page = await getQuestionsPage({
-      offset: questionsOffset,
-      limit: PAGE_SIZE,
-    }).catch((error: unknown) => {
-      reportError({ context: "Failed to load more questions", error });
-      return null;
-    });
-    if (page) {
-      setQuestions((prev) => [...prev, ...page.items]);
-      setQuestionsOffset(
-        page.nextOffset ?? questionsOffset + page.items.length,
-      );
-      setHasMoreQuestions(page.nextOffset !== null);
-    }
-    setIsLoadingMoreQuestions(false);
-  };
 
   const handleDelete = async (sessionId: string) => {
     setDeletingId(sessionId);
     try {
       const result = await deleteSession(sessionId);
-      setMeetings((meetings) => meetings.filter((s) => s.id !== sessionId));
-      setQuestions((questions) => questions.filter((s) => s.id !== sessionId));
-
-      await fetchSessions();
-
+      meetings.remove(sessionId);
+      questions.remove(sessionId);
       toast({
         title: { deleted: "Activity deleted", notFound: "Session not found" }[
           result
@@ -137,26 +71,14 @@ export function useActivitySessions() {
   return {
     activeTab,
     setActiveTab,
-    isLoading,
     isStatsLoading,
     totalMeetingSeconds,
     totalQuestions,
-    meetings: {
-      sessions: meetings,
-      isLoadingMore: isLoadingMoreMeetings,
-      hasMore: hasMoreMeetings,
-      loadMore: loadMoreMeetings,
-    },
-    questions: {
-      sessions: questions,
-      isLoadingMore: isLoadingMoreQuestions,
-      hasMore: hasMoreQuestions,
-      loadMore: loadMoreQuestions,
-    },
+    meetings,
+    questions,
     deletingId,
     deleteConfirmId,
     setDeleteConfirmId,
     handleDelete,
-    fetchSessions,
   };
 }

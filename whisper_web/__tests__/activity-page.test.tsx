@@ -376,7 +376,7 @@ describe("ActivityPage", () => {
           request.includes(`offset=${offset}`),
       );
 
-    it.fails("a rename after page 2 keeps pages 1 and 2 in place", async () => {
+    it("a rename after page 2 keeps pages 1 and 2 in place", async () => {
       desktop.sessions = twelveMeetings();
       const user = userEvent.setup();
       render(<ActivityPage />);
@@ -393,7 +393,7 @@ describe("ActivityPage", () => {
       expect(meetingsRequests("0")).toHaveLength(1);
     });
 
-    it.fails("a rename while page 2 is on its way loses neither page, whatever answers first", async () => {
+    it("a rename while page 2 is on its way loses neither page, whatever answers first", async () => {
       desktop.sessions = twelveMeetings();
       const user = userEvent.setup();
       render(<ActivityPage />);
@@ -418,7 +418,7 @@ describe("ActivityPage", () => {
       expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
     });
 
-    it.fails("a delete after page 2 keeps the rest of page 2", async () => {
+    it("a delete after page 2 keeps the rest of page 2", async () => {
       desktop.sessions = twelveMeetings();
       const user = userEvent.setup();
       render(<ActivityPage />);

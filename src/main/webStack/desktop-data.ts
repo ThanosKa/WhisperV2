@@ -2,7 +2,6 @@ import type { Repositories } from "@/main/db/create-repositories";
 import { mergeCloudPlan, type CloudPlan } from "@/main/db/repositories/user";
 import type { Logger } from "@/main/logger/logger";
 import type { DashboardData } from "@/main/webStack/dashboard-data";
-import type { SessionRow } from "@/main/db/repositories/session";
 import type { SessionId } from "@/shared/session-id";
 
 type DesktopDataInputs = {
@@ -25,32 +24,19 @@ export function createDesktopData({
   currentCloudUser,
   log,
 }: DesktopDataInputs): DashboardData {
-  const isCurrentUsersSession = ({
-    sessionOwner,
-  }: {
-    sessionOwner: string | undefined;
-  }) => {
-    const currentUid = currentUserId();
-    return !!currentUid && sessionOwner === currentUid;
-  };
-
-  const ownedOrNull = ({
-    session,
+  const ownSession = ({
     sessionId,
     action,
   }: {
-    session: SessionRow | undefined;
     sessionId: SessionId;
     action: string;
   }) => {
-    if (!session || !isCurrentUsersSession({ sessionOwner: session.uid })) {
+    const session = repositories.session.getById(sessionId);
+    if (!session) return null;
+    const currentUid = currentUserId();
+    if (!currentUid || session.uid !== currentUid) {
       log.warn(
-        {
-          sessionId,
-          sessionOwner: session?.uid,
-          currentUid: currentUserId(),
-          action,
-        },
+        { sessionId, sessionOwner: session.uid, currentUid, action },
         "Session access by another user blocked",
       );
       return null;
@@ -58,30 +44,11 @@ export function createDesktopData({
     return session;
   };
 
-  const ownSession = ({
-    sessionId,
-    action,
-  }: {
-    sessionId: SessionId;
-    action: string;
-  }) =>
-    ownedOrNull({
-      session: repositories.session.getById(sessionId),
-      sessionId,
-      action,
-    });
-
   const sessions = () =>
     repositories.session.getAllByUserId({ userId: currentUserId() });
 
   const sessionDetails = (sessionId: SessionId) => {
-    const found = repositories.session.getById(sessionId);
-    if (!found) return null;
-    const session = ownedOrNull({
-      session: found,
-      sessionId,
-      action: "details",
-    });
+    const session = ownSession({ sessionId, action: "details" });
     if (!session) return null;
     return {
       session,
@@ -117,11 +84,10 @@ export function createDesktopData({
       ownSession({ sessionId, action: "rename" })
         ? repositories.session.updateTitle({ id: sessionId, title })
         : null,
-    deleteSession: (sessionId) => {
-      if (ownSession({ sessionId, action: "delete" })) {
-        repositories.session.deleteWithRelatedData(sessionId);
-      }
-    },
+    deleteSession: (sessionId) =>
+      ownSession({ sessionId, action: "delete" })
+        ? repositories.session.deleteWithRelatedData(sessionId)
+        : null,
     updatePreset: ({ id, changes }) => {
       repositories.preset.update({ id, changes, userId: currentUserId() });
     },

@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { LoadingScreen } from "@/components/shared/loading-screen";
 import { getPresets, updatePreset } from "@/lib/api/presets";
 import { type PromptPreset } from "@/lib/api/types";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { reportError } from "@/lib/report-error";
 
 export default function PersonalizePage() {
@@ -21,7 +21,6 @@ export default function PersonalizePage() {
   const [newContent, setNewContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const { toast } = useToast();
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 

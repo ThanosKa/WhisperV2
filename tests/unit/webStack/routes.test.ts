@@ -765,6 +765,33 @@ describe("routes on SQLite only", () => {
     expect(blocked()).toBe(1);
   });
 
+  describe("a failed read is an error, not an empty account", () => {
+    beforeEach(() => {
+      desktop.signIn({ uid: "ann", name: "Ann" });
+      desktop.seedSession({
+        id: "m1",
+        uid: "ann",
+        type: "listen",
+        title: "Planning",
+        startedAt: T0,
+      });
+    });
+
+    test.fails("stats fail when the questions cannot be read", async () => {
+      desktop.breakTable("ai_messages");
+
+      expect((await call("/api/conversations/stats")).status).toBe(500);
+    });
+
+    test.fails("summary search fails when the summaries cannot be read", async () => {
+      desktop.breakTable("summaries");
+
+      expect(
+        (await call("/api/conversations/search/page?scope=all&q=plan")).status,
+      ).toBe(500);
+    });
+  });
+
   test("list holds the default presets", async () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
 

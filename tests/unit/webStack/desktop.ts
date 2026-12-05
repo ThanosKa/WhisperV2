@@ -94,6 +94,9 @@ export function createDesktop() {
     seedSession,
     seedPreset,
     signIn,
+    breakTable: (table: "ai_messages" | "summaries") => {
+      db.exec(`DROP TABLE ${table}`);
+    },
     close: () => db.close(),
   };
 }

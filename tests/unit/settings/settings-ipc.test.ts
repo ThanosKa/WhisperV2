@@ -1,83 +1,25 @@
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type Store from "electron-store";
-import type Database from "better-sqlite3";
-import { openDatabase } from "@/main/db/database";
-import { createSettingsRepository } from "@/main/settings/settings-repository";
-import { createSettingsService } from "@/main/settings/settings-service";
+import { beforeEach, describe, expect, test } from "vitest";
 import { registerSettingsIpc } from "@/main/settings/settings-ipc";
 import { electronMock } from "@/tests/setup/electron-mocks";
 import {
   channelsRegisteredWith,
   fromRenderer,
 } from "@/tests/support/from-renderer";
-import { createWindowsRecorder } from "@/tests/support/windows-recorder";
-
-const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
-  "electron-store",
-);
-
-let storeDir: string;
-
-let db: Database.Database;
 
 beforeEach(() => {
-  db = openDatabase({ path: ":memory:" });
-  storeDir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-settings-ipc-"));
-  registerSettingsIpc({
-    settingsService: createSettingsService({
-      store: new RealStore<Record<string, unknown>>({
-        name: "whisper-settings",
-        cwd: storeDir,
-      }),
-      repository: createSettingsRepository({ db }),
-      currentUser: () => ({
-        kind: "signedIn",
-        sessionUuid: "ann-session",
-        profile: { uid: "ann" },
-      }),
-      windows: createWindowsRecorder(),
-    }),
-  });
-});
-
-afterEach(() => {
-  db.close();
-  fs.rmSync(storeDir, { recursive: true, force: true });
+  registerSettingsIpc();
 });
 
 const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerSettingsIpc", () => {
-  test("registers the four Settings channels", () => {
+  test("registers the two Settings channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "settings:get-app-version",
-      "settings:get-auto-update",
       "settings:open-db-path",
-      "settings:set-auto-update",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
-  });
-
-  test("turning auto-update off is kept for the user", async () => {
-    await expect(invoke("settings:get-auto-update")).resolves.toBe(true);
-
-    await expect(invoke("settings:set-auto-update", false)).resolves.toEqual({
-      success: true,
-    });
-
-    await expect(invoke("settings:get-auto-update")).resolves.toBe(false);
-  });
-
-  test("rejects an auto-update value that is not a boolean, and keeps the setting", async () => {
-    await expect(invoke("settings:set-auto-update", "no")).rejects.toThrow(
-      /settings:set-auto-update/,
-    );
-
-    await expect(invoke("settings:get-auto-update")).resolves.toBe(true);
   });
 
   test("answers the app's version and opens the database folder", async () => {

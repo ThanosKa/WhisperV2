@@ -26,10 +26,6 @@ export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
   });
   handle({ channel: "start-webapp-auth", handler: () => auth.startSignIn() });
   handle({
-    channel: "reset-auth-state",
-    handler: async () => ({ success: true }),
-  });
-  handle({
     channel: "sign-out",
     handler: async () => {
       await auth.signOut();

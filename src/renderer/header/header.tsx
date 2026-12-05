@@ -66,7 +66,6 @@ export function HeaderWindow() {
   };
 
   const continueFromPermission = async () => {
-    await window.api.model.reInitializeState();
     await showMain();
   };
 

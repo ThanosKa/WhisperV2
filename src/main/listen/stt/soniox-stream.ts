@@ -45,7 +45,6 @@ export type StreamEnding =
       kind: "refused";
       errorCode: number;
       errorType: string | undefined;
-      message: string | undefined;
     }
   | { kind: "dropped"; closeCode: number; reason: string };
 
@@ -72,14 +71,12 @@ function rawDataText({ raw }: { raw: WebSocket.RawData }): string {
 function endingOfError({
   errorCode,
   errorType,
-  errorMessage,
 }: {
   errorCode: number;
   errorType: string | undefined;
-  errorMessage: string | undefined;
 }): StreamEnding {
   if (errorType === LEASE_EXPIRED_ERROR) return { kind: "leaseExpired" };
-  return { kind: "refused", errorCode, errorType, message: errorMessage };
+  return { kind: "refused", errorCode, errorType };
 }
 
 function createTranscript({
@@ -372,7 +369,6 @@ export function openSonioxStream({
         const errorEnding = endingOfError({
           errorCode: message.error_code,
           errorType: message.error_type,
-          errorMessage: message.error_message,
         });
         log.warn(
           {

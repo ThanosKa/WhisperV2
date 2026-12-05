@@ -238,7 +238,6 @@ describe("closing Ask", () => {
     await ask.askService.closeAskWindow();
 
     expect(ask.lastState()).toEqual({
-      isVisible: false,
       isLoading: false,
       isStreaming: false,
       currentQuestion: "",
@@ -300,10 +299,7 @@ describe("the Ask button", () => {
     await ask.askService.toggleAskButton();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
-    expect(ask.lastState()).toMatchObject({
-      isVisible: true,
-      showTextInput: true,
-    });
+    expect(ask.lastState()).toMatchObject({ showTextInput: true });
   });
 
   test("hides an empty Ask window", async () => {

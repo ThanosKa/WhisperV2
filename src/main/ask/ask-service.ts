@@ -51,7 +51,6 @@ const StreamChunkSchema = z.object({
 export const initialAskState = ({
   useScreenCapture,
 }: Pick<AskState, "useScreenCapture">): AskState => ({
-  isVisible: false,
   isLoading: false,
   isStreaming: false,
   currentQuestion: "",
@@ -117,13 +116,9 @@ export function createAskService({
   function broadcastQuotaUpdateFromResponse(response: Response) {
     try {
       const headers = response.headers;
-      const limitHeader =
-        headers.get("x-ratelimit-limit") || headers.get("X-RateLimit-Limit");
-      const usedHeader =
-        headers.get("x-ratelimit-used") || headers.get("X-RateLimit-Used");
-      const remainingHeader =
-        headers.get("x-ratelimit-remaining") ||
-        headers.get("X-RateLimit-Remaining");
+      const limitHeader = headers.get("x-ratelimit-limit");
+      const usedHeader = headers.get("x-ratelimit-used");
+      const remainingHeader = headers.get("x-ratelimit-remaining");
 
       const limit = Number.isFinite(Number(limitHeader))
         ? Number(limitHeader)
@@ -199,11 +194,9 @@ export function createAskService({
     }
     if (askVisible) {
       windows.setVisibility({ window: "ask", visible: false });
-      state.isVisible = false;
     } else {
       log.info("Showing hidden Ask window");
       windows.setVisibility({ window: "ask", visible: true });
-      state.isVisible = true;
       state.showTextInput = true;
       broadcastState();
     }

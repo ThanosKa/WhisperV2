@@ -151,7 +151,7 @@ export function Settings() {
     <div
       className={CONTAINER}
       onMouseEnter={() => {
-        window.api.settings.cancelHide();
+        window.api.settings.show();
         void loadDisplays();
       }}
       onMouseLeave={() => window.api.settings.hide()}

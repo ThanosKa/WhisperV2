@@ -159,10 +159,6 @@ const hideSettingsWindow = () => {
   requestVisibility({ name: "settings", visible: false });
 };
 
-const cancelHideSettingsWindow = () => {
-  requestVisibility({ name: "settings", visible: true });
-};
-
 type Point = { x: number; y: number };
 
 const showScreenshotWindow = ({
@@ -489,17 +485,6 @@ const resizeHeaderWindow = ({
   });
 };
 
-const handleHeaderAnimationFinished = (state: string) => {
-  const header = windowPool.get("header");
-  if (!header || header.isDestroyed()) return;
-
-  if (state === "hidden") {
-    header.hide();
-  } else if (state === "visible") {
-    updateChildWindowLayouts(false);
-  }
-};
-
 const getHeaderPosition = (): Rectangle => {
   const header = windowPool.get("header");
   return header && !header.isDestroyed()
@@ -583,12 +568,7 @@ function changeAllWindowsVisibility({
   const header = windowPool.get("header");
   if (!header || header.isDestroyed()) return;
 
-  if (
-    typeof targetVisibility === "boolean" &&
-    header.isVisible() === targetVisibility
-  ) {
-    return;
-  }
+  if (header.isVisible() === targetVisibility) return;
 
   if (header.isVisible()) {
     lastVisibleWindows.clear();
@@ -1122,17 +1102,7 @@ function createWindows(dependencies: WindowsDependencies) {
     header.webContents.openDevTools({ mode: "detach" });
   }
 
-  header.on("focus", () => {
-    log.info("Header gained focus");
-  });
-
-  header.on("blur", () => {
-    log.info("Header lost focus");
-  });
-
   header.on("resize", () => updateChildWindowLayouts(false));
-
-  return windowPool;
 }
 
 function setupIpcHandlers({
@@ -1140,10 +1110,6 @@ function setupIpcHandlers({
 }: {
   layoutManager: WindowLayoutManager;
 }) {
-  screen.on("display-added", (_event, newDisplay) => {
-    log.info({ displayId: newDisplay.id }, "New display added");
-  });
-
   screen.on("display-removed", (_event, oldDisplay) => {
     log.info({ displayId: oldDisplay.id }, "Display removed");
     const header = windowPool.get("header");
@@ -1273,7 +1239,6 @@ const windows = {
   moveStep: ({ direction }: { direction: Direction }): void =>
     moveWindowStep(direction),
   moveToEdge,
-  moveToDisplay: moveHeaderToDisplay,
   appDisplayId,
   focus,
   focusApp: (): boolean =>
@@ -1326,7 +1291,6 @@ export {
   getContentProtectionStatus,
   showSettingsWindow,
   hideSettingsWindow,
-  cancelHideSettingsWindow,
   showScreenshotWindow,
   hideScreenshotWindow,
   cancelHideScreenshotWindow,
@@ -1337,7 +1301,6 @@ export {
   openLoginPage,
   moveWindowStep,
   handleHeaderStateChanged,
-  handleHeaderAnimationFinished,
   getHeaderPosition,
   moveHeaderTo,
   adjustWindowHeight,

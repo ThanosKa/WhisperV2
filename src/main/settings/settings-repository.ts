@@ -3,13 +3,8 @@ import { z } from "zod";
 import { ResolvedPresetSchema, type ResolvedPreset } from "@/shared/preset";
 import { DEFAULT_USER_ID } from "@/main/db/default-user";
 import { logger } from "@/main/logger/logger";
-import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "SettingsRepository" });
-
-const AutoUpdateRowSchema = z.object({
-  auto_update_enabled: z.number().nullable(),
-});
 
 export function createSettingsRepository({ db }: { db: Database.Database }) {
   function getPresets({
@@ -51,67 +46,5 @@ export function createSettingsRepository({ db }: { db: Database.Database }) {
     }
   }
 
-  function getAutoUpdate({ userId: uid }: { userId: string | null }): boolean {
-    const targetUid = uid;
-
-    try {
-      const found: unknown = db
-        .prepare("SELECT auto_update_enabled FROM users WHERE uid = ?")
-        .get(targetUid);
-      const row =
-        found === undefined ? undefined : AutoUpdateRowSchema.parse(found);
-
-      if (row) {
-        log.info(
-          { autoUpdateEnabled: row.auto_update_enabled },
-          "Auto update setting found",
-        );
-        return row.auto_update_enabled !== 0;
-      } else {
-        const now = nowSeconds();
-        const stmt = db.prepare(
-          "INSERT OR REPLACE INTO users (uid, display_name, email, created_at, auto_update_enabled) VALUES (?, ?, ?, ?, ?)",
-        );
-        stmt.run(targetUid, "User", "user@example.com", now, 1);
-        return true;
-      }
-    } catch (error) {
-      log.error(
-        { err: error, uid },
-        "Error getting auto_update_enabled setting",
-      );
-      return true;
-    }
-  }
-
-  function setAutoUpdate({
-    userId: uid,
-    isEnabled,
-  }: {
-    userId: string | null;
-    isEnabled: boolean;
-  }): { success: true } {
-    const targetUid = uid || DEFAULT_USER_ID;
-
-    try {
-      const result = db
-        .prepare("UPDATE users SET auto_update_enabled = ? WHERE uid = ?")
-        .run(isEnabled ? 1 : 0, targetUid);
-
-      if (result.changes === 0) {
-        const now = nowSeconds();
-        const stmt = db.prepare(
-          "INSERT OR REPLACE INTO users (uid, display_name, email, created_at, auto_update_enabled) VALUES (?, ?, ?, ?, ?)",
-        );
-        stmt.run(targetUid, "User", "user@example.com", now, isEnabled ? 1 : 0);
-      }
-
-      return { success: true };
-    } catch (error) {
-      log.error({ err: error, uid }, "Error setting auto-update");
-      throw error;
-    }
-  }
-
-  return { getPresets, getAutoUpdate, setAutoUpdate };
+  return { getPresets };
 }

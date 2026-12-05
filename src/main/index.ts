@@ -125,7 +125,6 @@ void app.whenReady().then(async () => {
         sonioxUrl: env.SONIOX_WS_URL ?? config.get("sonioxWsUrl"),
         timing: productionSttTiming,
         maxUtteranceChars: Math.max(0, config.get("maxUtteranceChars")),
-        languageOverride: env.OPENAI_TRANSCRIBE_LANG,
         systemAudioPath,
         windows,
       }),

@@ -28,10 +28,6 @@ export function registerWindowIpc({
     listener: () => windowManager.hideSettingsWindow(),
   });
   on({
-    channel: "cancel-hide-settings-window",
-    listener: () => windowManager.cancelHideSettingsWindow(),
-  });
-  on({
     channel: "show-screenshot-window",
     listener: ({ base64Data, position }) =>
       windowManager.showScreenshotWindow({ base64Data, position }),
@@ -81,10 +77,6 @@ export function registerWindowIpc({
   on({
     channel: "header-state-changed",
     listener: (state) => windowManager.handleHeaderStateChanged(state),
-  });
-  on({
-    channel: "header-animation-finished",
-    listener: (state) => windowManager.handleHeaderAnimationFinished(state),
   });
   handle({
     channel: "get-header-position",

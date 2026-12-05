@@ -14,16 +14,12 @@ const LeaseIdSchema = z.string().min(1).brand<"LeaseId">();
 export type LeaseId = z.infer<typeof LeaseIdSchema>;
 
 const QuotaStatusSchema = z.object({
-  audioSecondsUsed: z.number(),
   audioSecondsRemaining: z.number(),
-  audioSecondsLimit: z.number(),
-  resetAt: z.string(),
 });
 
 const LeaseSchema = z.object({
   leaseId: LeaseIdSchema,
   leaseSeconds: z.number().int().positive(),
-  expiresAt: z.string(),
   keys: z.object({ me: z.string().min(1), them: z.string().min(1) }),
   quotaStatus: QuotaStatusSchema,
 });

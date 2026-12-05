@@ -613,36 +613,12 @@ describe("finalize", () => {
   });
 });
 
-describe("dismiss", () => {
-  test("frees Listen for a new session, and the session is offered again at the next start", async () => {
-    const sessionId = leaveSessionOpen();
-    await w.listenService.bootstrapRecovery();
-
-    const result = await w.listenService.handleRecoveryAction({
-      action: "dismiss",
-      sessionId,
-    });
-
-    expect(result).toEqual({ success: true });
-    expect(w.listenService.getStrandedSessionInfo()).toBeNull();
-    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
-    await w.listenService.handleListenRequest("Listen");
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-
-    await restartApp();
-    await w.listenService.bootstrapRecovery();
-    expect(w.listenService.getStrandedSessionInfo()).toMatchObject({
-      id: sessionId,
-    });
-  });
-});
-
 test("an action for another session is refused, and the stranded session kept", async () => {
   const sessionId = leaveSessionOpen();
   await w.listenService.bootstrapRecovery();
 
   const result = await w.listenService.handleRecoveryAction({
-    action: "dismiss",
+    action: "finalize",
     sessionId: "other-session",
   });
 

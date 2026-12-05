@@ -58,7 +58,7 @@ export function createAskSetup({
   };
   const screen: { captures: number; result: ScreenshotResult } = {
     captures: 0,
-    result: { success: true, base64: SCREENSHOT, width: 640, height: 384 },
+    result: { success: true, base64: SCREENSHOT },
   };
 
   const askService = createAskService({

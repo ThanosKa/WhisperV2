@@ -56,7 +56,6 @@ const ALL_KEYS = [
   "CommandOrControl+\\",
   "CommandOrControl+M",
   "CommandOrControl+Enter",
-  "CommandOrControl+Shift+S",
   "CommandOrControl+Shift+Left",
   "CommandOrControl+Shift+Right",
 ].sort();
@@ -79,7 +78,6 @@ describe("shortcutsService", () => {
       toggleVisibility: "CommandOrControl+\\",
       toggleClickThrough: "CommandOrControl+M",
       nextStep: "CommandOrControl+Enter",
-      manualScreenshot: "CommandOrControl+Shift+S",
     });
   });
 
@@ -114,7 +112,7 @@ describe("shortcutsService", () => {
     ]);
   });
 
-  test("click-through turns on and off, and tells the header each time", () => {
+  test("click-through turns on and off", () => {
     launch().registerShortcuts();
 
     keyboard.press("CommandOrControl+M");
@@ -128,26 +126,14 @@ describe("shortcutsService", () => {
       { method: "setIgnoreMouseEvents", window: "header", ignore: true },
       { method: "setIgnoreMouseEvents", window: "header", ignore: false },
     ]);
-    expect(
-      windows.argsSentTo({
-        window: "header",
-        channel: "click-through-toggled",
-      }),
-    ).toEqual([[true], [false]]);
   });
 
-  test("Cmd+Enter opens Ask, and the screenshot key asks the header for a capture", () => {
+  test("Cmd+Enter opens Ask", () => {
     launch().registerShortcuts();
 
     keyboard.press("CommandOrControl+Enter");
-    keyboard.press("CommandOrControl+Shift+S");
 
     expect(askToggles).toEqual([true]);
-    expect(windows.requests).toContainEqual({
-      method: "executeJavaScript",
-      window: "header",
-      code: "window.captureManualScreenshot && window.captureManualScreenshot();",
-    });
   });
 
   test("a key that fails to register leaves the others registered", () => {

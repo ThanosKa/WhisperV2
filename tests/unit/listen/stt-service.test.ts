@@ -45,7 +45,6 @@ const build = (overrides: Partial<SttServiceDependencies> = {}) => {
     sonioxUrl: relay.url,
     timing: productionSttTiming,
     maxUtteranceChars: 50,
-    languageOverride: undefined,
     systemAudioPath: () => "/no/SystemAudioDump",
     windows,
     ...overrides,

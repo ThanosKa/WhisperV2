@@ -4,7 +4,6 @@ import { settingsFromUserConfig } from "@/main/config/config";
 const defaults = {
   sonioxWsUrl: "wss://stt-rt.soniox.com/transcribe-websocket",
   analysisStep: 1,
-  utteranceSilenceMs: 800,
   maxUtteranceChars: 200,
   recapStep: 15,
   smartTrigger: {

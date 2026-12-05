@@ -128,8 +128,6 @@ export function createWindowsRecorder({
       void requests.push({ method: "moveStep", direction }),
     moveToEdge: ({ direction }) =>
       void requests.push({ method: "moveToEdge", direction }),
-    moveToDisplay: ({ displayId }) =>
-      void requests.push({ method: "moveToDisplay", displayId }),
     appDisplayId: () => null,
     focus,
     focusApp() {

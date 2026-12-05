@@ -18,14 +18,12 @@ describe("parseEnv", () => {
         API_BASE_URL: "http://127.0.0.1:4010",
         SONIOX_WS_URL: "wss://stt.example.com/ws",
         NODE_ENV: "development",
-        OPENAI_TRANSCRIBE_LANG: "el",
         PATH: "/usr/bin",
       }),
     ).toEqual({
       API_BASE_URL: "http://127.0.0.1:4010",
       SONIOX_WS_URL: "wss://stt.example.com/ws",
       NODE_ENV: "development",
-      OPENAI_TRANSCRIBE_LANG: "el",
     });
   });
 
@@ -34,7 +32,6 @@ describe("parseEnv", () => {
       parseEnv({
         API_BASE_URL: "",
         SONIOX_WS_URL: "",
-        OPENAI_TRANSCRIBE_LANG: "",
       }),
     ).toEqual({
       API_BASE_URL: "https://www.app-whisper.com",

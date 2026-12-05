@@ -45,7 +45,6 @@ export type SttServiceDependencies = {
   sonioxUrl: string;
   timing: SttTiming;
   maxUtteranceChars: number;
-  languageOverride: string | undefined;
   systemAudioPath: () => string;
   windows: Pick<Windows, "send">;
 };
@@ -156,7 +155,6 @@ export function createSttService({
   sonioxUrl,
   timing,
   maxUtteranceChars,
-  languageOverride,
   systemAudioPath,
   windows,
 }: SttServiceDependencies) {
@@ -954,7 +952,7 @@ export function createSttService({
     }: {
       language: string;
     }): Promise<void> {
-      const effectiveLanguage = languageOverride || language || "en";
+      const effectiveLanguage = language || "en";
       generation += 1;
       const started = generation;
       if (session || drainsInFlight.size > 0) {

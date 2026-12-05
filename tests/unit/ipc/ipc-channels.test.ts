@@ -2,8 +2,6 @@ import { describe, expect, test } from "vitest";
 import { ipcChannels } from "@/shared/ipc";
 
 const invokeCallsFromTheUi: [string, unknown[]][] = [
-  ["settings:get-auto-update", []],
-  ["settings:set-auto-update", [false]],
   ["settings:get-app-version", []],
   ["settings:open-db-path", []],
   ["settings:getCurrentShortcuts", []],
@@ -13,7 +11,6 @@ const invokeCallsFromTheUi: [string, unknown[]][] = [
   ["open-system-preferences", ["screen-recording"]],
   ["get-current-user", []],
   ["start-webapp-auth", []],
-  ["reset-auth-state", []],
   ["sign-out", []],
   ["quit-application", []],
   ["app:check-for-updates", []],
@@ -43,7 +40,6 @@ const invokeCallsFromTheUi: [string, unknown[]][] = [
   ["listen:handleRecoveryAction", ["resume", "session-1"]],
   ["listen:handleRecoveryAction", ["finalize", "session-1"]],
   ["listen:getStrandedSession", []],
-  ["model:re-initialize-state", []],
   ["toggle-content-protection", []],
   ["resize-header-window", [{ width: 600, height: 50 }]],
   ["get-content-protection-status", []],
@@ -71,7 +67,6 @@ const invokeCallsFromTheUi: [string, unknown[]][] = [
 const sendCallsFromTheUi: [string, unknown[]][] = [
   ["show-settings-window", []],
   ["hide-settings-window", []],
-  ["cancel-hide-settings-window", []],
   [
     "show-screenshot-window",
     [{ base64Data: "iVBORw0KGgo=", position: { x: 300, y: 64 } }],
@@ -82,7 +77,6 @@ const sendCallsFromTheUi: [string, unknown[]][] = [
   ["hide-plan-window", []],
   ["cancel-hide-plan-window", []],
   ["header-state-changed", ["main"]],
-  ["header-animation-finished", ["hidden"]],
   ["auth-started", []],
 ];
 

@@ -74,10 +74,9 @@ const signIn = async () => {
 };
 
 describe("registerAuthIpc", () => {
-  test("registers the four sign-in channels and the sign-in notice", () => {
+  test("registers the three sign-in channels and the sign-in notice", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "get-current-user",
-      "reset-auth-state",
       "sign-out",
       "start-webapp-auth",
     ]);
@@ -154,11 +153,5 @@ describe("registerAuthIpc", () => {
 
     expect(windows.eventsTo("header")).toEqual([["auth-started"]]);
     expect(windows.eventsTo("settings")).toEqual([["auth-started"]]);
-  });
-
-  test("resetting the auth state is left to the renderer", async () => {
-    await expect(invoke("reset-auth-state")).resolves.toEqual({
-      success: true,
-    });
   });
 });

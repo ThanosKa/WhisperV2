@@ -31,7 +31,6 @@ const run = ({
 const mainState = (changes: Partial<AskState> = {}): AskAction => ({
   kind: "main-state",
   state: {
-    isVisible: true,
     isLoading: false,
     isStreaming: false,
     currentQuestion: "",

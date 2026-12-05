@@ -9,7 +9,6 @@ const EnvSchema = z.object({
     .transform((url) => url.replace(/\/$/, "")),
   SONIOX_WS_URL: z.url().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
-  OPENAI_TRANSCRIBE_LANG: z.string().optional(),
   ELECTRON_RENDERER_URL: z.url().optional(),
 });
 

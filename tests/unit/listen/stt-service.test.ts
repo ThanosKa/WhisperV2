@@ -8,6 +8,7 @@ import {
   test,
   vi,
 } from "vitest";
+import { EventEmitter } from "node:events";
 import {
   createSttService,
   type SttService,
@@ -22,6 +23,23 @@ import {
   createWindowsRecorder,
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
+
+const childProcesses = vi.hoisted(() => ({
+  fake: null as
+    | ((command: string) => import("node:events").EventEmitter)
+    | null,
+}));
+
+vi.mock("child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("child_process")>();
+  return {
+    ...actual,
+    spawn: (...args: Parameters<typeof actual.spawn>) =>
+      childProcesses.fake
+        ? childProcesses.fake(args[0])
+        : actual.spawn(...args),
+  };
+});
 
 const signedIn: CurrentUser = {
   kind: "signedIn",
@@ -79,6 +97,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   vi.useRealTimers();
+  childProcesses.fake = null;
   await service.closeSessions();
   relay.connections.forEach((connection) => connection.terminate());
   await Promise.all(relay.connections.map((connection) => connection.closed));
@@ -227,5 +246,41 @@ describe("the Soniox connection", () => {
     ).rejects.toThrow("STT lease refused: missing or expired session");
     expect(relay.connections).toHaveLength(0);
     expect(service.isSessionActive()).toBe(false);
+  });
+});
+
+describe("macOS system audio capture", () => {
+  const realPlatform = process.platform;
+
+  beforeEach(() => {
+    Object.defineProperty(process, "platform", { value: "darwin" });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(process, "platform", { value: realPlatform });
+  });
+
+  test("a Stop during the cleanup of old SystemAudioDump processes starts no new capture", async () => {
+    const pkill = new EventEmitter();
+    const spawned: string[] = [];
+    childProcesses.fake = (command) => {
+      spawned.push(command);
+      return command === "pkill"
+        ? pkill
+        : Object.assign(new EventEmitter(), {
+            pid: 4242,
+            stdout: new EventEmitter(),
+            stderr: new EventEmitter(),
+            kill: () => true,
+          });
+    };
+    await build().initializeSttSessions({ language: "en" });
+
+    const capture = service.startMacOSAudioCapture();
+    await service.closeSessions();
+    pkill.emit("close", 1);
+
+    await expect(capture).resolves.toBe(false);
+    expect(spawned).toEqual(["pkill"]);
   });
 });

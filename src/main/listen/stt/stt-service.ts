@@ -992,6 +992,7 @@ export function createSttService({
       if (process.platform !== "darwin" || !isSessionActive()) return false;
 
       await killExistingSystemAudioDump();
+      if (!isSessionActive()) return false;
       log.info(
         { leaseId: currentLeaseId() },
         'Starting macOS audio capture for "Them"',

@@ -14,20 +14,8 @@ import { QaList } from "@/components/activity/qa-list";
 import { pairQuestions } from "@/components/activity/qa-pairs";
 import { sessionDisplay } from "@/components/activity/session-display";
 import { useSessionDelete } from "@/components/activity/use-session-delete";
+import { LoadingScreen } from "@/components/shared/loading-screen";
 import { reportError } from "@/lib/report-error";
-
-function LoadingScreen({ background }: { background: string }) {
-  return (
-    <div
-      className={`min-h-screen ${background} flex items-center justify-center`}
-    >
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
-        <p className="mt-4 text-ink-muted">Loading...</p>
-      </div>
-    </div>
-  );
-}
 
 function SessionNotFound() {
   return (
@@ -76,7 +64,7 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
 
   switch (load.kind) {
     case "loading":
-      return <LoadingScreen background="bg-canvas" />;
+      return <LoadingScreen />;
     case "notFound":
       return <SessionNotFound />;
     case "loaded":

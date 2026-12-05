@@ -5,6 +5,7 @@ import { useMountEffect } from "@/hooks/use-mount-effect";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { LoadingScreen } from "@/components/shared/loading-screen";
 import { getPresets, updatePreset } from "@/lib/api/presets";
 import { type PromptPreset } from "@/lib/api/types";
 import { useToast } from "@/hooks/use-toast";
@@ -149,16 +150,7 @@ export default function PersonalizePage() {
     setShowResetConfirm(false);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
-          <p className="mt-4 text-ink-muted">Loading...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingScreen />;
 
   return (
     <div className="flex flex-col h-full bg-canvas">

@@ -256,7 +256,7 @@ Short and plain. Color changes on buttons and rows use Tailwind's `transition-co
 
 ## Components
 
-Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme file: button, card, input, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `toaster` (with `hooks/use-toast.ts`), next to `reset-after` and `load-more-sentinel`.
+Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme file: button, card, input, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `toaster` (with `hooks/use-toast.ts`), next to `loading-screen` (the one full-page spinner), `reset-after` and `load-more-sentinel`.
 
 - **Buttons:** `primary` (alias `default`), `secondary` (alias `outline`), `destructive` (Secondary fill, Destructive text), `ghost`, `link`. Height 30px (`sm` 24px, `lg` 36px), medium 14px text. Hover moves primary to Primary hover and secondary to Muted. Focus shows a 2px Ring outline. A Button with `href` renders a link.
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.

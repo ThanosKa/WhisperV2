@@ -1,12 +1,8 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
-import {
-  CouldNotReachDesktop,
-  GoTo,
-  LoadingScreen,
-  useSignIn,
-} from "@/lib/signed-in-user";
+import { LoadingScreen } from "@/components/shared/loading-screen";
+import { CouldNotReachDesktop, GoTo, useSignIn } from "@/lib/signed-in-user";
 
 function Welcome({ children }: { children: React.ReactNode }) {
   return (

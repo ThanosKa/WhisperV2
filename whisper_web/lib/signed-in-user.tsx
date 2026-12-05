@@ -4,6 +4,7 @@ import { createContext, use, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { InferResponseType } from "hono/client";
 import { useMountEffect } from "@/hooks/use-mount-effect";
+import { LoadingScreen } from "@/components/shared/loading-screen";
 import { client } from "@/lib/api/client";
 
 type Me = InferResponseType<typeof client.api.me.$get, 200>;
@@ -67,17 +68,6 @@ export function GoTo({ href }: { href: string }) {
   const router = useRouter();
   useMountEffect(() => router.replace(href));
   return <LoadingScreen />;
-}
-
-export function LoadingScreen() {
-  return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
-        <p className="mt-4 text-ink-muted">Loading...</p>
-      </div>
-    </div>
-  );
 }
 
 export function CouldNotReachDesktop({ onRetry }: { onRetry: () => void }) {

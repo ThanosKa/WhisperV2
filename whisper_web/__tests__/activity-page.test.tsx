@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import ActivityPage from "@/app/activity/page";
 import type { AiMessage } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
+  deferApi,
   desktop,
   holdApi,
   makeMeeting,
@@ -340,5 +341,104 @@ describe("ActivityPage", () => {
     render(<ActivityPage />);
 
     expect(await screen.findByText(/no meetings yet/i)).toBeInTheDocument();
+  });
+  describe("S4: changing one card keeps every loaded page", () => {
+    const twelveMeetings = () =>
+      Array.from({ length: 12 }, (_, i) =>
+        makeMeeting({
+          id: `meeting-${i + 1}`,
+          title: `Meeting ${i + 1}`,
+          hoursAgo: i + 1,
+        }),
+      );
+
+    const rename = async ({
+      user,
+      from,
+      to,
+    }: {
+      user: ReturnType<typeof userEvent.setup>;
+      from: string;
+      to: string;
+    }) => {
+      await user.click(
+        (await card(from)).getByRole("button", { name: "Edit" }),
+      );
+      const input = screen.getByPlaceholderText(/enter title/i);
+      await user.clear(input);
+      await user.type(input, `${to}{Enter}`);
+    };
+
+    const meetingsRequests = (offset: string) =>
+      sentRequests.filter(
+        (request) =>
+          request.includes("/api/conversations/meetings") &&
+          request.includes(`offset=${offset}`),
+      );
+
+    it.fails("a rename after page 2 keeps pages 1 and 2 in place", async () => {
+      desktop.sessions = twelveMeetings();
+      const user = userEvent.setup();
+      render(<ActivityPage />);
+      await screen.findByText("Meeting 10");
+      scrollIntoView(screen.getByTestId("meetings-sentinel"));
+      const lastCard = await screen.findByText("Meeting 12");
+
+      await rename({ user, from: "Meeting 1", to: "Renamed" });
+
+      expect(await screen.findByText("Title updated")).toBeInTheDocument();
+      expect(screen.getByText("Renamed")).toBeInTheDocument();
+      expect(screen.getByText("Meeting 12")).toBe(lastCard);
+      expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
+      expect(meetingsRequests("0")).toHaveLength(1);
+    });
+
+    it.fails("a rename while page 2 is on its way loses neither page, whatever answers first", async () => {
+      desktop.sessions = twelveMeetings();
+      const user = userEvent.setup();
+      render(<ActivityPage />);
+      await screen.findByText("Meeting 10");
+      const meetings = deferApi({
+        path: "/api/conversations/meetings",
+        when: () => true,
+      });
+      scrollIntoView(screen.getByTestId("meetings-sentinel"));
+      await waitFor(() => expect(meetings.held).toHaveLength(1));
+
+      await rename({ user, from: "Meeting 1", to: "Renamed" });
+      await screen.findByText("Title updated");
+      meetings.release((url) => url.searchParams.get("offset") === "10");
+      await screen.findByText("Meeting 12");
+      meetings.release(() => true);
+      await act(() => meetings.settled());
+
+      expect(screen.getByText("End.")).toBeInTheDocument();
+      expect(screen.getByText("Renamed")).toBeInTheDocument();
+      expect(screen.getByText("Meeting 12")).toBeInTheDocument();
+      expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
+    });
+
+    it.fails("a delete after page 2 keeps the rest of page 2", async () => {
+      desktop.sessions = twelveMeetings();
+      const user = userEvent.setup();
+      render(<ActivityPage />);
+      await screen.findByText("Meeting 10");
+      scrollIntoView(screen.getByTestId("meetings-sentinel"));
+      const lastCard = await screen.findByText("Meeting 12");
+
+      await user.click(
+        (await card("Meeting 1")).getByRole("button", { name: "Delete" }),
+      );
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: "Delete",
+        }),
+      );
+
+      expect(await screen.findByText("Activity deleted")).toBeInTheDocument();
+      expect(screen.queryByText("Meeting 1")).not.toBeInTheDocument();
+      expect(screen.getByText("Meeting 12")).toBe(lastCard);
+      expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
+    });
   });
 });

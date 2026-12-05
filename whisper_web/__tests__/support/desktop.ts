@@ -1,19 +1,36 @@
 import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import type { Session } from "@/lib/api/types";
+import type { Session, SessionDetails } from "@/lib/api/types";
+import { createWebApp } from "@desktop/main/webStack/web-app";
 import { SessionIdSchema } from "@desktop/shared/session-id";
-import { answerApi, type DesktopUser, type FixtureState } from "./fixture";
+import {
+  createMemoryDashboardData,
+  type MemoryDesktop,
+} from "@desktop-tests/support/memory-dashboard-data";
 
 const NOW = Math.floor(Date.now() / 1000);
 
-export const makeUser = (fields: Partial<DesktopUser> = {}): DesktopUser => ({
-  uid: "user-1",
-  display_name: "Test User",
-  email: "test@example.com",
-  created_at: NOW - 86_400,
-  auto_update_enabled: 1,
-  ...fields,
-});
+type DesktopUser = NonNullable<MemoryDesktop["user"]>;
+
+export const makeUser = ({
+  plan,
+  ...fields
+}: {
+  uid?: string;
+  display_name?: string;
+  email?: string;
+  plan?: string;
+} = {}): DesktopUser => {
+  const row = {
+    uid: "user-1",
+    display_name: "Test User",
+    email: "test@example.com",
+    created_at: NOW - 86_400,
+    auto_update_enabled: 1,
+    ...fields,
+  };
+  return plan ? { ...row, plan, apiQuota: null } : row;
+};
 
 export const makeMeeting = ({
   id,
@@ -58,36 +75,41 @@ export const makeQuestion = ({
   updated_at: NOW - hoursAgo * 3600,
 });
 
-const initialState = (): FixtureState => ({
+type Desktop = MemoryDesktop & { mode: "electron" | "web" };
+
+const initialState = (): Desktop => ({
   mode: "electron",
   user: makeUser(),
   presets: [],
   sessions: [],
-  details: {},
-  userQuestionCount: 0,
+  content: {},
 });
 
-export const desktop: FixtureState = initialState();
+export const desktop: Desktop = initialState();
 
 export const resetDesktop = () => {
   Object.assign(desktop, initialState());
 };
 
-export const handlers = [
-  http.all("/api/*", async ({ request }) => {
-    const body: unknown = await request.json().catch(() => undefined);
-    const answer = answerApi({
-      state: desktop,
-      request: { method: request.method, url: new URL(request.url), body },
-      now: NOW,
-    });
-    if (!answer) return undefined;
-    return "text" in answer
-      ? new HttpResponse(answer.text, { status: answer.status })
-      : Response.json(answer.json, { status: answer.status });
-  }),
-];
+export const seedDetails = ({ session, ...content }: SessionDetails) => {
+  desktop.sessions.push(session);
+  desktop.content[session.id] = content;
+};
 
+const app = createWebApp({
+  data: createMemoryDashboardData(desktop),
+  notifyPresetUpdate: () => undefined,
+  log: { warn: () => undefined, error: () => undefined },
+  staticDir: null,
+});
+
+export const handlers = [
+  http.all("/api/*", ({ request }) =>
+    desktop.mode === "web"
+      ? new HttpResponse("Not Found", { status: 404 })
+      : app.fetch(request),
+  ),
+];
 export const server = setupServer(...handlers);
 
 export const holdApi = (path: string) =>

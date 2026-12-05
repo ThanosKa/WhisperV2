@@ -1,55 +1,8 @@
-import type { InferResponseType } from "hono/client";
-import { z } from "zod";
-import type { client } from "@/lib/api/client";
-import type {
-  PromptPreset,
-  Session,
-  SessionDetails,
-  SessionPage,
-} from "@/lib/api/types";
+import type { PromptPreset, Session } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
+import type { MemoryDesktop } from "@desktop-tests/support/memory-dashboard-data";
 
-type AuthStatus = InferResponseType<
-  typeof client.api.auth.status.$get,
-  200 | 500
->;
-type Profile = InferResponseType<typeof client.api.user.profile.$get, 200>;
-type ProfileMissing = InferResponseType<
-  typeof client.api.user.profile.$get,
-  404
->;
-type Presets = InferResponseType<typeof client.api.presets.$get, 200>;
-type PresetUpdate = InferResponseType<
-  (typeof client.api.presets)[":id"]["$put"],
-  200
->;
-type Stats = InferResponseType<typeof client.api.conversations.stats.$get, 200>;
-type Details = InferResponseType<
-  (typeof client.api.conversations)[":session_id"]["$get"],
-  200 | 404
->;
-type Rename = InferResponseType<
-  (typeof client.api.conversations)[":session_id"]["$put"],
-  200 | 400
->;
-type Delete = InferResponseType<
-  (typeof client.api.conversations)[":session_id"]["$delete"],
-  200
->;
-
-export type DesktopUser = Omit<
-  Extract<Profile, { auto_update_enabled: unknown }>,
-  "plan" | "apiQuota"
-> & { plan?: string };
-
-export type FixtureState = {
-  mode: "electron" | "web";
-  user: DesktopUser | null;
-  presets: PromptPreset[];
-  sessions: Session[];
-  details: Record<string, SessionDetails>;
-  userQuestionCount: number;
-};
+type DesktopUser = NonNullable<MemoryDesktop["user"]>;
 
 export const FIXTURE_NOW = 1_768_478_400;
 
@@ -172,7 +125,7 @@ const aiMessages = ({
 
 const fixtureSessions = () => {
   const sessions: Session[] = [];
-  const details: Record<string, SessionDetails> = {};
+  const content: MemoryDesktop["content"] = {};
   for (let i = 1; i <= 26; i++) {
     const isListen = i % 2 === 0;
     const early = i <= 16;
@@ -209,8 +162,7 @@ const fixtureSessions = () => {
       created_at: start + (n - 1) * 120 + 61,
       sync_state: "clean",
     });
-    details[id] = {
-      session,
+    content[id] = {
       transcripts: isListen
         ? [
             transcript({
@@ -285,206 +237,17 @@ const fixtureSessions = () => {
       insights: null,
     };
   }
-  return { sessions, details };
+  return { sessions, content };
 };
 
-export const fixtureState = (): FixtureState => {
-  const { sessions, details } = fixtureSessions();
-  const userQuestionCount = Object.values(details).reduce(
-    (sum, d) => sum + d.ai_messages.filter((m) => m.role === "user").length,
-    0,
-  );
+export const fixtureState = (): MemoryDesktop => {
+  const { sessions, content } = fixtureSessions();
   return {
-    mode: "electron",
     user: fixtureUser(),
     presets: fixturePresets(),
     sessions,
-    details,
-    userQuestionCount,
+    content,
   };
-};
-
-type ApiRequest = { method: string; url: URL; body: unknown };
-type ApiAnswer =
-  | {
-      status: number;
-      json:
-        | AuthStatus
-        | Profile
-        | ProfileMissing
-        | Presets
-        | PresetUpdate
-        | SessionPage
-        | Stats
-        | Details
-        | Rename
-        | Delete;
-    }
-  | { status: number; text: string };
-
-const page = ({
-  sessions,
-  url,
-}: {
-  sessions: Session[];
-  url: URL;
-}): SessionPage => {
-  const limit = Math.max(
-    1,
-    Math.min(parseInt(url.searchParams.get("limit") || "10", 10), 50),
-  );
-  const offset = Math.max(
-    0,
-    parseInt(url.searchParams.get("offset") || "0", 10),
-  );
-  const items = sessions.slice(offset, offset + limit);
-  return {
-    items,
-    nextOffset:
-      offset + items.length < sessions.length ? offset + items.length : null,
-    total: sessions.length,
-  };
-};
-
-const isTitleBody = (body: unknown): body is { title: string } =>
-  typeof body === "object" &&
-  body !== null &&
-  "title" in body &&
-  typeof body.title === "string";
-
-const PresetBodySchema = z.object({
-  title: z.string().optional(),
-  prompt: z.string().optional(),
-  append_text: z.string().optional(),
-});
-
-export const answerApi = ({
-  state,
-  request,
-  now,
-}: {
-  state: FixtureState;
-  request: ApiRequest;
-  now: number;
-}): ApiAnswer | undefined => {
-  const { method, url, body } = request;
-  const path = url.pathname.replace(/\/+$/, "");
-  const ofType = (type: "listen" | "ask") =>
-    state.sessions.filter((s) => s.session_type === type);
-
-  if (method === "GET" && path === "/api/auth/status") {
-    if (state.mode === "web") return { status: 404, text: "Not Found" };
-    if (!state.user)
-      return {
-        status: 500,
-        json: { error: "Default user not initialized" } satisfies AuthStatus,
-      };
-    return {
-      status: 200,
-      json: {
-        authenticated: true,
-        user: { id: state.user.uid, name: state.user.display_name },
-      } satisfies AuthStatus,
-    };
-  }
-
-  if (method === "GET" && path === "/api/user/profile") {
-    if (!state.user) {
-      return {
-        status: 404,
-        json: {
-          error: "User not found",
-          details:
-            "User profile not found in local database. Authentication may be required.",
-        } satisfies ProfileMissing,
-      };
-    }
-    const profile: Profile = state.user;
-    return { status: 200, json: profile };
-  }
-
-  if (method === "GET" && path === "/api/presets")
-    return { status: 200, json: state.presets satisfies Presets };
-
-  if (method === "PUT" && path.startsWith("/api/presets/")) {
-    const preset = state.presets.find(
-      (p) => p.id === path.slice("/api/presets/".length),
-    );
-    const patch = PresetBodySchema.safeParse(body);
-    if (!patch.success) return { status: 400, json: { error: "Bad Request" } };
-    if (preset) {
-      if (patch.data.title !== undefined) preset.title = patch.data.title;
-      if (patch.data.prompt !== undefined) preset.prompt = patch.data.prompt;
-      if (patch.data.append_text !== undefined)
-        preset.append_text = patch.data.append_text;
-    }
-    return {
-      status: 200,
-      json: { message: "Preset updated successfully" } satisfies PresetUpdate,
-    };
-  }
-
-  if (method === "GET" && path === "/api/conversations/meetings")
-    return { status: 200, json: page({ sessions: ofType("listen"), url }) };
-
-  if (method === "GET" && path === "/api/conversations/questions")
-    return { status: 200, json: page({ sessions: ofType("ask"), url }) };
-
-  if (method === "GET" && path === "/api/conversations/stats") {
-    const totalMeetingSeconds = ofType("listen").reduce(
-      (sum, s) => sum + Math.max(0, (s.ended_at || now) - (s.started_at ?? 0)),
-      0,
-    );
-    const stats: Stats = {
-      totalMeetingSeconds,
-      totalQuestions: state.userQuestionCount,
-    };
-    return { status: 200, json: stats };
-  }
-
-  if (method === "GET" && path === "/api/conversations/search/page") {
-    const q = (url.searchParams.get("q") || "").toLowerCase();
-    const scope = url.searchParams.get("scope") || "title";
-    const matches = state.sessions.filter(
-      (s) => scope !== "title" || (s.title || "").toLowerCase().includes(q),
-    );
-    return { status: 200, json: page({ sessions: matches, url }) };
-  }
-
-  const sessionId = /^\/api\/conversations\/([^/]+)$/.exec(path)?.[1];
-  if (sessionId !== undefined) {
-    if (method === "GET") {
-      const details = state.details[sessionId];
-      if (!details)
-        return {
-          status: 404,
-          json: { error: "Session not found" } satisfies Details,
-        };
-      return { status: 200, json: details satisfies Details };
-    }
-    if (method === "PUT") {
-      if (!isTitleBody(body) || !body.title)
-        return {
-          status: 400,
-          json: { error: "title is required" } satisfies Rename,
-        };
-      const session = state.sessions.find((s) => s.id === sessionId);
-      if (session) session.title = body.title;
-      return {
-        status: 200,
-        json: { changes: session ? 1 : 0 } satisfies Rename,
-      };
-    }
-    if (method === "DELETE") {
-      state.sessions = state.sessions.filter((s) => s.id !== sessionId);
-      return {
-        status: 200,
-        json: { message: "Session deleted successfully" } satisfies Delete,
-      };
-    }
-  }
-
-  return undefined;
 };
 
 function getMeetingTranscript({ i }: { i: number }): string {

@@ -2,6 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ActivityPage from "@/app/activity/page";
+import type { AiMessage } from "@/lib/api/types";
+import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
   desktop,
   holdApi,
@@ -15,6 +17,24 @@ import { scrollIntoView } from "./support/intersection-observer";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
+const askMessage = ({
+  id,
+  role,
+}: {
+  id: string;
+  role: "user" | "assistant";
+}): AiMessage => ({
+  id,
+  session_id: SessionIdSchema.parse("question-1"),
+  sent_at: 0,
+  role,
+  content: id,
+  tokens: null,
+  model: null,
+  created_at: 0,
+  sync_state: "clean",
+});
 
 const card = async (title: string) => {
   const link = (await screen.findByText(title)).closest("a");
@@ -41,7 +61,12 @@ describe("ActivityPage", () => {
       }),
       makeQuestion({ id: "question-1", title: "Question #1", hoursAgo: 1 }),
     ];
-    desktop.userQuestionCount = 5;
+    desktop.content["question-1"] = {
+      ai_messages: ["a", "b", "c", "d", "e"].flatMap((id) => [
+        askMessage({ id, role: "user" }),
+        askMessage({ id: `${id}-answer`, role: "assistant" }),
+      ]),
+    };
   });
 
   it("shows a loading state until the sessions arrive", async () => {

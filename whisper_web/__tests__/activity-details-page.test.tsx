@@ -10,6 +10,7 @@ import {
   makeMeeting,
   makeQuestion,
   makeUser,
+  seedDetails,
   sentRequests,
 } from "./support/desktop";
 
@@ -92,7 +93,7 @@ const finishedMeeting = (): SessionDetails => ({
 });
 
 const open = (details: SessionDetails) => {
-  desktop.details[details.session.id] = details;
+  seedDetails(details);
   query.current = new URLSearchParams({ sessionId: details.session.id });
   return render(<SessionDetailsPage />);
 };
@@ -280,7 +281,7 @@ describe("SessionDetailsPage", () => {
 
   it("tells the user the title was updated, in a notification", async () => {
     const user = userEvent.setup();
-    desktop.details["session-1"] = finishedMeeting();
+    seedDetails(finishedMeeting());
     query.current = new URLSearchParams({ sessionId: "session-1" });
     render(
       <>

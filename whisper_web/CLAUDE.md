@@ -13,7 +13,7 @@ The dashboard is a Next.js 16 / React 19 site (package `whisper-frontend`) that 
 
 - `lib/api/client.ts` builds a Hono RPC client, `hc<AppType>("/")`, with `AppType` imported from `src/main/webStack/web-app`. A route change in main changes the types here, and `pnpm typecheck` at the root catches it (the `web:typecheck` step).
 - Response types come from `InferResponseType` on that client (`lib/api/types.ts`), never hand-written.
-- Share code with main only through `@desktop/*` (alias for `../src/*`). Today that is `AppType` and `shared/session-id`. Import nothing else from `src/main` or `src/renderer`.
+- Share code with main only through `@desktop/*` (alias for `../src/*`). Today that is `AppType` and `shared/session-id`. Test files under `__tests__/` may also import `createWebApp` and `@desktop-tests/support/memory-dashboard-data` (alias for `../tests/*`). Import nothing else from `src/main` or `src/renderer`.
 
 ## Signed-in state
 
@@ -32,9 +32,9 @@ The dashboard is a Next.js 16 / React 19 site (package `whisper-frontend`) that 
 ## Tests
 
 - `pnpm test` at the root runs this folder as the Vitest project `whisper_web` (jsdom). It never opens Electron.
-- Tests use the real `client`. `vitest.setup.ts` starts MSW (`__tests__/support/desktop.ts`) with one handler for every `/api/*` call that forwards to `answerApi` in `__tests__/support/fixture.ts`, a fake of the desktop's API. A route the fake does not answer fails the test with "no MSW handler knows". When a page calls a new route, teach `answerApi` that route.
-- Tests change the fake desktop through the exported `desktop` object before rendering. It resets after each test.
-- `fixtureState()` and `FIXTURE_NOW` (2026-01-15T12:00:00Z) are a fixed dataset that gives the same pages on every test run. Keep it stable: `__tests__/fixture.test.ts` pins it.
+- Tests use the real `client`. `vitest.setup.ts` starts MSW (`__tests__/support/desktop.ts`) with one handler that forwards every `/api/*` call to the real `createWebApp` over the in-memory `DashboardData` (`tests/support/memory-dashboard-data.ts`). With `desktop.mode = "web"` it answers 404, as a plain browser tab gets.
+- Tests change the desktop through the exported `desktop` object before rendering (`seedDetails` adds a session with its transcripts, messages and summary). It resets after each test.
+- A new route needs no test change here. Its rules go in `tests/unit/webStack/routes.test.ts`, which runs every case on both the SQLite and the in-memory data.
 
 ## Code
 

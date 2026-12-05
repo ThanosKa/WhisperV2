@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-const { report } = require("./lib/edit");
+const { finish } = require("./lib/edit");
 
 for (const group of [
   "./delete-dead-main-ipc/ipc-channels",
@@ -8,4 +8,4 @@ for (const group of [
 ]) {
   require(group)();
 }
-report();
+finish();

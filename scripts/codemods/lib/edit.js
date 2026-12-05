@@ -1,8 +1,10 @@
+const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
 const root = path.join(__dirname, "..", "..", "..");
 const log = [];
+const touched = new Set();
 
 function read(file) {
   return fs.readFileSync(path.join(root, file), "utf8");
@@ -10,6 +12,7 @@ function read(file) {
 
 function write({ file, text }) {
   fs.writeFileSync(path.join(root, file), text);
+  touched.add(file);
 }
 
 const squash = (value) => value.replace(/[\s,]+/g, "");
@@ -81,7 +84,19 @@ function replaceFile({ file, id, text }) {
   log.push({ id, file, status: same ? "already applied" : "applied" });
 }
 
-function report() {
+function formatTouched() {
+  const files = [...touched].filter((file) =>
+    fs.existsSync(path.join(root, file)),
+  );
+  if (files.length === 0) return;
+  execFileSync(path.join(root, "node_modules", ".bin", "oxfmt"), files, {
+    cwd: root,
+    stdio: "inherit",
+  });
+}
+
+function finish() {
+  formatTouched();
   const summary = log.reduce((acc, { status }) => {
     acc[status] = (acc[status] ?? 0) + 1;
     return acc;
@@ -89,4 +104,4 @@ function report() {
   process.stdout.write(`${JSON.stringify(summary)}\n`);
 }
 
-module.exports = { edit, dropLines, deleteFile, replaceFile, report };
+module.exports = { edit, dropLines, deleteFile, replaceFile, finish };

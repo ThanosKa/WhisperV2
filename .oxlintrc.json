@@ -35,7 +35,6 @@
     ".scratch/**",
     "whisper_web/.next/**",
     "whisper_web/out/**",
-    "whisper_web/coverage/**",
     "whisper_web/next-env.d.ts"
   ],
   "overrides": [

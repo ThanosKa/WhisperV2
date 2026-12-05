@@ -92,8 +92,6 @@ out/
 .specstory/
 
 data/whisper.db
-whisper_web/backend/__pycache__/
-whisper_web/venv/
 
 # Node / JS
 node_modules/
@@ -111,7 +109,6 @@ out/
 dist/
 dist-e2e/
 build/
-whisper_web/out/
 .next/
 .claude/worktrees/
 

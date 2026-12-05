@@ -14,7 +14,7 @@ The map ends when nothing is left to decide before someone starts doing the work
 
 ## Notes
 
-- **Repos.** `WhisperV2` (this repo: Electron desktop app in `src/`, local Next.js dashboard in `whisper_web/`, Express bridge in `whisper_web/backend_node/`). `../WhisperAPP` (marketing site, auth, LLM, quotas, billing; a Cloudflare Worker, not Vercel any more). `../websocket` (the Soniox STT relay on Railway, TypeScript).
+- **Repos.** `WhisperV2` (this repo: Electron desktop app in `src/`, local Next.js dashboard in `whisper_web/`, the dashboard API in `src/main/webStack/` (Hono)). `../WhisperAPP` (marketing site, auth, LLM, quotas, billing; a Cloudflare Worker, not Vercel any more). `../websocket` (the Soniox STT relay on Railway, TypeScript).
 - **Behavior must not change.** Every plan step keeps the app working the same for the user.
 - **Follow the stable industry standard.** The owner's standing rule: when a tool or pattern is a choice, pick what the industry uses (latest stable/LTS, never beta) and recommend it; don't ask about it as an open question.
 - **Skills.** Grilling tickets: `grilling` + `domain-modeling`. Code structure tickets: `codebase-design`. Any CLAUDE.md / agent docs ticket: `writing-for-agents`. Research tickets: `research`. TypeScript rules: `CODING_STANDARDS.md`.

@@ -18,7 +18,7 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-line, currentcolor);
+    @apply border-border;
   }
 }
 
@@ -94,9 +94,6 @@
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
   body {
     @apply bg-background text-foreground;
   }

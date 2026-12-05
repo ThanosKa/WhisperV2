@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Whisper Dashboard
-description: "A quiet, neutral web dashboard: white canvas, near-black text, one dark primary, Inter type, soft 8px corners and almost no shadow. Dark mode swaps the same names to near-black and light gray."
+description: "A quiet, neutral web dashboard: white canvas, near-black text, one dark primary, Inter type, soft 8px corners and almost no shadow. A `.dark` block (kept for Kosmos parity, unused) swaps the same names to near-black and light gray."
 
 colors:
   background: "#ffffff"
@@ -73,22 +73,12 @@ colors:
   info: "#2563eb"
   info-strong: "#1d4ed8"
   info-ink: "#1e40af"
-  positive-wash: "#f0fdf4"
   positive-tint: "#dcfce7"
-  positive-border: "#86efac"
   positive: "#16a34a"
-  positive-strong: "#15803d"
   positive-ink: "#166534"
-  plan-check: "#22c55e"
-  plan-check-custom: "#4ade80"
   negative-wash: "#fef2f2"
-  negative-border-soft: "#fecaca"
-  negative-border: "#fca5a5"
   negative: "#dc2626"
-  negative-strong: "#b91c1c"
   negative-ink: "#7f1d1d"
-  violet: "#9333ea"
-  violet-strong: "#7e22ce"
   caution-tint: "#fef9c3"
   caution-ink: "#854d0e"
 
@@ -198,7 +188,7 @@ The look of the web dashboard in `whisper_web`: activity, settings and personali
 
 ## Overview
 
-Calm and neutral, like a notes app: white pages, black text, gray borders, and one dark primary button color. Nothing competes with the user's own content (transcripts, answers, session summaries). Color is rare: it shows up in the five chart colors and in destructive actions. The dark mode keeps the same structure on a near-black canvas and is switched by the `.dark` class on the page root.
+Calm and neutral, like a notes app: white pages, black text, gray borders, and one dark primary button color. Nothing competes with the user's own content (transcripts, answers, session summaries). Color is rare: it shows up in destructive actions and a few status colors. The `.dark` block and the five chart colors are kept for Kosmos parity but unused: nothing in the dashboard sets the `.dark` class or draws a chart.
 
 ## Colors
 
@@ -207,10 +197,10 @@ Light values; the dark values follow in the table. All names come from Kosmos. N
 - **Background (#ffffff) and Foreground (#0a0a0a):** the page and its text.
 - **Card, Popover (#ffffff):** surfaces that sit on the page. Same color as the page; the border separates them.
 - **Primary (#171717) with Primary Foreground (#fafafa):** the main button and active states.
-- **Secondary, Muted, Accent (#f5f5f5):** quiet fills for secondary buttons, hover rows and tab backgrounds. Muted Foreground (#737373) is secondary text and captions.
+- **Secondary, Muted, Accent (#f5f5f5):** quiet fills for secondary buttons, hover rows and tab backgrounds. Accent Foreground (#171717) is kept for Kosmos parity and unused. Muted Foreground (#737373) is secondary text and captions.
 - **Destructive (#ef4444):** delete and sign-out confirmations, error text.
-- **Border and Input (#e5e5e5):** every divider and field edge. **Ring (#0a0a0a):** the focus ring.
-- **Chart 1 to 5:** the series colors, in this order.
+- **Border and Input (#e5e5e5):** every divider and field edge, and the default border color: `globals.css` sets `border-border` on every element and on `::before`, `::after`, `::backdrop` and `::file-selector-button`. **Ring (#0a0a0a):** the focus ring.
+- **Chart 1 to 5:** the series colors, in this order. Kept for Kosmos parity (`theme.test.ts` pins them); no chart uses them.
 - **Default focus-ring color:** `rgb(59 130 246 / 0.5)`, what Tailwind 3 drew for a bare `ring-*` class. Kept so older pages look the same.
 - **Avatar fallback (#aa47bd):** the fill behind a user's initials (`bg-avatar-fallback`). Whisper's own name; the shadcn avatar used to write it inline.
 - **Primary hover:** Primary at 90%, as shadcn's `hover:bg-primary/90`. **Scrim:** black at 80%, the backdrop behind dialogs and the drawer.
@@ -220,13 +210,13 @@ Light values; the dark values follow in the table. All names come from Kosmos. N
 
 The pages (activity, session details, settings, personalize, login) and the sidebar have their own look, older than the shadcn tokens: Tailwind 3's gray, slate and stone, a few colored families and some hex values. Each is a named token in the theme's last `@theme` block, with its value unchanged; a page reads it by name (`bg-canvas`, `text-ink-subtle`, `border-session-line`). Two roles may share a value (Surface and On solid are both white). These are light only, as the pages have always been: they have no `.dark` partner.
 
-- **Page neutrals:** Surface (#ffffff, cards and the main area), Canvas (#f9fafb, page backgrounds, table heads, row hover), Well (#f3f4f6, skeletons, inline code, quiet chips), Line (#e5e7eb, card edges and dividers, and the default border color in `globals.css`), Line strong (#d1d5db, field edges and hover edges). Text steps down from Ink (#111827, titles and values) through Ink body (#1f2937), Ink secondary (#374151), Ink muted (#4b5563, also the page spinners) and Ink subtle (#6b7280) to Ink faint (#9ca3af, also the input placeholder). On solid (#ffffff) is text on a colored fill.
+- **Page neutrals:** Surface (#ffffff, cards and the main area), Canvas (#f9fafb, page backgrounds, table heads, row hover), Well (#f3f4f6, skeletons, inline code, quiet chips), Line (#e5e7eb, card edges and dividers, used by name as `border-line`; not the default border color), Line strong (#d1d5db, field edges and hover edges). Text steps down from Ink (#111827, titles and values) through Ink body (#1f2937), Ink secondary (#374151), Ink muted (#4b5563, also the page spinners) and Ink subtle (#6b7280) to Ink faint (#9ca3af, also the input placeholder). On solid (#ffffff) is text on a colored fill.
 - **Code blocks:** Code (#111827) with Code foreground (#f3f4f6).
 - **Session pages:** the session ink ladder (#0f172a, #334155, #475569, #64748b, #94a3b8), Session line (#e2e8f0), Session canvas and Session well (#f8fafc, #f1f5f9; also the details page's gradient), Session chip (#f2f2f2, the header's chips), Session backdrop (#f4f5fa) and Session link (#3146ff, hover #1f2cf3) on "Session not found", Session loading (#fdfcf9).
 - **Settings canvas (#fafaf9):** the settings pages' background.
 - **Sidebar (Kosmos's sidebar names):** Sidebar (#ffffff), Sidebar foreground (#282828), Sidebar accent (#f2f2f2, the current item), Sidebar hover (#f7f7f7), Sidebar border (#e5e5e5), Sidebar separator (#d9d9d9), Sidebar logo (#000000).
 - **Bubbles:** Bubble user (#007aff) and Bubble other (#e5e5ea) in transcripts.
-- **Status and accents:** Info (#2563eb, links) with Info wash, tint, border, accent, strong and ink (#eff6ff, #dbeafe, #93c5fd, #3b82f6, #1d4ed8, #1e40af); Positive (#16a34a) with wash, tint, border, strong and ink (#f0fdf4, #dcfce7, #86efac, #15803d, #166534); Negative (#dc2626) with wash, soft border, border, strong and ink (#fef2f2, #fecaca, #fca5a5, #b91c1c, #7f1d1d); Violet (#9333ea, hover #7e22ce); Caution tint and ink (#fef9c3, #854d0e).
+- **Status and accents:** Info (#2563eb, links) with Info wash, tint, border, accent, strong and ink (#eff6ff, #dbeafe, #93c5fd, #3b82f6, #1d4ed8, #1e40af); Positive (#16a34a) with tint and ink (#dcfce7, #166534); Negative (#dc2626) with wash and ink (#fef2f2, #7f1d1d); Caution tint and ink (#fef9c3, #854d0e).
 
 Dark values:
 
@@ -281,6 +271,6 @@ Only the components the dashboard uses (`components/ui`), installed from Kosmos 
 - Do add a new variable to the theme file (in Kosmos's naming style) when a value has no Kosmos name, and record it here.
 - Do keep light and dark in step: every color in `:root` has a partner in `.dark`. The page colors are light only and live in `@theme`, not `:root`.
 - Don't write a hex, `hsl()`, a Tailwind palette class (`text-gray-500`), an arbitrary shadow or a pixel radius in a page or component; `__tests__/theme.test.ts` fails on them. The Kosmos parts in `components/ui` are Kosmos's source and keep its classes (the avatar's `outline-black/10` edge is Kosmos's own).
-- Don't add shadows heavier than `shadow-lg` or colors outside the chart set.
+- Don't add shadows heavier than `shadow-lg` or colors outside the tokens above.
 - Don't change a Kosmos component's classes; change the theme value it reads.
 - Don't change a theme value without checking the dashboard screenshots.

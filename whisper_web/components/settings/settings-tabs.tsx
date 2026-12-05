@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { normalizePathname } from "@/lib/path";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 export type MatchStrategy = "exact" | "startsWith";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { type Session, type SessionPage } from "@/lib/api/types";
 import { reportError } from "@/lib/report-error";
 
@@ -34,6 +34,7 @@ const appendNew = ({ items, page }: { items: Session[]; page: Session[] }) => {
 
 export function usePagedList() {
   const [list, setList] = useState<PagedList>({ kind: "idle" });
+  const nextPageInFlightFor = useRef<Request | null>(null);
 
   const answer = ({
     request,
@@ -80,9 +81,16 @@ export function usePagedList() {
   const loadMore = () => {
     if (list.kind !== "ready" || list.nextOffset === null) return;
     const { request, items, nextOffset } = list;
+    if (nextPageInFlightFor.current === request) return;
+    nextPageInFlightFor.current = request;
     setList({ kind: "loadingMore", request, items, nextOffset });
+    const settle = () => {
+      if (nextPageInFlightFor.current === request)
+        nextPageInFlightFor.current = null;
+    };
     request.source.fetchPage(nextOffset).then(
-      (page) =>
+      (page) => {
+        settle();
         answer({
           request,
           next: (current) =>
@@ -94,8 +102,10 @@ export function usePagedList() {
                   nextOffset: page.nextOffset,
                 }
               : current,
-        }),
+        });
+      },
       (error: unknown) => {
+        settle();
         reportError({ context: request.source.errorContext, error });
         answer({
           request,

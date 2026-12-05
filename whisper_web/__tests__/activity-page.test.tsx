@@ -442,7 +442,7 @@ describe("ActivityPage", () => {
     });
   });
 
-  it.fails("asks for the next page once when the end is reached twice in one tick", async () => {
+  it("asks for the next page once when the end is reached twice in one tick", async () => {
     desktop.sessions = Array.from({ length: 12 }, (_, i) =>
       makeMeeting({
         id: `meeting-${i + 1}`,

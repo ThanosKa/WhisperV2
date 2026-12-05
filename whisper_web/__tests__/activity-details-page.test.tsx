@@ -411,6 +411,34 @@ describe("SessionDetailsPage", () => {
     ).toHaveAttribute("href", "/activity");
   });
 
+  it.fails("A03: says the session could not load, not that it was not found, when the read fails, and loads it on Try again", async () => {
+    const user = userEvent.setup();
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    server.use(
+      http.get(
+        "/api/conversations/:id",
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+    open(finishedMeeting());
+
+    expect(
+      await screen.findByText("Could not load this session."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Session not found")).not.toBeInTheDocument();
+    expect(consoleError).toHaveBeenCalledWith(
+      "Failed to load session details",
+      expect.any(Error),
+    );
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Team Sync" }),
+    ).toBeInTheDocument();
+  });
+
   it("A01: says the session was not found when the address has no session id", async () => {
     renderPage("/activity/details", <SessionDetailsPage />);
 

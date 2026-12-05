@@ -316,7 +316,7 @@ describe("SessionDetailsPage", () => {
     expect(screen.getByText("Meeting")).toBeInTheDocument();
   });
 
-  it.fails("Y6: names an untitled session by its kind and day, as its card does", async () => {
+  it("Y6: names an untitled session by its kind and day, as its card does", async () => {
     const meeting = finishedMeeting();
     meeting.session = { ...meeting.session, title: null };
     const day = new Date(
@@ -332,7 +332,7 @@ describe("SessionDetailsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it.fails("Y6: shows no 1970 date for a session with no start time", async () => {
+  it("Y6: shows no 1970 date for a session with no start time", async () => {
     const meeting = finishedMeeting();
     meeting.session = { ...meeting.session, title: null, started_at: null };
     open(meeting);

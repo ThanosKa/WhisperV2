@@ -371,7 +371,7 @@ describe("ActivityPage", () => {
     expect(await screen.findByText(`Meeting - ${day}`)).toBeInTheDocument();
   });
 
-  it.fails("Y6: shows no 1970 date on a card with no start time", async () => {
+  it("Y6: shows no 1970 date on a card with no start time", async () => {
     desktop.sessions = [
       {
         ...makeMeeting({ id: "meeting-1", title: "" }),

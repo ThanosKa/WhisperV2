@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Mic, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updateSessionTitle } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
+import { sessionDisplay } from "@/components/activity/session-display";
 import { useToast } from "@/hooks/use-toast";
 
 type SessionCardProps = {
@@ -33,12 +33,7 @@ export function SessionCard({
   onRenamed,
 }: SessionCardProps) {
   const { toast } = useToast();
-  const typeLabel = session.session_type === "listen" ? "Meeting" : "Question";
-  const TypeIcon = session.session_type === "listen" ? Mic : MessageSquare;
-  const typeColor =
-    session.session_type === "listen"
-      ? "bg-info-tint text-info-ink"
-      : "bg-positive-tint text-positive-ink";
+  const display = sessionDisplay(session);
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(session.title || "");
   const [saving, setSaving] = useState(false);
@@ -116,8 +111,7 @@ export function SessionCard({
                 />
               ) : (
                 <div className="text-lg font-medium text-ink hover:underline truncate block">
-                  {optimisticTitle ||
-                    `${typeLabel} - ${new Date((session.started_at ?? 0) * 1000).toLocaleDateString()}`}
+                  {optimisticTitle || display.title}
                 </div>
               )}
             </div>
@@ -163,15 +157,15 @@ export function SessionCard({
             </div>
           </div>
           <div className="text-sm text-ink-subtle">
-            {new Date((session.started_at ?? 0) * 1000).toLocaleString()}
+            {display.started?.dateTime}
           </div>
         </div>
       </div>
       <span
-        className={`capitalize inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${typeColor}`}
+        className={`capitalize inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${display.tint} ${display.ink}`}
       >
-        <TypeIcon className="h-3 w-3" />
-        {typeLabel}
+        <display.Icon className="h-3 w-3" />
+        {display.label}
       </span>
     </Link>
   );

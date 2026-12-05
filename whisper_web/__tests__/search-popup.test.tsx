@@ -123,7 +123,7 @@ describe("SearchPopup", () => {
     ).toBe(true);
   });
 
-  it.fails("Y6: names an untitled result by its kind and day, as its card does", async () => {
+  it("Y6: names an untitled result by its kind and day, as its card does", async () => {
     const meeting = makeMeeting({ id: "meeting-2", title: "" });
     desktop.sessions = [{ ...meeting, title: null }];
     desktop.content["meeting-2"] = {

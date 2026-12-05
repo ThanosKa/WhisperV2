@@ -3,6 +3,7 @@
 import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { Search, MessageSquare, HelpCircle } from "lucide-react";
 import { type Session } from "@/lib/api/types";
+import { sessionDisplay } from "@/components/activity/session-display";
 import { type PagedList } from "@/hooks/use-paged-list";
 import { type SearchQuery } from "./search-query";
 
@@ -13,12 +14,7 @@ function SearchResultRow({
   result: Session;
   onSelect: (sessionId: string) => void;
 }) {
-  const timestamp = new Date((result.started_at ?? 0) * 1000).toLocaleString();
-  const typeLabel = result.session_type === "listen" ? "Meeting" : "Question";
-  const typeColor =
-    result.session_type === "listen"
-      ? "bg-info-tint text-info-ink"
-      : "bg-positive-tint text-positive-ink";
+  const display = sessionDisplay(result);
 
   return (
     <button
@@ -30,17 +26,17 @@ function SearchResultRow({
         <MessageSquare className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <h3 className="text-sm font-medium truncate">
-              {result.title || "Untitled Conversation"}
-            </h3>
+            <h3 className="text-sm font-medium truncate">{display.title}</h3>
             <span
-              className={`capitalize inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${typeColor}`}
+              className={`capitalize inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${display.tint} ${display.ink}`}
             >
-              {typeLabel}
+              {display.label}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">{timestamp}</span>
+            <span className="text-xs text-muted-foreground">
+              {display.started?.dateTime}
+            </span>
           </div>
         </div>
       </div>

@@ -18,6 +18,7 @@ import { SessionHeader } from "@/components/activity/session-header";
 import { SessionSummary } from "@/components/activity/session-summary";
 import { QaList } from "@/components/activity/qa-list";
 import { pairQuestions } from "@/components/activity/qa-pairs";
+import { sessionDisplay } from "@/components/activity/session-display";
 import { reportError } from "@/lib/report-error";
 
 function LoadingScreen({ background }: { background: string }) {
@@ -186,7 +187,7 @@ function SessionDetailsContent() {
     );
   }
 
-  const isMeeting = sessionDetails.session.session_type === "listen";
+  const isMeeting = sessionDisplay(sessionDetails.session).kind === "meeting";
   const isActiveSession = !sessionDetails.session.ended_at;
 
   return (

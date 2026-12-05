@@ -342,6 +342,94 @@ describe("ActivityPage", () => {
 
     expect(await screen.findByText(/no meetings yet/i)).toBeInTheDocument();
   });
+
+  it("shows each card's kind and when it started", async () => {
+    const user = userEvent.setup();
+    const startedAt = (id: string) =>
+      new Date(
+        (desktop.sessions.find((s) => s.id === id)?.started_at ?? 0) * 1000,
+      ).toLocaleString();
+    render(<ActivityPage />);
+
+    const meeting = await card("Team Sync");
+    expect(meeting.getByText("Meeting")).toBeInTheDocument();
+    expect(meeting.getByText(startedAt("meeting-1"))).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Questions" }));
+    const question = await card("Question #1");
+    expect(question.getByText("Question")).toBeInTheDocument();
+    expect(question.getByText(startedAt("question-1"))).toBeInTheDocument();
+  });
+
+  it("names an untitled card by its kind and day", async () => {
+    const meeting = { ...makeMeeting({ id: "meeting-1", title: "" }) };
+    desktop.sessions = [{ ...meeting, title: null }];
+    const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString();
+
+    render(<ActivityPage />);
+
+    expect(await screen.findByText(`Meeting - ${day}`)).toBeInTheDocument();
+  });
+
+  it.fails("Y6: shows no 1970 date on a card with no start time", async () => {
+    desktop.sessions = [
+      {
+        ...makeMeeting({ id: "meeting-1", title: "" }),
+        title: null,
+        started_at: null,
+      },
+    ];
+
+    render(<ActivityPage />);
+
+    expect(
+      await screen.findByText("Meeting", { selector: "div" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/1969|1970/)).not.toBeInTheDocument();
+  });
+
+  it("cancels a rename with Escape and keeps the title", async () => {
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Edit" }),
+    );
+    await user.type(
+      screen.getByPlaceholderText(/enter title/i),
+      " extra{Escape}",
+    );
+
+    expect(screen.getByText("Team Sync")).toBeInTheDocument();
+    expect(sentRequests.some((request) => request.startsWith("PUT "))).toBe(
+      false,
+    );
+  });
+
+  it("keeps the card in edit mode with the typed title when the rename fails", async () => {
+    server.use(
+      http.put(
+        "/api/conversations/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Edit" }),
+    );
+    const input = screen.getByPlaceholderText(/enter title/i);
+    await user.type(input, " 2{Enter}");
+
+    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(input).toHaveValue("Team Sync 2");
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(desktop.sessions.find((s) => s.id === "meeting-1")?.title).toBe(
+      "Team Sync",
+    );
+  });
+
   describe("S4: changing one card keeps every loaded page", () => {
     const twelveMeetings = () =>
       Array.from({ length: 12 }, (_, i) =>

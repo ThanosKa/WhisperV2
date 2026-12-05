@@ -441,4 +441,30 @@ describe("ActivityPage", () => {
       expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
     });
   });
+
+  it.fails("asks for the next page once when the end is reached twice in one tick", async () => {
+    desktop.sessions = Array.from({ length: 12 }, (_, i) =>
+      makeMeeting({
+        id: `meeting-${i + 1}`,
+        title: `Meeting ${i + 1}`,
+        hoursAgo: i + 1,
+      }),
+    );
+    render(<ActivityPage />);
+    await screen.findByText("Meeting 10");
+    const sentinel = screen.getByTestId("meetings-sentinel");
+
+    scrollIntoView(sentinel);
+    scrollIntoView(sentinel);
+
+    expect(await screen.findByText("End.")).toBeInTheDocument();
+    expect(
+      sentRequests.filter(
+        (request) =>
+          request.includes("/api/conversations/meetings") &&
+          request.includes("offset=10"),
+      ),
+    ).toHaveLength(1);
+    expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(12);
+  });
 });

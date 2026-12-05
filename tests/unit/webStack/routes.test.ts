@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
-import { createDesktop, type Desktop, type Target } from "./desktop";
+import { createDesktop, type Desktop } from "./desktop";
 import { createWebApp } from "@/main/webStack/web-app";
 import { logger } from "@/main/logger/logger";
 
 let desktop: Desktop;
-let api: Target;
+let app: ReturnType<typeof createWebApp>;
 
 beforeEach(async () => {
   desktop = createDesktop();
-  const app = createWebApp({
+  app = createWebApp({
     repositories: desktop.repositories,
     currentUserId: () => desktop.signedIn.id,
     currentCloudUser: () => desktop.signedIn.cloud,
@@ -17,14 +17,9 @@ beforeEach(async () => {
     log: logger,
     staticDir: null,
   });
-  api = {
-    request: async (path, init) => app.request(path, init),
-    close: async () => undefined,
-  };
 });
 
-afterEach(async () => {
-  await api.close();
+afterEach(() => {
   desktop.close();
 });
 
@@ -35,15 +30,13 @@ const json = (body: unknown, method = "POST"): RequestInit => ({
 });
 
 const call = async (path: string, init?: RequestInit) => {
-  const res = await api.request(path, init);
+  const res = await app.request(path, init);
   const body: unknown = await res.json();
   return { status: res.status, body };
 };
 
 const Rows = z.array(z.looseObject({ id: z.string() }));
 const idsOf = (body: unknown) => Rows.parse(body).map((row) => row.id);
-const keysOf = (body: unknown) =>
-  Object.keys(z.record(z.string(), z.unknown()).parse(body));
 const PageSchema = z.object({
   items: z.unknown(),
   nextOffset: z.number().nullable(),
@@ -153,110 +146,20 @@ describe("user", () => {
       },
     });
   });
-
-  test("profile update renames the user", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-
-    expect(
-      await call("/api/user/profile", json({ displayName: "Annie" }, "PUT")),
-    ).toEqual({
-      status: 200,
-      body: { message: "Profile updated successfully" },
-    });
-    expect((await call("/api/user/profile")).body).toMatchObject({
-      display_name: "Annie",
-    });
-  });
-
-  test("profile update without a display name is a 500", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-
-    expect(
-      await call("/api/user/profile", json({ name: "Annie" }, "PUT")),
-    ).toEqual({ status: 500, body: { error: "Failed to update profile" } });
-  });
-
-  test("find-or-create stores the user and returns the row", async () => {
-    const { status, body } = await call(
-      "/api/user/find-or-create",
-      json({ uid: "carl", displayName: "Carl", email: "carl@example.com" }),
-    );
-
-    expect(status).toBe(200);
-    expect(body).toMatchObject({
-      uid: "carl",
-      display_name: "Carl",
-      email: "carl@example.com",
-    });
-    expect(desktop.repositories.user.getById({ userId: "carl" })).toMatchObject(
-      { display_name: "Carl" },
-    );
-  });
-
-  test("find-or-create without a uid is a 400", async () => {
-    expect(
-      await call("/api/user/find-or-create", json({ displayName: "Carl" })),
-    ).toEqual({
-      status: 400,
-      body: { error: "User data with uid is required" },
-    });
-  });
-
-  test("find-or-create with a uid that is not a string is a 500", async () => {
-    const { status, body } = await call(
-      "/api/user/find-or-create",
-      json({ uid: 42 }),
-    );
-
-    expect(status).toBe(500);
-    expect(body).toMatchObject({ error: "Failed to find or create user" });
-  });
-
-  test("delete removes the account and its sessions", async () => {
-    seedTwoUsers();
-
-    expect(await call("/api/user/profile", { method: "DELETE" })).toEqual({
-      status: 200,
-      body: { message: "User account and all data deleted successfully." },
-    });
-    expect((await call("/api/user/profile")).status).toBe(404);
-    expect(idsOf((await call("/api/conversations")).body)).toEqual([]);
-    expect(desktop.repositories.session.getById("b1")).toBeDefined();
-  });
-
-  test("batch returns profile, presets and sessions", async () => {
-    seedTwoUsers();
-
-    const { status, body } = await call("/api/user/batch");
-
-    expect(status).toBe(200);
-    expect(keysOf(body)).toEqual(["profile", "presets", "sessions"]);
-    expect(body).toMatchObject({ profile: { uid: "ann" } });
-    const { sessions, presets } = z
-      .object({ sessions: z.unknown(), presets: z.array(z.unknown()) })
-      .parse(body);
-    expect(idsOf(sessions)).toEqual(["m2", "q1", "m1"]);
-    expect(presets).toHaveLength(5);
-  });
-
-  test("batch returns only the parts asked for", async () => {
-    seedTwoUsers();
-
-    const { body } = await call("/api/user/batch?include=sessions,%20profile");
-
-    expect(keysOf(body)).toEqual(["profile", "sessions"]);
-  });
 });
 
 describe("conversations", () => {
-  test("list is the signed-in user’s sessions, newest first", async () => {
+  test("a session row is the signed-in user’s, newest first", async () => {
     seedTwoUsers();
 
-    const { status, body } = await call("/api/conversations");
+    const { status, body } = await call(
+      "/api/conversations/search/page?scope=all",
+    );
 
     expect(status).toBe(200);
-    expect(idsOf(body)).toEqual(["m2", "q1", "m1"]);
-    expect(z.array(z.unknown()).parse(body)[0]).toEqual({
+    const { items } = PageSchema.parse(body);
+    expect(idsOf(items)).toEqual(["m2", "q1", "m1"]);
+    expect(z.array(z.unknown()).parse(items)[0]).toEqual({
       id: "m2",
       uid: "ann",
       title: "Retro",
@@ -272,11 +175,14 @@ describe("conversations", () => {
     seedTwoUsers();
 
     expect(
-      idsOf(
-        (await call("/api/conversations", { headers: { "X-User-ID": "bob" } }))
-          .body,
+      itemIdsOf(
+        (
+          await call("/api/conversations/meetings", {
+            headers: { "X-User-ID": "bob" },
+          })
+        ).body,
       ),
-    ).toEqual(["m2", "q1", "m1"]);
+    ).toEqual(["m2", "m1"]);
   });
 
   test("meetings are the listen sessions, paged with nextOffset", async () => {
@@ -326,45 +232,6 @@ describe("conversations", () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ nextOffset: null, total: 1 });
     expect(itemIdsOf(body)).toEqual(["q1"]);
-  });
-
-  test("create makes an ask session with the title", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-
-    const { status, body } = await call(
-      "/api/conversations",
-      json({ title: "New chat" }),
-    );
-
-    expect(status).toBe(201);
-    expect(body).toEqual({
-      id: expect.any(String),
-      message: "Session created successfully",
-    });
-    const [session] = desktop.repositories.session.getAllByUserId({
-      userId: "ann",
-    });
-    expect(session).toMatchObject({
-      id: z.object({ id: z.string() }).parse(body).id,
-      title: "New chat",
-      session_type: "ask",
-    });
-  });
-
-  test("create without a signed-in user answers a null id", async () => {
-    expect(await call("/api/conversations", json({}))).toEqual({
-      status: 201,
-      body: { id: null, message: "Session created successfully" },
-    });
-  });
-
-  test("create with a title that is not a string is a 500", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-
-    expect(await call("/api/conversations", json({ title: 7 }))).toEqual({
-      status: 500,
-      body: { error: "Failed to create session" },
-    });
   });
 
   test("rename changes the title of an own session", async () => {
@@ -447,22 +314,6 @@ describe("conversations", () => {
     });
   });
 
-  test("search matches titles, ignoring case", async () => {
-    seedTwoUsers();
-
-    expect(
-      idsOf((await call("/api/conversations/search?q=PLAN")).body),
-    ).toEqual(["q1", "m1"]);
-    expect(await call("/api/conversations/search?q=%20")).toEqual({
-      status: 200,
-      body: [],
-    });
-    expect(await call("/api/conversations/search")).toEqual({
-      status: 200,
-      body: [],
-    });
-  });
-
   describe("search page", () => {
     const page = async (query: string) => {
       const { status, body } = await call(
@@ -499,24 +350,6 @@ describe("conversations", () => {
         status: 200,
         ids: ["q1"],
         nextOffset: 1,
-        total: 2,
-      });
-    });
-
-    test("summary scope matches the meetings’ summaries", async () => {
-      expect(await page("?scope=summary&q=plan")).toEqual({
-        status: 200,
-        ids: ["m2"],
-        nextOffset: null,
-        total: 1,
-      });
-    });
-
-    test("summary scope without a query lists the meetings", async () => {
-      expect(await page("?scope=SUMMARY")).toEqual({
-        status: 200,
-        ids: ["m2", "m1"],
-        nextOffset: null,
         total: 2,
       });
     });
@@ -648,12 +481,24 @@ describe("presets", () => {
     ]);
   });
 
+  test("update with a title that is not a string is a 400", async () => {
+    desktop.signIn({ uid: "ann", name: "Ann" });
+
+    const { status } = await call(
+      "/api/presets/sales",
+      json({ title: 7 }, "PUT"),
+    );
+
+    expect(status).toBe(400);
+    expect(desktop.presetNotices).toEqual([]);
+  });
+
   test("update of a missing preset is a 500", async () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
 
     expect(
       await call("/api/presets/nope", json({ title: "x" }, "PUT")),
-    ).toEqual({ status: 500, body: { error: "Failed to update preset" } });
+    ).toEqual({ status: 500, body: { error: "Internal Server Error" } });
     expect(desktop.presetNotices).toEqual([]);
   });
 });

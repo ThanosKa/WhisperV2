@@ -39,7 +39,7 @@ export const Sidebar = ({
   const { sidebarContainerStyle, getTextContainerStyle, getUniformTextStyle } =
     animation;
 
-  const isAuthenticatedUser = !!userInfo && userInfo.uid !== "default_user";
+  const isAuthenticatedUser = !!userInfo;
 
   const [seenPathname, setSeenPathname] = useState(pathname);
   if (seenPathname !== pathname) {

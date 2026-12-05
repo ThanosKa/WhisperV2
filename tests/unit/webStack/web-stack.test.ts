@@ -102,11 +102,30 @@ describe("the web app", () => {
     ]);
   });
 
+  test("logs a request that throws once, as an error", async () => {
+    desktop.signIn({ uid: "ann", name: "Ann" });
+
+    const res = await buildApp().request("/api/presets/nope", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: "x" }),
+    });
+
+    expect(res.status).toBe(500);
+    const entries = z
+      .array(z.looseObject({ msg: z.string(), level: z.number() }))
+      .parse(logLines.map((line): unknown => JSON.parse(line)))
+      .filter((entry) => entry.level >= 40);
+    expect(entries).toMatchObject([
+      { msg: "Dashboard request threw", method: "PUT" },
+    ]);
+  });
+
   test("a body that is not JSON is a 400", async () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
 
-    const res = await buildApp().request("/api/conversations", {
-      method: "POST",
+    const res = await buildApp().request("/api/presets/sales", {
+      method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: "{",
     });

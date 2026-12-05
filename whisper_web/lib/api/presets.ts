@@ -1,8 +1,8 @@
-import { client, userHeader } from "./client";
+import { client } from "./client";
 import type { PromptPreset } from "./types";
 
 export const getPresets = async (): Promise<PromptPreset[]> => {
-  const response = await client.api.presets.$get({ header: userHeader() });
+  const response = await client.api.presets.$get();
   if (!response.ok) throw new Error("Failed to fetch presets");
   return response.json();
 };
@@ -17,7 +17,6 @@ export const updatePreset = async ({
   const response = await client.api.presets[":id"].$put({
     param: { id },
     json: data,
-    header: userHeader(),
   });
   if (!response.ok) {
     const errorText = await response.text();

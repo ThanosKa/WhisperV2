@@ -1,12 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
-import { answerOrFail } from "@/main/webStack/answer-or-fail";
 import type {
   DesktopData,
   WebAppDependencies,
 } from "@/main/webStack/desktop-data";
-import { userHeader } from "@/main/webStack/inputs";
 
 const PresetParamSchema = z.object({ id: z.string() });
 
@@ -21,51 +19,26 @@ export function presetRoutes({
   repositories,
   currentUserId,
   notifyPresetUpdate,
-  log,
 }: { data: DesktopData } & Pick<
   WebAppDependencies,
-  "repositories" | "currentUserId" | "notifyPresetUpdate" | "log"
+  "repositories" | "currentUserId" | "notifyPresetUpdate"
 >) {
   return new Hono()
-    .get("/", userHeader, (c) =>
-      answerOrFail({
-        log,
-        message: "Failed to get presets",
-        context: c.req.valid("header"),
-        run: () => c.json(data.presets(), 200),
-        fail: () => c.json({ error: "Failed to retrieve presets" }, 500),
-      }),
-    )
+    .get("/", (c) => c.json(data.presets(), 200))
     .put(
       "/:id",
-      userHeader,
       zValidator("param", PresetParamSchema),
-      zValidator("json", UpdatePresetBodySchema, (result, c) => {
-        if (!result.success)
-          return c.json({ error: "Failed to update preset" }, 500);
-      }),
+      zValidator("json", UpdatePresetBodySchema),
       (c) => {
         const { id } = c.req.valid("param");
         const changes = c.req.valid("json");
-        return answerOrFail({
-          log,
-          message: "Failed to update preset",
-          context: { presetId: id, ...c.req.valid("header") },
-          run: () => {
-            repositories.preset.update({
-              id,
-              changes,
-              userId: currentUserId(),
-            });
-            notifyPresetUpdate({
-              action: "updated",
-              presetId: id,
-              title: changes.title ?? null,
-            });
-            return c.json({ message: "Preset updated successfully" }, 200);
-          },
-          fail: () => c.json({ error: "Failed to update preset" }, 500),
+        repositories.preset.update({ id, changes, userId: currentUserId() });
+        notifyPresetUpdate({
+          action: "updated",
+          presetId: id,
+          title: changes.title ?? null,
         });
+        return c.json({ message: "Preset updated successfully" }, 200);
       },
     );
 }

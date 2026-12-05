@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Dashboard screenshot harness. Headless Chromium against the real Hono app.
-#   run.sh [--build]            compare against baselines (fails on any pixel)
+#   run.sh [--build]            compare against baselines (fails on any pixel off by more than antialiasing noise)
 #   run.sh update [--build]     rewrite baselines
+# Other arguments go to Playwright, e.g. -g activity--empty --repeat-each 8.
 # --build runs `pnpm build:web` first (whisper_web/out must be current).
 set -euo pipefail
 
@@ -11,11 +12,12 @@ start=$SECONDS
 
 mode=compare
 build=0
+extra=()
 for arg in "$@"; do
   case "$arg" in
     update) mode=update ;;
     --build) build=1 ;;
-    *) echo "usage: run.sh [update] [--build]" >&2; exit 2 ;;
+    *) extra+=("$arg") ;;
   esac
 done
 
@@ -41,6 +43,7 @@ if [ "$mode" = update ]; then
   args+=(--update-snapshots=all)
 fi
 
+args+=(${extra[@]+"${extra[@]}"})
 status=0
 nice -n 10 node_modules/.bin/playwright "${args[@]}" || status=$?
 echo "run.sh $mode: exit $status, $((SECONDS - start))s"

@@ -1,13 +1,4 @@
-import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { DEFAULT_USER_ID } from "@/main/db/default-user";
-
-export const userHeader = zValidator(
-  "header",
-  z.object({ "x-user-id": z.string().optional() }).transform((headers) => ({
-    headerUserId: headers["x-user-id"] || DEFAULT_USER_ID,
-  })),
-);
 
 const pageNumber = ({
   whenMissing,

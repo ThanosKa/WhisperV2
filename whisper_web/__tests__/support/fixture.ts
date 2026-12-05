@@ -20,7 +20,7 @@ type ProfileMissing = InferResponseType<
 type Presets = InferResponseType<typeof client.api.presets.$get, 200>;
 type PresetUpdate = InferResponseType<
   (typeof client.api.presets)[":id"]["$put"],
-  200 | 500
+  200
 >;
 type Stats = InferResponseType<typeof client.api.conversations.stats.$get, 200>;
 type Details = InferResponseType<
@@ -415,10 +415,7 @@ export const answerApi = ({
       (p) => p.id === path.slice("/api/presets/".length),
     );
     if (!isPresetBody(body))
-      return {
-        status: 500,
-        json: { error: "Failed to update preset" } satisfies PresetUpdate,
-      };
+      return { status: 400, json: { error: "Bad Request" } };
     if (preset) {
       if (body.title !== undefined) preset.title = body.title;
       if (body.prompt !== undefined) preset.prompt = body.prompt;

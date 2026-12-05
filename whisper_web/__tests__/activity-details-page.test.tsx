@@ -262,7 +262,7 @@ describe("SessionDetailsPage", () => {
     expect(await navigator.clipboard.readText()).toBe("Shall we start?");
   });
 
-  it.fails("Y8: says Copied to clipboard after a copy from the sidebar, as the Q&A list does", async () => {
+  it("Y8: says Copied to clipboard after a copy from the sidebar, as the Q&A list does", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
@@ -274,7 +274,7 @@ describe("SessionDetailsPage", () => {
     expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
   });
 
-  it.fails("Y8: says Error when the clipboard refuses a copy from the sidebar", async () => {
+  it("Y8: says Error when the clipboard refuses a copy from the sidebar", async () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
       new Error("denied"),

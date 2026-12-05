@@ -92,7 +92,6 @@ function SessionDetailsContent() {
   const [editingTitle, setEditingTitle] = useState(false);
   const [savingTitle, setSavingTitle] = useState(false);
   const [newTitle, setNewTitle] = useState("");
-  const [copiedMessages, setCopiedMessages] = useState<Set<string>>(new Set());
   const [showTranscriptSidebar, setShowTranscriptSidebar] = useState(false);
   const { toast } = useToast();
 
@@ -154,31 +153,6 @@ function SessionDetailsContent() {
   const handleCancelEdit = () => {
     setEditingTitle(false);
     setNewTitle(sessionDetails?.session.title || "");
-  };
-
-  const handleCopyToClipboard = async ({
-    text,
-    messageId,
-  }: {
-    text: string;
-    messageId: string;
-  }) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedMessages((prev) => new Set(prev).add(messageId));
-
-      setTimeout(() => {
-        setCopiedMessages((prev) => {
-          const newSet = new Set(prev);
-          newSet.delete(messageId);
-          return newSet;
-        });
-      }, 2000);
-
-      toast({ title: "Copied to clipboard" });
-    } catch {
-      toast({ title: "Error", variant: "destructive" });
-    }
   };
 
   const askMessages = sessionDetails?.ai_messages ?? [];
@@ -254,13 +228,7 @@ function SessionDetailsContent() {
                 />
               )}
 
-              {askMessages.length > 0 && (
-                <QaList
-                  pairs={pairs}
-                  copiedMessages={copiedMessages}
-                  onCopy={(args) => void handleCopyToClipboard(args)}
-                />
-              )}
+              {askMessages.length > 0 && <QaList pairs={pairs} />}
             </div>
           </section>
         </div>

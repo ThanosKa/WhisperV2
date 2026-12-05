@@ -1,35 +1,15 @@
 "use client";
 
-import { Sparkles, Copy, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Sparkles } from "lucide-react";
+import { CopyButton } from "@/components/activity/copy-button";
 import { Markdown } from "@/components/activity/markdown";
 import { type QaPair } from "@/components/activity/qa-pairs";
 
-type CopyButtonProps = {
-  copied: boolean;
-  onCopy: () => void;
-};
-
-function CopyButton({ copied, onCopy }: CopyButtonProps) {
-  return (
-    <Button
-      onClick={onCopy}
-      variant="ghost"
-      size="sm"
-      className="h-6 w-6 p-0 text-session-ink-faint hover:text-session-ink-muted"
-    >
-      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-    </Button>
-  );
-}
-
 type QaListProps = {
   pairs: QaPair[];
-  copiedMessages: Set<string>;
-  onCopy: (args: { text: string; messageId: string }) => void;
 };
 
-export function QaList({ pairs, copiedMessages, onCopy }: QaListProps) {
+export function QaList({ pairs }: QaListProps) {
   return (
     <div className="border-t border-session-line pt-6">
       <h2 className="text-lg font-medium text-session-ink mb-4">Q&A</h2>
@@ -44,15 +24,7 @@ export function QaList({ pairs, copiedMessages, onCopy }: QaListProps) {
                 <p className="text-xs font-semibold text-session-ink-muted uppercase tracking-wide">
                   Your Question
                 </p>
-                <CopyButton
-                  copied={copiedMessages.has(question.id)}
-                  onCopy={() =>
-                    onCopy({
-                      text: question.content ?? "",
-                      messageId: question.id,
-                    })
-                  }
-                />
+                <CopyButton text={question.content ?? ""} look="card" />
               </div>
               <p className="text-session-ink-secondary font-medium text-sm">
                 {question.content}
@@ -68,15 +40,7 @@ export function QaList({ pairs, copiedMessages, onCopy }: QaListProps) {
                       AI Response
                     </p>
                   </div>
-                  <CopyButton
-                    copied={copiedMessages.has(answer.id)}
-                    onCopy={() =>
-                      onCopy({
-                        text: answer.content ?? "",
-                        messageId: answer.id,
-                      })
-                    }
-                  />
+                  <CopyButton text={answer.content ?? ""} look="card" />
                 </div>
                 <Markdown
                   content={answer.content ?? ""}

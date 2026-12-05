@@ -99,7 +99,10 @@ export default function PersonalizePage() {
       setNewContent("");
       toast({ title: "Saved" });
     } catch {
-      toast({ title: "Error saving", variant: "destructive" });
+      toast({
+        title: "Could not save your instructions",
+        variant: "destructive",
+      });
     }
     setSaving(false);
   };
@@ -143,7 +146,10 @@ export default function PersonalizePage() {
       setNewContent("");
       toast({ title: "Reset complete" });
     } catch {
-      toast({ title: "Error resetting", variant: "destructive" });
+      toast({
+        title: "Could not reset your instructions",
+        variant: "destructive",
+      });
     }
     setSaving(false);
     setShowResetConfirm(false);

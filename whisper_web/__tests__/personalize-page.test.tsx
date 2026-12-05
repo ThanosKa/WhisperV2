@@ -42,7 +42,7 @@ describe("PersonalizePage", () => {
     expect(page().getByText("Loading...")).toBeInTheDocument();
   });
 
-  it("says Error saving when a save fails", async () => {
+  it("says it could not save the instructions when a save fails", async () => {
     seedPreset();
     failPresetSave();
 
@@ -55,10 +55,12 @@ describe("PersonalizePage", () => {
     );
     fireEvent.click(page().getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Error saving")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not save your instructions"),
+    ).toBeInTheDocument();
   });
 
-  it("says Error resetting when a reset fails", async () => {
+  it("says it could not reset the instructions when a reset fails", async () => {
     seedPreset({ append_text: " Be brief." });
     failPresetSave();
 
@@ -66,6 +68,8 @@ describe("PersonalizePage", () => {
     fireEvent.click(await page().findByRole("button", { name: "Reset" }));
     fireEvent.click(await screen.findByRole("button", { name: "Yes, Reset" }));
 
-    expect(await screen.findByText("Error resetting")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not reset your instructions"),
+    ).toBeInTheDocument();
   });
 });

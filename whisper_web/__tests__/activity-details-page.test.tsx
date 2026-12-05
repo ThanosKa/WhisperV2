@@ -276,7 +276,7 @@ describe("SessionDetailsPage", () => {
     expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
   });
 
-  it("Y8: says Error when the clipboard refuses a copy from the sidebar", async () => {
+  it("Y8: says it could not copy when the clipboard refuses a copy from the sidebar", async () => {
     const user = userEvent.setup();
     vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
       new Error("denied"),
@@ -288,7 +288,9 @@ describe("SessionDetailsPage", () => {
       await screen.findByRole("button", { name: "Copy message" }),
     );
 
-    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not copy to clipboard"),
+    ).toBeInTheDocument();
   });
 
   it("shows the day, time and kind of the session in the header", async () => {
@@ -536,7 +538,9 @@ describe("SessionDetailsPage", () => {
     await user.type(input, " 2");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not rename the session"),
+    ).toBeInTheDocument();
     expect(input).toHaveValue("Team Sync 2");
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
@@ -599,7 +603,7 @@ describe("SessionDetailsPage", () => {
     ).toBeDisabled();
   });
 
-  it("says Error and stays on the session when the delete fails", async () => {
+  it("says it could not delete the session and stays on the session when the delete fails", async () => {
     server.use(
       http.delete(
         "/api/conversations/:id",
@@ -616,7 +620,9 @@ describe("SessionDetailsPage", () => {
       }),
     );
 
-    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not delete the session"),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(
         screen.queryByRole("dialog", { name: "Delete" }),

@@ -32,7 +32,7 @@ export function useSessionDelete({ onDeleted }: SessionDeleteArgs) {
     const result = await deleteSession(id).catch(() => null);
     setState({ kind: "idle" });
     if (result === null) {
-      toast({ title: "Error", variant: "destructive" });
+      toast({ title: "Could not delete the session", variant: "destructive" });
       return;
     }
     toast({ title: DONE_TOAST[result] });

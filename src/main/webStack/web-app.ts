@@ -8,6 +8,7 @@ import type { SettingsService } from "@/main/settings/settings-service";
 import type { DashboardData } from "./dashboard-data";
 import { authRoutes } from "./routes/auth";
 import { conversationRoutes } from "./routes/conversations";
+import { meRoutes } from "./routes/me";
 import { presetRoutes } from "./routes/presets";
 import { userRoutes } from "./routes/user";
 
@@ -33,6 +34,7 @@ export function createWebApp({
   const api = new Hono()
     .route("/auth", authRoutes({ data }))
     .route("/user", userRoutes({ data }))
+    .route("/me", meRoutes({ data }))
     .route("/conversations", conversationRoutes({ data, log }))
     .route("/presets", presetRoutes({ data, notifyPresetUpdate }));
 

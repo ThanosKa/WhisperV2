@@ -101,14 +101,14 @@ describe.each(DASHBOARDS)(
     };
 
     describe("me", () => {
-      test.fails("S11, J14: signed out is a normal answer", async () => {
+      test("S11, J14: signed out is a normal answer", async () => {
         expect(await call("/api/me")).toEqual({
           status: 200,
           body: { kind: "signedOut" },
         });
       });
 
-      test.fails("signed in names the user and nothing else", async () => {
+      test("signed in names the user and nothing else", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
 
         expect(await call("/api/me")).toEqual({
@@ -676,7 +676,7 @@ describe("routes on SQLite only", () => {
     desktop.close();
   });
 
-  test.fails("me names the plan from WhisperAPP", async () => {
+  test("me names the plan from WhisperAPP", async () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
     desktop.signedIn.cloud = {
       uid: "ann",

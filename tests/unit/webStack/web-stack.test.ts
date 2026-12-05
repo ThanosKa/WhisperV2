@@ -88,7 +88,7 @@ describe("the web app", () => {
     );
   });
 
-  test.fails("S11: answers signed out without a log line", async () => {
+  test("S11: answers signed out without a log line", async () => {
     const res = await buildApp().request("/api/me");
 
     expect(res.status).toBe(200);

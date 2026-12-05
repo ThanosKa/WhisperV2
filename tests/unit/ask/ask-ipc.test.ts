@@ -5,7 +5,7 @@ import {
   fromRenderer,
 } from "@/tests/support/from-renderer";
 import { token } from "@/tests/support/fake-llm";
-import { closeAskSetup, createAskSetup } from "./ask-setup";
+import { createAskSetup } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
@@ -14,7 +14,7 @@ beforeEach(() => {
   registerAskIpc({ askService: ask.askService });
 });
 
-afterEach(() => closeAskSetup());
+afterEach(() => ask.close());
 
 const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });

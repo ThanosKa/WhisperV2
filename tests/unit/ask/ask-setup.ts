@@ -1,4 +1,4 @@
-import { sqliteClient } from "@/main/db/sqlite-client";
+import { openDatabase } from "@/main/db/database";
 import { createRepositories } from "@/main/db/create-repositories";
 import {
   createAskService,
@@ -20,9 +20,8 @@ export const ann: CurrentUser = {
 export const SCREENSHOT = "c2NyZWVuc2hvdA==";
 
 export function createAskSetup() {
-  sqliteClient.connect(":memory:");
-  sqliteClient.initTables();
-  const repositories = createRepositories({ db: sqliteClient.getDb() });
+  const database = openDatabase({ path: ":memory:" });
+  const repositories = createRepositories({ db: database.db });
   const windows = createWindowsRecorder({ visible: ["ask", "header"] });
   const llm = createFakeLlm();
 
@@ -104,7 +103,6 @@ export function createAskSetup() {
     lastState,
     streamErrors,
     savedSessions,
+    close: database.close,
   };
 }
-
-export const closeAskSetup = () => sqliteClient.close();

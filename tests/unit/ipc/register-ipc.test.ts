@@ -6,13 +6,14 @@ import { desktopCapturer, shell, systemPreferences } from "electron";
 import { createPermissionService } from "@/main/permissions/permission-service";
 import { createShortcutsService } from "@/main/shortcuts/shortcuts-service";
 import { registerIpc } from "@/main/register-ipc";
-import { sqliteClient } from "@/main/db/sqlite-client";
 import { electronMock } from "@/tests/setup/electron-mocks";
 import { channelsRegisteredWith } from "@/tests/support/from-renderer";
 import { createFakeWhisperApp } from "@/tests/support/fake-whisper-app";
 import { buildListen } from "@/tests/support/listen-setup";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 import { createAskSetup } from "@/tests/unit/ask/ask-setup";
+
+let closeDatabases: (() => void)[] = [];
 
 beforeEach(async () => {
   const windows = createWindowsRecorder();
@@ -25,10 +26,11 @@ beforeEach(async () => {
     users: { findOrCreate: () => null },
     sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
   });
-  const { askService } = createAskSetup();
-  const { listenService, settingsService } = buildListen({
+  const { askService, close: closeAsk } = createAskSetup();
+  const { listenService, settingsService, closeDatabase } = buildListen({
     sonioxUrl: "ws://127.0.0.1:9",
   });
+  closeDatabases = [closeAsk, closeDatabase];
 
   registerIpc({
     quit: () => undefined,
@@ -58,7 +60,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  sqliteClient.close();
+  closeDatabases.forEach((close) => close());
 });
 
 describe("registerIpc", () => {

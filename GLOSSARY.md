@@ -14,3 +14,7 @@ _Avoid_: channel, track, source
 
 **Lease**:
 Permission to transcribe a set number of seconds on each audio stream, issued by WhisperAPP. Defined in `../WhisperAPP/GLOSSARY.md`.
+
+**Migration**:
+One numbered step that changes the desktop database's schema, in `src/main/db/migrations/`; the last one applied is the database's version (`PRAGMA user_version`). Not WhisperAPP's SQL migrations.
+_Avoid_: schema sync, schema update

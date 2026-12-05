@@ -15,8 +15,12 @@ import { autoUpdater } from "electron-updater";
 import { startAutoUpdate } from "./auto-update";
 import { setupDeepLinks } from "./deep-links";
 import { createWindows, windows } from "./window/window-manager";
-import { databaseInitializer } from "./db/database-initializer";
-import { sqliteClient } from "./db/sqlite-client";
+import path from "path";
+import {
+  NewerDatabaseError,
+  openDatabase,
+  type OpenDatabase,
+} from "./db/database";
 import { createRepositories } from "./db/create-repositories";
 import { createAskService } from "./ask/ask-service";
 import { captureScreenshot } from "./ask/screen-capture";
@@ -59,6 +63,7 @@ const deepLinks = setupDeepLinks({
 
 let isShuttingDown = false;
 let listenService: ListenService | null = null;
+let database: OpenDatabase | null = null;
 
 void app.whenReady().then(async () => {
   startAutoUpdate({
@@ -75,10 +80,11 @@ void app.whenReady().then(async () => {
   });
 
   try {
-    await databaseInitializer.initialize();
-    log.info("Database initialized");
+    database = openDatabase({
+      path: path.join(app.getPath("userData"), "whisper.db"),
+    });
 
-    const repositories = createRepositories({ db: sqliteClient.getDb() });
+    const repositories = createRepositories({ db: database.db });
     const fetchWhisperApp = whisperAppFetch({
       fetch: (input, init) => fetch(input, init),
       versions: {
@@ -201,6 +207,15 @@ void app.whenReady().then(async () => {
       }
     })();
   } catch (err) {
+    if (err instanceof NewerDatabaseError) {
+      log.error({ err }, "Database is from a newer build");
+      dialog.showErrorBox(
+        "Update Whisper",
+        "Your conversations were saved by a newer version of Whisper. Install the latest version to open them.",
+      );
+      app.quit();
+      return;
+    }
     log.error(
       { err },
       "Database initialization failed - some features may not work",
@@ -229,7 +244,7 @@ const onBeforeQuit = async ({ event }: { event: Electron.Event }) => {
     shutdownLog.info("Audio capture stopped");
 
     try {
-      databaseInitializer.close();
+      database?.close();
       shutdownLog.info("Database connections closed");
     } catch (closeError) {
       shutdownLog.warn({ err: closeError }, "Error closing database");

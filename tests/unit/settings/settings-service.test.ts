@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Store from "electron-store";
 import type Database from "better-sqlite3";
-import { sqliteClient } from "@/main/db/sqlite-client";
+import { openDatabase, type OpenDatabase } from "@/main/db/database";
 import { createSettingsRepository } from "@/main/settings/settings-repository";
 import { createSettingsService } from "@/main/settings/settings-service";
 import type { CurrentUser } from "@/main/db/current-user";
@@ -33,11 +33,12 @@ let storeDir: string;
 let windows: WindowsRecorder;
 let user: CurrentUser;
 
+let database: OpenDatabase;
+
 beforeEach(() => {
   vi.useFakeTimers();
-  sqliteClient.connect(":memory:");
-  sqliteClient.initTables();
-  db = sqliteClient.getDb();
+  database = openDatabase({ path: ":memory:" });
+  db = database.db;
   storeDir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-settings-"));
   windows = createWindowsRecorder({ visible: ["listen", "header"] });
   user = ann;
@@ -45,7 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  sqliteClient.close();
+  database.close();
   fs.rmSync(storeDir, { recursive: true, force: true });
 });
 

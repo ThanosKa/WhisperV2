@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { token } from "@/tests/support/fake-llm";
-import { closeAskSetup, createAskSetup } from "./ask-setup";
+import { createAskSetup } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
@@ -8,7 +8,7 @@ beforeEach(() => {
   ask = createAskSetup();
 });
 
-afterEach(() => closeAskSetup());
+afterEach(() => ask.close());
 
 const searching = (query?: unknown) =>
   JSON.stringify(

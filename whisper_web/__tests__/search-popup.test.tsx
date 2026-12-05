@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { scrollIntoView } from "./support/intersection-observer";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SearchPopup } from "@/components/layout/search-popup";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
+  deferApi,
   desktop,
   makeMeeting,
   makeQuestion,
@@ -148,5 +149,29 @@ describe("SearchPopup", () => {
 
     expect(await screen.findByText("Sync 12")).toBeInTheDocument();
     expect(screen.getByText("End.")).toBeInTheDocument();
+  });
+  it.fails("S15: a late answer for an older query does not replace the newer results", async () => {
+    desktop.sessions = [
+      makeMeeting({ id: "meeting-1", title: "Team Sync" }),
+      makeMeeting({ id: "meeting-2", title: "Tech review" }),
+    ];
+    const search = deferApi({
+      path: "/api/conversations/search/page",
+      when: (url) => url.searchParams.get("q") === "te",
+    });
+    const user = userEvent.setup();
+    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    const input = screen.getByPlaceholderText(PLACEHOLDER);
+
+    await user.type(input, "te");
+    await waitFor(() => expect(search.held).toHaveLength(1));
+    await user.type(input, "am");
+    expect(await screen.findByText("Team Sync")).toBeInTheDocument();
+    search.release(() => true);
+    await act(() => search.settled());
+
+    expect(input).toHaveValue("team");
+    expect(screen.getByText("Team Sync")).toBeInTheDocument();
+    expect(screen.queryByText("Tech review")).not.toBeInTheDocument();
   });
 });

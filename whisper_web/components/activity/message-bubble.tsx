@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Copy, Check, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 import { reportError } from "@/lib/report-error";
 import { Markdown } from "@/components/activity/markdown";
 

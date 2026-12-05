@@ -64,6 +64,12 @@ describe("Sidebar", () => {
     expect(onToggle).toHaveBeenLastCalledWith(false);
   });
 
+  it("offers no open-sidebar button while the sidebar is open", () => {
+    render(<Sidebar isCollapsed={false} onToggle={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: "Open sidebar" })).toBeNull();
+  });
+
   it("shows the settings submenu once the user opens it, with the login link for a guest", async () => {
     const user = userEvent.setup();
     desktop.user = null;

@@ -240,7 +240,7 @@ describe.each(DASHBOARDS)(
         });
       });
 
-      test.fails("S5: rename of another user's session is a 404 and changes nothing", async () => {
+      test("S5: rename of another user's session is a 404 and changes nothing", async () => {
         seedTwoUsers();
 
         expect(
@@ -267,7 +267,7 @@ describe.each(DASHBOARDS)(
         expect((await call("/api/conversations/m1")).status).toBe(404);
       });
 
-      test.fails("Y11: delete of another user's session is a 404 and keeps it", async () => {
+      test("Y11: delete of another user's session is a 404 and keeps it", async () => {
         seedTwoUsers();
 
         expect(
@@ -277,7 +277,7 @@ describe.each(DASHBOARDS)(
         expect((await call("/api/conversations/b1")).status).toBe(200);
       });
 
-      test.fails("Y11: delete of a missing session is a 404 and deletes nothing", async () => {
+      test("Y11: delete of a missing session is a 404 and deletes nothing", async () => {
         seedTwoUsers();
 
         expect(
@@ -604,7 +604,7 @@ describe.each(DASHBOARDS)(
         expect(idsOf((await call("/api/presets")).body)).not.toContain("p-ann");
       });
 
-      test.fails("M6: rename of a missing session is a 404", async () => {
+      test("M6: rename of a missing session is a 404", async () => {
         seedTwoUsers();
         expect(
           await call("/api/conversations/nope", json({ title: "x" }, "PUT")),
@@ -721,7 +721,7 @@ describe("routes on SQLite only", () => {
     });
   });
 
-  test.fails("Y11: only another user's session is logged as blocked, not a missing one", async () => {
+  test("Y11: only another user's session is logged as blocked, not a missing one", async () => {
     const warn = vi.spyOn(logger, "warn");
     desktop.signIn({ uid: "bob", name: "Bob" });
     desktop.seedSession({

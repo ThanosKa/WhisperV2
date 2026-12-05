@@ -66,9 +66,10 @@ export function createMemoryDashboardData(
       return { changes: 1 };
     },
     deleteSession: (sessionId) => {
-      if (!ownSession(sessionId)) return;
+      if (!ownSession(sessionId)) return null;
       desktop.sessions = desktop.sessions.filter((s) => s.id !== sessionId);
       delete desktop.content[sessionId];
+      return { success: true };
     },
     updatePreset: ({ id, changes }) => {
       const preset = desktop.presets.find((p) => p.id === id);

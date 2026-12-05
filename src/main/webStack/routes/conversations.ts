@@ -93,15 +93,14 @@ export function conversationRoutes({
           sessionId,
           title: c.req.valid("json").title,
         });
-        if (!renamed) {
-          return c.json({ success: false, error: "Unauthorized" }, 200);
-        }
+        if (!renamed) return c.json({ error: "Session not found" }, 404);
         return c.json(renamed, 200);
       },
     )
     .delete("/:session_id", zValidator("param", SessionParamSchema), (c) => {
-      const { session_id: sessionId } = c.req.valid("param");
-      data.deleteSession(sessionId);
+      if (!data.deleteSession(c.req.valid("param").session_id)) {
+        return c.json({ error: "Session not found" }, 404);
+      }
       return c.json({ message: "Session deleted successfully" }, 200);
     })
     .get("/stats", (c) => {

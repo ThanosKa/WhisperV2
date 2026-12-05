@@ -29,6 +29,6 @@ export type DashboardData = {
     sessionId: SessionId;
     title: string;
   }) => { changes: number } | null;
-  deleteSession: (sessionId: SessionId) => void;
+  deleteSession: (sessionId: SessionId) => { success: true } | null;
   updatePreset: (update: { id: string; changes: PresetChanges }) => void;
 };

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { createWebApp } from "@/main/webStack/web-app";
 import { createDesktopData } from "@/main/webStack/desktop-data";
@@ -240,7 +240,7 @@ describe.each(DASHBOARDS)(
         });
       });
 
-      test("rename of another user's session changes nothing and says Unauthorized", async () => {
+      test.fails("S5: rename of another user's session is a 404 and changes nothing", async () => {
         seedTwoUsers();
 
         expect(
@@ -248,10 +248,7 @@ describe.each(DASHBOARDS)(
             "/api/conversations/b1",
             json({ title: "Mine now" }, "PUT"),
           ),
-        ).toEqual({
-          status: 200,
-          body: { success: false, error: "Unauthorized" },
-        });
+        ).toEqual({ status: 404, body: { error: "Session not found" } });
         desktop.signIn({ uid: "bob", name: "Bob" });
         expect((await call("/api/conversations/b1")).body).toMatchObject({
           session: { title: "Bob's planning" },
@@ -270,17 +267,25 @@ describe.each(DASHBOARDS)(
         expect((await call("/api/conversations/m1")).status).toBe(404);
       });
 
-      test("delete of another user's session keeps it", async () => {
+      test.fails("Y11: delete of another user's session is a 404 and keeps it", async () => {
         seedTwoUsers();
 
         expect(
           await call("/api/conversations/b1", { method: "DELETE" }),
-        ).toEqual({
-          status: 200,
-          body: { message: "Session deleted successfully" },
-        });
+        ).toEqual({ status: 404, body: { error: "Session not found" } });
         desktop.signIn({ uid: "bob", name: "Bob" });
         expect((await call("/api/conversations/b1")).status).toBe(200);
+      });
+
+      test.fails("Y11: delete of a missing session is a 404 and deletes nothing", async () => {
+        seedTwoUsers();
+
+        expect(
+          await call("/api/conversations/nope", { method: "DELETE" }),
+        ).toEqual({ status: 404, body: { error: "Session not found" } });
+        expect(
+          itemIdsOf((await call("/api/conversations/meetings")).body),
+        ).toEqual(["m2", "m1"]);
       });
 
       test("characterization: delete of a missing session deletes nothing", async () => {
@@ -435,6 +440,53 @@ describe.each(DASHBOARDS)(
         });
       });
 
+      test.fails("Y14: details give the summary's key points and action items as lists", async () => {
+        seedTwoUsers();
+        desktop.saveSummary({
+          sessionId: "m1",
+          tldr: "Agreed",
+          text: "Full",
+          bulletJson: JSON.stringify(["Ship Friday"]),
+          actionJson: JSON.stringify(["Write the post"]),
+        });
+
+        const { body } = await call("/api/conversations/m1");
+
+        expect(z.object({ summary: z.unknown() }).parse(body).summary).toEqual(
+          expect.objectContaining({
+            tldr: "Agreed",
+            key_points: ["Ship Friday"],
+            action_items: ["Write the post"],
+          }),
+        );
+        expect(body).not.toHaveProperty("summary.bullet_json");
+      });
+
+      test.fails.each(["not json", JSON.stringify([{ topic: "x" }]), '"one"'])(
+        "S6: a summary list stored as %s comes back empty, the rest intact",
+        async (broken) => {
+          seedTwoUsers();
+          desktop.saveSummary({
+            sessionId: "m1",
+            tldr: "Agreed",
+            text: "Full",
+            bulletJson: broken,
+            actionJson: JSON.stringify(["Write the post"]),
+          });
+
+          const { status, body } = await call("/api/conversations/m1");
+
+          expect(status).toBe(200);
+          expect(body).toMatchObject({
+            summary: {
+              tldr: "Agreed",
+              key_points: [],
+              action_items: ["Write the post"],
+            },
+          });
+        },
+      );
+
       test("details of another user's or a missing session are 404", async () => {
         seedTwoUsers();
 
@@ -552,14 +604,11 @@ describe.each(DASHBOARDS)(
         expect(idsOf((await call("/api/presets")).body)).not.toContain("p-ann");
       });
 
-      test("M6: rename of a missing session says Unauthorized", async () => {
+      test.fails("M6: rename of a missing session is a 404", async () => {
         seedTwoUsers();
         expect(
           await call("/api/conversations/nope", json({ title: "x" }, "PUT")),
-        ).toEqual({
-          status: 200,
-          body: { success: false, error: "Unauthorized" },
-        });
+        ).toEqual({ status: 404, body: { error: "Session not found" } });
       });
 
       test("M11: a default preset's prompt cannot change", async () => {
@@ -670,6 +719,28 @@ describe("routes on SQLite only", () => {
         plan: "pro",
       },
     });
+  });
+
+  test.fails("Y11: only another user's session is logged as blocked, not a missing one", async () => {
+    const warn = vi.spyOn(logger, "warn");
+    desktop.signIn({ uid: "bob", name: "Bob" });
+    desktop.seedSession({
+      id: "b1",
+      uid: "bob",
+      type: "listen",
+      title: "Bob's",
+      startedAt: T0,
+    });
+    desktop.signIn({ uid: "ann", name: "Ann" });
+    const blocked = () =>
+      warn.mock.calls.filter(
+        (args) => args[1] === "Session access by another user blocked",
+      ).length;
+
+    await call("/api/conversations/nope", { method: "DELETE" });
+    expect(blocked()).toBe(0);
+    await call("/api/conversations/b1", { method: "DELETE" });
+    expect(blocked()).toBe(1);
   });
 
   test("list holds the default presets", async () => {

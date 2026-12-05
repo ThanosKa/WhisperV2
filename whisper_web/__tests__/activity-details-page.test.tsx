@@ -1,8 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
-import type { AiMessage, SessionDetails, Transcript } from "@/lib/api/types";
+import type { AiMessage, Transcript } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
   desktop,
@@ -11,6 +11,7 @@ import {
   makeUser,
   seedDetails,
   sentRequests,
+  type StoredSession,
 } from "./support/desktop";
 import { navigation } from "./support/navigation";
 import { renderPage } from "./support/render-page";
@@ -66,7 +67,7 @@ const makeTranscript = ({
   sync_state: "clean",
 });
 
-const finishedMeeting = (): SessionDetails => ({
+const finishedMeeting = (): StoredSession => ({
   session: makeMeeting({ id: "session-1", title: "Team Sync" }),
   transcripts: [
     makeTranscript({ id: "t1", speaker: "Alice", text: "Shall we start?" }),
@@ -94,7 +95,7 @@ const finishedMeeting = (): SessionDetails => ({
   insights: null,
 });
 
-const open = (details: SessionDetails) => {
+const open = (details: StoredSession) => {
   seedDetails(details);
   return openAt(details.session.id);
 };
@@ -126,6 +127,24 @@ describe("SessionDetailsPage", () => {
     expect(screen.getByText("Write the announcement")).toBeInTheDocument();
   });
 
+  it.fails.each(["not json", JSON.stringify([{ topic: "Launch" }])])(
+    "S6: shows the rest of a finished meeting when its key points are stored as %s",
+    async (broken) => {
+      const swallowCrash = (event: ErrorEvent) => event.preventDefault();
+      window.addEventListener("error", swallowCrash);
+      onTestFinished(() => window.removeEventListener("error", swallowCrash));
+      const details = finishedMeeting();
+      if (details.summary) details.summary.bullet_json = broken;
+      open(details);
+
+      expect(
+        await screen.findByText("The team agreed on the launch plan."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Key points")).not.toBeInTheDocument();
+      expect(screen.getByText("Write the announcement")).toBeInTheDocument();
+    },
+  );
+
   it("shows a placeholder while a meeting is still running and has no insights", async () => {
     const details = finishedMeeting();
     details.session = { ...details.session, ended_at: null };
@@ -149,7 +168,7 @@ describe("SessionDetailsPage", () => {
       round: number;
       summary: string[];
       actions: string[];
-    }): NonNullable<SessionDetails["insights"]>[number] => {
+    }): NonNullable<StoredSession["insights"]>[number] => {
       const payload = { summary, actions, followUps: [], sections: [] };
       return {
         id: `insight-${round}`,
@@ -247,6 +266,14 @@ describe("SessionDetailsPage", () => {
     ).toHaveAttribute("href", "/activity");
   });
 
+  it.fails("does not report a missing session as an error", async () => {
+    const consoleError = vi.spyOn(console, "error");
+    openAt("missing");
+
+    expect(await screen.findByText("Session not found")).toBeInTheDocument();
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   it("sends the user to login when the desktop has no signed-in user", async () => {
     desktop.user = null;
 
@@ -288,6 +315,32 @@ describe("SessionDetailsPage", () => {
     expect(await screen.findByText("Title updated")).toBeInTheDocument();
   });
 
+  it.fails.each([
+    ["deleted in another window", () => (desktop.sessions = [])],
+    [
+      "now another user's",
+      () =>
+        (desktop.sessions = desktop.sessions.map((s) => ({
+          ...s,
+          uid: "user-2",
+        }))),
+    ],
+  ])(
+    "S5: says the session was not found when it is renamed after it was %s",
+    async (_, takeAway) => {
+      const user = userEvent.setup();
+      open(finishedMeeting());
+
+      await user.click(await screen.findByRole("button", { name: "Edit" }));
+      takeAway();
+      await user.type(screen.getByPlaceholderText("Untitled session"), " 2");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(await screen.findByText("Session not found")).toBeInTheDocument();
+      expect(screen.queryByText("Title updated")).not.toBeInTheDocument();
+    },
+  );
+
   it("cancels a rename without saving", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());
@@ -325,5 +378,21 @@ describe("SessionDetailsPage", () => {
           request.endsWith("/api/conversations/session-1"),
       ),
     ).toBe(true);
+  });
+
+  it.fails("Y11: says the session was not found when it was deleted before the confirm, and goes back", async () => {
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    desktop.sessions = [];
+    const dialogButtons = screen.getAllByRole("button", { name: "Delete" });
+    const confirm = dialogButtons[dialogButtons.length - 1];
+    if (!confirm) throw new Error("No confirm button");
+    await user.click(confirm);
+
+    await waitFor(() => expect(navigation.visited).toEqual(["/activity"]));
+    expect(await screen.findByText("Session not found")).toBeInTheDocument();
+    expect(screen.queryByText("Activity deleted")).not.toBeInTheDocument();
   });
 });

@@ -228,6 +228,40 @@ describe("ActivityPage", () => {
     );
   });
 
+  it.fails("S5: a rename of a session another window deleted says not found and keeps the old title", async () => {
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Edit" }),
+    );
+    desktop.sessions = desktop.sessions.filter((s) => s.id !== "meeting-1");
+    const input = screen.getByPlaceholderText(/enter title/i);
+    await user.clear(input);
+    await user.type(input, "Weekly Sync{Enter}");
+
+    expect(await screen.findByText("Session not found")).toBeInTheDocument();
+    expect(screen.getByText("Team Sync")).toBeInTheDocument();
+    expect(screen.queryByText("Weekly Sync")).not.toBeInTheDocument();
+    expect(screen.queryByText("Title updated")).not.toBeInTheDocument();
+  });
+
+  it.fails("Y11: deleting a session another window deleted says not found and drops the card", async () => {
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+
+    await user.click(
+      (await card("Team Sync")).getByRole("button", { name: "Delete" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    desktop.sessions = desktop.sessions.filter((s) => s.id !== "meeting-1");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Session not found")).toBeInTheDocument();
+    expect(screen.queryByText("Team Sync")).not.toBeInTheDocument();
+    expect(screen.queryByText("Activity deleted")).not.toBeInTheDocument();
+  });
+
   it("loads the next page of meetings when the user scrolls to the end", async () => {
     desktop.sessions = Array.from({ length: 12 }, (_, i) =>
       makeMeeting({

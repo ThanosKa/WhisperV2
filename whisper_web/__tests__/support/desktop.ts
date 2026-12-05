@@ -1,11 +1,12 @@
 import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import type { Session, SessionDetails } from "@/lib/api/types";
+import type { Session } from "@/lib/api/types";
 import { createWebApp } from "@desktop/main/webStack/web-app";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
   createMemoryDashboardData,
   type MemoryDesktop,
+  type SessionContent,
 } from "@desktop-tests/support/memory-dashboard-data";
 
 const NOW = Math.floor(Date.now() / 1000);
@@ -91,7 +92,9 @@ export const resetDesktop = () => {
   Object.assign(desktop, initialState());
 };
 
-export const seedDetails = ({ session, ...content }: SessionDetails) => {
+export type StoredSession = { session: Session } & SessionContent;
+
+export const seedDetails = ({ session, ...content }: StoredSession) => {
   desktop.sessions.push(session);
   desktop.content[session.id] = content;
 };

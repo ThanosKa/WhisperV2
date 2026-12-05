@@ -597,4 +597,22 @@ OPENAI_TRANSCRIBE_LANG=en
       ],
     ],
   });
+  edit({
+    id: "D-MAIN-15",
+    file: "tests/unit/whisper-app/whisper-app-contracts.test.ts",
+    changes: [
+      [
+        `          expiresAt: expect.any(String),
+          keys: FAKE_LEASE_KEYS,
+          quotaStatus: {
+            audioSecondsUsed: 0,
+            audioSecondsRemaining: 180,
+            audioSecondsLimit: 180,
+            resetAt: expect.any(String),
+          },`,
+        `          keys: FAKE_LEASE_KEYS,
+          quotaStatus: { audioSecondsRemaining: 180 },`,
+      ],
+    ],
+  });
 };

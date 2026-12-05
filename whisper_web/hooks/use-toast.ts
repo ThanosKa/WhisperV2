@@ -20,4 +20,4 @@ function useToast() {
   return { toast };
 }
 
-export { useToast, toast };
+export { useToast };

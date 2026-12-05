@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffectEvent, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { searchConversationsPage } from "@/lib/api/conversations";
@@ -14,8 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ResetAfter } from "@/components/ui/reset-after";
-import { useMountEffect } from "@/hooks/use-mount-effect";
+import { ResetAfter } from "@/components/shared/reset-after";
 import { SearchResults } from "./search-results";
 import {
   ActiveShortcutListener,
@@ -41,18 +40,6 @@ const parseQuery = (rawQuery: string) => {
 };
 
 const SEARCH_DEBOUNCE_MS = 300;
-
-function CloseOnEscape({ onClose }: { onClose: () => void }) {
-  const close = useEffectEvent(onClose);
-  useMountEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  });
-  return null;
-}
 
 export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -143,13 +130,10 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       {isOpen && (
-        <>
-          <CloseOnEscape onClose={onClose} />
-          <ActiveShortcutListener
-            inputRef={inputRef}
-            onShortcutChange={setActiveShortcut}
-          />
-        </>
+        <ActiveShortcutListener
+          inputRef={inputRef}
+          onShortcutChange={setActiveShortcut}
+        />
       )}
       {searchable && (
         <ResetAfter

@@ -9,8 +9,6 @@ import { conversationRoutes } from "./routes/conversations";
 import { presetRoutes } from "./routes/presets";
 import { userRoutes } from "./routes/user";
 
-export type { WebAppDependencies } from "./desktop-data";
-
 const isDirectory = (file: string) => {
   try {
     return fs.statSync(file).isDirectory();

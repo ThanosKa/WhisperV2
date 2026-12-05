@@ -2,9 +2,7 @@
 
 export const ANIMATION_DURATION = {
   SIDEBAR: 500,
-  TEXT: 300,
   SUBMENU: 500,
-  ICON_HOVER: 200,
   COLOR_TRANSITION: 200,
   HOVER_SCALE: 200,
 } as const;

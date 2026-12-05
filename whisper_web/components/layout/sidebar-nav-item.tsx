@@ -27,19 +27,6 @@ export type NavigationItem =
     }
   | { kind: "settings"; name: string; icon: string; ariaLabel: string };
 
-export const handleActivationKey = ({
-  event,
-  action,
-}: {
-  event: React.KeyboardEvent;
-  action: (() => void) | undefined;
-}) => {
-  if (event.key === "Enter" || event.key === " ") {
-    event.preventDefault();
-    action?.();
-  }
-};
-
 const BASE_BUTTON_CLASSES = `
       group flex items-center rounded-lg px-[12px] py-[10px] text-[14px] text-sidebar-foreground w-full relative
       transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
@@ -82,13 +69,10 @@ export function SidebarNavItem({
       <li>
         <Button
           onClick={item.action}
-          onKeyDown={(event) =>
-            handleActivationKey({ event, action: item.action })
-          }
           variant="ghost"
           className={`${BASE_BUTTON_CLASSES} ${stateClasses(false)} justify-start h-auto py-[10px] px-[12px]`}
           title={title}
-          aria-label={item.ariaLabel || item.name}
+          aria-label={item.ariaLabel}
           style={{ willChange: "background-color, color" }}
         >
           <div className="shrink-0 flex items-center justify-center w-5 h-5">
@@ -116,12 +100,9 @@ export function SidebarNavItem({
       <li>
         <button
           onClick={onToggleSettings}
-          onKeyDown={(event) =>
-            handleActivationKey({ event, action: onToggleSettings })
-          }
           className={`${BASE_BUTTON_CLASSES} ${stateClasses(isActive)}`}
           title={title}
-          aria-label={item.ariaLabel || item.name}
+          aria-label={item.ariaLabel}
           aria-expanded={isSettingsExpanded}
           aria-controls="settings-submenu"
           style={{ willChange: "background-color, color" }}
@@ -173,7 +154,7 @@ export function SidebarNavItem({
             transition-colors duration-${ANIMATION_DURATION.COLOR_TRANSITION} ease-out
                       `}
         title={title}
-        aria-label={item.ariaLabel || item.name}
+        aria-label={item.ariaLabel}
         style={{ willChange: "background-color, color" }}
       >
         <div className="shrink-0 flex items-center justify-center w-5 h-5">

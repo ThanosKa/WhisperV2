@@ -5,7 +5,7 @@ import { useMountEffect } from "@/hooks/use-mount-effect";
 import { Sidebar } from "@/components/layout/sidebar";
 import { SearchPopup } from "@/components/layout/search-popup";
 import { AuthGuard } from "@/components/layout/auth-guard";
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster } from "@/components/shared/toaster";
 import { usePathname } from "next/navigation";
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {

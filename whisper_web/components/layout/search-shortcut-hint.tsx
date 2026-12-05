@@ -3,7 +3,7 @@
 import { useState, type RefObject } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 
-export type SearchShortcut = "#" | "?";
+type SearchShortcut = "#" | "?";
 
 const toShortcut = (char: string): SearchShortcut | null => {
   if (char === "#") return "#";

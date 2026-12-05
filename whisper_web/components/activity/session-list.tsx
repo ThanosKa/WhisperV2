@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadMoreSentinel } from "@/components/ui/load-more-sentinel";
+import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { Loader2 } from "lucide-react";
 import { type Session } from "@/lib/api/types";
 import { SessionCard } from "./session-card";

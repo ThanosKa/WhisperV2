@@ -14,7 +14,7 @@ import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { useRouter } from "next/navigation";
 
 export default function SettingsPage() {
-  const { user: userInfo, isLoading, mode } = useAuth();
+  const { user: userInfo, isLoading } = useAuth();
   const router = useRouter();
 
   if (isLoading) {
@@ -32,8 +32,6 @@ export default function SettingsPage() {
     router.push("/login");
     return null;
   }
-
-  const isWebappMode = mode === "webapp";
 
   const deriveInitials = (value: string) => {
     const trimmedValue = value.trim();
@@ -63,10 +61,6 @@ export default function SettingsPage() {
   const profileName =
     normalizedDisplayName.length > 0 ? normalizedDisplayName : userInfo.email;
   const profileInitials = deriveInitials(profileName);
-  const modeBadgeLabel = isWebappMode ? "Cloud authenticated" : "Local mode";
-  const modeSummary = isWebappMode
-    ? "Signed in with your Whisper web account."
-    : "Running locally without cloud authentication.";
   const pricingUrl = "https://www.app-whisper.com/pricing";
   const planValue = (userInfo.plan || "free").toLowerCase();
   const normalizedPlan =
@@ -79,13 +73,11 @@ export default function SettingsPage() {
       { label: "Current Plan", value: normalizedPlan, href: pricingUrl },
       {
         label: "Sign-in Method",
-        value: isWebappMode ? "Whisper web account" : "Local desktop session",
+        value: "Whisper web account",
       },
       {
         label: "Data Storage",
-        value: isWebappMode
-          ? "Synced securely with Whisper services"
-          : "Stored locally on this device",
+        value: "Synced securely with Whisper services",
       },
     ];
 
@@ -110,14 +102,13 @@ export default function SettingsPage() {
                 </Avatar>
                 <div>
                   <CardTitle className="text-2xl">{profileName}</CardTitle>
-                  <CardDescription>{modeSummary}</CardDescription>
+                  <CardDescription>
+                    Signed in with your Whisper web account.
+                  </CardDescription>
                 </div>
               </div>
-              <Badge
-                variant={isWebappMode ? "primary" : "secondary"}
-                className="self-start sm:self-auto"
-              >
-                {modeBadgeLabel}
+              <Badge variant="primary" className="self-start sm:self-auto">
+                Cloud authenticated
               </Badge>
             </CardHeader>
             <CardContent className="pt-0">

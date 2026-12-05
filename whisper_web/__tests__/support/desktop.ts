@@ -4,10 +4,6 @@ import type { Session } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import { answerApi, type DesktopUser, type FixtureState } from "./fixture";
 
-export type { DesktopUser };
-
-type DesktopState = FixtureState;
-
 const NOW = Math.floor(Date.now() / 1000);
 
 export const makeUser = (fields: Partial<DesktopUser> = {}): DesktopUser => ({
@@ -62,7 +58,7 @@ export const makeQuestion = ({
   updated_at: NOW - hoursAgo * 3600,
 });
 
-const initialState = (): DesktopState => ({
+const initialState = (): FixtureState => ({
   mode: "electron",
   user: makeUser(),
   presets: [],
@@ -71,16 +67,14 @@ const initialState = (): DesktopState => ({
   userQuestionCount: 0,
 });
 
-export const desktop: DesktopState = initialState();
+export const desktop: FixtureState = initialState();
 
 export const resetDesktop = () => {
   Object.assign(desktop, initialState());
 };
 
-const api = (path: string) => path;
-
 export const handlers = [
-  http.all(api("/api/*"), async ({ request }) => {
+  http.all("/api/*", async ({ request }) => {
     const body: unknown = await request.json().catch(() => undefined);
     const answer = answerApi({
       state: desktop,
@@ -97,7 +91,7 @@ export const handlers = [
 export const server = setupServer(...handlers);
 
 export const holdApi = (path: string) =>
-  http.get(api(path), () => delay("infinite"));
+  http.get(path, () => delay("infinite"));
 
 export const sentRequests: string[] = [];
 server.events.on("request:start", ({ request }) => {

@@ -8,7 +8,6 @@ export type SessionDetails = InferResponseType<
 export type Session = SessionDetails["session"];
 export type Transcript = SessionDetails["transcripts"][number];
 export type AiMessage = SessionDetails["ai_messages"][number];
-export type Summary = NonNullable<SessionDetails["summary"]>;
 
 export type ConversationStats = InferResponseType<
   typeof client.api.conversations.stats.$get,

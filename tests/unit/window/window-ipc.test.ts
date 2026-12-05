@@ -129,7 +129,7 @@ describe("registerWindowIpc", () => {
     await fromRenderer({ method: "handle", channel: "open-personalize-page" });
 
     expect(electronMock.shell.openExternal).toHaveBeenCalledWith(
-      "http://localhost:4321/personalize?desktop=true",
+      "http://localhost:4321/personalize",
     );
   });
 });

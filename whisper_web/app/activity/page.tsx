@@ -1,7 +1,7 @@
 "use client";
 
 import { useRedirectIfNotAuth } from "@/lib/auth";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { type UserProfile } from "@/lib/api/types";
 import { Loader2 } from "lucide-react";
 import {
@@ -110,11 +110,7 @@ function ActivityContent({ userInfo }: { userInfo: UserProfile | null }) {
         }
         title="Delete"
         description="Are you sure you want to delete this activity? This cannot be undone."
-        confirmLabel={
-          deletingId && deleteConfirmId === deletingId
-            ? "Deleting..."
-            : "Delete"
-        }
+        confirmLabel="Delete"
         cancelLabel="Cancel"
         variant="destructive"
         loading={!!deletingId && deleteConfirmId === deletingId}

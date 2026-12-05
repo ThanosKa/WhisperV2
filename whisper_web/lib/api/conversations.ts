@@ -3,15 +3,15 @@ import type { ConversationStats, SessionDetails, SessionPage } from "./types";
 
 export const searchConversationsPage = async (params: {
   query: string;
-  scope?: "title" | "all";
-  offset?: number;
-  limit?: number;
+  scope: "title" | "all";
+  offset: number;
+  limit: number;
 }): Promise<SessionPage> => {
-  const { query, scope = "title", offset = 0, limit = 10 } = params;
+  const { query, scope, offset, limit } = params;
 
   const response = await client.api.conversations.search.page.$get({
     query: {
-      q: query || "",
+      q: query,
       scope,
       offset: String(offset),
       limit: String(limit),
@@ -24,9 +24,12 @@ export const searchConversationsPage = async (params: {
 };
 
 export const getMeetingsPage = async ({
-  offset = 0,
-  limit = 10,
-}: { offset?: number; limit?: number } = {}): Promise<SessionPage> => {
+  offset,
+  limit,
+}: {
+  offset: number;
+  limit: number;
+}): Promise<SessionPage> => {
   const response = await client.api.conversations.meetings.$get({
     query: { offset: String(offset), limit: String(limit) },
   });
@@ -35,9 +38,12 @@ export const getMeetingsPage = async ({
 };
 
 export const getQuestionsPage = async ({
-  offset = 0,
-  limit = 10,
-}: { offset?: number; limit?: number } = {}): Promise<SessionPage> => {
+  offset,
+  limit,
+}: {
+  offset: number;
+  limit: number;
+}): Promise<SessionPage> => {
   const response = await client.api.conversations.questions.$get({
     query: { offset: String(offset), limit: String(limit) },
   });

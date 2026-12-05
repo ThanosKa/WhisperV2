@@ -6,11 +6,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { normalizePathname } from "@/lib/path";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import {
-  SidebarNavItem,
-  handleActivationKey,
-  type NavigationItem,
-} from "./sidebar-nav-item";
+import { SidebarNavItem, type NavigationItem } from "./sidebar-nav-item";
 import {
   ANIMATION_DURATION,
   useSidebarAnimation,
@@ -116,9 +112,6 @@ export const Sidebar = ({
             <BrandMark className="h-5 w-auto text-sidebar-logo" />
             <button
               onClick={toggleSidebar}
-              onKeyDown={(event) =>
-                handleActivationKey({ event, action: toggleSidebar })
-              }
               className="absolute inset-0 flex items-center justify-center rounded-md text-ink-subtle opacity-0 scale-90 transition-all duration-300 ease-out hover:text-ink-body group-hover:opacity-100 group-hover:scale-100 focus:outline-hidden"
               aria-label="Open sidebar"
             >
@@ -139,9 +132,6 @@ export const Sidebar = ({
             </span>
             <button
               onClick={toggleSidebar}
-              onKeyDown={(event) =>
-                handleActivationKey({ event, action: toggleSidebar })
-              }
               className="h-6 w-6 rounded-sm p-1 text-ink-subtle transition-colors hover:bg-sidebar-hover hover:text-ink-body focus:outline-hidden"
               aria-label="Close sidebar"
             >
@@ -157,12 +147,12 @@ export const Sidebar = ({
         )}
       </header>
 
-      <nav className="flex flex-1 flex-col pt-8" aria-label="Main menu">
+      <div className="flex flex-1 flex-col pt-8">
         {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari with VoiceOver drops the list role of a list with no bullets, and Tailwind removes them */}
         <ul role="list" className="flex flex-1 flex-col">
           <li>
             {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari with VoiceOver drops the list role of a list with no bullets, and Tailwind removes them */}
-            <ul role="list" className="">
+            <ul role="list">
               {navigation.map((item) => (
                 <SidebarNavItem
                   key={item.name}
@@ -182,9 +172,6 @@ export const Sidebar = ({
         {isCollapsed ? (
           <button
             onClick={toggleSidebar}
-            onKeyDown={(event) =>
-              handleActivationKey({ event, action: toggleSidebar })
-            }
             className="flex w-full h-[36px] mb-[8px] items-center justify-center text-ink-subtle hover:text-ink-body rounded-md scale-90 transition-all duration-300 ease-out focus:outline-hidden"
             aria-label="Open sidebar"
           >
@@ -200,9 +187,7 @@ export const Sidebar = ({
           </button>
         ) : null}
 
-        <nav className="mt-auto space-y-0" aria-label="Additional links" />
-
-        <div className="mt-0 flex items-center w-full h-px px-[4px] mt-[8px] mb-[8px]">
+        <div className="flex items-center w-full h-px px-[4px] mt-[8px] mb-[8px]">
           <div className="w-full h-px bg-sidebar-separator"></div>
         </div>
 
@@ -240,7 +225,7 @@ export const Sidebar = ({
             </span>
           </div>
         </section>
-      </nav>
+      </div>
     </nav>
   );
 };

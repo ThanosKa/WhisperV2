@@ -9,8 +9,12 @@ const SCRIPT = path.resolve(__dirname, "../../../scripts/auto-release.js");
 
 const Package = z.object({ version: z.string() });
 
+const outsideGit = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
+);
+
 const GIT_ENV = {
-  ...process.env,
+  ...outsideGit,
   GIT_CONFIG_GLOBAL: os.devNull,
   GIT_CONFIG_SYSTEM: os.devNull,
   GIT_TERMINAL_PROMPT: "0",

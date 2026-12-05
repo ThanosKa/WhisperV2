@@ -47,12 +47,28 @@ export function createDesktop() {
     uid: string;
     type: "ask" | "listen";
     title: string;
-    startedAt: number;
+    startedAt: number | null;
     endedAt?: number | null;
   }) => {
     db.prepare(
       "INSERT INTO sessions (id, uid, title, session_type, started_at, ended_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
     ).run(id, uid, title, type, startedAt, endedAt, startedAt);
+  };
+
+  const seedPreset = ({
+    id,
+    uid,
+    title,
+    isDefault,
+  }: {
+    id: string;
+    uid: string;
+    title: string;
+    isDefault: boolean;
+  }) => {
+    db.prepare(
+      "INSERT INTO prompt_presets (id, uid, title, prompt, is_default, created_at, sync_state, append_text) VALUES (?, ?, ?, ?, ?, ?, 'clean', '')",
+    ).run(id, uid, title, `${title} prompt`, isDefault ? 1 : 0, 0);
   };
 
   const signIn = ({ uid, name }: { uid: string; name: string }) => {
@@ -69,6 +85,7 @@ export function createDesktop() {
     signedIn,
     presetNotices,
     seedSession,
+    seedPreset,
     signIn,
     close: () => db.close(),
   };

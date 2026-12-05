@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { deleteSession } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 
 type SessionId = Session["id"];
 
@@ -23,7 +23,6 @@ type SessionDeleteArgs = {
 };
 
 export function useSessionDelete({ onDeleted }: SessionDeleteArgs) {
-  const { toast } = useToast();
   const [state, setState] = useState<SessionDelete>({ kind: "idle" });
 
   const confirm = async () => {
@@ -33,7 +32,7 @@ export function useSessionDelete({ onDeleted }: SessionDeleteArgs) {
     const result = await deleteSession(id).catch(() => null);
     setState({ kind: "idle" });
     if (result === null) {
-      toast({ title: "Error", variant: "destructive" });
+      toast({ title: "Could not delete the session", variant: "destructive" });
       return;
     }
     toast({ title: DONE_TOAST[result] });

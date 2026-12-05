@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 
 const COPIED_MS = 2000;
 
@@ -14,7 +14,6 @@ type CopyButtonProps = {
 };
 
 export function CopyButton({ text, look }: CopyButtonProps) {
-  const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -26,7 +25,7 @@ export function CopyButton({ text, look }: CopyButtonProps) {
       resetTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
       toast({ title: "Copied to clipboard" });
     } catch {
-      toast({ title: "Error", variant: "destructive" });
+      toast({ title: "Could not copy to clipboard", variant: "destructive" });
     }
   };
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { updateSessionTitle } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 
 export type TitleEdit =
   | { kind: "viewing" }
@@ -19,7 +19,6 @@ export function useSessionRename({
   onRenamed,
   onNotFound,
 }: SessionRenameArgs) {
-  const { toast } = useToast();
   const [edit, setEdit] = useState<TitleEdit>({ kind: "viewing" });
 
   const start = () => setEdit({ kind: "editing", draft: session.title ?? "" });
@@ -59,7 +58,7 @@ export function useSessionRename({
           ? { kind: "editing", draft: current.draft }
           : current,
       );
-      toast({ title: "Error", variant: "destructive" });
+      toast({ title: "Could not rename the session", variant: "destructive" });
     }
   };
 

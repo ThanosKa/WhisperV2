@@ -10,7 +10,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useSignedInUser } from "@/lib/signed-in-user";
-import { SettingsTabs } from "@/components/settings/settings-tabs";
 
 export default function SettingsPage() {
   const userInfo = useSignedInUser();
@@ -64,67 +63,56 @@ export default function SettingsPage() {
     ];
 
   return (
-    <div className="bg-settings-canvas min-h-screen">
-      <div className="px-8 py-8">
-        <div className="mb-6">
-          <p className="text-xs text-ink-subtle mb-1">Settings</p>
-          <h1 className="text-3xl font-bold text-ink">Personal Settings</h1>
-        </div>
-
-        <SettingsTabs className="mb-8" />
-
-        <div className="space-y-8 max-w-5xl">
-          <Card className="overflow-hidden">
-            <CardHeader className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <Avatar className="h-16 w-16 border border-border">
-                  <AvatarFallback className="bg-avatar-fallback text-lg font-semibold uppercase text-on-solid">
-                    {profileInitials}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <CardTitle className="text-2xl">{profileName}</CardTitle>
-                  <CardDescription>
-                    Signed in with your Whisper web account.
-                  </CardDescription>
+    <div className="space-y-8 max-w-5xl">
+      <Card className="overflow-hidden">
+        <CardHeader className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-16 w-16 border border-border">
+              <AvatarFallback className="bg-avatar-fallback text-lg font-semibold uppercase text-on-solid">
+                {profileInitials}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <CardTitle className="text-2xl">{profileName}</CardTitle>
+              <CardDescription>
+                Signed in with your Whisper web account.
+              </CardDescription>
+            </div>
+          </div>
+          <Badge variant="primary" className="self-start sm:self-auto">
+            Cloud authenticated
+          </Badge>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-2">
+            {profileDetails.map((detail) => {
+              const isPlanDetail =
+                detail.label === "Current Plan" && detail.href;
+              return (
+                <div key={detail.label} className="space-y-1">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    {detail.label}
+                  </p>
+                  {isPlanDetail ? (
+                    <a
+                      href={detail.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-primary break-all cursor-pointer hover:underline"
+                    >
+                      {detail.value}
+                    </a>
+                  ) : (
+                    <p className="text-sm font-medium text-foreground break-all">
+                      {detail.value}
+                    </p>
+                  )}
                 </div>
-              </div>
-              <Badge variant="primary" className="self-start sm:self-auto">
-                Cloud authenticated
-              </Badge>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-2">
-                {profileDetails.map((detail) => {
-                  const isPlanDetail =
-                    detail.label === "Current Plan" && detail.href;
-                  return (
-                    <div key={detail.label} className="space-y-1">
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        {detail.label}
-                      </p>
-                      {isPlanDetail ? (
-                        <a
-                          href={detail.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm font-medium text-primary break-all cursor-pointer hover:underline"
-                        >
-                          {detail.value}
-                        </a>
-                      ) : (
-                        <p className="text-sm font-medium text-foreground break-all">
-                          {detail.value}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

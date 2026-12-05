@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type Session } from "@/lib/api/types";
 import { sessionDisplay } from "@/components/activity/session-display";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { useSessionRename } from "@/components/activity/use-session-rename";
 
 type SessionCardProps = {
@@ -31,7 +31,6 @@ export function SessionCard({
   deletingId,
   onRenamed,
 }: SessionCardProps) {
-  const { toast } = useToast();
   const display = sessionDisplay(session);
   const rename = useSessionRename({
     session,

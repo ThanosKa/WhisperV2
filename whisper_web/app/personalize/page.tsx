@@ -5,9 +5,10 @@ import { useMountEffect } from "@/hooks/use-mount-effect";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { LoadingScreen } from "@/components/shared/loading-screen";
 import { getPresets, updatePreset } from "@/lib/api/presets";
 import { type PromptPreset } from "@/lib/api/types";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/use-toast";
 import { reportError } from "@/lib/report-error";
 
 export default function PersonalizePage() {
@@ -20,7 +21,6 @@ export default function PersonalizePage() {
   const [newContent, setNewContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const { toast } = useToast();
 
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
@@ -99,7 +99,10 @@ export default function PersonalizePage() {
       setNewContent("");
       toast({ title: "Saved" });
     } catch {
-      toast({ title: "Error saving", variant: "destructive" });
+      toast({
+        title: "Could not save your instructions",
+        variant: "destructive",
+      });
     }
     setSaving(false);
   };
@@ -143,22 +146,16 @@ export default function PersonalizePage() {
       setNewContent("");
       toast({ title: "Reset complete" });
     } catch {
-      toast({ title: "Error resetting", variant: "destructive" });
+      toast({
+        title: "Could not reset your instructions",
+        variant: "destructive",
+      });
     }
     setSaving(false);
     setShowResetConfirm(false);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
-          <p className="mt-4 text-ink-muted">Loading...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <LoadingScreen />;
 
   return (
     <div className="flex flex-col h-full bg-canvas">

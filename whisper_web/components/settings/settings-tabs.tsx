@@ -11,6 +11,7 @@ export type MatchStrategy = "exact" | "startsWith";
 type SettingsTab = {
   id: string;
   name: string;
+  heading: string;
   href: string;
   matchStrategy?: MatchStrategy;
 };
@@ -22,25 +23,34 @@ export const SETTINGS_TABS: SettingsTab[] = [
   {
     id: "profile",
     name: "Personal Profile",
+    heading: "Personal Settings",
     href: "/settings",
     matchStrategy: "exact",
   },
-  { id: "privacy", name: "Data & Privacy", href: "/settings/privacy" },
+  {
+    id: "privacy",
+    name: "Data & Privacy",
+    heading: "Data & Privacy",
+    href: "/settings/privacy",
+  },
 ];
 
+export function activeSettingsTab(pathname: string): SettingsTab | undefined {
+  const path = normalizePathname(pathname);
+  return SETTINGS_TABS.find((tab) => {
+    const href = normalizePathname(tab.href);
+    if (path === href) return true;
+    return tab.matchStrategy !== "exact" && path.startsWith(`${href}/`);
+  });
+}
+
 export function SettingsTabs({ className }: { className?: string }) {
-  const pathname = usePathname();
-  const normalizedPath = normalizePathname(pathname);
+  const active = activeSettingsTab(usePathname());
 
   return (
     <nav className={cn("flex space-x-10", className)}>
       {SETTINGS_TABS.map((tab) => {
-        const normalizedHref = normalizePathname(tab.href);
-        const shouldMatch = tab.matchStrategy === "exact";
-        const matchesExact = normalizedPath === normalizedHref;
-        const matchesNested =
-          !shouldMatch && normalizedPath.startsWith(`${normalizedHref}/`);
-        const isActive = matchesExact || matchesNested;
+        const isActive = tab === active;
 
         return (
           <Link

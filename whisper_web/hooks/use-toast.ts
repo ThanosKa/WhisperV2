@@ -8,16 +8,10 @@ type ToastInput = {
   variant?: "default" | "destructive";
 };
 
-function toast({ title, description, variant = "default" }: ToastInput) {
+export function toast({ title, description, variant = "default" }: ToastInput) {
   return toastManager.add({
     title,
     ...(description === undefined ? {} : { description }),
     ...(variant === "destructive" ? { type: "error" } : {}),
   });
 }
-
-function useToast() {
-  return { toast };
-}
-
-export { useToast };

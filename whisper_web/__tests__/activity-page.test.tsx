@@ -210,7 +210,7 @@ describe("ActivityPage", () => {
     expect(screen.getByRole("dialog", { name: "Delete" })).toBeInTheDocument();
   });
 
-  it("keeps the session and says Error when the delete fails", async () => {
+  it("keeps the session and says it could not delete the session when the delete fails", async () => {
     server.use(
       http.delete(
         "/api/conversations/:id",
@@ -226,7 +226,9 @@ describe("ActivityPage", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not delete the session"),
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(
         screen.queryByRole("dialog", { name: "Delete" }),
@@ -487,7 +489,9 @@ describe("ActivityPage", () => {
     const input = screen.getByPlaceholderText(/enter title/i);
     await user.type(input, " 2{Enter}");
 
-    expect(await screen.findByText("Error")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not rename the session"),
+    ).toBeInTheDocument();
     expect(input).toHaveValue("Team Sync 2");
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     expect(desktop.sessions.find((s) => s.id === "meeting-1")?.title).toBe(

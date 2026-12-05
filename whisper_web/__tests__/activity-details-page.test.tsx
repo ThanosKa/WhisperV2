@@ -409,13 +409,13 @@ describe("SessionDetailsPage", () => {
     ).toHaveAttribute("href", "/activity");
   });
 
-  it.fails("A01: says the session was not found when the address has no session id", async () => {
+  it("A01: says the session was not found when the address has no session id", async () => {
     renderPage("/activity/details", <SessionDetailsPage />);
 
     expect(await screen.findByText("Session not found")).toBeInTheDocument();
   });
 
-  it.fails("shows the session the user opened last, when the one they left answers late", async () => {
+  it("shows the session the user opened last, when the one they left answers late", async () => {
     seedDetails(finishedMeeting());
     seedDetails({
       ...finishedMeeting(),

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { UserState } from "@/shared/ipc-types";
-import { AuthHeader } from "./auth-header";
+import { SignInBar } from "./sign-in-bar";
 import {
   HEADER_WINDOW_SIZES,
   headerKindFor,
@@ -10,8 +10,8 @@ import {
   type HeaderView,
   type PermissionCheck,
 } from "./header-state";
-import { DragHandle, MainHeader } from "./main-header";
-import { PermissionSetup } from "./permission-setup";
+import { DragHandle, ControlBar } from "./control-bar";
+import { Onboarding } from "./onboarding";
 
 export function HeaderWindow() {
   const [view, setView] = useState<HeaderView | null>(null);
@@ -111,15 +111,15 @@ function ShownHeader({
     case "main":
       return (
         <>
-          <MainHeader />
+          <ControlBar />
           <DragHandle />
         </>
       );
     case "auth":
-      return <AuthHeader startLogin={view.startLogin} />;
+      return <SignInBar startLogin={view.startLogin} />;
     case "permission":
       return (
-        <PermissionSetup
+        <Onboarding
           onContinue={() => void onContinue().catch(() => undefined)}
           onLogin={onLogin}
         />

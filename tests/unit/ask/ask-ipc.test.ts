@@ -72,7 +72,7 @@ describe("registerAskIpc", () => {
   test("turning screen capture off in the Ask window is what Cmd+Enter then uses", async () => {
     await invoke("ask:set-use-screen-capture", { useScreenCapture: false });
 
-    await ask.askService.toggleAskButton({ fromShortcut: true });
+    await ask.askService.toggleAskWindow({ fromShortcut: true });
 
     expect(ask.screen.captures).toBe(0);
   });

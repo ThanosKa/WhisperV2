@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ipcChannels } from "@/shared/ipc";
+import { ipcChannels } from "@/shared/ipc-channels";
 
 const invokeCallsFromTheUi: [string, unknown][] = [
   ["settings:get-app-version", undefined],

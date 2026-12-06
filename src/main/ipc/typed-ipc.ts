@@ -7,7 +7,7 @@ import {
   type InvokeResult,
   type SendChannel,
   type SendParsedPayload,
-} from "@/shared/ipc";
+} from "@/shared/ipc-channels";
 import { logger } from "@/main/logger/logger";
 
 const log = logger.child({ module: "Ipc" });

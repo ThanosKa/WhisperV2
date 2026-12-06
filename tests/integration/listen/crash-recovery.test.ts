@@ -379,7 +379,7 @@ describe("resume", () => {
       },
     });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
-    expect(w.listenService.isSessionActive()).toBe(true);
+    expect(w.listenService.isListening()).toBe(true);
     await vi.waitFor(() =>
       expect(soniox.latestOf("me").received[0]).toMatchObject({
         kind: "config",

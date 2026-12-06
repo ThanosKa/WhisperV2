@@ -1,4 +1,4 @@
-import type { InvokePayload } from "@/shared/ipc";
+import type { InvokePayload } from "@/shared/ipc-channels";
 import { PCM_FORMAT, SAMPLES_PER_CHUNK } from "@/shared/pcm-format";
 import { loadEchoCanceller } from "./echo-cancellation";
 import { log } from "./log";

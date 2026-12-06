@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { LlmClient } from "@/main/llm/llm-client";
 import type { Repositories } from "@/main/db/create-repositories";
-import type { Settings } from "@/main/config/config";
+import type { TuningConfig } from "@/main/config/config";
 import { profileOf } from "@/main/presets/default-presets";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
@@ -18,7 +18,7 @@ import {
   type PillKind,
 } from "@/shared/summary-prompts";
 
-const log = logger.child({ module: "SummaryService" });
+const log = logger.child({ module: "InsightsService" });
 
 const MAX_TURNS = 30;
 
@@ -41,16 +41,16 @@ export type AnalysisContext = {
   roleText: string;
 };
 
-export type SummaryServiceDependencies = {
+export type InsightsServiceDependencies = {
   llm: Pick<LlmClient, "chat">;
   sessions: Pick<Repositories["session"], "touch">;
   conversations: Pick<Repositories["conversations"], "record" | "of">;
   presets: Pick<Presets, "list">;
   windows: Pick<Windows, "send">;
-  triggers: Pick<Settings, "analysisStep" | "recapStep" | "smartTrigger">;
+  triggers: Pick<TuningConfig, "analysisStep" | "recapStep" | "smartTrigger">;
 };
 
-export type SummaryService = ReturnType<typeof createSummaryService>;
+export type InsightsService = ReturnType<typeof createInsightsService>;
 
 const RolePromptSchema = z.object({
   kind: z.literal("analysis_role"),
@@ -260,14 +260,14 @@ function trimToWordLimit({
 
 const roughTokenCount = (text: string): number => Math.ceil(text.length / 4);
 
-export function createSummaryService({
+export function createInsightsService({
   llm,
   sessions,
   conversations,
   presets,
   windows,
   triggers,
-}: SummaryServiceDependencies) {
+}: InsightsServiceDependencies) {
   let previousAnalysisResult: AnalysisResult | null = null;
   let analysisHistory: AnalysisHistoryEntry[] = [];
   let conversationHistory: string[] = [];

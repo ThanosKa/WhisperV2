@@ -1,14 +1,13 @@
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import {
-  audioStreams,
-  type AudioStream,
   type Lease,
   type LeaseAnswer,
   type LeaseClient,
   type LeaseId,
   type StreamSeconds,
 } from "./lease-client";
+import { audioStreams, type AudioStream } from "@/shared/audio-stream";
 import {
   openSonioxStream,
   type SonioxStream,

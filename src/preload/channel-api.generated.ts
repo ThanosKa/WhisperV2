@@ -1,4 +1,4 @@
-import type { EventChannel } from "@/shared/ipc";
+import type { EventChannel } from "@/shared/ipc-channels";
 import { invoke, invokeWith, send, sendWith } from "./channel-call";
 
 export const channelApi = {

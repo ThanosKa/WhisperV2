@@ -101,7 +101,7 @@ describe("IpcHandlers", () => {
     // @ts-expect-error plan:hide has no handler
     const missing: IpcHandlers = withoutPlanHide;
     const unknown = {
-      // @ts-expect-error not a channel in src/shared/ipc.ts
+      // @ts-expect-error not a channel in src/shared/ipc-channels.ts
       "plan:hide-now": () => undefined,
     } satisfies Partial<IpcHandlers>;
     const wrongPayload = {

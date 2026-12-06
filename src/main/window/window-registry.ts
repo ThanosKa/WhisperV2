@@ -1,5 +1,5 @@
 import type { BrowserWindow } from "electron";
-import type { WindowName } from "./window-catalog";
+import type { WindowName } from "@/shared/window-name";
 
 export function createWindowRegistry() {
   const all = new Map<WindowName, BrowserWindow>();

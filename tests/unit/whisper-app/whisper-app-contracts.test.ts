@@ -7,7 +7,7 @@ import {
   createLeaseClient,
   type LeaseId,
 } from "@/main/listen/stt/lease-client";
-import { createSummaryService } from "@/main/listen/summary/summary-service";
+import { createInsightsService } from "@/main/listen/summary/insights-service";
 import { createLlmClient } from "@/main/llm/llm-client";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import { streamErrorText } from "@/renderer/ask/ask-state";
@@ -257,7 +257,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
   const analysisAnswer = (items: string[]) =>
     JSON.stringify({ sections: [{ type: "questions", items }] });
 
-  const buildSummary = () => {
+  const buildInsights = () => {
     const { repositories, close } = openListenDatabase();
     openDatabases.push(close);
     const windows = createWindowsRecorder({ open: ["listen"] });
@@ -266,7 +266,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
       fetch: desktopFetch(),
       currentUser: () => signedIn,
     });
-    const summary = createSummaryService({
+    const insights = createInsightsService({
       llm,
       sessions: repositories.session,
       conversations: repositories.conversations,
@@ -278,7 +278,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
         smartTrigger: { enabled: false },
       },
     });
-    return { summary, windows };
+    return { insights, windows };
   };
 
   const chatAnswer = (content: string) =>
@@ -295,24 +295,24 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
       },
     });
 
-  test("summary-service analysis sends profile, empty role and userContent, and context { previousItems, transcript } with the session header", async () => {
-    const { summary, windows } = buildSummary();
+  test("insights-service analysis sends profile, empty role and userContent, and context { previousItems, transcript } with the session header", async () => {
+    const { insights, windows } = buildInsights();
     chatAnswer(analysisAnswer(["What is the budget?"]));
     chatAnswer(analysisAnswer(["Who owns the launch?"]));
 
-    await summary.addConversationTurn({
+    await insights.addConversationTurn({
       speaker: "Me",
       text: "We should plan the launch",
     });
-    await summary.addConversationTurn({
+    await insights.addConversationTurn({
       speaker: "Them",
       text: "The budget is not settled",
     });
-    await summary.addConversationTurn({
+    await insights.addConversationTurn({
       speaker: "Me",
       text: "Then we decide next week",
     });
-    await summary.addConversationTurn({
+    await insights.addConversationTurn({
       speaker: "Them",
       text: "Fine, I will draft it",
     });
@@ -506,7 +506,7 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
     useScreenCapture?: boolean;
     webSearchEnabled?: boolean;
   }) =>
-    ask.askService.sendMessageManual({
+    ask.askService.askFromAskWindow({
       userPrompt,
       useScreenCapture,
       webSearchEnabled,
@@ -557,7 +557,7 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
   test("a definition pill sends context null", async () => {
     ask.listen.history = ["me: we use an API"];
 
-    await ask.askService.sendMessage({ userPrompt: "📘 Define API" });
+    await ask.askService.askFromSummary({ userPrompt: "📘 Define API" });
 
     expect(onlyRequestTo("/api/llm/stream").body).toEqual({
       profile: "meeting_define",

@@ -5,7 +5,7 @@ import type {
   InvokeResult,
   SendChannel,
   SendPayload,
-} from "@/shared/ipc";
+} from "@/shared/ipc-channels";
 
 type WithoutPayload<P extends Record<string, unknown>> = {
   [C in keyof P]: [P[C]] extends [undefined] ? C : never;

@@ -8,17 +8,17 @@ import path from "node:path";
 import { env } from "@/main/config/env";
 import { logger } from "@/main/logger/logger";
 import { sendEvent } from "@/main/ipc/send-event";
-import type { EventArgs, EventChannel } from "@/shared/ipc";
+import type { EventArgs, EventChannel } from "@/shared/ipc-channels";
 import { apiBaseUrlArgument } from "@/shared/preload-arguments";
 import type { DisplayList, Outcome } from "@/shared/ipc-types";
 import { WindowAnimator } from "./window-animator";
+import { WINDOW_CATALOG } from "./window-catalog";
 import {
   FEATURE_WINDOW_NAMES,
-  WINDOW_CATALOG,
   isWindowName,
   type FeatureWindowName,
   type WindowName,
-} from "./window-catalog";
+} from "@/shared/window-name";
 import * as layout from "./window-layout";
 import type { Direction, Position, WindowLayout } from "./window-layout";
 import { loadPage, pageLocation } from "./window-pages";

@@ -22,7 +22,7 @@ const typeInAsk = ({
   userPrompt: string;
   useScreenCapture?: boolean;
 }) =>
-  ask.askService.sendMessageManual({
+  ask.askService.askFromAskWindow({
     userPrompt,
     useScreenCapture,
     webSearchEnabled: false,
@@ -353,10 +353,10 @@ describe("screen capture", () => {
   });
 
   test('a summary question goes without one, unless it is "Assist me"', async () => {
-    await ask.askService.sendMessage({ userPrompt: "📝 Show summary" });
+    await ask.askService.askFromSummary({ userPrompt: "📝 Show summary" });
     expect(ask.screen.captures).toBe(0);
 
-    await ask.askService.sendMessage({ userPrompt: "Assist me" });
+    await ask.askService.askFromSummary({ userPrompt: "Assist me" });
     expect(ask.screen.captures).toBe(1);
   });
 
@@ -374,7 +374,7 @@ describe("screen capture", () => {
   test('Cmd+Enter with the Ask input open asks "Assist me" about the screen, with the transcript', async () => {
     ask.listen.history = ["them: can you see my slide?"];
 
-    await ask.askService.toggleAskButton({ fromShortcut: true });
+    await ask.askService.toggleAskWindow({ fromShortcut: true });
 
     expect(ask.screen.captures).toBe(1);
     expect(firstPayload()).toMatchObject({
@@ -386,7 +386,7 @@ describe("screen capture", () => {
   test("Cmd+Enter sends no screenshot once capture is turned off", async () => {
     ask.askService.setUseScreenCapture({ useScreenCapture: false });
 
-    await ask.askService.toggleAskButton({ fromShortcut: true });
+    await ask.askService.toggleAskWindow({ fromShortcut: true });
 
     expect(ask.screen.captures).toBe(0);
     expect(firstPayload().userContent).toBe("Assist me");
@@ -415,7 +415,7 @@ describe("closing Ask", () => {
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
     ask.windows.open("ask", { visible: true });
-    await ask.askService.toggleAskButton({ fromShortcut: true });
+    await ask.askService.toggleAskWindow({ fromShortcut: true });
     expect(ask.screen.captures).toBe(0);
   });
 
@@ -452,14 +452,14 @@ describe("the Ask button", () => {
   test("shows a hidden Ask window with its input", async () => {
     ask.windows.setVisibility({ window: "ask", visible: false });
 
-    await ask.askService.toggleAskButton();
+    await ask.askService.toggleAskWindow();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
     expect(ask.lastState()).toMatchObject({ showTextInput: true });
   });
 
   test("hides an empty Ask window", async () => {
-    await ask.askService.toggleAskButton();
+    await ask.askService.toggleAskWindow();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
     expect(ask.states()).toEqual([]);
@@ -470,11 +470,11 @@ describe("the Ask button", () => {
     await typeInAsk({ userPrompt: "Hi" });
     expect(ask.lastState().showTextInput).toBe(false);
 
-    await ask.askService.toggleAskButton();
+    await ask.askService.toggleAskWindow();
     expect(ask.lastState().showTextInput).toBe(true);
     expect(ask.answerText()).toBe("An answer");
 
-    await ask.askService.toggleAskButton();
+    await ask.askService.toggleAskWindow();
     expect(ask.lastState().showTextInput).toBe(false);
     expect(ask.answerText()).toBe("An answer");
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
@@ -535,7 +535,7 @@ describe("a failed request", () => {
     ask.llm.fail({ error: new Error("LLM stream API error: 400 Bad Request") });
     answered("From the text");
 
-    await ask.askService.sendMessageManual({
+    await ask.askService.askFromAskWindow({
       userPrompt: "🌐 Search: Q3 revenue|Q3 revenue 2026",
       useScreenCapture: true,
       webSearchEnabled: false,
@@ -596,7 +596,7 @@ describe("a failed request", () => {
       content: "Hello",
     });
 
-    await ask.askService.toggleAskButton();
+    await ask.askService.toggleAskWindow();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
     expect(ask.lastState().showTextInput).toBe(false);
   });
@@ -688,7 +688,7 @@ describe("a question clicked in the summary", () => {
     async ({ prompt, preset, profile }) => {
       ask.listen.presetId = preset;
 
-      await ask.askService.sendMessage({ userPrompt: prompt });
+      await ask.askService.askFromSummary({ userPrompt: prompt });
 
       expect(firstPayload().profile).toBe(profile);
     },
@@ -700,7 +700,7 @@ describe("a question clicked in the summary", () => {
       "You are a sales assistant helping sell CRM software.";
     ask.listen.history = ["me: hi", "them: hello"];
 
-    await ask.askService.sendMessage({
+    await ask.askService.askFromSummary({
       userPrompt: "✨ What should I say next?",
     });
 
@@ -717,7 +717,7 @@ describe("a question clicked in the summary", () => {
     ask.listen.roleText = "You are a sales assistant.";
     ask.listen.history = ["me: we use an API"];
 
-    await ask.askService.sendMessage({ userPrompt: "📘 Define API" });
+    await ask.askService.askFromSummary({ userPrompt: "📘 Define API" });
 
     expect(firstPayload()).toEqual({
       profile: "sales_define",
@@ -733,7 +733,7 @@ describe("a question clicked in the summary", () => {
       ask.listen.roleText = "You are a recruiting assistant.";
       ask.listen.history = ["me: candidate looks great"];
 
-      await ask.askService.sendMessage({ userPrompt: prompt });
+      await ask.askService.askFromSummary({ userPrompt: prompt });
 
       expect(firstPayload()).not.toHaveProperty("role");
       expect(firstPayload().context).toEqual({
@@ -746,7 +746,7 @@ describe("a question clicked in the summary", () => {
   test("with no role set, sends none", async () => {
     ask.listen.presetId = "sales";
 
-    await ask.askService.sendMessage({
+    await ask.askService.askFromSummary({
       userPrompt: "✨ What should I say next?",
     });
 

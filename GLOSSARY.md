@@ -21,7 +21,7 @@ One of the two live audio feeds the desktop transcribes: the microphone (`me`) o
 _Avoid_: channel, track, source
 
 **Channel**:
-One named IPC message kind between a window and main, `feature:kebab-action` (`listen:change-session`), listed with its payload schema in `src/shared/ipc.ts` as an invoke, a send or an event. Not an audio stream.
+One named IPC message kind between a window and main, `feature:kebab-action` (`listen:change-session`), listed with its payload schema in `src/shared/ipc-channels.ts` as an invoke, a send or an event. Not an audio stream.
 _Avoid_: IPC event (for invoke and send), route, message type
 
 **PCM chunk**:

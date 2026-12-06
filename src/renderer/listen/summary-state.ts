@@ -1,4 +1,4 @@
-import type { EventArgs } from "@/shared/ipc";
+import type { EventArgs } from "@/shared/ipc-channels";
 import {
   DEFAULT_ACTIONS,
   FIXED_PROMPTS,

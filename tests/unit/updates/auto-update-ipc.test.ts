@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import type { Updater } from "@/main/auto-update";
-import { registerAutoUpdateIpc } from "@/main/auto-update-ipc";
+import type { Updater } from "@/main/updates/auto-update";
+import { registerAutoUpdateIpc } from "@/main/updates/auto-update-ipc";
 import {
   channelsRegisteredWith,
   fromRenderer,

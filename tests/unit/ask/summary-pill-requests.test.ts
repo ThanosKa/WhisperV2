@@ -150,7 +150,7 @@ describe("what a clicked summary question sends to /api/llm", () => {
     }) => {
       ask.listen.presetId = preset;
 
-      await ask.askService.sendMessage({ userPrompt: pill });
+      await ask.askService.askFromSummary({ userPrompt: pill });
 
       expect(ask.llm.payloads).toEqual([
         {

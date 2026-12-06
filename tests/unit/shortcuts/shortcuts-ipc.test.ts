@@ -19,7 +19,7 @@ beforeEach(() => {
     shortcutsService: createShortcutsService({
       globalShortcut: electronMock.globalShortcut,
       windows,
-      ask: { toggleAskButton: async () => undefined },
+      ask: { toggleAskWindow: async () => undefined },
     }),
   });
 });

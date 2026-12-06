@@ -14,7 +14,7 @@ const SmartTriggerSchema = z.object({
   maxWaitUtterances: z.number().optional(),
 });
 
-const SettingsSchema = z.object({
+const TuningConfigSchema = z.object({
   sonioxWsUrl: z.url(),
   analysisStep: z.number(),
   maxUtteranceChars: z.number(),
@@ -22,9 +22,9 @@ const SettingsSchema = z.object({
   smartTrigger: SmartTriggerSchema,
 });
 
-export type Settings = z.infer<typeof SettingsSchema>;
+export type TuningConfig = z.infer<typeof TuningConfigSchema>;
 
-const DEFAULTS: Settings = {
+const DEFAULTS: TuningConfig = {
   sonioxWsUrl: "wss://stt-rt.soniox.com/transcribe-websocket",
   analysisStep: 1,
   maxUtteranceChars: 200,
@@ -37,16 +37,16 @@ const DEFAULTS: Settings = {
   },
 };
 
-export function settingsFromUserConfig({
+export function tuningConfigFromUserConfig({
   userConfig,
 }: {
   userConfig: unknown;
-}): Settings {
+}): TuningConfig {
   const file = z.record(z.string(), z.unknown()).safeParse(userConfig);
-  if (!file.success) return SettingsSchema.parse(DEFAULTS);
+  if (!file.success) return TuningConfigSchema.parse(DEFAULTS);
 
   const applied: Record<string, unknown> = {};
-  for (const [key, schema] of Object.entries(SettingsSchema.shape)) {
+  for (const [key, schema] of Object.entries(TuningConfigSchema.shape)) {
     if (!(key in file.data)) continue;
     const value = schema.safeParse(file.data[key]);
     if (value.success) {
@@ -58,14 +58,16 @@ export function settingsFromUserConfig({
       );
     }
   }
-  return SettingsSchema.parse({ ...DEFAULTS, ...applied });
+  return TuningConfigSchema.parse({ ...DEFAULTS, ...applied });
 }
 
 class Config {
-  private config: Settings;
+  private config: TuningConfig;
 
   constructor() {
-    this.config = settingsFromUserConfig({ userConfig: this.loadUserConfig() });
+    this.config = tuningConfigFromUserConfig({
+      userConfig: this.loadUserConfig(),
+    });
   }
 
   private loadUserConfig(): unknown {
@@ -91,7 +93,7 @@ class Config {
     return path.join(configDir, "config.json");
   }
 
-  get<K extends keyof Settings>(key: K): Settings[K] {
+  get<K extends keyof TuningConfig>(key: K): TuningConfig[K] {
     return this.config[key];
   }
 }

@@ -2,7 +2,7 @@ import type { IpcHandlers } from "./ipc/typed-ipc";
 import { registerAppIpc } from "./app-ipc";
 import { registerAskIpc } from "./ask/ask-ipc";
 import { registerAuthIpc } from "./auth/auth-ipc";
-import { registerAutoUpdateIpc } from "./auto-update-ipc";
+import { registerAutoUpdateIpc } from "./updates/auto-update-ipc";
 import { registerListenIpc } from "./listen/listen-ipc";
 import { registerPermissionsIpc } from "./permissions/permissions-ipc";
 import { registerSettingsIpc } from "./settings/settings-ipc";

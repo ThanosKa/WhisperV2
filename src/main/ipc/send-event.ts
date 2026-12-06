@@ -1,5 +1,5 @@
 import type { WebContents } from "electron";
-import type { EventArgs, EventChannel } from "@/shared/ipc";
+import type { EventArgs, EventChannel } from "@/shared/ipc-channels";
 
 export function sendEvent<C extends EventChannel>({
   webContents,

@@ -1,5 +1,8 @@
 import { FIXED_PROMPTS, PREFIX, type PillKind } from "@/shared/summary-prompts";
-import { profileOf, type ProfilePreset } from "@/main/presets/default-presets";
+import {
+  profileOf,
+  type AnalysisProfile,
+} from "@/main/presets/default-presets";
 
 export type Intent =
   | "next"
@@ -92,7 +95,7 @@ export function resolveProfileForIntent({
   intent: Intent;
   presetId: string | null;
 }) {
-  const MAP: Record<ProfilePreset, ProfileTable> = {
+  const MAP: Record<AnalysisProfile, ProfileTable> = {
     meeting: {
       next: "meeting_next",
       generic_followup: "meeting_followup",
@@ -190,11 +193,9 @@ export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
 
-export function expandInsightRequest({
-  prompt: userPromptRaw,
-}: {
-  prompt: string;
-}): { mode: Intent } {
+export function intentFromText({ prompt: userPromptRaw }: { prompt: string }): {
+  mode: Intent;
+} {
   const text = (userPromptRaw || "").toLowerCase();
   const stripEmoji = (value: string) => value.replace(EMOJI, "").trim();
   const normalized = stripEmoji(text);

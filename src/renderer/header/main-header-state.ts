@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { EventArgs } from "@/shared/ipc";
+import type { EventArgs } from "@/shared/ipc-channels";
 import { PLAN_LABELS, pricingUrl, type Plan } from "@/shared/plan";
 
 const ListenStatusSchema = z.enum([

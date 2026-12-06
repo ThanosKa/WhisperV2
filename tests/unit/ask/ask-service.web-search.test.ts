@@ -26,7 +26,7 @@ const askWithSearch = ({
   userPrompt: string;
   webSearchEnabled?: boolean;
 }) =>
-  ask.askService.sendMessageManual({
+  ask.askService.askFromAskWindow({
     userPrompt,
     useScreenCapture: false,
     webSearchEnabled,
@@ -60,7 +60,7 @@ describe("what Ask asks the server for", () => {
   test("a search for a suggested search from the summary, asking its query", async () => {
     ask.listen.presetId = "sales";
 
-    await ask.askService.sendMessage({
+    await ask.askService.askFromSummary({
       userPrompt:
         "🌐 Search: Latest Stock Price | AAPL stock price December 2025",
     });
@@ -73,7 +73,7 @@ describe("what Ask asks the server for", () => {
   });
 
   test("a suggested search without a query asks its label", async () => {
-    await ask.askService.sendMessage({
+    await ask.askService.askFromSummary({
       userPrompt: "🌐 Search: Latest Stock Price",
     });
 

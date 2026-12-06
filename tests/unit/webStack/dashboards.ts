@@ -76,7 +76,7 @@ const sqliteDashboard = (): DashboardDriver => {
     addTranscript: ({ sessionId, speaker, text }) =>
       void repositories.conversations.record.transcript({
         sessionId: SessionIdSchema.parse(sessionId),
-        speaker: SpeakerSchema.parse(speaker),
+        stream: SpeakerSchema.parse(speaker) === "Me" ? "me" : "them",
         text,
       }),
     saveSummary: ({

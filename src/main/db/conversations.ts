@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import type Database from "better-sqlite3";
 import { z } from "zod";
+import type { AudioStream } from "@/shared/audio-stream";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { logger } from "@/main/logger/logger";
 import { nowSeconds } from "@/main/db/now-seconds";
@@ -78,7 +79,10 @@ export type Insight = z.infer<typeof InsightRowSchema> & {
 
 export const SpeakerSchema = z.enum(["Me", "Them"]);
 
-export type Speaker = z.infer<typeof SpeakerSchema>;
+export const speakerOf = { me: "Me", them: "Them" } as const satisfies Record<
+  AudioStream,
+  z.infer<typeof SpeakerSchema>
+>;
 
 export const AskRoleSchema = z.enum(["user", "assistant"]);
 
@@ -213,18 +217,18 @@ export function createConversations({
   const record = {
     transcript: ({
       sessionId,
-      speaker,
+      stream,
       text,
     }: {
       sessionId: SessionId;
-      speaker: Speaker;
+      stream: AudioStream;
       text: string;
     }): { id: string } => {
       const id = randomUUID();
       const at = now();
       db.prepare(
         "INSERT INTO transcripts (id, session_id, start_at, speaker, text, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).run(id, sessionId, at, speaker, text, at);
+      ).run(id, sessionId, at, speakerOf[stream], text, at);
       return { id };
     },
     askTurn: ({

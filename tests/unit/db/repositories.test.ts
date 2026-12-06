@@ -110,7 +110,7 @@ describe("session repository", () => {
     conversations.record.askTurn({ sessionId, role: "user", content: "hi" });
     conversations.record.transcript({
       sessionId,
-      speaker: "Me",
+      stream: "me",
       text: "hello",
     });
     conversations.record.insights({

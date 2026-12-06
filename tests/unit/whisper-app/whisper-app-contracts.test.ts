@@ -301,19 +301,19 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
     chatAnswer(analysisAnswer(["Who owns the launch?"]));
 
     await insights.addConversationTurn({
-      speaker: "Me",
+      stream: "me",
       text: "We should plan the launch",
     });
     await insights.addConversationTurn({
-      speaker: "Them",
+      stream: "them",
       text: "The budget is not settled",
     });
     await insights.addConversationTurn({
-      speaker: "Me",
+      stream: "me",
       text: "Then we decide next week",
     });
     await insights.addConversationTurn({
-      speaker: "Them",
+      stream: "them",
       text: "Fine, I will draft it",
     });
 
@@ -365,12 +365,12 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
     if (!sessionId) throw new Error("No session created");
     w.repositories.conversations.record.transcript({
       sessionId,
-      speaker: "Me",
+      stream: "me",
       text: "We agreed on the budget",
     });
     w.repositories.conversations.record.transcript({
       sessionId,
-      speaker: "Them",
+      stream: "them",
       text: "And the launch date",
     });
     w.whisperApp.answerOnceWith({

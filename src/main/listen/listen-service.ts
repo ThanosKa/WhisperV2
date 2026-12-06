@@ -21,7 +21,7 @@ import {
 } from "./listen-session";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
-import type { Speaker } from "@/main/db/conversations";
+import { speakerOf } from "@/main/db/conversations";
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { AudioStream } from "@/shared/audio-stream";
 import type { LlmClient } from "@/main/llm/llm-client";
@@ -89,8 +89,6 @@ export type ListenServiceDependencies = {
 };
 
 export type ListenService = ReturnType<typeof createListenService>;
-
-const speakerOf: Record<AudioStream, Speaker> = { me: "Me", them: "Them" };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -182,40 +180,40 @@ export function createListenService({
   }
 
   async function handleTranscriptionComplete({
-    speaker,
+    stream,
     text,
   }: {
-    speaker: Speaker;
+    stream: AudioStream;
     text: string;
   }): Promise<void> {
     const trimmedText = text.trim();
     const sessionId = currentSessionId();
     if (trimmedText.length < 3) {
       log.info(
-        { sessionId, speaker, chars: trimmedText.length },
+        { sessionId, stream, chars: trimmedText.length },
         "Skipping very short transcription",
       );
       return;
     }
 
     log.info(
-      { sessionId, speaker, chars: trimmedText.length },
+      { sessionId, stream, chars: trimmedText.length },
       "Forwarding meaningful utterance",
     );
-    saveConversationTurn({ speaker, transcription: trimmedText });
-    void insightsService.addConversationTurn({ speaker, text: trimmedText });
+    saveConversationTurn({ stream, transcription: trimmedText });
+    void insightsService.addConversationTurn({ stream, text: trimmedText });
   }
 
   function saveConversationTurn({
-    speaker,
+    stream,
     transcription,
   }: {
-    speaker: Speaker;
+    stream: AudioStream;
     transcription: string;
   }): void {
     const sessionId = currentSessionId();
     if (!sessionId) {
-      log.error({ speaker }, "Cannot save turn: no active session id");
+      log.error({ stream }, "Cannot save turn: no active session id");
       return;
     }
     if (transcription.trim() === "") return;
@@ -224,10 +222,10 @@ export function createListenService({
       repositories.session.touch(sessionId);
       repositories.conversations.record.transcript({
         sessionId,
-        speaker,
+        stream,
         text: transcription.trim(),
       });
-      log.info({ sessionId, speaker }, "Saved transcript");
+      log.info({ sessionId, stream }, "Saved transcript");
     } catch (error) {
       log.error({ err: error, sessionId }, "Failed to save transcript");
     }
@@ -532,7 +530,10 @@ export function createListenService({
         });
         return;
       case "final":
-        void handleTranscriptionComplete({ speaker, text: event.text });
+        void handleTranscriptionComplete({
+          stream: event.stream,
+          text: event.text,
+        });
         if (!event.shown) return;
         sendToListen({
           channel: "listen:stt-update",

@@ -420,6 +420,31 @@ describe("Live transcription", () => {
     ]);
   });
 
+  test("a microphone turn is shown, saved and kept in the history as Me", async () => {
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+
+    soniox.partial({ stream: "me", text: "We ship on Friday" });
+    soniox.endTurn({ stream: "me" });
+
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.conversations.of(sessionId).transcripts(),
+      ).toHaveLength(1),
+    );
+    expect(sentTo("listen", "listen:stt-update").at(-1)).toMatchObject({
+      speaker: "Me",
+      text: "We ship on Friday",
+      isFinal: true,
+    });
+    expect(
+      w.repositories.conversations.of(sessionId).transcripts()[0],
+    ).toMatchObject({ speaker: "Me", text: "We ship on Friday" });
+    expect(w.listenService.getConversationHistory()).toEqual([
+      "me: We ship on Friday",
+    ]);
+  });
+
   test("noise and very short turns are not saved", async () => {
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();

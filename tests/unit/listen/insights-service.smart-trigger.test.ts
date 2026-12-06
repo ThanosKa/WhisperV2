@@ -69,7 +69,7 @@ const long = "detailed insight ".repeat(8).trim();
 const say = async (texts: string[]) => {
   for (const [index, text] of texts.entries()) {
     await insights.addConversationTurn({
-      speaker: index % 2 === 0 ? "Me" : "Them",
+      stream: index % 2 === 0 ? "me" : "them",
       text,
     });
   }
@@ -102,7 +102,7 @@ describe("with the smart trigger", () => {
     await say([long, medium]);
     expect(requests).toHaveLength(0);
 
-    await insights.addConversationTurn({ speaker: "Me", text: short });
+    await insights.addConversationTurn({ stream: "me", text: short });
     expect(requests).toHaveLength(1);
   });
 
@@ -112,7 +112,7 @@ describe("with the smart trigger", () => {
     await say([short, short, short]);
     expect(requests).toHaveLength(0);
 
-    await insights.addConversationTurn({ speaker: "Them", text: long });
+    await insights.addConversationTurn({ stream: "them", text: long });
     expect(requests).toHaveLength(1);
   });
 
@@ -138,7 +138,7 @@ describe("with the smart trigger", () => {
     await say([short, short, short, short, short]);
     expect(requests).toHaveLength(0);
 
-    await insights.addConversationTurn({ speaker: "Them", text: short });
+    await insights.addConversationTurn({ stream: "them", text: short });
     expect(requests).toHaveLength(1);
   });
 
@@ -166,11 +166,11 @@ describe("without the smart trigger", () => {
       analysisStep: 2,
     });
 
-    await insights.addConversationTurn({ speaker: "Me", text: medium });
+    await insights.addConversationTurn({ stream: "me", text: medium });
     expect(requests).toHaveLength(0);
-    await insights.addConversationTurn({ speaker: "Them", text: medium });
+    await insights.addConversationTurn({ stream: "them", text: medium });
     expect(requests).toHaveLength(1);
-    await insights.addConversationTurn({ speaker: "Me", text: medium });
+    await insights.addConversationTurn({ stream: "me", text: medium });
     expect(requests).toHaveLength(1);
   });
 });
@@ -179,10 +179,10 @@ describe("each turn", () => {
   test("an utterance shorter than five characters is left out", async () => {
     build();
 
-    await insights.addConversationTurn({ speaker: "Me", text: "ok" });
+    await insights.addConversationTurn({ stream: "me", text: "ok" });
     expect(insights.getConversationHistory()).toEqual([]);
 
-    await insights.addConversationTurn({ speaker: "Me", text: "great idea" });
+    await insights.addConversationTurn({ stream: "me", text: "great idea" });
     expect(insights.getConversationHistory()).toEqual(["me: great idea"]);
   });
 

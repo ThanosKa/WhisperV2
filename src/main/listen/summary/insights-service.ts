@@ -5,10 +5,11 @@ import type { TuningConfig } from "@/main/config/config";
 import { profileOf } from "@/main/presets/default-presets";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
-import type { InsightPayload, Speaker } from "@/main/db/conversations";
+import type { InsightPayload } from "@/main/db/conversations";
 import { logger } from "@/main/logger/logger";
 import { errorMessage } from "@/main/logger/errors";
 import type { Outcome } from "@/shared/ipc-types";
+import type { AudioStream } from "@/shared/audio-stream";
 import type { SessionId } from "@/shared/session-id";
 import {
   DEFAULT_ACTIONS,
@@ -574,26 +575,26 @@ export function createInsightsService({
     },
 
     addConversationTurn({
-      speaker,
+      stream,
       text,
     }: {
-      speaker: Speaker;
+      stream: AudioStream;
       text: string;
     }): Promise<void> {
       const trimmedText = text.trim();
       if (trimmedText.length < 5) {
         log.info(
-          { sessionId: currentSessionId, speaker, chars: trimmedText.length },
+          { sessionId: currentSessionId, stream, chars: trimmedText.length },
           "Skipping short utterance for batching",
         );
         return Promise.resolve();
       }
 
-      conversationHistory.push(`${speaker.toLowerCase()}: ${trimmedText}`);
+      conversationHistory.push(`${stream}: ${trimmedText}`);
       log.info(
         {
           sessionId: currentSessionId,
-          speaker,
+          stream,
           total: conversationHistory.length,
         },
         "Added utterance to batch",

@@ -6,7 +6,6 @@ import {
   RectangleSchema,
   StrandedSessionInfoSchema,
   type DisplayList,
-  type Keybinds,
   type ListenResult,
   type Outcome,
   type PermissionResult,
@@ -35,7 +34,6 @@ const strandedSessionInfo = StrandedSessionInfoSchema.loose();
 const invoke = {
   "settings:get-app-version": { args: none, result: result<string>() },
   "settings:open-db-path": { args: none, result: result<Outcome>() },
-  "settings:getCurrentShortcuts": { args: none, result: result<Keybinds>() },
   "shortcut:toggleAllWindowsVisibility": { args: none, result: result<void>() },
   "quit-application": { args: none, result: result<void>() },
   "app:check-for-updates": { args: none, result: result<Outcome>() },

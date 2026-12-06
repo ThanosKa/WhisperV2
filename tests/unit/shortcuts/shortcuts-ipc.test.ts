@@ -28,21 +28,11 @@ const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerShortcutsIpc", () => {
-  test("registers the two shortcuts channels", () => {
+  test("registers the shortcuts channel", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "settings:getCurrentShortcuts",
       "shortcut:toggleAllWindowsVisibility",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
-  });
-
-  test("answers the keybinds the header and Settings windows show", async () => {
-    await expect(invoke("settings:getCurrentShortcuts")).resolves.toMatchObject(
-      {
-        toggleVisibility: "CommandOrControl+\\",
-        nextStep: "CommandOrControl+Enter",
-      },
-    );
   });
 
   test("the Show / Hide button hides every window", async () => {

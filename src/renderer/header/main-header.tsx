@@ -2,14 +2,10 @@ import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { objectKey } from "@/renderer/shared/object-key";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
-import type {
-  Keybinds,
-  StrandedSessionInfo,
-  UserState,
-} from "@/shared/ipc-types";
+import type { StrandedSessionInfo, UserState } from "@/shared/ipc-types";
+import { keyCaps, type KeybindAction } from "@/shared/keybinds";
 import {
   countdownText,
-  headerShortcutKeys,
   listenButtonText,
   listenStatusOf,
   planLabel,
@@ -47,7 +43,6 @@ const SOUND_BAR_PATHS = [
 const SOUND_BAR_DELAYS_S = [-0.2, -0.4, -0.6, -0.8, -1, -1.2];
 
 export function MainHeader() {
-  const [shortcuts, setShortcuts] = useState<Partial<Keybinds>>({});
   const [status, setStatusState] = useState<ListenStatus>("beforeSession");
   const statusRef = useRef(status);
   const setStatus = (value: ListenStatus) => {
@@ -122,10 +117,6 @@ export function MainHeader() {
   });
 
   useMountEffect(() => {
-    window.api.settings
-      .getCurrentShortcuts()
-      .then(setShortcuts)
-      .catch(() => undefined);
     window.api.common
       .getCurrentUser()
       .then((userState) => showUser(userState.currentUser))
@@ -292,7 +283,7 @@ export function MainHeader() {
           <div className={ACTION_TEXT}>
             <div className={ACTION_TEXT_CONTENT}>Show / Hide</div>
           </div>
-          <ShortcutKeys accelerator={shortcuts.toggleVisibility} />
+          <ShortcutKeys action="toggleVisibility" />
         </button>
 
         <button
@@ -303,7 +294,7 @@ export function MainHeader() {
           <div className={ACTION_TEXT}>
             <div className={ACTION_TEXT_CONTENT}>Ask</div>
           </div>
-          <ShortcutKeys accelerator={shortcuts.nextStep} />
+          <ShortcutKeys action="nextStep" />
         </button>
 
         <button
@@ -484,16 +475,16 @@ function StopSquare() {
   );
 }
 
-function ShortcutKeys({ accelerator }: { accelerator: string | undefined }) {
+function ShortcutKeys({ action }: { action: KeybindAction }) {
   return (
     <div className="flex items-center justify-start gap-1">
-      {headerShortcutKeys({ accelerator, isMac }).map((key, index) => (
+      {keyCaps({ actions: [action], isMac }).map((key) => (
         <div
-          key={index}
+          key={key}
           className="mx-0.5 flex size-5.5 items-center justify-center rounded-quarter bg-gray-128-a30 font-sans text-caption font-medium text-foreground"
         >
-          {key.kind === "text" ? (
-            key.text
+          {key !== "\\" ? (
+            key
           ) : (
             <svg
               className="h-3 w-1.5"

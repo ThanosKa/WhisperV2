@@ -141,10 +141,6 @@ export function createWindowsRecorder({
     },
     loadUrl: ({ window, url }) =>
       void requests.push({ method: "loadUrl", window, url }),
-    executeJavaScript({ window, code }) {
-      requests.push({ method: "executeJavaScript", window, code });
-      return Promise.resolve(undefined);
-    },
     reload: ({ window }) => void requests.push({ method: "reload", window }),
     setIgnoreMouseEvents: ({ window, ignore }) =>
       void requests.push({ method: "setIgnoreMouseEvents", window, ignore }),

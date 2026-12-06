@@ -122,8 +122,6 @@ const api = {
       invoke({ channel: "get-content-protection-status", args: [] }),
     toggleContentProtection: () =>
       invoke({ channel: "toggle-content-protection", args: [] }),
-    getCurrentShortcuts: () =>
-      invoke({ channel: "settings:getCurrentShortcuts", args: [] }),
     getDisplays: () => invoke({ channel: "get-displays", args: [] }),
     moveToDisplay: ({ displayId }: { displayId: number }) =>
       invoke({ channel: "move-to-display", args: [displayId] }),

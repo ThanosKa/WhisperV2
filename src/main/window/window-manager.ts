@@ -885,18 +885,6 @@ const windows = {
     const win = registry.get(window);
     if (win) void win.webContents.loadURL(url);
   },
-  executeJavaScript: ({
-    window,
-    code,
-  }: {
-    window: WindowName;
-    code: string;
-  }): Promise<unknown> => {
-    const win = registry.get(window);
-    if (!win || win.webContents.isDestroyed())
-      return Promise.resolve(undefined);
-    return win.webContents.executeJavaScript(code);
-  },
   reload: ({ window }: { window: WindowName }): void => {
     registry.get(window)?.webContents.reloadIgnoringCache();
   },

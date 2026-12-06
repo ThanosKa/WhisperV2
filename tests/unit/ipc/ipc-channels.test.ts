@@ -4,7 +4,6 @@ import { ipcChannels } from "@/shared/ipc";
 const invokeCallsFromTheUi: [string, unknown[]][] = [
   ["settings:get-app-version", []],
   ["settings:open-db-path", []],
-  ["settings:getCurrentShortcuts", []],
   ["shortcut:toggleAllWindowsVisibility", []],
   ["check-system-permissions", []],
   ["request-microphone-permission", []],

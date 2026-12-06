@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createShortcutsService,
   type ShortcutsServiceDependencies,
@@ -7,6 +7,24 @@ import {
   createWindowsRecorder,
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
+
+const { logLines } = vi.hoisted(() => ({
+  logLines: [] as Record<string, unknown>[],
+}));
+
+vi.mock("@/main/logger/logger", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/main/logger/logger")>();
+  return {
+    ...actual,
+    logger: actual.createLogger({
+      level: "debug",
+      pretty: false,
+      destination: {
+        write: (line: string) => void logLines.push(JSON.parse(line)),
+      },
+    }),
+  };
+});
 
 type GlobalShortcut = ShortcutsServiceDependencies["globalShortcut"];
 
@@ -46,6 +64,7 @@ beforeEach(() => {
   windows = createWindowsRecorder({ open: ["header"], visible: ["header"] });
   keyboard = createFakeGlobalShortcut();
   askToggles = [];
+  logLines.length = 0;
 });
 
 const ALL_KEYS = [
@@ -67,18 +86,6 @@ describe("shortcutsService", () => {
     expect(keyboard.keys()).toEqual(ALL_KEYS);
     expect(keyboard.keys()).not.toContain("CommandOrControl+[");
     expect(keyboard.keys()).not.toContain("CommandOrControl+]");
-  });
-
-  test("shows the windows the keybinds they display", () => {
-    expect(launch().loadKeybinds()).toEqual({
-      moveUp: "CommandOrControl+Up",
-      moveDown: "CommandOrControl+Down",
-      moveLeft: "CommandOrControl+Left",
-      moveRight: "CommandOrControl+Right",
-      toggleVisibility: "CommandOrControl+\\",
-      toggleClickThrough: "CommandOrControl+M",
-      nextStep: "CommandOrControl+Enter",
-    });
   });
 
   test("hiding the windows keeps only Show / Hide, and showing them brings the rest back", () => {
@@ -161,6 +168,33 @@ describe("shortcutsService", () => {
 
     expect(keyboard.keys()).toEqual(
       ALL_KEYS.filter((key) => key !== "CommandOrControl+M"),
+    );
+  });
+
+  test("registering again while the windows are hidden keeps only Show / Hide", () => {
+    const shortcutsService = launch();
+    shortcutsService.registerShortcuts();
+    keyboard.press("CommandOrControl+\\");
+
+    shortcutsService.registerShortcuts();
+
+    expect(keyboard.keys()).toEqual(["CommandOrControl+\\"]);
+  });
+
+  test("a key another app holds is logged with its action, and the others still register", () => {
+    const register = keyboard.globalShortcut.register;
+    keyboard.globalShortcut.register = (accelerator, callback) =>
+      accelerator === "CommandOrControl+Enter"
+        ? false
+        : register(accelerator, callback);
+
+    launch().registerShortcuts();
+
+    expect(keyboard.keys()).toEqual(
+      ALL_KEYS.filter((key) => key !== "CommandOrControl+Enter"),
+    );
+    expect(logLines.filter((line) => line.action === "nextStep")).toMatchObject(
+      [{ level: 40, accelerator: "CommandOrControl+Enter" }],
     );
   });
 });

@@ -4,7 +4,6 @@ import {
   accountLabel,
   accountOf,
   nextUpdateStatus,
-  shortcutKeys,
   type UpdateEvent,
   type UpdateStatus,
 } from "@/renderer/settings/settings-state";
@@ -74,33 +73,6 @@ describe("accountOf", () => {
       currentUser: null,
     };
     expect(accountOf({ userState: state }).kind).toBe("signed-in");
-  });
-});
-
-describe("shortcutKeys", () => {
-  test("shows N/A for a shortcut with no accelerator", () => {
-    expect(shortcutKeys({ accelerator: undefined, isMac: true })).toBeNull();
-    expect(shortcutKeys({ accelerator: "", isMac: true })).toBeNull();
-  });
-
-  test("draws the Mac keys with symbols", () => {
-    expect(
-      shortcutKeys({ accelerator: "CommandOrControl+Enter", isMac: true }),
-    ).toEqual(["⌘", "↵"]);
-    expect(
-      shortcutKeys({ accelerator: "CommandOrControl+\\", isMac: true }),
-    ).toEqual(["⌘", "\\"]);
-    expect(shortcutKeys({ accelerator: "Alt+Shift+Up", isMac: true })).toEqual([
-      "⌥",
-      "⇧",
-      "↑",
-    ]);
-  });
-
-  test("draws Ctrl on other systems", () => {
-    expect(
-      shortcutKeys({ accelerator: "CommandOrControl+Enter", isMac: false }),
-    ).toEqual(["Ctrl", "↵"]);
   });
 });
 

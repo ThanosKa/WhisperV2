@@ -11,6 +11,7 @@ const BELOW_HEADER_GAP = 5;
 const SCREEN_MARGIN = 10;
 const STEP = 80;
 const ROOM_FOR_WINDOWS = 400;
+const ROOM_BESIDE = 800;
 const RECOVERY_TOAST = { width: 270, height: 125, gap: 10 };
 
 const clamp = ({
@@ -40,9 +41,16 @@ const opensAbove = ({
   header: Rectangle;
   workArea: Rectangle;
 }) => {
+  const spaceLeft = header.x - workArea.x;
+  const spaceRight = workArea.width - (spaceLeft + header.width);
   const spaceAbove = header.y - workArea.y;
   const spaceBelow = workArea.height - (spaceAbove + header.height);
-  return spaceBelow < ROOM_FOR_WINDOWS && spaceAbove >= ROOM_FOR_WINDOWS;
+  const relativeX = (spaceLeft + header.width / 2) / workArea.width;
+  if (spaceBelow >= ROOM_FOR_WINDOWS) return false;
+  if (spaceAbove >= ROOM_FOR_WINDOWS) return true;
+  if (relativeX < 0.3 && spaceRight >= ROOM_BESIDE) return false;
+  if (relativeX > 0.7 && spaceLeft >= ROOM_BESIDE) return false;
+  return spaceAbove >= spaceBelow;
 };
 
 export function initialHeaderBounds({

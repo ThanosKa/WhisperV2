@@ -801,7 +801,7 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
       expect(answer).toEqual({ kind: "ended" });
     });
 
-    test("reads 404 LEASE_NOT_FOUND as signedOut, the same as a missing session", async () => {
+    test("reads 404 LEASE_NOT_FOUND as leaseNotFound, not as a signed-out session", async () => {
       whisperApp.answerOnceWith({
         path: `/api/stt/lease/${leaseId}/end`,
         status: 404,
@@ -810,6 +810,31 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
           code: "LEASE_NOT_FOUND",
           message: "Lease not found",
         },
+      });
+
+      expect(
+        await leaseClient().end({ leaseId, seconds: { me: 1, them: 1 } }),
+      ).toEqual({ kind: "leaseNotFound" });
+    });
+
+    test.each([
+      {
+        status: 404,
+        body: { ok: false, code: "NOT_FOUND", message: "Session not found" },
+      },
+      {
+        status: 401,
+        body: {
+          ok: false,
+          code: "INVALID_SESSION",
+          message: "Session not authenticated",
+        },
+      },
+    ])("reads $status $body.code as signedOut", async ({ status, body }) => {
+      whisperApp.answerOnceWith({
+        path: `/api/stt/lease/${leaseId}/end`,
+        status,
+        body,
       });
 
       expect(

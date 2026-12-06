@@ -7,7 +7,7 @@ import type { Settings } from "@/main/config/config";
 import type { SettingsService } from "@/main/settings/settings-service";
 import type { Windows } from "@/main/window/window-manager";
 import type { InsightPayload } from "./insights-repository";
-import type { Speaker } from "@/main/listen/stt/stt-service";
+import type { Speaker } from "@/main/listen/stt/stt-repository";
 import { logger } from "@/main/logger/logger";
 import { errorMessage } from "@/main/logger/errors";
 import type { Outcome } from "@/shared/ipc-types";

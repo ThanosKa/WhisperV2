@@ -43,12 +43,15 @@ export type LeaseAnswer =
 
 export type EndLeaseAnswer =
   | { kind: "ended" }
+  | { kind: "leaseNotFound" }
   | { kind: "signedOut" }
   | { kind: "failed"; reason: string };
 
 export type StreamSeconds = Record<AudioStream, number>;
 
 const isSignedOutStatus = (status: number) => status === 401 || status === 404;
+
+const LeaseNotFoundSchema = z.object({ code: z.literal("LEASE_NOT_FOUND") });
 
 function leaseAnswerOf({
   status,
@@ -142,6 +145,12 @@ export function createLeaseClient({
       body: { seconds },
     });
     if (answer.kind !== "answered") return answer;
+    if (
+      answer.status === 404 &&
+      LeaseNotFoundSchema.safeParse(answer.body).success
+    ) {
+      return { kind: "leaseNotFound" };
+    }
     if (isSignedOutStatus(answer.status)) return { kind: "signedOut" };
     if (answer.status >= 200 && answer.status < 300) return { kind: "ended" };
     return { kind: "failed", reason: `HTTP ${answer.status}` };

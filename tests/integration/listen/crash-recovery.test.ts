@@ -11,14 +11,14 @@ import {
 import type { InsightPayload } from "@/main/listen/summary/insights-repository";
 import type { WindowName } from "@/main/window/window-manager";
 import type { SessionId } from "@/shared/session-id";
-import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
+import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
-  closeRelay,
+  closeSoniox,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
-let relay: FakeRelay;
+let soniox: FakeSoniox;
 let w: ListenWorld;
 
 const sentTo = ({
@@ -74,7 +74,7 @@ const leaveSessionOpen = ({
 };
 
 const restartApp = async () => {
-  await closeRelay({ relay, listenService: w.listenService });
+  await closeSoniox({ soniox, listenService: w.listenService });
   w.windows.reset();
   w.listenService = w.restart();
 };
@@ -88,8 +88,8 @@ const say = async ({
   text: string;
   count: number;
 }) => {
-  relay.partial({ stream: "me", text });
-  relay.endTurn({ stream: "me" });
+  soniox.partial({ stream: "me", text });
+  soniox.endTurn({ stream: "me" });
   await vi.waitFor(() =>
     expect(
       w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
@@ -98,21 +98,21 @@ const say = async ({
 };
 
 beforeAll(async () => {
-  relay = await startFakeRelay();
+  soniox = await startFakeSoniox();
 });
 
 afterAll(async () => {
-  await relay.stop();
+  await soniox.stop();
 });
 
 beforeEach(() => {
-  relay.connections.length = 0;
-  w = buildListen({ sonioxUrl: relay.url });
+  soniox.connections.length = 0;
+  w = buildListen({ sonioxUrl: soniox.url });
 });
 
 afterEach(async () => {
   vi.useRealTimers();
-  await closeRelay({ relay, listenService: w.listenService });
+  await closeSoniox({ soniox, listenService: w.listenService });
   w.closeDatabase();
 });
 
@@ -239,7 +239,7 @@ describe("finding a session left open", () => {
     expect(
       sentTo({ window: "header", channel: "listen:stranded-session-detected" }),
     ).toHaveLength(2);
-    expect(relay.connections).toHaveLength(0);
+    expect(soniox.connections).toHaveLength(0);
     expect(w.listenService.getCurrentSessionData().sessionId).toBeNull();
     expect(w.listenService.getStrandedSessionInfo()).toMatchObject({
       id: sessionId,
@@ -374,7 +374,7 @@ describe("resume", () => {
     });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     expect(w.listenService.isSessionActive()).toBe(true);
-    expect(relay.latestOf("me").received[0]).toMatchObject({
+    expect(soniox.latestOf("me").received[0]).toMatchObject({
       kind: "config",
     });
   });
@@ -459,7 +459,7 @@ describe("resume", () => {
       success: false,
       error: "STT resume failed after retries",
     });
-    expect(relay.connections).toHaveLength(0);
+    expect(soniox.connections).toHaveLength(0);
     expect(
       sentTo({ window: "header", channel: "listen:changeSessionResult" }),
     ).toEqual([]);

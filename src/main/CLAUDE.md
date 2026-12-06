@@ -30,7 +30,7 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 ## Permissions
 
-`permissions/permission-service.ts` reads microphone and screen access (and opens the settings pane) on macOS only. On Windows and Linux it returns fixed values. Check the `platform === "darwin"` branch when you change it. System audio on macOS comes from the native `SystemAudioDump` binary started by `listen/stt/stt-service.ts`; `listen/audio-sources.ts` answers `getDisplayMedia` for Windows loopback.
+`permissions/permission-service.ts` reads microphone and screen access (and opens the settings pane) on macOS only. On Windows and Linux it returns fixed values. Check the `platform === "darwin"` branch when you change it. System audio on macOS comes from the native `SystemAudioDump` binary started by `listen/stt/system-audio-dump.ts`; `listen/audio-sources.ts` answers `getDisplayMedia` for Windows loopback.
 
 ## Web stack
 

@@ -8,6 +8,7 @@ export type SttTiming = {
   reconnectWindowMs: number;
   handshakeTimeoutMs: number;
   finishTimeoutMs: number;
+  utteranceFlushAfterMs: number;
 };
 
 export const productionSttTiming = {
@@ -20,4 +21,5 @@ export const productionSttTiming = {
   reconnectWindowMs: 20_000,
   handshakeTimeoutMs: 10_000,
   finishTimeoutMs: 5_000,
+  utteranceFlushAfterMs: 3_000,
 } satisfies SttTiming;

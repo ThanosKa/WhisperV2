@@ -23,7 +23,7 @@ pnpm dev               # rebuilds and restarts the app on change
 ```bash
 pnpm check              # lint, format:check, typecheck, test
 pnpm test               # Vitest: the app's unit tests and the dashboard
-pnpm test:integration   # Vitest: the listen flows against a fake relay
+pnpm test:integration   # Vitest: the listen flows against a fake Soniox server
 ```
 
 `pnpm install` turns on a pre-push hook (`.githooks/pre-push`) that runs `pnpm check` before every push.

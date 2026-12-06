@@ -23,6 +23,21 @@ const SHORT_RIGHT: Display = {
   bounds: { x: 1920, y: 0, width: 1280, height: 700 },
   workArea: { x: 1920, y: 0, width: 1280, height: 700 },
 };
+const SHORT_LAPTOP: Display = {
+  id: 3,
+  bounds: { x: 0, y: 0, width: 1366, height: 768 },
+  workArea: { x: 0, y: 0, width: 1366, height: 728 },
+};
+const EVEN_ROOM: Display = {
+  id: 4,
+  bounds: { x: 0, y: 0, width: 1366, height: 768 },
+  workArea: { x: 0, y: 0, width: 1366, height: 727 },
+};
+const STACKED_ABOVE: Display = {
+  id: 5,
+  bounds: { x: 0, y: -1080, width: 1920, height: 1080 },
+  workArea: { x: 0, y: -1080, width: 1920, height: 1080 },
+};
 
 const contains = (r: Rectangle, p: { x: number; y: number }) =>
   p.x >= r.x && p.x < r.x + r.width && p.y >= r.y && p.y < r.y + r.height;
@@ -155,6 +170,17 @@ describe("window positions, sizes, show order and animation timing", () => {
   };
 
   test("each window is built with the same options", () => {
+    windowManager.showScreenshotWindow({
+      base64Data: "IMAGE",
+      position: { x: 30, y: 40 },
+    });
+    windowManager.showRecoveryToast({
+      sessionInfo: {
+        id: StrandedSessionId,
+        title: "Standup",
+        started_at: null,
+      },
+    });
     const options = built.map(({ win: made, options: raw }) => {
       const { parent, webPreferences, ...rest } = raw as {
         parent?: FakeElectronWindow;
@@ -215,6 +241,51 @@ describe("window positions, sizes, show order and animation timing", () => {
     windowManager.windows.setVisibility({ window: "ask", visible: true });
     vi.advanceTimersByTime(400);
     expect({ nearTop, nearBottomRight: state() }).toMatchSnapshot();
+  });
+
+  test("with too little room above and below, Listen opens on the roomier side, above on a tie", () => {
+    const listenTopFor = (header: { x: number; y: number }) => {
+      windowManager.moveHeaderTo({ newX: header.x, newY: header.y });
+      windowManager.windows.setVisibility({ window: "listen", visible: true });
+      vi.advanceTimersByTime(400);
+      const top = win("listen").getBounds().y;
+      windowManager.windows.setVisibility({ window: "listen", visible: false });
+      vi.advanceTimersByTime(400);
+      return top;
+    };
+    useDisplays([SHORT_LAPTOP]);
+    const centered = Object.fromEntries(
+      [281, 282, 345, 380, 399, 400, 401].map((y) => [
+        y,
+        listenTopFor({ x: 506, y }),
+      ]),
+    );
+    const besideRoom = {
+      nearLeftEdge: listenTopFor({ x: 10, y: 380 }),
+      roomRight800: listenTopFor({ x: 213, y: 380 }),
+      roomRight793: listenTopFor({ x: 220, y: 380 }),
+      nearRightEdge: listenTopFor({ x: 1003, y: 380 }),
+    };
+    useDisplays([EVEN_ROOM]);
+    const tie = listenTopFor({ x: 506, y: 340 });
+    expect({ centered, besideRoom, tie }).toEqual({
+      centered: {
+        281: 336,
+        282: 337,
+        345: 87,
+        380: 122,
+        399: 141,
+        400: 142,
+        401: 143,
+      },
+      besideRoom: {
+        nearLeftEdge: 435,
+        roomRight800: 435,
+        roomRight793: 122,
+        nearRightEdge: 435,
+      },
+      tie: 82,
+    });
   });
 
   test("Settings shows at once under the header and hides 200 ms later", () => {
@@ -348,6 +419,19 @@ describe("window positions, sizes, show order and animation timing", () => {
     const onSecond = state();
     const listedAfter = windowManager.listDisplays();
     expect({ listed, listedAfter, onSecond }).toMatchSnapshot();
+    expect(takeTimeline()).toMatchSnapshot();
+  });
+
+  test("moving to a display stacked above keeps the header's relative place", () => {
+    useDisplays([PRIMARY, STACKED_ABOVE]);
+    showBoth();
+    takeTimeline();
+    windowManager.moveToDisplay(STACKED_ABOVE.id);
+    vi.advanceTimersByTime(1000);
+    expect({
+      listed: windowManager.listDisplays(),
+      onAbove: state(),
+    }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
   });
 

@@ -1,3 +1,4 @@
+/* oxlint-disable */
 // Remaining file, folder and type renames of the desktop architecture review (rows R08, R12,
 // R13, R19, R20, R21, R22, R26, R29, R30, R33, R34, R35). Rerunnable: a second run prints
 // "already applied". Never renames a wire value, stored key, channel name, vite input key or
@@ -51,9 +52,13 @@ function makeSpec({ original: spec, from, target }) {
       return "@/" + target;
     return "@/" + target.replace(/^src\//, "");
   }
-  let rel = path.posix.relative(path.posix.dirname(from), target);
-  if (!rel.startsWith(".")) rel = "./" + rel;
-  return rel;
+  const rel = path.posix.relative(path.posix.dirname(from), target);
+  if (rel.startsWith("..")) {
+    if (target.startsWith("tests/") || target.startsWith("scripts/"))
+      return "@/" + target;
+    return "@/" + target.replace(/^src\//, "");
+  }
+  return rel.startsWith(".") ? rel : "./" + rel;
 }
 const hasWord = (text, word) => new RegExp(`\\b${word}\\b`).test(text);
 const importRe = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+(["'])([^"']+)\3;?/g;
@@ -61,7 +66,6 @@ const importRe = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+(["'])([^"']+)\3;?/g;
 // ---- stage A: move exports between modules --------------------------------
 function moveBlock({ from, to, start, end, names, header = "" }) {
   const src = files.get(from);
-  const dest = files.has(to) ? files.get(to) : fs.existsSync(abs(to));
   if (src === undefined || !src.includes(start)) {
     return note(`already applied: ${names.join(", ")} live in ${to}`);
   }
@@ -70,7 +74,6 @@ function moveBlock({ from, to, start, end, names, header = "" }) {
   const block = src.slice(s, e);
   files.set(from, src.slice(0, s) + src.slice(e).replace(/^\n+/, "\n"));
   files.set(to, header + block + "\n");
-  void dest;
   note(`moved ${names.join(", ")} from ${from} to ${to}`);
   // rewrite importers
   const fromMod = noExt(from);

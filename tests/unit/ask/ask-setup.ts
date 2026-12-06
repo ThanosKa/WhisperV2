@@ -101,8 +101,9 @@ export function createAskSetup({
   const savedSessions = () =>
     repositories.session.getAllByUserId({ userId: "ann" }).map((session) => ({
       ...session,
-      messages: repositories.ask
-        .getAllAiMessagesBySessionId(session.id)
+      messages: repositories.conversations
+        .of(session.id)
+        .askTurns()
         .map(({ role, content }) => ({ role, content })),
     }));
 

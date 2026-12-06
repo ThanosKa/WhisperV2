@@ -4,7 +4,7 @@ import { z } from "zod";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { nowSeconds } from "@/main/db/now-seconds";
 import type { SessionRow } from "@/main/db/repositories/session";
-import type { SummaryRow } from "@/main/listen/summary/summary-repository";
+import type { SummaryRow } from "@/main/db/conversations";
 import type { Logger } from "@/main/logger/logger";
 import type { DashboardData } from "@/main/webStack/dashboard-data";
 import { PageQuerySchema, paged } from "@/main/webStack/inputs";

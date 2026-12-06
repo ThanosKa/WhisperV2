@@ -13,7 +13,7 @@ import {
 } from "vitest";
 import { z } from "zod";
 import type { WindowName } from "@/main/window/window-manager";
-import { SessionIdSchema } from "@/shared/session-id";
+import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { PREFIX } from "@/shared/summary-prompts";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
@@ -37,10 +37,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 const lastResult = () => sentTo("header", "listen:changeSessionResult").at(-1);
 
-const currentSessionId = (): string => {
+const currentSessionId = (): SessionId => {
   const { sessionId } = w.listenService.getCurrentSessionData();
   if (typeof sessionId !== "string") throw new Error("No listen session");
-  return sessionId;
+  return SessionIdSchema.parse(sessionId);
 };
 
 beforeAll(async () => {
@@ -136,7 +136,7 @@ describe("Listen button", () => {
     soniox.endTurn({ stream: "me" });
     await vi.waitFor(() =>
       expect(
-        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
     const connections = [soniox.latestOf("me"), soniox.latestOf("them")];
@@ -172,9 +172,7 @@ describe("Listen button", () => {
       userContent: "",
       context: { transcript: "Me: Let us plan the third quarter" },
     });
-    expect(
-      w.repositories.summary.getSummaryBySessionId(sessionId),
-    ).toMatchObject({
+    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
       tldr: "We planned Q3.",
       bullet_json: '["budget"]',
       action_json: '["Send deck"]',
@@ -190,7 +188,7 @@ describe("Listen button", () => {
     soniox.endTurn({ stream: "them" });
     await vi.waitFor(() =>
       expect(
-        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
     w.repositories.session.updateTitle({
@@ -207,9 +205,7 @@ describe("Listen button", () => {
         expect.any(Number),
       ),
     );
-    expect(
-      w.repositories.summary.getSummaryBySessionId(sessionId),
-    ).toMatchObject({
+    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
       tldr: "Meeting transcript analysis completed. 1 conversation turns recorded.",
       text: "Sorry, I cannot help with that.",
       bullet_json: '["Meeting recorded"]',
@@ -274,8 +270,9 @@ describe("Restarting fast", () => {
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
     const saved = () =>
-      w.repositories.stt
-        .getAllTranscriptsBySessionId(sessionId)
+      w.repositories.conversations
+        .of(sessionId)
+        .transcripts()
         .map((row) => row.text);
     soniox.partial({ stream: "me", text: "The first sentence is done" });
     soniox.endTurn({ stream: "me" });
@@ -294,7 +291,7 @@ describe("Restarting fast", () => {
       "And the second one is still",
     ]);
     expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
-    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.repositories.conversations.of(sessionId).summary()).toBeNull();
     expect(w.listenService.getCurrentSessionData().sessionId).toBeNull();
   });
 
@@ -308,7 +305,7 @@ describe("Restarting fast", () => {
     soniox.endTurn({ stream: "me" });
     await vi.waitFor(() =>
       expect(
-        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
 
@@ -318,9 +315,9 @@ describe("Restarting fast", () => {
     expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
       expect.any(Number),
     );
-    expect(
-      w.repositories.summary.getSummaryBySessionId(sessionId),
-    ).toMatchObject({ tldr: "We planned." });
+    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
+      tldr: "We planned.",
+    });
     await finishing;
   });
 
@@ -331,9 +328,9 @@ describe("Restarting fast", () => {
     soniox.partial({ stream: "me", text: "The first meeting" });
     soniox.endTurn({ stream: "me" });
     await vi.waitFor(() =>
-      expect(
-        w.repositories.stt.getAllTranscriptsBySessionId(done),
-      ).toHaveLength(1),
+      expect(w.repositories.conversations.of(done).transcripts()).toHaveLength(
+        1,
+      ),
     );
     await w.listenService.act({ action: "finish" });
 
@@ -392,7 +389,7 @@ describe("Live transcription", () => {
 
     await vi.waitFor(() =>
       expect(
-        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
     const updates = sentTo("listen", "stt-update");
@@ -411,7 +408,7 @@ describe("Live transcription", () => {
       isFinal: true,
     });
     expect(
-      w.repositories.stt.getAllTranscriptsBySessionId(sessionId)[0],
+      w.repositories.conversations.of(sessionId).transcripts()[0],
     ).toMatchObject({
       session_id: sessionId,
       speaker: "Them",
@@ -435,11 +432,11 @@ describe("Live transcription", () => {
 
     await vi.waitFor(() =>
       expect(
-        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
     expect(
-      w.repositories.stt.getAllTranscriptsBySessionId(sessionId)[0],
+      w.repositories.conversations.of(sessionId).transcripts()[0],
     ).toMatchObject({ speaker: "Them", text: "Sounds good to me" });
     expect(sentTo("listen", "stt-update")).not.toContainEqual(
       expect.objectContaining({ text: "<noise>" }),
@@ -458,7 +455,7 @@ describe("Live transcription", () => {
 
     await vi.waitFor(() =>
       expect(
-        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
     expect(w.listenService.isSessionActive()).toBe(true);
@@ -569,14 +566,14 @@ describe("Live insights", () => {
     ],
   });
 
-  const sayTurns = async (sessionId: string, turns: string[]) => {
+  const sayTurns = async (sessionId: SessionId, turns: string[]) => {
     for (const [index, text] of turns.entries()) {
       const stream = index % 2 === 0 ? "me" : "them";
       soniox.partial({ stream, text });
       soniox.endTurn({ stream });
       await vi.waitFor(() =>
         expect(
-          w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+          w.repositories.conversations.of(sessionId).transcripts(),
         ).toHaveLength(index + 1),
       );
     }
@@ -636,11 +633,11 @@ describe("Live insights", () => {
 
     await vi.waitFor(() =>
       expect(
-        w.repositories.summary.getAllInsightsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).insights(),
       ).toHaveLength(1),
     );
     expect(
-      w.repositories.summary.getAllInsightsBySessionId(sessionId)[0],
+      w.repositories.conversations.of(sessionId).insights()[0],
     ).toMatchObject({
       session_id: sessionId,
       payload: {
@@ -653,7 +650,7 @@ describe("Live insights", () => {
         sections: [],
       },
     });
-    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.repositories.conversations.of(sessionId).summary()).toBeNull();
     expect(w.listenService.getCurrentSessionData()).toMatchObject({
       totalTexts: 3,
       analysisData: { conversationLength: 3 },
@@ -671,7 +668,7 @@ describe("Live insights", () => {
     await sayTurns(sessionId, turns);
     await vi.waitFor(() =>
       expect(
-        w.repositories.summary.getAllInsightsBySessionId(sessionId),
+        w.repositories.conversations.of(sessionId).insights(),
       ).toHaveLength(1),
     );
 
@@ -686,9 +683,7 @@ describe("Live insights", () => {
         expect.any(Number),
       ),
     );
-    expect(
-      w.repositories.summary.getSummaryBySessionId(sessionId),
-    ).toMatchObject({
+    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
       model: "latest_insights",
       tldr: "Key points from the last live analysis.",
       bullet_json: JSON.stringify(["Budget is tight this quarter"]),
@@ -697,8 +692,8 @@ describe("Live insights", () => {
       .array(z.string())
       .parse(
         JSON.parse(
-          w.repositories.summary.getSummaryBySessionId(sessionId)
-            ?.action_json ?? "null",
+          w.repositories.conversations.of(sessionId).summary()?.action_json ??
+            "null",
         ),
       );
     const pills = Object.values(PREFIX);

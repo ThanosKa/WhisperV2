@@ -9,7 +9,7 @@ import {
   vi,
 } from "vitest";
 import { productionSttTiming } from "@/main/listen/stt/stt-timing";
-import type { InsightPayload } from "@/main/listen/summary/insights-repository";
+import type { InsightPayload, Speaker } from "@/main/db/conversations";
 import type { WindowName } from "@/main/window/window-manager";
 import type { SessionId } from "@/shared/session-id";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
@@ -57,16 +57,20 @@ const leaveSessionOpen = ({
   ],
 }: {
   userId?: string;
-  transcripts?: { speaker: string; text: string }[];
+  transcripts?: { speaker: Speaker; text: string }[];
   insights?: InsightPayload[];
 } = {}): SessionId => {
   const sessionId = w.repositories.session.create({ userId, type: "listen" });
   if (!sessionId) throw new Error("No session created");
   transcripts.forEach(({ speaker, text }) =>
-    w.repositories.stt.addTranscript({ sessionId, speaker, text }),
+    w.repositories.conversations.record.transcript({
+      sessionId,
+      speaker,
+      text,
+    }),
   );
   insights.forEach((payload, index) =>
-    w.repositories.summary.saveInsight({
+    w.repositories.conversations.record.insights({
       sessionId,
       analysisRound: index + 1,
       payload,
@@ -86,7 +90,7 @@ const say = async ({
   text,
   count,
 }: {
-  sessionId: string;
+  sessionId: SessionId;
   text: string;
   count: number;
 }) => {
@@ -94,7 +98,7 @@ const say = async ({
   soniox.endTurn({ stream: "me" });
   await vi.waitFor(() =>
     expect(
-      w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+      w.repositories.conversations.of(sessionId).transcripts(),
     ).toHaveLength(count),
   );
 };
@@ -391,7 +395,7 @@ describe("resume", () => {
     await say({ sessionId, text: "Picking up where we left off", count: 3 });
 
     expect(
-      w.repositories.stt.getAllTranscriptsBySessionId(sessionId).at(-1),
+      w.repositories.conversations.of(sessionId).transcripts().at(-1),
     ).toMatchObject({ speaker: "Me", text: "Picking up where we left off" });
     expect(w.listenService.getConversationHistory().at(-1)).toBe(
       "me: Picking up where we left off",
@@ -400,7 +404,7 @@ describe("resume", () => {
 
   test("shows every saved line of a long session, in order", async () => {
     const transcripts = Array.from({ length: 150 }, (_, index) => ({
-      speaker: index % 2 === 0 ? "Me" : "Them",
+      speaker: index % 2 === 0 ? ("Me" as const) : ("Them" as const),
       text: `Message ${index + 1}`,
     }));
     const sessionId = leaveSessionOpen({ transcripts, insights: [] });
@@ -476,7 +480,7 @@ describe("crashing again", () => {
     await w.listenService.bootstrapRecovery();
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
     await say({ sessionId, text: "Said after the first crash", count: 3 });
-    w.repositories.summary.saveInsight({
+    w.repositories.conversations.record.insights({
       sessionId,
       analysisRound: 2,
       payload: insight({ summary: ["After the first crash"] }),
@@ -559,9 +563,7 @@ describe("finalize", () => {
     expect(w.repositories.session.getById(sessionId)?.title).toBe(
       "Hiring sync",
     );
-    expect(
-      w.repositories.summary.getSummaryBySessionId(sessionId),
-    ).toMatchObject({
+    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
       tldr: "Hiring and office.",
       model: "comprehensive_summary",
     });
@@ -592,7 +594,7 @@ describe("finalize", () => {
         expect.any(Number),
       ),
     );
-    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.repositories.conversations.of(sessionId).summary()).toBeNull();
   });
 
   test("Listen then starts a new session, and the next start offers nothing", async () => {
@@ -637,7 +639,7 @@ describe("quitting while work is still running", () => {
     w.listenService = w.restart();
     await w.listenService.bootstrapRecovery();
 
-    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.repositories.conversations.of(sessionId).summary()).toBeNull();
     expect(w.listenService.getStrandedSessionInfo()).toMatchObject({
       id: sessionId,
     });

@@ -12,6 +12,7 @@ import {
   createFakeWhisperApp,
   type FakeWhisperApp,
 } from "@/tests/support/fake-whisper-app";
+import { buildListen } from "@/tests/support/listen-setup";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 const { lines } = vi.hoisted(() => ({ lines: [] as string[] }));
@@ -110,6 +111,50 @@ describe("deep link logs", () => {
     await signedIn();
 
     expect(lines.length).toBeGreaterThan(0);
+    expect(leakedSecrets()).toEqual([]);
+  });
+
+  test("starting and reusing the signed-in user's session logs no uid", () => {
+    const sessions = createSessionRepository({ db });
+    sessions.getOrCreateActive({ userId: ada.uid, requestedType: "ask" });
+    sessions.getOrCreateActive({ userId: ada.uid, requestedType: "listen" });
+
+    expect(lines.length).toBeGreaterThan(0);
+    expect(leakedSecrets()).toEqual([]);
+  });
+
+  test("looking for a session a crash left open logs no uid", async () => {
+    const listen = buildListen({ sonioxUrl: "ws://127.0.0.1:9" });
+    listen.user.current = {
+      kind: "signedIn",
+      sessionUuid,
+      profile: { uid: ada.uid },
+    };
+    try {
+      await listen.listenService.bootstrapRecovery();
+      const sessionId = listen.repositories.session.create({
+        userId: ada.uid,
+        type: "listen",
+      });
+      if (!sessionId) throw new Error("No session created");
+      await listen.listenService.bootstrapRecovery();
+      listen.repositories.conversations.record.transcript({
+        sessionId,
+        speaker: "Me",
+        text: "Left open by a crash",
+      });
+      await listen.listenService.bootstrapRecovery();
+    } finally {
+      listen.closeDatabase();
+    }
+
+    for (const message of [
+      "Recovery: no unfinished sessions",
+      "Recovery: session found but no transcripts",
+      "Recovery: found stranded session",
+    ]) {
+      expect(lines.some((line) => line.includes(message))).toBe(true);
+    }
     expect(leakedSecrets()).toEqual([]);
   });
 

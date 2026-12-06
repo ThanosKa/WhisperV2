@@ -52,7 +52,7 @@ const build = (
       },
     },
     sessions: repositories.session,
-    summaries: repositories.summary,
+    conversations: repositories.conversations,
     presets,
     windows,
     triggers,
@@ -200,7 +200,7 @@ describe("each turn", () => {
         presetId: null,
       }),
     ]);
-    expect(repositories.summary.getAllInsightsBySessionId(sessionId)).toEqual([
+    expect(repositories.conversations.of(sessionId).insights()).toEqual([
       expect.objectContaining({
         analysis_round: 1,
         payload: expect.objectContaining({
@@ -252,12 +252,12 @@ describe("a session resumed after a restart (B26)", () => {
   });
 
   test("numbers its next analysis round after the saved ones, so recovery reads it as the latest", async () => {
-    repositories.summary.saveInsight({
+    repositories.conversations.record.insights({
       sessionId,
       analysisRound: 1,
       payload: saved("Round one"),
     });
-    repositories.summary.saveInsight({
+    repositories.conversations.record.insights({
       sessionId,
       analysisRound: 2,
       payload: saved("Round two"),
@@ -267,11 +267,11 @@ describe("a session resumed after a restart (B26)", () => {
     await say([short, short, long]);
 
     await vi.waitFor(() =>
-      expect(
-        repositories.summary.getAllInsightsBySessionId(sessionId),
-      ).toHaveLength(3),
+      expect(repositories.conversations.of(sessionId).insights()).toHaveLength(
+        3,
+      ),
     );
-    const rounds = repositories.summary.getAllInsightsBySessionId(sessionId);
+    const rounds = repositories.conversations.of(sessionId).insights();
     expect(rounds.map((round) => round.analysis_round)).toEqual([1, 2, 3]);
     expect(rounds.at(-1)?.payload.summary).toEqual([
       "The team agreed on a plan",
@@ -284,10 +284,10 @@ describe("a session resumed after a restart (B26)", () => {
     await say([short, short, long]);
 
     await vi.waitFor(() =>
-      expect(
-        repositories.summary.getAllInsightsBySessionId(sessionId),
-      ).toHaveLength(1),
+      expect(repositories.conversations.of(sessionId).insights()).toHaveLength(
+        1,
+      ),
     );
-    expect(repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(repositories.conversations.of(sessionId).summary()).toBeNull();
   });
 });

@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { logger } from "@/main/logger/logger";
 import { createDesktopData } from "@/main/webStack/desktop-data";
 import type { DashboardData } from "@/main/webStack/dashboard-data";
-import type { InsightPayload } from "@/main/listen/summary/insights-repository";
+import {
+  AskRoleSchema,
+  SpeakerSchema,
+  type InsightPayload,
+} from "@/main/db/conversations";
 import { SessionIdSchema } from "@/shared/session-id";
 import {
   createMemoryDashboardData,
@@ -64,15 +68,15 @@ const sqliteDashboard = (): DashboardDriver => {
     seedSession: desktop.seedSession,
     seedPreset: desktop.seedPreset,
     addAiMessage: ({ sessionId, role, content }) =>
-      void repositories.ask.addAiMessage({
+      void repositories.conversations.record.askTurn({
         sessionId: SessionIdSchema.parse(sessionId),
-        role,
+        role: AskRoleSchema.parse(role),
         content,
       }),
     addTranscript: ({ sessionId, speaker, text }) =>
-      void repositories.stt.addTranscript({
+      void repositories.conversations.record.transcript({
         sessionId: SessionIdSchema.parse(sessionId),
-        speaker,
+        speaker: SpeakerSchema.parse(speaker),
         text,
       }),
     saveSummary: ({
@@ -82,7 +86,7 @@ const sqliteDashboard = (): DashboardDriver => {
       bulletJson = "[]",
       actionJson = "[]",
     }) =>
-      void repositories.summary.saveSummary({
+      repositories.conversations.record.summary({
         sessionId: SessionIdSchema.parse(sessionId),
         tldr,
         text,
@@ -90,7 +94,7 @@ const sqliteDashboard = (): DashboardDriver => {
         action_json: actionJson,
       }),
     saveInsight: ({ sessionId, analysisRound, payload }) =>
-      void repositories.summary.saveInsight({
+      void repositories.conversations.record.insights({
         sessionId: SessionIdSchema.parse(sessionId),
         analysisRound,
         payload,

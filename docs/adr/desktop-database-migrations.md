@@ -28,7 +28,7 @@ We ran v1.7.0's database start-up code on databases this branch leaves behind:
 - A future migration that dropped a `NOT NULL` column: v1.7.0 fails with "Cannot add a NOT NULL column with default value NULL", shows its start-up error, and leaves the file as it was.
 - A table rebuilt with a foreign key: no error.
 
-Migration 2 drops `provider_settings`, `shortcuts` and `permissions`, which no release reads. `tests/unit/db/database.test.ts` starts the last release's own database code on every migrated fixture: it creates the three again, empty, and keeps every other row.
+Migration 2 drops `provider_settings`, `shortcuts` and `permissions`, which no release reads. Migration 3 deletes the transcript lines, ask turns, summaries and insights whose session is gone; no release shows them. `tests/unit/db/database.test.ts` starts the last release's own database code on every migrated fixture: it creates the three again, empty, and keeps every other row.
 
 ## Consequences
 

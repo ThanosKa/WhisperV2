@@ -5,8 +5,7 @@ import type { Settings } from "@/main/config/config";
 import { profileOf } from "@/main/presets/default-presets";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
-import type { InsightPayload } from "./insights-repository";
-import type { Speaker } from "@/main/listen/stt/stt-repository";
+import type { InsightPayload, Speaker } from "@/main/db/conversations";
 import { logger } from "@/main/logger/logger";
 import { errorMessage } from "@/main/logger/errors";
 import type { Outcome } from "@/shared/ipc-types";
@@ -45,10 +44,7 @@ export type AnalysisContext = {
 export type SummaryServiceDependencies = {
   llm: Pick<LlmClient, "chat">;
   sessions: Pick<Repositories["session"], "touch">;
-  summaries: Pick<
-    Repositories["summary"],
-    "saveInsight" | "getAllInsightsBySessionId"
-  >;
+  conversations: Pick<Repositories["conversations"], "record" | "of">;
   presets: Pick<Presets, "list">;
   windows: Pick<Windows, "send">;
   triggers: Pick<Settings, "analysisStep" | "recapStep" | "smartTrigger">;
@@ -267,7 +263,7 @@ const roughTokenCount = (text: string): number => Math.ceil(text.length / 4);
 export function createSummaryService({
   llm,
   sessions,
-  summaries,
+  conversations,
   presets,
   windows,
   triggers,
@@ -434,7 +430,7 @@ export function createSummaryService({
 
     if (currentSessionId) {
       try {
-        summaries.saveInsight({
+        conversations.record.insights({
           sessionId: currentSessionId,
           analysisRound,
           payload: {
@@ -482,8 +478,9 @@ export function createSummaryService({
       analysisRound = sessionId
         ? Math.max(
             0,
-            ...summaries
-              .getAllInsightsBySessionId(sessionId)
+            ...conversations
+              .of(sessionId)
+              .insights()
               .map((insight) => insight.analysis_round),
           )
         : 0;

@@ -27,7 +27,7 @@ import type { ScreenshotResult } from "./screen-capture";
 const log = logger.child({ module: "AskService" });
 
 export type AskServiceDependencies = {
-  repositories: Pick<Repositories, "session" | "ask">;
+  repositories: Pick<Repositories, "session" | "conversations">;
   llm: Pick<LlmClient, "stream">;
   windows: Pick<
     Windows,
@@ -389,7 +389,8 @@ export function createAskService({
           }
         }
       }
-      repositories.ask.addAiMessage({
+      if (!sessionId) throw new Error("No session to save the question in");
+      repositories.conversations.record.askTurn({
         sessionId,
         role: "user",
         content: actualPrompt.trim(),
@@ -684,9 +685,9 @@ export function createAskService({
         });
       }
     } finally {
-      if (answer.text) {
+      if (answer.text && sessionId) {
         try {
-          repositories.ask.addAiMessage({
+          repositories.conversations.record.askTurn({
             sessionId,
             role: "assistant",
             content: answer.text,

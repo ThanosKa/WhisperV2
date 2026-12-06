@@ -102,7 +102,7 @@ export function buildListen({
       summaryService: createSummaryService({
         llm,
         sessions: repositories.session,
-        summaries: repositories.summary,
+        conversations: repositories.conversations,
         presets,
         windows,
         triggers: config,

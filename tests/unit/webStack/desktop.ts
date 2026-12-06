@@ -1,12 +1,6 @@
 import { openDatabase } from "@/main/db/database";
 import type { CurrentUser, UserProfile } from "@/main/auth/current-user";
-import { createSessionRepository } from "@/main/db/repositories/session";
-import { createUserRepository } from "@/main/db/repositories/user";
-import { createPresetRepository } from "@/main/db/repositories/preset";
-import { createAskRepository } from "@/main/ask/ask-repository";
-import { createSttRepository } from "@/main/listen/stt/stt-repository";
-import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
-import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
+import { createRepositories } from "@/main/db/create-repositories";
 
 type PresetNotice = {
   action: string;
@@ -16,17 +10,7 @@ type PresetNotice = {
 
 export function createDesktop() {
   const db = openDatabase({ path: ":memory:" });
-  const repositories = {
-    session: createSessionRepository({ db }),
-    user: createUserRepository({ db }),
-    preset: createPresetRepository({ db }),
-    ask: createAskRepository({ db }),
-    stt: createSttRepository({ db }),
-    summary: {
-      ...createSummaryRepository({ db }),
-      ...createInsightsRepository({ db }),
-    },
-  };
+  const repositories = createRepositories({ db });
   let user: CurrentUser = { kind: "signedOut" };
   const presetNotices: PresetNotice[] = [];
 

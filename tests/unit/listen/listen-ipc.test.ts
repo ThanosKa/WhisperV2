@@ -158,7 +158,7 @@ describe("registerListenIpc", () => {
       type: "listen",
     });
     if (!sessionId) throw new Error("No session created");
-    w.repositories.stt.addTranscript({
+    w.repositories.conversations.record.transcript({
       sessionId,
       speaker: "Me",
       text: "Left open by a crash",

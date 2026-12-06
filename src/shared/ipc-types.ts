@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Plan } from "./plan";
 import { SessionIdSchema } from "./session-id";
 
 export type Outcome<Success extends object = Record<never, never>> =
@@ -11,9 +12,7 @@ export type UserState = {
     uid: string;
     displayName?: string | null | undefined;
     email?: string | null | undefined;
-    plan?: string | null | undefined;
-    apiQuota?: Record<string, unknown> | null | undefined;
-    sttQuota?: Record<string, unknown> | null | undefined;
+    plan: Plan | null;
   } | null;
 };
 

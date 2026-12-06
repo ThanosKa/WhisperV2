@@ -6,6 +6,7 @@ import type {
   Citation,
 } from "@/shared/ask-thread";
 import type { ScreenshotData } from "@/shared/ipc-types";
+import { pricingUrl } from "@/shared/plan";
 
 export type TypedTurn = {
   turn: AskTurn;
@@ -41,8 +42,6 @@ export function wordsDue({ elapsedMs }: { elapsedMs: number }): number {
   return Math.max(1, Math.floor(elapsedMs / TYPING_INTERVAL_MS));
 }
 
-const DEFAULT_API_BASE_URL = "https://www.app-whisper.com";
-
 export function streamErrorText({
   error,
   apiBaseUrl,
@@ -51,8 +50,7 @@ export function streamErrorText({
   apiBaseUrl: string;
 }): string {
   if (!/429|too many requests/i.test(error)) return "Something went wrong.";
-  const pricingUrl = `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "")}/pricing`;
-  return `**Daily limit reached**\n\nYou've used all your free responses for today.\n\n[Upgrade to Pro](${pricingUrl}) for unlimited responses.`;
+  return `**Daily limit reached**\n\nYou've used all your responses for today.\n\n[See plans](${pricingUrl({ apiBaseUrl })}) for a higher daily limit.`;
 }
 
 function answerText({

@@ -1,6 +1,11 @@
 import { useState, type RefObject } from "react";
 import { ResetAfter } from "@/renderer/shared/reset-after";
-import { speakerSide, type SttMessage } from "./transcript-state";
+import { pricingUrl, type ListeningQuota } from "@/shared/plan";
+import {
+  quotaNoticeText,
+  speakerSide,
+  type SttMessage,
+} from "./transcript-state";
 
 const CONTAINER =
   "relative z-1 box-border flex max-h-112.5 min-h-50 flex-col gap-2 overflow-y-auto px-3 pt-3 pb-4 listen-scrollbar";
@@ -73,14 +78,11 @@ function MessageCopyButton({ text }: { text: string }) {
   );
 }
 
-function QuotaNotice() {
+function QuotaNotice({ resetAt }: { resetAt: string | null }) {
   const upgrade = (event: React.MouseEvent) => {
     event.preventDefault();
-    const baseUrl = (
-      window.api.env.API_BASE_URL || "https://www.app-whisper.com"
-    ).replace(/\/$/, "");
     void window.api.common
-      .openExternal(`${baseUrl}/pricing`)
+      .openExternal(pricingUrl({ apiBaseUrl: window.api.env.API_BASE_URL }))
       .catch(() => undefined);
   };
 
@@ -90,7 +92,7 @@ function QuotaNotice() {
         Daily audio limit reached
       </div>
       <div className="mb-3 text-caption text-muted-foreground">
-        You've used your daily listening budget.
+        {quotaNoticeText({ resetAt })}
       </div>
       <div className="text-caption text-muted-foreground">
         <button
@@ -98,7 +100,7 @@ function QuotaNotice() {
           className="plain-button inline cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc"
           onClick={upgrade}
         >
-          Upgrade plan
+          See plans
         </button>{" "}
         for more listening time.
       </div>
@@ -108,17 +110,17 @@ function QuotaNotice() {
 
 export function SttView({
   messages,
-  quotaExceeded,
+  quota,
   containerRef,
 }: {
   messages: SttMessage[];
-  quotaExceeded: boolean;
+  quota: ListeningQuota;
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
   return (
     <div ref={containerRef} className={CONTAINER}>
-      {quotaExceeded ? (
-        <QuotaNotice />
+      {quota.kind === "exceeded" ? (
+        <QuotaNotice resetAt={quota.resetAt} />
       ) : messages.length === 0 ? (
         <div className={EMPTY_STATE}>Waiting for speech</div>
       ) : (

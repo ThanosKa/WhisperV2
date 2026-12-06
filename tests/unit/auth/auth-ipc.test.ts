@@ -102,9 +102,7 @@ describe("registerAuthIpc", () => {
         uid: "ann",
         displayName: "Ann",
         email: "ann@example.com",
-        plan: "pro",
-        apiQuota: undefined,
-        sttQuota: undefined,
+        plan: null,
       },
     };
     await expect(invoke("get-current-user")).resolves.toEqual(annState);

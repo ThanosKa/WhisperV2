@@ -165,6 +165,16 @@ describe("a question typed in the Ask window", () => {
     ).toEqual([[{ limit: 50, used: 7, remaining: 43 }]]);
   });
 
+  test("an answer without the quota headers tells no window a quota of zero", async () => {
+    ask.llm.answer({ events: ["[DONE]"], headers: {} });
+
+    await typeInAsk({ userPrompt: "Hi" });
+
+    expect(
+      ask.windows.argsSentTo({ window: "header", channel: "quota:update" }),
+    ).toEqual([]);
+  });
+
   test("drops the answer when the Ask window is gone", async () => {
     ask.windows.close("ask");
     answered("Lost");

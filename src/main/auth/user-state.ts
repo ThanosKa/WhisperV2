@@ -1,4 +1,5 @@
 import type { UserState } from "@/shared/ipc-types";
+import { planOf } from "@/shared/plan";
 import type { CurrentUser } from "@/main/auth/current-user";
 
 export function toUserState(user: CurrentUser): UserState {
@@ -10,9 +11,7 @@ export function toUserState(user: CurrentUser): UserState {
           uid: profile.uid,
           displayName: profile.displayName,
           email: profile.email,
-          plan: profile.plan,
-          apiQuota: profile.apiQuota,
-          sttQuota: profile.sttQuota,
+          plan: planOf({ profile }),
         }
       : null,
   };

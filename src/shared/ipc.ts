@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MeterSchema } from "./plan";
 import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
 import type { AskScreenshot, AskState } from "./ask-thread";
@@ -256,13 +257,7 @@ const event = {
   "ask:stateUpdate": { args: z.tuple([result<AskState>()]) },
   "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
   "quota:update": {
-    args: z.tuple([
-      z.object({
-        limit: z.number().optional(),
-        used: z.number().optional(),
-        remaining: z.number().optional(),
-      }),
-    ]),
+    args: z.tuple([MeterSchema]),
   },
   "screenshot:data": { args: z.tuple([z.string()]) },
 

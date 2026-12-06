@@ -2,6 +2,7 @@ import Store from "electron-store";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { startAuth } from "@/main/auth/auth";
 import type { CurrentUser } from "@/main/auth/current-user";
+import { toUserState } from "@/main/auth/user-state";
 import {
   createLeaseClient,
   type LeaseId,
@@ -221,6 +222,23 @@ describe("auth, WhisperAPP src/app/api/auth", () => {
         kind: "signedIn",
         sessionUuid: SESSION_UUID,
         profile: whisperAppProfile,
+      });
+    });
+
+    test("plan, apiQuota { daily, used, remaining } and sttQuota { audioSeconds*, resetAt } become the windows' Plan", async () => {
+      const auth = await launch();
+      whisperApp.signInInBrowser({
+        sessionUuid: SESSION_UUID,
+        profile: whisperAppProfile,
+      });
+
+      await auth.completeSignIn({ sessionUuid: SESSION_UUID });
+
+      expect(toUserState(auth.currentUser()).currentUser?.plan).toEqual({
+        name: "pro",
+        responses: { limit: 60, used: 3, remaining: 57 },
+        listening: { limit: 1200, used: 120, remaining: 1080 },
+        resetsAt: "2026-12-06T00:00:00.000Z",
       });
     });
 

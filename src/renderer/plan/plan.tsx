@@ -21,8 +21,7 @@ export function Plan() {
 
   useIpcEvent({
     channel: "user-state-changed",
-    listener: (userState) =>
-      setState((current) => applyUserState({ state: current, userState })),
+    listener: (userState) => setState(applyUserState({ userState })),
   });
   useIpcEvent({
     channel: "quota:update",

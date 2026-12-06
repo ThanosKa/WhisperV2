@@ -239,7 +239,8 @@ export function ListenWindow() {
   });
   useIpcEvent({
     channel: "stt:quotaExceeded",
-    listener: () => dispatchTranscript({ kind: "quota-exceeded" }),
+    listener: ({ resetAt }) =>
+      dispatchTranscript({ kind: "quota-exceeded", resetAt }),
   });
   useIpcEvent({
     channel: "summary-update",
@@ -441,7 +442,7 @@ export function ListenWindow() {
           {viewMode === "transcript" ? (
             <SttView
               messages={transcript.messages}
-              quotaExceeded={transcript.quotaExceeded}
+              quota={transcript.quota}
               containerRef={transcriptContainer}
             />
           ) : (

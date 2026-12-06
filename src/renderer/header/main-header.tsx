@@ -5,16 +5,19 @@ import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { StrandedSessionInfo, UserState } from "@/shared/ipc-types";
 import { keyCaps, type KeybindAction } from "@/shared/keybinds";
 import {
+  listeningQuotaOf,
+  withResponseQuota,
+  type ListeningQuota,
+  type Plan,
+} from "@/shared/plan";
+import {
   countdownText,
   listenButtonText,
   listenStatusOf,
   planLabel,
-  planOf,
+  planPricingUrl,
   planTooltip,
-  pricingUrl,
-  sttQuotaOf,
   type ListenStatus,
-  type SttQuota,
 } from "./main-header-state";
 import { CAPSULE, ROUND_BUTTON } from "./header-styles";
 
@@ -55,23 +58,22 @@ export function MainHeader() {
     togglingRef.current = value;
     setTogglingState(value);
   };
-  const [plan, setPlan] = useState("free");
-  const [apiQuota, setApiQuota] =
-    useState<NonNullable<UserState["currentUser"]>["apiQuota"]>(null);
-  const [sttQuota, setSttQuota] = useState<SttQuota>({ kind: "available" });
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [sttQuota, setSttQuota] = useState<ListeningQuota>({
+    kind: "available",
+  });
   const [listenWindowVisible, setListenWindowVisible] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const updateSttQuota = (quota: SttQuota) => {
+  const updateSttQuota = (quota: ListeningQuota) => {
     setNow(Date.now());
     setSttQuota(quota);
   };
 
   const showUser = (user: UserState["currentUser"]) => {
     if (user === null) return;
-    setPlan(planOf({ user }));
-    setApiQuota(user.apiQuota || null);
-    const quota = sttQuotaOf({ sttQuota: user.sttQuota });
-    if (quota !== undefined) updateSttQuota(quota);
+    setPlan(user.plan);
+    if (user.plan !== null)
+      updateSttQuota(listeningQuotaOf({ plan: user.plan }));
   };
 
   const offerRecovery = async (sessionInfo: StrandedSessionInfo) => {
@@ -98,8 +100,7 @@ export function MainHeader() {
         showUser(userState.currentUser);
         return;
       }
-      setPlan("free");
-      setApiQuota(null);
+      setPlan(null);
       updateSttQuota({ kind: "available" });
     },
   });
@@ -110,6 +111,13 @@ export function MainHeader() {
   useIpcEvent({
     channel: "listen-window-visibility",
     listener: (visible) => setListenWindowVisible(visible),
+  });
+  useIpcEvent({
+    channel: "quota:update",
+    listener: (quota) =>
+      setPlan((current) =>
+        current === null ? null : withResponseQuota({ plan: current, quota }),
+      ),
   });
   useIpcEvent({
     channel: "stt:quotaExceeded",
@@ -166,7 +174,10 @@ export function MainHeader() {
   const toggleAsk = () => void window.api.ask.toggle().catch(() => undefined);
 
   const openPricing = () => {
-    const url = pricingUrl({ plan, apiBaseUrl: window.api.env.API_BASE_URL });
+    const url = planPricingUrl({
+      plan,
+      apiBaseUrl: window.api.env.API_BASE_URL,
+    });
     if (url !== null)
       window.api.common.openExternal(url).catch(() => undefined);
   };
@@ -194,7 +205,7 @@ export function MainHeader() {
           onMouseEnter={() => window.api.plan.setVisible({ visible: true })}
           onMouseLeave={() => window.api.plan.setVisible({ visible: false })}
           onClick={openPricing}
-          title={planTooltip({ plan, apiQuota })}
+          title={planTooltip({ plan })}
         >
           {planLabel({ plan })}
         </button>

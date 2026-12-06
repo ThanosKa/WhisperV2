@@ -122,21 +122,6 @@ export function deleteConversations({
   })();
 }
 
-export function deleteOrphanedRows(db: Database.Database): number {
-  return db.transaction(() =>
-    OWNED_TABLES.reduce(
-      (deleted, table) =>
-        deleted +
-        db
-          .prepare(
-            `DELETE FROM ${table} WHERE session_id NOT IN (SELECT id FROM sessions)`,
-          )
-          .run().changes,
-      0,
-    ),
-  )();
-}
-
 const pageOf = <T>({
   items,
   limit,

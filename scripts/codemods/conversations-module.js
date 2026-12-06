@@ -116,7 +116,7 @@ for (const file of gitGrep(filesUsingOldKeys).filter((f) => !skip.has(f))) {
 }
 
 const stillUsed = gitGrep(
-  `${importPattern}|createAskRepository|createSttRepository|createSummaryRepository|createInsightsRepository`,
+  `/(ask|stt|summary|insights)-repository["']|createAskRepository|createSttRepository|createSummaryRepository|createInsightsRepository`,
 ).filter((f) => !oldModules.includes(f));
 if (stillUsed.length > 0) {
   process.stderr.write(

@@ -14,6 +14,7 @@ import {
   openDatabase,
 } from "@/main/db/database";
 import { migrations } from "@/main/db/migrations/migrations";
+import { deleteOrphanedConversationRows } from "@/main/db/migrations/003-delete-orphaned-conversation-rows";
 import { tableColumns } from "@/main/db/table-columns";
 
 const FIXTURES = path.join(import.meta.dirname, "../../fixtures/db");
@@ -326,33 +327,58 @@ describe("an existing database", () => {
     expect({ shape: shape(db), contents: contents(db) }).toEqual(before);
     expect(backups()).toEqual([]);
   });
+});
 
-  test("loses the rows a deleted conversation left behind, and only those (B09)", () => {
-    const file = restore("seeded-v1.7.0.sql");
+describe("a database an older build deleted conversations in", () => {
+  const ORPHANS = `
+    INSERT INTO transcripts (id, session_id, speaker, text) VALUES ('gone-line', 'deleted', 'Me', 'hello');
+    INSERT INTO ai_messages (id, session_id, role, content) VALUES ('gone-turn', 'deleted', 'user', 'why');
+    INSERT INTO summaries (session_id, text) VALUES ('deleted', 'what happened');
+    INSERT INTO session_insights (id, session_id, analysis_round, payload_json, created_at)
+      VALUES ('gone-insight', 'deleted', 1, '{"summary":["what was said"]}', 1);
+  `;
+
+  const presetsAsOnAFreshInstall = (file: string) => {
     const db = new Database(file);
     db.exec(`
-      INSERT INTO session_insights (id, session_id, analysis_round, payload_json, created_at)
-        VALUES ('gone-insight', 'deleted', 1, '{"summary":["what was said"]}', 1);
-      INSERT INTO transcripts (id, session_id, speaker, text) VALUES ('gone-line', 'deleted', 'Me', 'hello');
+      DELETE FROM prompt_presets;
+      INSERT INTO preset_append_overrides (preset_id, uid, append_text, updated_at)
+        VALUES ('sales', 'ann', 'Ask about the budget.', 1);
     `);
     db.close();
-    const kept = readOnly(file, (before) =>
-      before
-        .prepare(
-          "SELECT id FROM session_insights WHERE session_id <> 'deleted' UNION ALL SELECT id FROM transcripts WHERE session_id <> 'deleted' ORDER BY id",
-        )
-        .all(),
+  };
+
+  const addOrphans = (file: string) => {
+    const db = new Database(file);
+    db.exec(ORPHANS);
+    db.close();
+  };
+
+  test("loses the rows a deleted conversation left behind, and nothing else (B09)", () => {
+    const file = restore("seeded-v1.7.0.sql");
+    presetsAsOnAFreshInstall(file);
+    const kept = withoutDropped(readOnly(file, contents));
+    addOrphans(file);
+
+    const db = open(file);
+
+    expect(contents(db, kept)).toEqual(kept);
+  });
+
+  test("keeps every row when a session has no id, as no row can be proven orphaned", () => {
+    const file = path.join(dir, "whisper.db");
+    open(file, { migrations: migrations.slice(0, 2) }).close();
+    addOrphans(file);
+    const db = new Database(file);
+    opened.push(db);
+    db.exec(
+      "INSERT INTO sessions (id, uid, title, session_type, started_at) VALUES (NULL, 'ann', 'No id', 'listen', 1)",
     );
+    const before = contents(db);
 
-    const opened = open(file);
+    deleteOrphanedConversationRows.up(db);
 
-    expect(
-      opened
-        .prepare(
-          "SELECT id FROM session_insights UNION ALL SELECT id FROM transcripts ORDER BY id",
-        )
-        .all(),
-    ).toEqual(kept);
+    expect(contents(db)).toEqual(before);
   });
 });
 

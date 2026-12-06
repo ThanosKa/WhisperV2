@@ -23,7 +23,7 @@ The run checked each claim in the review against the code before changing anythi
 - B16, the empty-history context sent with Ask: not a bug. WhisperAPP drops that text from the prompt (`WhisperAPP` `src/app/api/llm/stream/route.ts:39,53`). Sending `null` instead would switch to another system prompt and change answers. Kept in #65.
 - B18, the recovery toast spinner: it stays on only after a rejected IPC call. A refused resume already cleared it. Fixed in #67.
 - B22, Pause looking like Done: the look is intended. Only the timer reset on Resume was a bug (`listen.tsx:188-199`). Fixed in #67.
-- B24, the reset time in the Listen quota notice: an omission, not wrong data. The header already showed the countdown (`main-header.tsx:340-351`). Fixed in #70.
+- B24, the reset time in the Listen quota notice: an omission, not wrong data. The header already showed the countdown (`main-header.tsx:340-351` at the time, now `control-bar.tsx`). Fixed in #70.
 - B25, two sources of truth for window visibility: no live path hid the header outside the toggle. #64 fixed it on the way.
 - B26, the analysis round counter: across sessions in one app run, rounds only start at a higher number. It matters only after a restart, when resuming a stranded session. Fixed in #67.
 

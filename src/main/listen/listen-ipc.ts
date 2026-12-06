@@ -27,8 +27,7 @@ export function registerListenIpc({
 }: {
   listenService: Pick<
     ListenService,
-    | "handleSendMicAudioContent"
-    | "handleSendSystemAudioContent"
+    | "sendAudio"
     | "handleStartMacosAudio"
     | "handleStopMacosAudio"
     | "isListening"
@@ -40,10 +39,10 @@ export function registerListenIpc({
   presets: Pick<Presets, "list" | "selected" | "select">;
 }) {
   return registerHandlers({
-    "audio:send-mic-audio": ({ data, mimeType }) =>
-      listenService.handleSendMicAudioContent({ data, mimeType }),
-    "audio:send-system-audio": ({ data, mimeType }) =>
-      listenService.handleSendSystemAudioContent({ data, mimeType }),
+    "audio:send-mic-audio": (content) =>
+      listenService.sendAudio({ stream: "me", ...content }),
+    "audio:send-system-audio": (content) =>
+      listenService.sendAudio({ stream: "them", ...content }),
     "audio:start-macos-system-audio": () =>
       listenService.handleStartMacosAudio(),
     "audio:stop-macos-system-audio": () => listenService.handleStopMacosAudio(),

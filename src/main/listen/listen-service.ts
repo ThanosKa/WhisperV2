@@ -606,20 +606,18 @@ export function createListenService({
       await dispatch({ kind: "act", action });
     },
 
-    handleSendMicAudioContent: outcomeOf({
-      run: async ({ data }: AudioContent) =>
-        audioStreams.sendAudio({ stream: "me", data }),
+    sendAudio: outcomeOf({
+      run: async ({ stream, data }: AudioContent & { stream: AudioStream }) => {
+        audioStreams.sendAudio({ stream, data });
+        if (stream === "them")
+          sendToListen({
+            channel: "audio:system-audio-data",
+            args: [{ data }],
+          });
+      },
       successMessage: null,
-      failureMessage: "Error sending user audio",
+      failureMessage: "Error sending audio",
     }),
-
-    async handleSendSystemAudioContent({
-      data,
-    }: AudioContent): Promise<{ success: true }> {
-      audioStreams.sendAudio({ stream: "them", data });
-      sendToListen({ channel: "audio:system-audio-data", args: [{ data }] });
-      return { success: true };
-    },
 
     handleStartMacosAudio: outcomeOf({
       run: async () => {

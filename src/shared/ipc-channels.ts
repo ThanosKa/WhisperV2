@@ -88,7 +88,7 @@ const invoke = {
   },
   "audio:send-system-audio": {
     payload: audioContent,
-    result: result<{ success: true }>(),
+    result: result<ListenResult>(),
   },
   "audio:start-macos-system-audio": {
     payload: none,

@@ -365,7 +365,8 @@ describe("Restarting fast", () => {
 
     expect(w.listenService.isListening()).toBe(true);
     expect(
-      await w.listenService.handleSendMicAudioContent({
+      await w.listenService.sendAudio({
+        stream: "me",
         data: "CCCC",
         mimeType: undefined,
       }),
@@ -488,7 +489,8 @@ describe("Live transcription", () => {
   });
 
   test("microphone audio goes to Soniox on the me stream", async () => {
-    const before = await w.listenService.handleSendMicAudioContent({
+    const before = await w.listenService.sendAudio({
+      stream: "me",
       data: "AAAA",
       mimeType: "audio/pcm;rate=24000",
     });
@@ -498,7 +500,8 @@ describe("Live transcription", () => {
     });
 
     await w.listenService.act({ action: "start" });
-    const result = await w.listenService.handleSendMicAudioContent({
+    const result = await w.listenService.sendAudio({
+      stream: "me",
       data: "AAAA",
       mimeType: "audio/pcm;rate=24000",
     });
@@ -513,17 +516,19 @@ describe("Live transcription", () => {
   });
 
   test("system audio goes to Soniox on the them stream, and back to the Listen window", async () => {
-    await expect(
-      w.listenService.handleSendSystemAudioContent({
+    expect(
+      await w.listenService.sendAudio({
+        stream: "them",
         data: "BBBB",
         mimeType: undefined,
       }),
-    ).rejects.toThrow("Them STT session not active");
+    ).toEqual({ success: false, error: "Them STT session not active" });
     expect(sentTo("listen", "audio:system-audio-data")).toEqual([]);
 
     await w.listenService.act({ action: "start" });
 
-    const result = await w.listenService.handleSendSystemAudioContent({
+    const result = await w.listenService.sendAudio({
+      stream: "them",
       data: "BBBB",
       mimeType: undefined,
     });

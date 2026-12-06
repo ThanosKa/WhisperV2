@@ -18,8 +18,8 @@ import {
 } from "@/shared/ask-thread";
 import {
   deriveTitleFromPrompt,
-  detectIntentFromPill,
   expandInsightRequest,
+  parsePrompt,
   resolveProfileForIntent,
 } from "./ask-routing";
 import type { ScreenshotResult } from "./screen-capture";
@@ -318,20 +318,11 @@ export function createAskService({
     webSearchEnabled,
     manual,
   }: Question): Promise<Outcome> {
-    const userPrompt = rawPrompt.trim();
     const conversationHistoryRaw = listenHistory.getConversationHistory();
 
-    const isSuggestedSearch = userPrompt.startsWith("🌐 Search:");
-    let actualPrompt = userPrompt;
-    const searchForce = webSearchEnabled || isSuggestedSearch;
-
-    if (isSuggestedSearch) {
-      const [label = "", query] = userPrompt
-        .replace("🌐 Search:", "")
-        .trim()
-        .split("|");
-      actualPrompt = (query ?? label).trim();
-    }
+    const parsed = parsePrompt({ prompt: rawPrompt });
+    let actualPrompt = parsed.query;
+    const searchForce = webSearchEnabled || parsed.forceSearch;
 
     const originalPrompt = actualPrompt;
     if (!actualPrompt) {
@@ -442,8 +433,7 @@ export function createAskService({
       const expansion = expandInsightRequest({ prompt: actualPrompt });
       log.info({ mode: expansion.mode }, "Expanded intent (heuristic)");
 
-      const explicitIntent =
-        detectIntentFromPill({ prompt: userPrompt }) || expansion.mode;
+      const explicitIntent = parsed.intent || expansion.mode;
       const activePreset = analysisContext.selectedPresetId || null;
 
       log.info({ intent: explicitIntent, preset: activePreset }, "Routing");

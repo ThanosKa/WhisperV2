@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
+import type { HeaderKind } from "@/shared/ipc-channels";
 import type { UserState } from "@/shared/ipc-types";
 import { SignInBar } from "./sign-in-bar";
 import {
   HEADER_WINDOW_SIZES,
   headerKindFor,
-  type HeaderKind,
   type HeaderView,
   type PermissionCheck,
 } from "./header-state";

@@ -1,6 +1,5 @@
+import type { HeaderKind } from "@/shared/ipc-channels";
 import type { SystemPermissions, UserState } from "@/shared/ipc-types";
-
-export type HeaderKind = "main" | "auth" | "permission";
 
 export type HeaderView =
   | { kind: "main" }

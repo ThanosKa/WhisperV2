@@ -8,7 +8,11 @@ import path from "node:path";
 import { env } from "@/main/config/env";
 import { logger } from "@/main/logger/logger";
 import { sendEvent } from "@/main/ipc/send-event";
-import type { EventArgs, EventChannel } from "@/shared/ipc-channels";
+import type {
+  EventArgs,
+  EventChannel,
+  HeaderKind,
+} from "@/shared/ipc-channels";
 import { apiBaseUrlArgument } from "@/shared/preload-arguments";
 import type { DisplayList, Outcome } from "@/shared/ipc-types";
 import { WindowAnimator } from "./window-animator";
@@ -35,7 +39,7 @@ type Timer = ReturnType<typeof setTimeout>;
 
 let isContentProtectionOn = true;
 const lastVisibleWindows = new Set<WindowName>(["header"]);
-let currentHeaderState = "apikey";
+let currentHeaderState: HeaderKind | null = null;
 
 const registry = createWindowRegistry();
 const animator = new WindowAnimator((name) => registry.get(name));
@@ -784,7 +788,7 @@ function watchDisplays() {
   });
 }
 
-const handleHeaderStateChanged = (state: string) => {
+const handleHeaderStateChanged = (state: HeaderKind) => {
   log.info({ state }, "Header state changed");
   currentHeaderState = state;
 

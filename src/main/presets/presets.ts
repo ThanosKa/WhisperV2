@@ -102,7 +102,7 @@ export function createPresets({
           windows.isOpen({ window }) &&
           (window === "settings" || windows.isVisible({ window })),
       );
-      log.info({ windows: targets.length }, "Sending presets-updated");
+      log.info({ windows: targets.length }, "Sending listen:presets-updated");
       for (const window of targets)
         windows.send({
           window,

@@ -397,10 +397,10 @@ const adjustWindowHeight = ({
   winName,
   targetHeight,
 }: {
-  winName: string;
+  winName: WindowName;
   targetHeight: number;
 }) => {
-  const win = isWindowName(winName) ? registry.get(winName) : null;
+  const win = registry.get(winName);
   if (!win) return;
   animateResize({
     win,

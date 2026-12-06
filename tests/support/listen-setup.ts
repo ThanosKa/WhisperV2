@@ -140,3 +140,22 @@ export async function closeSoniox({
   await new Promise((resolve) => setTimeout(resolve, 20));
   soniox.connections.length = 0;
 }
+
+export function holdAnswers({
+  chat,
+}: Pick<ListenWorld, "chat">): (answer?: string) => void {
+  const pending: PromiseWithResolvers<{ content: string }>[] = [];
+  chat.mockImplementation(() => {
+    const held = Promise.withResolvers<{ content: string }>();
+    pending.push(held);
+    return held.promise;
+  });
+  return (answer) =>
+    pending
+      .splice(0)
+      .forEach((held) =>
+        answer === undefined
+          ? held.reject(new Error("No answer"))
+          : held.resolve({ content: answer }),
+      );
+}

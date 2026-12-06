@@ -259,6 +259,20 @@ describe("the Listen session chart", () => {
       ).toBeLessThanOrEqual(1);
   });
 
+  test("every step into closing or finishing closes the lease", () => {
+    for (const { from, event, world, effects } of walk(DEPTH)) {
+      const enters =
+        (world.session.kind === "closing" ||
+          world.session.kind === "finishing") &&
+        world.session.kind !== from.session.kind;
+      if (enters)
+        expect(
+          effects.map((effect) => effect.kind),
+          JSON.stringify({ from: from.session.kind, event: event.kind }),
+        ).toContain("closeLease");
+    }
+  });
+
   test("words still on their way from the streams always have their session to be saved in", () => {
     for (const { from, event, world } of walk(DEPTH))
       if (world.heard)
@@ -268,17 +282,24 @@ describe("the Listen session chart", () => {
         ).toBe(world.heard);
   });
 
-  test("the session ends, with its summary, exactly when the streams of a Done close", () => {
+  test("a session is summarized, then ended, exactly when the streams of a Done close or a stranded session is finalized", () => {
     for (const { from, event, effects } of walk(DEPTH)) {
-      const kinds = effects.map((effect) => effect.kind);
       const done =
         from.session.kind === "finishing" && event.kind === "streamsClosed";
+      const finalized =
+        from.session.kind === "stranded" && event.kind === "finalizeStranded";
       expect(
-        kinds.includes("endSession"),
+        effects.filter((effect) => effect.kind === "finalize"),
         JSON.stringify({ from, event }),
-      ).toBe(done);
-      expect(kinds.includes("summarize"), JSON.stringify({ from, event })).toBe(
-        done,
+      ).toEqual(
+        done || finalized
+          ? [
+              {
+                kind: "finalize",
+                sessionId: sessionIdOf(from.session) ?? stranded.session.id,
+              },
+            ]
+          : [],
       );
     }
   });

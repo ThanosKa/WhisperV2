@@ -70,6 +70,7 @@ export type ListenServiceDependencies = {
       Repositories["session"],
       | "findLatestUnfinishedListen"
       | "getOrCreateActive"
+      | "create"
       | "touch"
       | "end"
       | "updateTitle"
@@ -106,6 +107,7 @@ export function createListenService({
   const currentSessionId = () => sessionIdOf(session);
   const sessionSummary = createSessionSummary({ llm, repositories });
   const inFlight = new Set<Promise<void>>();
+  const finalizing = new Set<SessionId>();
   const track = (work: Promise<void>): Promise<void> => {
     const forget = () => inFlight.delete(work);
     inFlight.add(work);
@@ -267,10 +269,15 @@ export function createListenService({
 
   async function openSession(): Promise<ListenEvent> {
     try {
-      const sessionId = repositories.session.getOrCreateActive({
-        userId: userIdOf(currentUser()),
+      const userId = userIdOf(currentUser());
+      const active = repositories.session.getOrCreateActive({
+        userId,
         requestedType: "listen",
       });
+      const sessionId =
+        active && finalizing.has(active)
+          ? repositories.session.create({ userId, type: "listen" })
+          : active;
       if (!sessionId) {
         log.error("No listen session opened: nobody is signed in");
         return { kind: "openFailed" };
@@ -346,12 +353,15 @@ export function createListenService({
   }
 
   async function finalize(sessionId: SessionId): Promise<void> {
+    finalizing.add(sessionId);
     await sessionSummary.write({ sessionId });
     try {
       repositories.session.end(sessionId);
-      log.info({ sessionId }, "Finalized stranded session");
+      log.info({ sessionId }, "Session summarized and ended");
     } catch (err) {
-      log.error({ err, sessionId }, "Failed to mark stranded session as ended");
+      log.error({ err, sessionId }, "Failed to mark the session as ended");
+    } finally {
+      finalizing.delete(sessionId);
     }
   }
 
@@ -367,25 +377,10 @@ export function createListenService({
     await dispatch({ kind: "streamsClosed" });
   }
 
-  async function settleInFlight(): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timedOut = new Promise<"timedOut">((resolve) => {
-      timer = setTimeout(() => resolve("timedOut"), QUIT_WAIT_MS);
-    });
-    while (inFlight.size > 0) {
-      const settled = await Promise.race([
-        Promise.allSettled(inFlight),
-        timedOut,
-      ]);
-      if (settled === "timedOut") {
-        log.warn(
-          { pending: inFlight.size },
-          "Quit did not wait for unfinished Listen work",
-        );
-        break;
-      }
-    }
-    clearTimeout(timer);
+  async function quitAndSettle(): Promise<"settled"> {
+    await dispatch({ kind: "quit" });
+    while (inFlight.size > 0) await Promise.allSettled(inFlight);
+    return "settled";
   }
 
   async function run(effect: ListenEffect): Promise<void> {
@@ -405,13 +400,6 @@ export function createListenService({
         });
       case "stopSystemAudio":
         return audioStreams.stopSystemAudio();
-      case "endSession":
-        repositories.session.end(effect.sessionId);
-        log.info({ sessionId: effect.sessionId }, "Session ended");
-        return;
-      case "summarize":
-        void track(sessionSummary.write({ sessionId: effect.sessionId }));
-        return;
       case "finalize":
         void track(finalize(effect.sessionId));
         return;
@@ -664,8 +652,17 @@ export function createListenService({
     },
 
     async stopAudioCapture(): Promise<void> {
-      await dispatch({ kind: "quit" });
-      await settleInFlight();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<"timedOut">((resolve) => {
+        timer = setTimeout(() => resolve("timedOut"), QUIT_WAIT_MS);
+      });
+      const outcome = await Promise.race([quitAndSettle(), timedOut]);
+      clearTimeout(timer);
+      if (outcome === "timedOut")
+        log.warn(
+          { pending: inFlight.size },
+          "Quit did not wait for unfinished Listen work",
+        );
     },
 
     getCurrentSessionData() {

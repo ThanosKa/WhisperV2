@@ -19,6 +19,7 @@ import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
   closeSoniox,
+  holdAnswers,
   signedIn,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
@@ -181,8 +182,8 @@ describe("Listen button", () => {
     });
   });
 
-  test("Done saves a fallback summary when the LLM answer is not JSON, and keeps the title the user gave (B23)", async () => {
-    w.chat.mockResolvedValue({ content: "Sorry, I cannot help with that." });
+  test("Done saves a placeholder summary before it ends the session when the LLM answer is not JSON, and keeps the title the user gave (B23)", async () => {
+    const answer = holdAnswers(w);
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
     soniox.partial({ stream: "them", text: "Hello there everyone" });
@@ -198,11 +199,13 @@ describe("Listen button", () => {
     });
 
     await w.listenService.act({ action: "finish" });
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
+    answer("Sorry, I cannot help with that.");
 
     await vi.waitFor(() =>
-      expect(
-        w.repositories.summary.getSummaryBySessionId(sessionId),
-      ).not.toBeNull(),
+      expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
     );
     expect(
       w.repositories.summary.getSummaryBySessionId(sessionId),
@@ -319,6 +322,32 @@ describe("Restarting fast", () => {
       w.repositories.summary.getSummaryBySessionId(sessionId),
     ).toMatchObject({ tldr: "We planned." });
     await finishing;
+  });
+
+  test("Listen while the last Done's summary is being written starts a new session, which the summary leaves open", async () => {
+    const answer = holdAnswers(w);
+    await w.listenService.act({ action: "start" });
+    const done = currentSessionId();
+    soniox.partial({ stream: "me", text: "The first meeting" });
+    soniox.endTurn({ stream: "me" });
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.stt.getAllTranscriptsBySessionId(done),
+      ).toHaveLength(1),
+    );
+    await w.listenService.act({ action: "finish" });
+
+    await w.listenService.act({ action: "start" });
+    const next = currentSessionId();
+    answer();
+
+    expect(next).not.toBe(done);
+    await vi.waitFor(() =>
+      expect(w.repositories.session.getById(done)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
+    );
+    expect(w.repositories.session.getById(next)?.ended_at).toBeNull();
   });
 
   test("a quick Done then Listen keeps the new session when the old socket closes late", async () => {
@@ -631,7 +660,7 @@ describe("Live insights", () => {
     });
   });
 
-  test("when the meeting summary cannot be made at Done, the latest analysis round is saved in its place", async () => {
+  test("when the meeting summary cannot be made at Done, the latest analysis round is saved in its place before the session ends", async () => {
     w.chat.mockImplementation(async ({ profile }) => {
       if (profile === "comprehensive_summary")
         throw new Error("LLM chat API error: 500 Internal Server Error");
@@ -646,17 +675,24 @@ describe("Live insights", () => {
       ).toHaveLength(1),
     );
 
+    const fail = holdAnswers(w);
+
     await w.listenService.act({ action: "finish" });
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
+    fail();
 
     await vi.waitFor(() =>
-      expect(
-        w.repositories.summary.getSummaryBySessionId(sessionId),
-      ).toMatchObject({
-        model: "latest_insights",
-        tldr: "Key points from the last live analysis.",
-        bullet_json: JSON.stringify(["Budget is tight this quarter"]),
-      }),
+      expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
     );
+    expect(
+      w.repositories.summary.getSummaryBySessionId(sessionId),
+    ).toMatchObject({
+      model: "latest_insights",
+      tldr: "Key points from the last live analysis.",
+      bullet_json: JSON.stringify(["Budget is tight this quarter"]),
+    });
     const actionItems = z
       .array(z.string())
       .parse(

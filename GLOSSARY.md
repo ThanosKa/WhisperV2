@@ -40,11 +40,11 @@ One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Su
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
 
 **Listen session**:
-One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (quit or the audio quota: the lease closes and the last words are saved, and the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session ends, the session summary is written).
+One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (after quit or the audio quota, until the streams close and the last words are saved; the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session summary is written, then the session ends).
 _Avoid_: call, meeting (for the record), recording state
 
 **Stranded session**:
-A Listen session with transcripts that never ended, because the app quit or crashed during it. At the next start the recovery toast offers to resume it (same session, a new lease) or finalize it (end it and write its session summary).
+A Listen session with transcripts that never ended, because the app quit or crashed during it or before its Done summary was written. At the next start the recovery toast offers to resume it (same session, a new lease) or finalize it (write its session summary, then end it).
 _Avoid_: orphan session, crashed session
 
 **Analysis round**:

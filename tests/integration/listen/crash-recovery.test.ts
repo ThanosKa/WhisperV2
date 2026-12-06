@@ -8,6 +8,7 @@ import {
   test,
   vi,
 } from "vitest";
+import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import type { InsightPayload } from "@/main/listen/summary/insights-repository";
 import type { WindowName } from "@/main/window/window-manager";
 import type { SessionId } from "@/shared/session-id";
@@ -15,6 +16,7 @@ import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
   closeSoniox,
+  holdAnswers,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
@@ -612,6 +614,85 @@ describe("finalize", () => {
     expect(w.listenService.getCurrentSessionData().sessionId).not.toBe(
       sessionId,
     );
+  });
+});
+
+describe("quitting while work is still running", () => {
+  const QUIT_WAIT_MS = productionSttTiming.finishTimeoutMs;
+
+  test("a session whose Done summary is cut off at quit is offered at the next start", async () => {
+    holdAnswers(w);
+    await w.listenService.act({ action: "start" });
+    const { sessionId } = w.listenService.getCurrentSessionData();
+    if (!sessionId) throw new Error("No listen session");
+    await say({ sessionId, text: "We decided before the app quit", count: 1 });
+    await w.listenService.act({ action: "finish" });
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const quitting = w.listenService.stopAudioCapture();
+    await vi.advanceTimersByTimeAsync(QUIT_WAIT_MS);
+    await quitting;
+    vi.useRealTimers();
+    w.windows.reset();
+    w.listenService = w.restart();
+    await w.listenService.bootstrapRecovery();
+
+    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.listenService.getStrandedSessionInfo()).toMatchObject({
+      id: sessionId,
+    });
+  });
+
+  test("quit waits at most 5 s in total for closing streams and a summary together", async () => {
+    const answer = holdAnswers(w);
+    const sessionId = leaveSessionOpen();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({
+      action: "finalize",
+      sessionId,
+    });
+    await w.listenService.act({ action: "start" });
+    const held = [soniox.latestOf("me"), soniox.latestOf("them")];
+    held.forEach((connection) => connection.holdIncoming());
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let quit = false;
+    const quitting = w.listenService.stopAudioCapture().then(() => {
+      quit = true;
+    });
+    await vi.advanceTimersByTimeAsync(QUIT_WAIT_MS - 1);
+    expect(quit).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(quit).toBe(true);
+
+    vi.useRealTimers();
+    held.forEach((connection) => connection.releaseIncoming());
+    answer();
+    await quitting;
+  });
+
+  test("Listen while a stranded session's summary is being written starts a new session", async () => {
+    const answer = holdAnswers(w);
+    const strandedId = leaveSessionOpen();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({
+      action: "finalize",
+      sessionId: strandedId,
+    });
+
+    await w.listenService.act({ action: "start" });
+    const { sessionId } = w.listenService.getCurrentSessionData();
+    answer();
+
+    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(sessionId).not.toBe(strandedId);
+    await vi.waitFor(() =>
+      expect(w.repositories.session.getById(strandedId)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
+    );
+    if (!sessionId) throw new Error("No listen session");
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
   });
 });
 

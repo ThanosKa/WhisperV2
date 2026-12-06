@@ -50,8 +50,6 @@ export type ListenEffect =
   | { kind: "closeLease" }
   | { kind: "capture"; status: "start" | "stop" }
   | { kind: "stopSystemAudio" }
-  | { kind: "endSession"; sessionId: SessionId }
-  | { kind: "summarize"; sessionId: SessionId }
   | { kind: "finalize"; sessionId: SessionId }
   | { kind: "showWindow"; visible: boolean }
   | { kind: "syncHistory" }
@@ -383,8 +381,7 @@ export function step({
         ? {
             session: idle,
             effects: [
-              { kind: "endSession", sessionId: session.sessionId },
-              { kind: "summarize", sessionId: session.sessionId },
+              { kind: "finalize", sessionId: session.sessionId },
               { kind: "showWindow", visible: false },
               tellWindow({ isActive: false, mode: "end" }),
               { kind: "resetConversation" },

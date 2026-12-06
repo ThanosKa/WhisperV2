@@ -17,9 +17,10 @@ import {
   type WindowsRecorder,
 } from "@/tests/support/windows-recorder";
 
-const answer = JSON.stringify({
+const insightAnswer = JSON.stringify({
   sections: [{ type: "insights", items: ["The team agreed on a plan"] }],
 });
+let answer: string;
 
 let repositories: Repositories;
 let windows: WindowsRecorder;
@@ -87,6 +88,7 @@ beforeEach(() => {
   sessionId = created;
   windows = createWindowsRecorder({ open: ["listen"] });
   requests = [];
+  answer = insightAnswer;
 });
 
 afterEach(() => {
@@ -289,5 +291,31 @@ describe("a session resumed after a restart (B26)", () => {
       ),
     );
     expect(repositories.conversations.of(sessionId).summary()).toBeNull();
+  });
+});
+
+describe("the recap pill", () => {
+  test("leads the actions once the meeting reaches recapStep utterances, and not before", async () => {
+    answer = JSON.stringify({
+      sections: [{ type: "questions", items: ["Who owns the launch?"] }],
+    });
+    build({
+      ...defaultTriggers,
+      smartTrigger: { enabled: false },
+      analysisStep: 2,
+      recapStep: 4,
+    });
+
+    await say([medium, medium, medium, medium]);
+
+    expect(
+      windows
+        .argsSentTo({ window: "listen", channel: "summary-update" })
+        .map(([update]) => update.actions)
+        .slice(1),
+    ).toEqual([
+      ["❓ Who owns the launch?"],
+      ["🗒️ Recap meeting so far", "❓ Who owns the launch?"],
+    ]);
   });
 });

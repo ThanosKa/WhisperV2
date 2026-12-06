@@ -31,7 +31,9 @@ const SEPARATOR: Record<PillKind, string> = {
 export const pill = ({ kind, text }: { kind: PillKind; text: string }) =>
   `${PREFIX[kind]}${SEPARATOR[kind]}${text}`;
 
-export const pillName = ({ kind }: { kind: PillKind }) =>
+export type NamedPillKind = Exclude<PillKind, "question">;
+
+export const pillName = ({ kind }: { kind: NamedPillKind }) =>
   PREFIX[kind].replace(/^[^\p{L}]+/u, "").trim();
 
 export const FIXED_PROMPTS = {

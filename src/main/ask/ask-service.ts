@@ -335,17 +335,12 @@ export function createAskService({
         "Processing message",
       );
 
-      const isInMeeting = Boolean(
-        listenHistory.getCurrentSessionData().sessionId,
-      );
+      const meetingSessionId = listenHistory.getCurrentSessionData().sessionId;
       const analysisContext = listenHistory.getAnalysisContext();
       const userId = userIdOf(currentUser());
 
-      if (isInMeeting) {
-        sessionId = repositories.session.getOrCreateActive({
-          userId,
-          requestedType: "listen",
-        });
+      if (meetingSessionId) {
+        sessionId = meetingSessionId;
         log.info({ sessionId }, "Using meeting session for ask question");
       } else {
         sessionId = repositories.session.create({ userId, type: "ask" });

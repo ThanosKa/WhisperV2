@@ -4,6 +4,7 @@ import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { createPresetRepository } from "@/main/db/repositories/preset";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
+import { shortId } from "@/main/logger/short-id";
 import type { Windows, WindowName } from "@/main/window/window-manager";
 import type { Outcome } from "@/shared/ipc-types";
 import type { ResolvedPreset } from "@/shared/preset";
@@ -51,7 +52,11 @@ export function createPresets({
     try {
       return repository.getPresets({ userId: uid() });
     } catch (error) {
-      log.error({ err: error, uid: uid() }, "Error getting presets");
+      const userId = uid();
+      log.error(
+        { err: error, uid: userId === null ? null : shortId(userId) },
+        "Error getting presets",
+      );
       return [];
     }
   }

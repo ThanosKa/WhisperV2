@@ -3,7 +3,7 @@ import {
   DEFAULT_ACTIONS,
   FIXED_PROMPTS,
   pillName,
-  type PillKind,
+  type NamedPillKind,
 } from "@/shared/summary-prompts";
 
 export type Insight = {
@@ -178,7 +178,7 @@ const PRESET_TITLES: Record<string, string> = {
   school: "Educational Insights",
 };
 
-const GUESSED_TITLES: [title: string, pills: PillKind[]][] = [
+const GUESSED_TITLES: [title: string, pills: NamedPillKind[]][] = [
   ["Sales Insights", ["objection", "salesFollowUp", "search", "define"]],
   ["Recruiting Insights", ["gap", "suggestedQuestion"]],
   ["Support Insights", ["rootCause", "troubleshooting"]],
@@ -196,7 +196,7 @@ export function insightsTitle({
 }): string {
   if (allSummary.length > 0)
     return PRESET_TITLES[presetId ?? ""] ?? "Meeting Introduction";
-  const mentions = (kind: PillKind) =>
+  const mentions = (kind: NamedPillKind) =>
     allActions.some((action) => action.includes(pillName({ kind })));
   const guessed = GUESSED_TITLES.find(([, pills]) => pills.some(mentions));
   if (guessed) return guessed[0];

@@ -148,6 +148,36 @@ describe("a question typed in the Ask window", () => {
     ]);
   });
 
+  test("joins the current Listen session while an older one is still being summarized", async () => {
+    const summarizing = ask.repositories.session.create({
+      userId: "ann",
+      type: "listen",
+    });
+    const current = ask.repositories.session.create({
+      userId: "ann",
+      type: "listen",
+    });
+    ask.listen.sessionId = current;
+    answered("Sure");
+
+    await typeInAsk({ userPrompt: "Summarise" });
+
+    expect(
+      ask.savedSessions().map(({ id, messages }) => ({ id, messages })),
+    ).toEqual(
+      expect.arrayContaining([
+        { id: summarizing, messages: [] },
+        {
+          id: current,
+          messages: [
+            { role: "user", content: "Summarise" },
+            { role: "assistant", content: "Sure" },
+          ],
+        },
+      ]),
+    );
+  });
+
   test("tells every window the quota the answer reports", async () => {
     ask.llm.answer({
       events: ["[DONE]"],

@@ -17,6 +17,20 @@ const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
   "electron-store",
 );
 
+const { lines } = vi.hoisted(() => ({ lines: [] as string[] }));
+
+vi.mock("@/main/logger/logger", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/main/logger/logger")>();
+  return {
+    ...actual,
+    logger: actual.createLogger({
+      level: "debug",
+      pretty: false,
+      destination: { write: (line: string) => void lines.push(line) },
+    }),
+  };
+});
+
 const ann: CurrentUser = {
   kind: "signedIn",
   sessionUuid: "ann-session",
@@ -139,6 +153,18 @@ describe("the preset list", () => {
     });
     user = { kind: "signedOut" };
     expect(appendText().sales).toBe("");
+  });
+
+  test("is empty when the database fails, and the error log carries no full uid", () => {
+    const uid = "uid-ada-4821-7f3c";
+    user = { kind: "signedIn", sessionUuid: "ada-session", profile: { uid } };
+    const presets = launch();
+    lines.length = 0;
+    db.close();
+
+    expect(presets.list()).toEqual([]);
+    expect(lines.join("")).toContain("Error getting presets");
+    expect(lines.filter((line) => line.includes(uid))).toEqual([]);
   });
 });
 

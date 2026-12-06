@@ -328,6 +328,44 @@ describe("an existing database", () => {
   });
 });
 
+describe("a database a dev build left at version 1", () => {
+  test("loses the tables nothing reads and keeps every other row", () => {
+    const file = restore("seeded-v1.7.0.sql");
+    const v1 = new Database(file);
+    migrations[0]?.up(v1);
+    v1.pragma("user_version = 1");
+    v1.close();
+    const kept = withoutDropped(readOnly(file, contents));
+
+    const db = open(file);
+
+    expect(userVersion(db)).toBe(LATEST_VERSION);
+    expect(
+      tables(db).filter((table) => DROPPED_TABLES.includes(table)),
+    ).toEqual([]);
+    expect(contents(db, kept)).toEqual(kept);
+    expect(backups()).toEqual(["whisper.db.backup-v1"]);
+    expect(db.pragma("foreign_key_check")).toEqual([]);
+  });
+});
+
+describe("the migration list", () => {
+  test("has one file per step, numbered by its place in the list", () => {
+    const files = fs
+      .readdirSync(
+        path.join(import.meta.dirname, "../../../src/main/db/migrations"),
+      )
+      .filter((file) => /^\d{3}-.+\.ts$/.test(file))
+      .sort();
+
+    expect(files).toEqual(
+      migrations.map(
+        ({ name }, index) => `${String(index + 1).padStart(3, "0")}-${name}.ts`,
+      ),
+    );
+  });
+});
+
 describe("a database a newer build migrated", () => {
   const fromNewerBuild = (change: (db: Database.Database) => void) => {
     const file = path.join(dir, "whisper.db");

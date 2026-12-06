@@ -5,7 +5,7 @@ const root = require("path").join(__dirname, "..", "..");
 const baseline = "src/main/db/migrations/001-baseline.ts";
 const dropMigration = "src/main/db/migrations/002-drop-dead-tables.ts";
 const dead = ["provider_settings", "shortcuts", "permissions"];
-const pattern = `provider_settings|(FROM|INTO|UPDATE|TABLE|JOIN)[[:space:]]+"?(shortcuts|permissions)\\b`;
+const pattern = `provider_settings|(FROM|INTO|UPDATE|TABLE|JOIN)[[:space:]]+"?(shortcuts|permissions)([^[:alnum:]_]|$)`;
 
 const callers = (() => {
   try {
@@ -15,6 +15,7 @@ const callers = (() => {
         "grep",
         "-n",
         "--untracked",
+        "-i",
         "-E",
         pattern,
         "--",

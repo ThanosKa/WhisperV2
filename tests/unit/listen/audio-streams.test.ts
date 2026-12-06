@@ -5,7 +5,7 @@ import {
   type AudioStreams,
   type TranscriptEvent,
 } from "@/main/listen/stt/audio-streams";
-import type { CurrentUser } from "@/main/db/current-user";
+import type { CurrentUser } from "@/main/auth/current-user";
 import { createLeaseClient } from "@/main/listen/stt/lease-client";
 import { createSystemAudioDump } from "@/main/listen/stt/system-audio-dump";
 import {

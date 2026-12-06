@@ -2,7 +2,6 @@ import type Database from "better-sqlite3";
 import { z } from "zod";
 import { logger } from "@/main/logger/logger";
 import { errorMessage } from "@/main/logger/errors";
-import { SessionIdSchema } from "@/shared/session-id";
 import { nowSeconds } from "@/main/db/now-seconds";
 
 const log = logger.child({ module: "UserRepository" });
@@ -50,8 +49,6 @@ export function mergeCloudPlan<Row extends UserRow>({
   };
 }
 
-const SessionIdRowSchema = z.object({ id: SessionIdSchema });
-
 export function createUserRepository({ db }: { db: Database.Database }) {
   function findOrCreate(
     user: NewUser | null | undefined,
@@ -75,19 +72,11 @@ export function createUserRepository({ db }: { db: Database.Database }) {
         `;
 
     try {
-      log.info(
-        { uid, displayName: safeDisplayName, email: safeEmail },
-        "Creating or updating user",
-      );
       db.prepare(query).run(uid, safeDisplayName, safeEmail, now);
       const result = getById({ userId: uid });
-      log.info({ uid, user: result }, "User operation successful");
       return result;
     } catch (err) {
-      log.error(
-        { err, uid, displayName: safeDisplayName, email: safeEmail },
-        "Failed to find or create user",
-      );
+      log.error({ err }, "Failed to find or create user");
       throw new Error(
         `Failed to create user in database: ${errorMessage(err)}`,
       );
@@ -99,73 +88,12 @@ export function createUserRepository({ db }: { db: Database.Database }) {
   }: {
     userId: string | null | undefined;
   }): UserRow | null | undefined {
-    log.info({ uid }, "getById called");
-
-    if (!uid) {
-      log.info({ uid }, "Invalid uid provided, returning null");
-      return null;
-    }
+    if (!uid) return null;
 
     const row = db.prepare("SELECT * FROM users WHERE uid = ?").get(uid);
     const result = row === undefined ? undefined : UserRowSchema.parse(row);
-    log.info({ uid, user: result }, "getById result");
-
-    if (!result) {
-      log.info({ uid }, "No user found in the local database yet");
-    }
-
     return result;
   }
 
-  function update({
-    userId,
-    displayName,
-  }: {
-    userId: string | null;
-    displayName: string;
-  }): { changes: number } | null {
-    if (!userId) {
-      log.warn("Cannot update user: not authenticated");
-      return null;
-    }
-    const uid = userId;
-    const result = db
-      .prepare("UPDATE users SET display_name = ? WHERE uid = ?")
-      .run(displayName, uid);
-    return { changes: result.changes };
-  }
-
-  function deleteById({ userId: uid }: { userId: string | null }): {
-    success: true;
-  } {
-    const userSessions = z
-      .array(SessionIdRowSchema)
-      .parse(db.prepare("SELECT id FROM sessions WHERE uid = ?").all(uid));
-    const sessionIds = userSessions.map((s) => s.id);
-
-    const transaction = db.transaction(() => {
-      if (sessionIds.length > 0) {
-        const placeholders = sessionIds.map(() => "?").join(",");
-        db.prepare(
-          `DELETE FROM transcripts WHERE session_id IN (${placeholders})`,
-        ).run(...sessionIds);
-        db.prepare(
-          `DELETE FROM ai_messages WHERE session_id IN (${placeholders})`,
-        ).run(...sessionIds);
-        db.prepare(
-          `DELETE FROM summaries WHERE session_id IN (${placeholders})`,
-        ).run(...sessionIds);
-        db.prepare(`DELETE FROM sessions WHERE uid = ?`).run(uid);
-      }
-      db.prepare(
-        "DELETE FROM prompt_presets WHERE uid = ? AND is_default = 0",
-      ).run(uid);
-      db.prepare("DELETE FROM users WHERE uid = ?").run(uid);
-    });
-
-    transaction();
-    return { success: true };
-  }
-
-  return { findOrCreate, getById, update, deleteById };
+  return { findOrCreate, getById };
 }

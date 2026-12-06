@@ -146,43 +146,6 @@ describe("user repository", () => {
     expect(users.getById({ userId: null })).toBeNull();
   });
 
-  test("update changes one user and does nothing without a user", () => {
-    const users = createUserRepository({ db });
-    users.findOrCreate(newUser("ann"));
-    users.findOrCreate(newUser("bob"));
-
-    expect(users.update({ userId: "ann", displayName: "Anna" })).toEqual({
-      changes: 1,
-    });
-    expect(users.update({ userId: null, displayName: "Nobody" })).toBeNull();
-    expect(users.getById({ userId: "ann" })?.display_name).toBe("Anna");
-    expect(users.getById({ userId: "bob" })?.display_name).toBe("Name of bob");
-  });
-
-  test("deleteById removes that user, their sessions and custom presets, and no one else", () => {
-    const users = createUserRepository({ db });
-    const sessions = createSessionRepository({ db });
-    users.findOrCreate(newUser("ann"));
-    users.findOrCreate(newUser("bob"));
-    sessions.create({ userId: "ann" });
-    const bobSession = sessions.create({ userId: "bob" });
-    db.prepare(
-      "INSERT INTO prompt_presets (id, uid, title, prompt, is_default) VALUES ('p-ann', 'ann', 'Mine', 'x', 0)",
-    ).run();
-
-    users.deleteById({ userId: "ann" });
-
-    expect(users.getById({ userId: "ann" })).toBeUndefined();
-    expect(sessions.getAllByUserId({ userId: "ann" })).toEqual([]);
-    expect(
-      db
-        .prepare("SELECT COUNT(*) AS n FROM prompt_presets WHERE uid = 'ann'")
-        .get(),
-    ).toEqual({ n: 0 });
-    expect(bobSession && sessions.getById(bobSession)).toBeDefined();
-    expect(users.getById({ userId: "bob" })).toBeDefined();
-  });
-
   test("mergeCloudPlan adds the plan to a local row, or builds a row from the cloud profile", () => {
     const row = {
       uid: "ann",

@@ -16,9 +16,6 @@ const userState = ({
   isLoggedIn: boolean;
   email?: string | null;
 }): UserState => ({
-  currentUserMode: isLoggedIn ? "webapp" : "unauthenticated",
-  hasCurrentUser: isLoggedIn,
-  currentUserId: isLoggedIn ? "u1" : null,
   isLoggedIn,
   currentUser: isLoggedIn ? { uid: "u1", email } : null,
 });

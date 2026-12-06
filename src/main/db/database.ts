@@ -3,10 +3,8 @@ import fs from "fs";
 import path from "path";
 import { z } from "zod";
 import { logger } from "@/main/logger/logger";
-import { DEFAULT_USER_ID } from "./default-user";
 import { migrations as releasedMigrations } from "./migrations/migrations";
 import type { Migration } from "./migrations/migrations";
-import { nowSeconds } from "./now-seconds";
 import { tableColumns } from "./table-columns";
 
 const log = logger.child({ module: "Database" });
@@ -81,7 +79,6 @@ export function openDatabase({
       log.info({ from: version, to: migrations.length }, "Migrations applied");
     }
     db.pragma("foreign_keys = ON");
-    insertDefaultUser(db);
     deleteEmptySessions(db);
   } catch (err) {
     db.close();
@@ -202,13 +199,6 @@ const requireKnownShape = ({
       required,
     });
   }
-};
-
-const insertDefaultUser = (db: Database.Database) => {
-  const now = nowSeconds();
-  db.prepare(
-    "INSERT OR IGNORE INTO users (uid, display_name, email, created_at) VALUES (?, ?, ?, ?)",
-  ).run(DEFAULT_USER_ID, "Default User", "contact@whisper.app", now);
 };
 
 const deleteEmptySessions = (db: Database.Database) => {

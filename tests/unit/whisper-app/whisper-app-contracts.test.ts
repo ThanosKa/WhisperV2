@@ -1,7 +1,7 @@
 import Store from "electron-store";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { startAuth } from "@/main/auth/auth";
-import type { CurrentUser } from "@/main/db/current-user";
+import type { CurrentUser } from "@/main/auth/current-user";
 import {
   createLeaseClient,
   type LeaseId,

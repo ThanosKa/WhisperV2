@@ -1,20 +1,16 @@
-import { z } from "zod";
 import type { Windows } from "@/main/window/window-manager";
 import { handle, on } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { Auth } from "./auth";
-import type { CurrentUser } from "@/main/db/current-user";
+import type { CurrentUser } from "@/main/auth/current-user";
 import { toUserState } from "./user-state";
 
 const log = logger.child({ module: "AuthIpc" });
 
 type AuthIpcDependencies = {
   auth: Pick<Auth, "currentUser" | "startSignIn" | "signOut" | "subscribe">;
-  windows: Pick<
-    Windows,
-    "openWindowNames" | "send" | "broadcast" | "executeJavaScript" | "reload"
-  >;
+  windows: Pick<Windows, "openWindowNames" | "send" | "broadcast" | "reload">;
 };
 
 export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
@@ -39,11 +35,6 @@ export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
   });
 }
 
-const LocalStorageClearSchema = z.object({
-  cleared: z.boolean(),
-  error: z.string().optional(),
-});
-
 function broadcastUserState({
   user,
   windows,
@@ -53,7 +44,7 @@ function broadcastUserState({
 }) {
   const userState = toUserState(user);
   log.info(
-    { uid: userState.currentUserId, isLoggedIn: userState.isLoggedIn },
+    { isLoggedIn: userState.isLoggedIn },
     "Broadcasting user state change",
   );
 
@@ -61,42 +52,6 @@ function broadcastUserState({
     windows.send({ window, channel: "user-state-changed", args: [userState] });
     if (userState.isLoggedIn) continue;
 
-    log.info({ window }, "Clearing user from local webapp localStorage");
-    windows
-      .executeJavaScript({
-        window,
-        code: `
-                    (() => {
-                        try {
-                            localStorage.removeItem('whisper_user');
-                            window.dispatchEvent(new Event('userInfoChanged'));
-                            return { cleared: true };
-                        } catch (error) {
-                            return { cleared: false, error: String(error) };
-                        }
-                    })()
-                `,
-      })
-      .then((result) => {
-        const clear = LocalStorageClearSchema.safeParse(result);
-        if (!clear.success) return;
-        if (clear.data.cleared)
-          log.info(
-            { window },
-            "Local webapp user data cleared (unauthenticated)",
-          );
-        else
-          log.warn(
-            { window, error: clear.data.error },
-            "Failed to clear user from localStorage",
-          );
-      })
-      .catch((error: unknown) => {
-        log.info(
-          { window, error: errorMessage(error) },
-          "Failed to execute localStorage clear script",
-        );
-      });
     try {
       windows.reload({ window });
     } catch (error) {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ReadCurrentUser } from "@/main/db/current-user";
+import type { ReadCurrentUser } from "@/main/auth/current-user";
 import { errorMessage } from "@/main/logger/errors";
 import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
 

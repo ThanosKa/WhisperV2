@@ -1,5 +1,5 @@
 import type { Repositories } from "@/main/db/create-repositories";
-import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
+import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import { mergeCloudPlan } from "@/main/db/repositories/user";
 import type { Logger } from "@/main/logger/logger";
 import type { DashboardData } from "@/main/webStack/dashboard-data";

@@ -161,12 +161,10 @@ describe("a new database", () => {
     expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
   });
 
-  test("has the default user and no preset rows (presets are code)", () => {
+  test("a fresh database has no users and no preset rows (auth owns the user, presets are code)", () => {
     const db = open(":memory:");
 
-    expect(db.prepare("SELECT uid FROM users").pluck().all()).toEqual([
-      "default_user",
-    ]);
+    expect(db.prepare("SELECT uid FROM users").pluck().all()).toEqual([]);
     expect(db.prepare("SELECT id FROM prompt_presets").pluck().all()).toEqual(
       [],
     );

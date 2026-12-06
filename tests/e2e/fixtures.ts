@@ -11,7 +11,6 @@ import {
 import { APP_ROOT } from "./app-root";
 import {
   FAKE_SESSION_UUID,
-  FAKE_USER,
   startFakeServer,
   type FakeServer,
 } from "./fake-server";
@@ -119,7 +118,7 @@ const seedLoggedInSession = async ({
 }: {
   userDataDir: string;
 }) => {
-  const store = { sessionUuid: FAKE_SESSION_UUID, userProfile: FAKE_USER };
+  const store = { sessionUuid: FAKE_SESSION_UUID };
   await fs.writeFile(
     path.join(userDataDir, "auth-session.json"),
     JSON.stringify(store),

@@ -6,9 +6,6 @@ export type Outcome<Success extends object = Record<never, never>> =
   | { success: false; error: string };
 
 export type UserState = {
-  currentUserMode: "unauthenticated" | "webapp";
-  hasCurrentUser: boolean;
-  currentUserId: string | null;
   isLoggedIn: boolean;
   currentUser: {
     uid: string;

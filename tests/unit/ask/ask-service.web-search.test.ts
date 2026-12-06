@@ -85,6 +85,8 @@ describe("what Ask asks the server for", () => {
   });
 });
 
+const answers = () => ask.states().map(({ thread }) => thread.at(-1)?.answer);
+
 describe("the search events the Ask window is sent", () => {
   test('"searching" shows the search, with its query once the server names it', async () => {
     ask.llm.answer({
@@ -93,24 +95,24 @@ describe("the search events the Ask window is sent", () => {
 
     await askWithSearch({ userPrompt: "Test search" });
 
-    const states = ask.states();
-    expect(states).toContainEqual(
-      expect.objectContaining({
-        isSearching: true,
-        searchCompleted: false,
-        searchQuery: null,
-      }),
-    );
-    expect(states).toContainEqual(
-      expect.objectContaining({
-        isSearching: true,
-        searchQuery: "Apple stock",
-      }),
-    );
-    expect(ask.lastState()).toMatchObject({
-      isSearching: true,
-      searchQuery: "Apple stock",
-      isStreaming: false,
+    expect(answers()).toContainEqual({
+      kind: "streaming",
+      text: "",
+      citations: [],
+      searching: true,
+      searchQueries: [],
+    });
+    expect(answers()).toContainEqual({
+      kind: "streaming",
+      text: "",
+      citations: [],
+      searching: true,
+      searchQueries: ["Apple stock"],
+    });
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "",
+      citations: [],
     });
   });
 
@@ -126,18 +128,10 @@ describe("the search events the Ask window is sent", () => {
 
     await askWithSearch({ userPrompt: "Test search" });
 
-    expect(ask.states()).toContainEqual(
-      expect.objectContaining({
-        isSearching: false,
-        searchCompleted: true,
-        currentResponse: "Apple",
-      }),
+    expect(answers()).toContainEqual(
+      expect.objectContaining({ searching: false, text: "Apple" }),
     );
-    expect(ask.lastState()).toMatchObject({
-      isSearching: false,
-      searchCompleted: true,
-      currentResponse: "Apple stock",
-    });
+    expect(ask.answerText()).toBe("Apple stock");
   });
 
   test("the citations are shown, and end the search", async () => {
@@ -151,17 +145,42 @@ describe("the search events the Ask window is sent", () => {
 
     await askWithSearch({ userPrompt: "Test search" });
 
-    expect(ask.states()).toContainEqual(
+    expect(answers()).toContainEqual(
       expect.objectContaining({
         citations: sources,
-        isSearching: false,
-        searchCompleted: true,
-        currentResponse: "",
+        searching: false,
+        text: "",
       }),
     );
-    expect(ask.lastState()).toMatchObject({
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "Result",
       citations: sources,
-      currentResponse: "Result",
+    });
+  });
+
+  test("a citation without a title or a valid URL is dropped where the stream is read", async () => {
+    ask.llm.answer({
+      events: [
+        JSON.stringify({
+          citations: [
+            { url: "not a url", title: "Broken" },
+            { url: "https://ok.com", title: "Kept", snippet: "extra" },
+            { url: "https://untitled.com" },
+            "a string",
+          ],
+        }),
+        token("Result"),
+        "[DONE]",
+      ],
+    });
+
+    await askWithSearch({ userPrompt: "Test search" });
+
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "Result",
+      citations: [{ url: "https://ok.com", title: "Kept" }],
     });
   });
 
@@ -172,13 +191,10 @@ describe("the search events the Ask window is sent", () => {
 
     await askWithSearch({ userPrompt: "Test search" });
 
-    expect(ask.states().map((state) => state.searchQuery)).not.toContainEqual({
-      entire: "json",
-    });
-    expect(ask.lastState()).toMatchObject({
-      searchQuery: null,
-      currentResponse: "Result",
-    });
+    expect(answers()).toContainEqual(
+      expect.objectContaining({ searching: true, searchQueries: [] }),
+    );
+    expect(ask.answerText()).toBe("Result");
   });
 
   test("a line that is not a known event is skipped", async () => {
@@ -188,33 +204,50 @@ describe("the search events the Ask window is sent", () => {
 
     await askWithSearch({ userPrompt: "Test search" });
 
-    expect(ask.lastState().currentResponse).toBe("Fine");
-    expect(ask.streamErrors()).toEqual([]);
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "Fine",
+      citations: [],
+    });
   });
 
-  test("a new question starts with no search shown", async () => {
+  test("a new question is a new turn, with no search shown, below the first", async () => {
+    const sources = [{ url: "https://a.com", title: "A" }];
     ask.llm.answer({
-      events: [
-        searching("old query"),
-        citations([{ url: "https://a.com", title: "A" }]),
-        "[DONE]",
-      ],
+      events: [searching("old query"), citations(sources), "[DONE]"],
     });
     await askWithSearch({ userPrompt: "First" });
 
     ask.llm.holdOpen({ events: [] });
     const second = askWithSearch({ userPrompt: "Second" });
 
-    expect(ask.lastState()).toMatchObject({
-      currentQuestion: "Second",
-      isLoading: true,
-      isSearching: false,
-      searchCompleted: false,
-      searchQuery: null,
-      citations: [],
-    });
+    expect(ask.lastState().thread).toEqual([
+      expect.objectContaining({
+        question: "First",
+        answer: { kind: "done", text: "", citations: sources },
+      }),
+      expect.objectContaining({
+        question: "Second",
+        answer: { kind: "waiting" },
+      }),
+    ]);
     ask.askService.interruptStream();
     await second;
+  });
+
+  test("a new question while one streams marks the first interrupted", async () => {
+    ask.llm.holdOpen({ events: [token("Half")] });
+    const first = askWithSearch({ userPrompt: "First" });
+    await expect.poll(() => ask.answerText()).toBe("Half");
+
+    ask.llm.answer({ events: [token("Second answer"), "[DONE]"] });
+    await askWithSearch({ userPrompt: "Second" });
+    await first;
+
+    expect(ask.lastState().thread.map(({ answer }) => answer)).toEqual([
+      { kind: "interrupted", text: "Half", citations: [] },
+      { kind: "done", text: "Second answer", citations: [] },
+    ]);
   });
 });
 
@@ -232,15 +265,13 @@ describe("several searches in one answer", () => {
 
     await askWithSearch({ userPrompt: "Tell me about Tesla" });
 
-    const queries = ask
-      .states()
-      .filter((state) => state.isSearching)
-      .map((state) => state.searchQuery);
-    expect(queries).toEqual(["TSLA stock", "Tesla AI news"]);
-    expect(ask.lastState()).toMatchObject({
-      searchQuery: "Tesla AI news",
-      currentResponse: "Tesla at $481. Tesla announced...",
-    });
+    const searches = answers().flatMap((answer) =>
+      answer?.kind === "streaming" && answer.searching
+        ? [answer.searchQueries]
+        : [],
+    );
+    expect(searches).toEqual([["TSLA stock"], ["TSLA stock", "Tesla AI news"]]);
+    expect(ask.answerText()).toBe("Tesla at $481. Tesla announced...");
   });
 
   test("show the final citations from every search", async () => {
@@ -261,9 +292,10 @@ describe("several searches in one answer", () => {
 
     await askWithSearch({ userPrompt: "Complex query" });
 
-    expect(ask.lastState()).toMatchObject({
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "First result. Second result.",
       citations: sources,
-      currentResponse: "First result. Second result.",
     });
   });
 });

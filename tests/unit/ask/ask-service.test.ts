@@ -42,17 +42,21 @@ describe("a question typed in the Ask window", () => {
       }),
     ).resolves.toEqual({ success: true });
 
-    expect(ask.states().map((state) => state.currentResponse)).toContain(
-      "Hello",
-    );
-    expect(ask.lastState()).toMatchObject({
-      currentQuestion: "✨ what is the main topic of this meeting? And more.",
-      currentResponse: "Hello world",
+    expect(ask.states().map(({ thread }) => thread[0]?.answer)).toContainEqual({
+      kind: "streaming",
+      text: "Hello",
+      citations: [],
+      searching: false,
+      searchQueries: [],
     });
-    expect(ask.lastState()).toMatchObject({
-      isLoading: false,
-      isStreaming: false,
-    });
+    expect(ask.lastState().thread).toEqual([
+      {
+        id: expect.any(Number),
+        question: "✨ what is the main topic of this meeting? And more.",
+        screenshot: null,
+        answer: { kind: "done", text: "Hello world", citations: [] },
+      },
+    ]);
     expect(ask.savedSessions()).toEqual([
       expect.objectContaining({
         session_type: "ask",
@@ -76,6 +80,14 @@ describe("a question typed in the Ask window", () => {
 
     expect(ask.savedSessions().map((session) => session.title)).toEqual([
       "One two three four five six seven eight nine ten eleven twelve",
+    ]);
+  });
+
+  test("keeps digits, # and * in the session title", async () => {
+    await typeInAsk({ userPrompt: "Q3 revenue #1 * 2 🚀" });
+
+    expect(ask.savedSessions().map((session) => session.title)).toEqual([
+      "Q3 revenue #1 * 2",
     ]);
   });
 
@@ -156,6 +168,62 @@ describe("a question typed in the Ask window", () => {
   });
 });
 
+describe("an answer whose stream is cut at any byte", () => {
+  const event = (content: string) => `data: ${token(content)}\n\n`;
+
+  test("a data: line split across two reads still reaches the answer and the saved message", async () => {
+    const second = event(" world");
+    ask.llm.answerChunks({
+      chunks: [
+        event("Hello"),
+        second.slice(0, 3),
+        second.slice(3),
+        "data: [DONE]\n\n",
+      ],
+    });
+
+    await typeInAsk({ userPrompt: "Say hello" });
+
+    expect(ask.answerText()).toBe("Hello world");
+    expect(ask.savedSessions()[0]?.messages.at(-1)).toEqual({
+      role: "assistant",
+      content: "Hello world",
+    });
+  });
+
+  test("a JSON event split inside its payload still reaches the answer", async () => {
+    const whole = event("Hello world");
+    const insideJson = whole.indexOf("delta") + 2;
+    ask.llm.answerChunks({
+      chunks: [
+        whole.slice(0, insideJson),
+        whole.slice(insideJson),
+        "data: [DONE]\n\n",
+      ],
+    });
+
+    await typeInAsk({ userPrompt: "Say hello" });
+
+    expect(ask.answerText()).toBe("Hello world");
+  });
+
+  test("a Greek character whose two UTF-8 bytes land in two reads reaches the answer intact", async () => {
+    const bytes = new TextEncoder().encode(`${event("Γειά")}data: [DONE]\n\n`);
+    const insideGamma = bytes.indexOf(0xce) + 1;
+    ask.llm.answerChunks({
+      chunks: [bytes.slice(0, insideGamma), bytes.slice(insideGamma)],
+    });
+
+    await typeInAsk({ userPrompt: "Say hello in Greek" });
+
+    expect(ask.answerText()).toBe("Γειά");
+    expect(ask.savedSessions()[0]?.messages.at(-1)).toEqual({
+      role: "assistant",
+      content: "Γειά",
+    });
+  });
+});
+
 describe("screen capture", () => {
   test("is on at startup: a typed question goes with a screenshot of the screen", async () => {
     expect(ask.askService.getState().useScreenCapture).toBe(true);
@@ -170,9 +238,10 @@ describe("screen capture", () => {
         image_url: { url: `data:image/jpeg;base64,${SCREENSHOT}` },
       },
     ]);
-    expect(
-      ask.states().some((state) => state.screenshotData?.base64 === SCREENSHOT),
-    ).toBe(true);
+    expect(ask.lastTurn().screenshot).toEqual({
+      base64: SCREENSHOT,
+      timestamp: expect.any(Number),
+    });
   });
 
   test("a typed question goes without one when capture is off in the Ask window", async () => {
@@ -224,7 +293,7 @@ describe("screen capture", () => {
 });
 
 describe("closing Ask", () => {
-  test("keeps the screen capture setting, and sends the search fields at their defaults", async () => {
+  test("keeps the screen capture setting, and empties the thread", async () => {
     ask.askService.setUseScreenCapture({ useScreenCapture: false });
     ask.llm.answer({
       events: [
@@ -238,18 +307,9 @@ describe("closing Ask", () => {
     await ask.askService.closeAskWindow();
 
     expect(ask.lastState()).toEqual({
-      isLoading: false,
-      isStreaming: false,
-      currentQuestion: "",
-      currentResponse: "",
+      thread: [],
       showTextInput: true,
-      interrupted: false,
-      screenshotData: null,
       useScreenCapture: false,
-      isSearching: false,
-      searchCompleted: false,
-      searchQuery: null,
-      citations: [],
     });
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
@@ -261,17 +321,12 @@ describe("closing Ask", () => {
   test("stops the answer being streamed", async () => {
     ask.llm.holdOpen({ events: [token("Half")] });
     const sending = typeInAsk({ userPrompt: "Long answer please" });
-    await vi.waitFor(() =>
-      expect(ask.lastState().currentResponse).toBe("Half"),
-    );
+    await vi.waitFor(() => expect(ask.answerText()).toBe("Half"));
 
     await ask.askService.closeAskWindow();
     await sending;
 
-    expect(ask.lastState()).toMatchObject({
-      currentResponse: "",
-      isStreaming: false,
-    });
+    expect(ask.lastState().thread).toEqual([]);
     expect(ask.savedSessions()[0]?.messages).toEqual([
       { role: "user", content: "Long answer please" },
       { role: "assistant", content: "Half" },
@@ -315,16 +370,12 @@ describe("the Ask button", () => {
     expect(ask.lastState().showTextInput).toBe(false);
 
     await ask.askService.toggleAskButton();
-    expect(ask.lastState()).toMatchObject({
-      showTextInput: true,
-      currentResponse: "An answer",
-    });
+    expect(ask.lastState().showTextInput).toBe(true);
+    expect(ask.answerText()).toBe("An answer");
 
     await ask.askService.toggleAskButton();
-    expect(ask.lastState()).toMatchObject({
-      showTextInput: false,
-      currentResponse: "An answer",
-    });
+    expect(ask.lastState().showTextInput).toBe(false);
+    expect(ask.answerText()).toBe("An answer");
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
   });
 });
@@ -333,19 +384,16 @@ describe("interrupting", () => {
   test("stops the stream, shows the input, and keeps the part already answered", async () => {
     ask.llm.holdOpen({ events: [token("Hel"), token("lo")] });
     const sending = typeInAsk({ userPrompt: "Tell me a story" });
-    await vi.waitFor(() =>
-      expect(ask.lastState().currentResponse).toBe("Hello"),
-    );
+    await vi.waitFor(() => expect(ask.answerText()).toBe("Hello"));
 
     ask.askService.interruptStream();
 
     await expect(sending).resolves.toEqual({ success: true });
-    expect(ask.lastState()).toMatchObject({
-      isLoading: false,
-      isStreaming: false,
-      showTextInput: true,
-      interrupted: true,
-      currentResponse: "Hello",
+    expect(ask.lastState().showTextInput).toBe(true);
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "interrupted",
+      text: "Hello",
+      citations: [],
     });
     expect(ask.savedSessions()[0]?.messages).toEqual([
       { role: "user", content: "Tell me a story" },
@@ -369,14 +417,38 @@ describe("a failed request", () => {
     expect(ask.llm.payloads).toHaveLength(2);
     expect(ask.llm.payloads[1]).toEqual({
       profile: "whisper",
-      userContent: "User Request: What is on my screen?",
+      userContent: "What is on my screen?",
       context: {
         transcript: "No conversation history available.",
         previousItems: [],
       },
     });
-    expect(ask.lastState().currentResponse).toBe("From the text");
-    expect(ask.streamErrors()).toEqual([]);
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "From the text",
+      citations: [],
+    });
+  });
+
+  test("a suggested search retried as text only asks the same question, still with web search", async () => {
+    ask.llm.fail({ error: new Error("LLM stream API error: 400 Bad Request") });
+    answered("From the text");
+
+    await ask.askService.sendMessageManual({
+      userPrompt: "🌐 Search: Q3 revenue|Q3 revenue 2026",
+      useScreenCapture: true,
+      webSearchEnabled: false,
+    });
+
+    const [first, retry] = ask.llm.payloads;
+    expect(first).toMatchObject({
+      forceSearch: true,
+      userContent: [
+        { type: "text", text: "Q3 revenue 2026" },
+        expect.anything(),
+      ],
+    });
+    expect(retry).toEqual({ ...first, userContent: "Q3 revenue 2026" });
   });
 
   test("without a screenshot, shows the error in the Ask window and gives the input back", async () => {
@@ -390,24 +462,23 @@ describe("a failed request", () => {
     });
 
     expect(ask.llm.payloads).toHaveLength(1);
-    expect(ask.streamErrors()).toEqual([
-      "LLM stream API error: 500 Internal Server Error",
-    ]);
-    expect(ask.lastState()).toMatchObject({
-      isLoading: false,
-      isStreaming: false,
-      showTextInput: true,
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "failed",
+      error: "LLM stream API error: 500 Internal Server Error",
     });
+    expect(ask.lastState().showTextInput).toBe(true);
   });
 
-  test("over the quota, tells the Ask window the quota is used up", async () => {
+  test("over the quota, the failed answer carries the 429 the Ask window names", async () => {
     ask.llm.fail({
-      error: new Error("LLM stream API error: 429 Too Many Requests"),
+      error: new Error("LLM stream API error: 429 Daily limit reached"),
     });
 
     await typeInAsk({ userPrompt: "Hi" });
 
-    expect(ask.streamErrors()).toEqual(["quota_exceeded"]);
+    expect(ask.failures()).toEqual([
+      "LLM stream API error: 429 Daily limit reached",
+    ]);
   });
 });
 

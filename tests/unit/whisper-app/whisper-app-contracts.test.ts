@@ -9,6 +9,7 @@ import {
 import { createSummaryService } from "@/main/listen/summary/summary-service";
 import { createLlmClient } from "@/main/llm/llm-client";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
+import { streamErrorText } from "@/renderer/ask/ask-state";
 import { SCREENSHOT, createAskSetup } from "@/tests/unit/ask/ask-setup";
 import {
   CLIENT_VERSIONS,
@@ -434,7 +435,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
     }).chat({ profile: "comprehensive_summary", userContent: "" });
   };
 
-  test.fails("a 429 { success: false, error, code } rejects with WhisperAPP's error text", async () => {
+  test("a 429 { success: false, error, code } rejects with WhisperAPP's error text", async () => {
     await expect(
       chatRefusedWith({
         status: 429,
@@ -443,10 +444,29 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
     ).rejects.toThrow("Rate limit exceeded. Please try again later.");
   });
 
-  test.fails("a session 401 { success: false, error: 'Invalid session', code: 401 } rejects with WhisperAPP's error text", async () => {
+  test("a session 401 { success: false, error: 'Invalid session', code: 401 } rejects with WhisperAPP's error text", async () => {
     await expect(
       chatRefusedWith({ status: 401, error: "Invalid session" }),
     ).rejects.toThrow("Invalid session");
+  });
+
+  test("a 200 { success: true, content: string, usageMetadata } resolves with content", async () => {
+    whisperApp.answerOnceWith({
+      path: "/api/llm/chat",
+      body: {
+        success: true,
+        content: "The answer",
+        usageMetadata: { totalTokens: 3, promptTokens: 2, completionTokens: 1 },
+      },
+    });
+
+    await expect(
+      createLlmClient({
+        apiBaseUrl: whisperApp.baseUrl,
+        fetch: desktopFetch(),
+        currentUser: () => signedIn,
+      }).chat({ profile: "comprehensive_summary", userContent: "" }),
+    ).resolves.toEqual({ content: "The answer" });
   });
 });
 
@@ -505,8 +525,16 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
     });
   });
 
-  test("without a transcript it sends a placeholder transcript, with web search forceSearch true", async () => {
+  test("without a transcript it sends the placeholder WhisperAPP drops from the prompt (DESKTOP_EMPTY_HISTORY), with web search forceSearch true", async () => {
     await typeInAsk({ userPrompt: "Latest news?", webSearchEnabled: true });
+
+    expect(onlyRequestTo("/api/llm/stream").body).toMatchObject({
+      context: {
+        transcript: expect.stringContaining(
+          "No conversation history available",
+        ),
+      },
+    });
 
     expect(onlyRequestTo("/api/llm/stream").body).toEqual({
       profile: "whisper",
@@ -560,9 +588,10 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
 
     await typeInAsk({ userPrompt: "Say hello" });
 
-    expect(ask.lastState()).toMatchObject({
-      currentResponse: "Hello wide world",
-      isStreaming: false,
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "Hello wide world",
+      citations: [],
     });
   });
 
@@ -582,22 +611,22 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
 
     await typeInAsk({ userPrompt: "Search it", webSearchEnabled: true });
 
-    expect(ask.states()).toContainEqual(
+    expect(
+      ask.states().map(({ thread }) => thread.at(-1)?.answer),
+    ).toContainEqual(
       expect.objectContaining({
-        isSearching: true,
-        searchQuery: "launch news",
+        searching: true,
+        searchQueries: ["launch news"],
       }),
     );
-    expect(ask.lastState()).toMatchObject({
-      currentResponse: "Found it",
-      isSearching: false,
-      searchCompleted: true,
-      searchQuery: "launch news",
-      citations,
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "Found it",
+      citations: [{ url: "https://example.com/a", title: "A" }],
     });
   });
 
-  test.fails("an event split across two chunks still reaches the answer", async () => {
+  test("an event split across two chunks still reaches the answer", async () => {
     const split = text(" world");
     whisperApp.streamOnceWith({
       chunks: [text("Hello"), split.slice(0, 20), split.slice(20), done],
@@ -605,10 +634,10 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
 
     await typeInAsk({ userPrompt: "Say hello" });
 
-    expect(ask.lastState().currentResponse).toBe("Hello world");
+    expect(ask.answerText()).toBe("Hello world");
   });
 
-  test.fails("a Greek character whose UTF-8 bytes are split across two chunks reaches the answer intact", async () => {
+  test("a Greek character whose UTF-8 bytes are split across two chunks reaches the answer intact", async () => {
     const bytes = new TextEncoder().encode(`${text("Γειά")}${done}`);
     const insideGamma = bytes.indexOf(0xce) + 1;
     whisperApp.streamOnceWith({
@@ -617,7 +646,7 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
 
     await typeInAsk({ userPrompt: "Say hello in Greek" });
 
-    expect(ask.lastState().currentResponse).toBe("Γειά");
+    expect(ask.answerText()).toBe("Γειά");
   });
 
   test("the X-RateLimit-Limit, -Used and -Remaining headers reach every window as quota:update", async () => {
@@ -628,7 +657,7 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
     ).toEqual([[STREAM_QUOTA]]);
   });
 
-  test("a 429 { success: false, error, code } tells the Ask window quota_exceeded", async () => {
+  test("a 429 { success: false, error, code } shows the daily limit in the Ask window", async () => {
     whisperApp.answerOnceWith({
       path: "/api/llm/stream",
       status: 429,
@@ -641,10 +670,14 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
 
     await typeInAsk({ userPrompt: "Hi" });
 
-    expect(ask.streamErrors()).toEqual(["quota_exceeded"]);
+    const [error = ""] = ask.failures();
+    expect(error).toContain("Daily limit reached. Used: 5/5 calls");
+    expect(
+      streamErrorText({ error, apiBaseUrl: "https://www.app-whisper.com" }),
+    ).toContain("**Daily limit reached**");
   });
 
-  test.fails("a session 401 { success: false, error, code } tells the Ask window WhisperAPP's error text", async () => {
+  test("a session 401 { success: false, error, code } tells the Ask window WhisperAPP's error text", async () => {
     whisperApp.answerOnceWith({
       path: "/api/llm/stream",
       status: 401,
@@ -657,7 +690,7 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
 
     await typeInAsk({ userPrompt: "Hi" });
 
-    expect(ask.streamErrors()).toEqual([
+    expect(ask.failures()).toEqual([
       expect.stringContaining("Invalid or unauthenticated session"),
     ]);
   });

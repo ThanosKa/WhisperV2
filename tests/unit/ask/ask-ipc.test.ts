@@ -60,7 +60,7 @@ describe("registerAskIpc", () => {
       profile: "sales_next",
       context: { transcript: "them: what does it cost?" },
     });
-    expect(ask.lastState().currentResponse).toBe("Ten euros");
+    expect(ask.answerText()).toBe("Ten euros");
   });
 
   test("turning screen capture off in the Ask window is what Cmd+Enter then uses", async () => {
@@ -91,14 +91,15 @@ describe("registerAskIpc", () => {
   test("interrupting stops the answer being streamed", async () => {
     ask.llm.holdOpen({ events: [token("Once upon")] });
     const sending = invoke("ask:sendQuestionFromAsk", "A story", false);
-    await expect.poll(() => ask.lastState().currentResponse).toBe("Once upon");
+    await expect.poll(() => ask.answerText()).toBe("Once upon");
 
     await invoke("ask:interruptStream");
 
     await expect(sending).resolves.toEqual({ success: true });
-    expect(ask.lastState()).toMatchObject({
-      interrupted: true,
-      isStreaming: false,
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "interrupted",
+      text: "Once upon",
+      citations: [],
     });
   });
 });

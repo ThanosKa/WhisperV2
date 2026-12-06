@@ -159,10 +159,11 @@ export function resolveProfileForIntent({
   return { profileToUse, useConversationContext, shouldIncludeRole };
 }
 
+const EMOJI =
+  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}/gu;
+
 export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
-  const raw = (prompt || "")
-    .replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, "")
-    .trim();
+  const raw = (prompt || "").replace(EMOJI, "").trim();
   if (!raw) return "";
   const sentence = raw.split(/(?<=[.!?])\s+/)[0] || raw;
   const words = sentence.split(/\s+/).slice(0, 12).join(" ");
@@ -179,8 +180,7 @@ export function expandInsightRequest({
   prompt: string;
 }): { mode: Intent } {
   const text = (userPromptRaw || "").toLowerCase();
-  const stripEmoji = (value: string) =>
-    value.replace(/[\p{Emoji}\p{Extended_Pictographic}]/gu, "").trim();
+  const stripEmoji = (value: string) => value.replace(EMOJI, "").trim();
   const normalized = stripEmoji(text);
 
   if (normalized.includes("draft") && normalized.includes("email")) {

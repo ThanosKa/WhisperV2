@@ -107,7 +107,9 @@ const eventStream = ({ chunks }: { chunks: StreamChunk[] }) =>
 const bodyOf = (body: RequestInit["body"]): unknown =>
   typeof body === "string" ? JSON.parse(body) : body;
 
-export function createFakeWhisperApp(): FakeWhisperApp {
+export function createFakeWhisperApp({
+  leaseSeconds = 300,
+}: { leaseSeconds?: number } = {}): FakeWhisperApp {
   const baseUrl = "https://whisper-app.test";
   const sessions = new Map<string, FakeSession>();
   const overrides = new Map<string, { status: number; body: unknown }[]>();
@@ -190,7 +192,7 @@ export function createFakeWhisperApp(): FakeWhisperApp {
       return json(
         leaseAnswer({
           leaseId: leaseIdOf(leases),
-          leaseSeconds: 300,
+          leaseSeconds,
           keys: FAKE_LEASE_KEYS,
         }),
       );

@@ -1,8 +1,5 @@
-import { spawn, type ChildProcessByStdio } from "child_process";
-import type { Readable } from "stream";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
-import type { Windows } from "@/main/window/window-manager";
 import {
   audioStreams,
   type AudioStream,
@@ -18,38 +15,49 @@ import {
   type StreamEnding,
 } from "./soniox-stream";
 import type { SttTiming } from "./stt-timing";
+import {
+  assembleUtterance,
+  emptyUtterance,
+  type Utterance,
+  type UtteranceInput,
+  type UtteranceOutput,
+} from "./utterance-assembler";
 
-const log = logger.child({ module: "SttService" });
+const log = logger.child({ module: "AudioStreams" });
 
-const DB_FALLBACK_MS = 3000;
+type Refusal = Exclude<LeaseAnswer, { kind: "lease" }>;
 
-export type Speaker = "Me" | "Them";
+export type StartResult = { kind: "started" } | Refusal;
 
-const speakerOf: Record<AudioStream, Speaker> = { me: "Me", them: "Them" };
+export type TranscriptEvent = UtteranceOutput & { stream: AudioStream };
 
-export type AudioContent = { data: string; mimeType?: string | undefined };
-
-export type SttCallbacks = {
-  onTranscriptionComplete: ({
-    speaker,
-    text,
-  }: {
-    speaker: Speaker;
-    text: string;
-  }) => void;
+export type AudioStreamsEvents = {
+  onTranscript: (event: TranscriptEvent) => void;
+  onSystemAudio: (data: string) => void;
   onQuotaExceeded: (resetAt: string) => void;
 };
 
-export type SttServiceDependencies = {
+export type SystemAudioCapture = {
+  start: ({
+    onAudio,
+    stillWanted,
+  }: {
+    onAudio: (data: string) => void;
+    stillWanted: () => boolean;
+  }) => Promise<boolean>;
+  stop: () => void;
+};
+
+export type AudioStreamsDependencies = {
   leaseClient: Pick<LeaseClient, "request" | "end">;
   sonioxUrl: string;
   timing: SttTiming;
   maxUtteranceChars: number;
-  systemAudioPath: () => string;
-  windows: Pick<Windows, "send">;
+  systemAudio: SystemAudioCapture;
+  events: AudioStreamsEvents;
 };
 
-export type SttService = ReturnType<typeof createSttService>;
+export type AudioStreams = ReturnType<typeof createAudioStreams>;
 
 type LiveLease = {
   lease: Lease;
@@ -88,264 +96,99 @@ type QueuedEvent = { kind: "text"; text: string } | { kind: "endpoint" };
 
 type Drain = { leaseId: LeaseId; queue: QueuedEvent[] };
 
-type Refusal = Exclude<LeaseAnswer, { kind: "lease" }>;
-
-type Utterance = {
-  buffer: string;
-  committed: number;
-  timer: NodeJS.Timeout | null;
-};
-
-type SystemAudioProcess = ChildProcessByStdio<null, Readable, Readable>;
-
 const noSeconds: StreamSeconds = { me: 0, them: 0 };
 
-const freshUtterance = (): Utterance => ({
-  buffer: "",
-  committed: 0,
-  timer: null,
-});
+const notListening: Record<AudioStream, string> = {
+  me: "User STT session not active",
+  them: "Them STT session not active",
+};
 
-function convertStereoToMono(stereoBuffer: Buffer): Buffer {
-  const samples = stereoBuffer.length / 4;
-  const monoBuffer = Buffer.alloc(samples * 2);
-  for (let i = 0; i < samples; i++) {
-    monoBuffer.writeInt16LE(stereoBuffer.readInt16LE(i * 4), i * 2);
-  }
-  return monoBuffer;
-}
-
-function killExistingSystemAudioDump(): Promise<void> {
-  return new Promise((resolve) => {
-    log.info("Checking for existing SystemAudioDump processes");
-    const killProc = spawn("pkill", ["-f", "SystemAudioDump"], {
-      stdio: "ignore",
-    });
-    killProc.on("close", (code) => {
-      log.info(
-        code === 0
-          ? "Killed existing SystemAudioDump processes"
-          : "No existing SystemAudioDump processes found",
-      );
-      resolve();
-    });
-    killProc.on("error", (err) => {
-      log.info(
-        { err },
-        "Error checking for existing SystemAudioDump processes (this is normal)",
-      );
-      resolve();
-    });
-    setTimeout(() => {
-      killProc.kill();
-      resolve();
-    }, 2000);
-  });
-}
-
-export class SttQuotaExceededError extends Error {
-  constructor({ resetAt }: { resetAt: string }) {
-    super(`STT audio quota exceeded until ${resetAt}`);
-    this.name = "SttQuotaExceededError";
-  }
-}
-
-export function createSttService({
+export function createAudioStreams({
   leaseClient,
   sonioxUrl,
   timing,
   maxUtteranceChars,
-  systemAudioPath,
-  windows,
-}: SttServiceDependencies) {
-  let callbacks: SttCallbacks | null = null;
+  systemAudio,
+  events,
+}: AudioStreamsDependencies) {
   let session: Session | null = null;
   let generation = 0;
   let endingLease: Promise<void> = Promise.resolve();
-  let systemAudioProc: SystemAudioProcess | null = null;
-  const utterances: Record<Speaker, Utterance> = {
-    Me: freshUtterance(),
-    Them: freshUtterance(),
+  const utterances: Record<AudioStream, Utterance> = {
+    me: emptyUtterance,
+    them: emptyUtterance,
   };
-  const draining: Record<Speaker, Drain | null> = { Me: null, Them: null };
+  const silenceTimers: Record<AudioStream, NodeJS.Timeout | null> = {
+    me: null,
+    them: null,
+  };
+  const draining: Record<AudioStream, Drain | null> = { me: null, them: null };
   const drainsInFlight = new Set<Promise<void>>();
 
-  const isSessionActive = (): boolean => session !== null;
+  const isListening = (): boolean => session !== null;
 
   const currentLeaseId = (): LeaseId | null =>
     session?.current.lease.leaseId ?? null;
 
-  const emitFinalUtterance = ({
-    speaker,
-    text,
-    sendToUI,
-  }: {
-    speaker: Speaker;
-    text: string;
-    sendToUI: boolean;
-  }) => {
-    const finalText = text.trim();
-    if (!finalText) return;
-    callbacks?.onTranscriptionComplete({ speaker, text: finalText });
-    if (sendToUI) {
-      windows.send({
-        window: "listen",
-        channel: "stt-update",
-        args: [
-          {
-            speaker,
-            text: finalText,
-            isPartial: false,
-            isFinal: true,
-            timestamp: Date.now(),
-          },
-        ],
-      });
-    }
-  };
-
-  const flushCompletion = ({
-    speaker,
-    sendToUI,
-  }: {
-    speaker: Speaker;
-    sendToUI: boolean;
-  }) => {
-    const utterance = utterances[speaker];
-    const finalText = utterance.buffer.slice(utterance.committed).trim();
-    if (!finalText) return;
-    emitFinalUtterance({ speaker, text: finalText, sendToUI });
-    utterances[speaker] = freshUtterance();
-  };
-
-  const findSplitIndex = ({
-    text,
-    startIdx,
-  }: {
-    text: string;
-    startIdx: number;
-  }): number => {
-    const hardLimit = Math.min(text.length, startIdx + maxUtteranceChars);
-    if (hardLimit <= startIdx) return startIdx;
-
-    const window = text.slice(startIdx, hardLimit);
-    const preferredMarkers = ["\n", ". ", "? ", "! ", "; ", ": ", ", ", " "];
-    const minSplitOffset = Math.floor(maxUtteranceChars * 0.3);
-    for (const marker of preferredMarkers) {
-      const relativeIdx = window.lastIndexOf(marker);
-      if (relativeIdx !== -1 && relativeIdx >= minSplitOffset) {
-        return startIdx + relativeIdx + marker.length;
-      }
-    }
-    return hardLimit;
-  };
-
-  const splitLongPartial = ({
-    speaker,
-    textChunk,
-  }: {
-    speaker: Speaker;
-    textChunk: string;
-  }): string => {
-    const utterance = utterances[speaker];
-    if (!maxUtteranceChars) {
-      utterance.committed = 0;
-      return textChunk;
-    }
-
-    let committedLength = Math.max(
-      0,
-      Math.min(utterance.committed, textChunk.length),
-    );
-    while (textChunk.length - committedLength > maxUtteranceChars) {
-      const splitIndex = findSplitIndex({
-        text: textChunk,
-        startIdx: committedLength,
-      });
-      if (splitIndex <= committedLength) {
-        committedLength = Math.min(
-          textChunk.length,
-          committedLength + maxUtteranceChars,
-        );
-      } else {
-        const segment = textChunk.slice(committedLength, splitIndex).trim();
-        committedLength = splitIndex;
-        if (segment) {
-          log.info(
-            {
-              leaseId: currentLeaseId(),
-              speaker,
-              chars: segment.length,
-              limit: maxUtteranceChars,
-            },
-            "Forced utterance split",
-          );
-          emitFinalUtterance({ speaker, text: segment, sendToUI: true });
-        }
-      }
-    }
-
-    utterance.committed = committedLength;
-    return textChunk.slice(committedLength);
-  };
-
-  const onPartial = ({
-    speaker,
-    textChunk,
-  }: {
-    speaker: Speaker;
-    textChunk: string;
-  }) => {
-    const trimmed = textChunk.trim();
-    if (!trimmed || trimmed === "<noise>" || trimmed === "<end>") return;
-
-    const utterance = utterances[speaker];
-    utterance.buffer = textChunk;
-    const remainder = splitLongPartial({ speaker, textChunk });
-    if (remainder) {
-      windows.send({
-        window: "listen",
-        channel: "stt-update",
-        args: [
-          {
-            speaker,
-            text: remainder,
-            isPartial: true,
-            isFinal: false,
-            timestamp: Date.now(),
-          },
-        ],
-      });
-    }
-
-    if (utterance.timer) clearTimeout(utterance.timer);
-    utterance.timer = setTimeout(
-      () => flushCompletion({ speaker, sendToUI: false }),
-      DB_FALLBACK_MS,
-    );
-  };
-
-  const onTurnComplete = (speaker: Speaker) => {
-    const { timer } = utterances[speaker];
-    if (!timer) return;
-    clearTimeout(timer);
-    flushCompletion({ speaker, sendToUI: true });
-  };
-
-  const resetCommitted = () => {
-    utterances.Me.committed = 0;
-    utterances.Them.committed = 0;
-  };
-
-  const flushSpeaker = ({ speaker }: { speaker: Speaker }) => {
-    const { timer } = utterances[speaker];
+  const stopSilenceTimer = (stream: AudioStream): void => {
+    const timer = silenceTimers[stream];
     if (timer) clearTimeout(timer);
-    flushCompletion({ speaker, sendToUI: true });
-    utterances[speaker] = freshUtterance();
+    silenceTimers[stream] = null;
   };
 
-  const flushBoth = () => {
-    for (const speaker of Object.values(speakerOf)) flushSpeaker({ speaker });
+  const assemble = ({
+    stream,
+    input,
+  }: {
+    stream: AudioStream;
+    input: UtteranceInput;
+  }): void => {
+    const step = assembleUtterance({
+      utterance: utterances[stream],
+      input,
+      maxChars: maxUtteranceChars,
+    });
+    utterances[stream] = step.utterance;
+    switch (step.silenceTimer) {
+      case "restart":
+        stopSilenceTimer(stream);
+        silenceTimers[stream] = setTimeout(() => {
+          silenceTimers[stream] = null;
+          assemble({ stream, input: { kind: "silence" } });
+        }, timing.utteranceFlushAfterMs);
+        break;
+      case "stop":
+        stopSilenceTimer(stream);
+        break;
+      case "keep":
+        break;
+    }
+    for (const output of step.outputs) {
+      if (output.kind === "final" && output.cause === "split") {
+        log.info(
+          {
+            leaseId: currentLeaseId(),
+            stream,
+            chars: output.text.length,
+            limit: maxUtteranceChars,
+          },
+          "Forced utterance split",
+        );
+      }
+      events.onTranscript({ ...output, stream });
+    }
+  };
+
+  const forgetSplits = (): void => {
+    for (const stream of audioStreams) {
+      assemble({ stream, input: { kind: "forgetSplits" } });
+    }
+  };
+
+  const flushBoth = (): void => {
+    for (const stream of audioStreams) {
+      assemble({ stream, input: { kind: "flush" } });
+    }
   };
 
   const secondsUsed = ({
@@ -372,10 +215,28 @@ export function createSttService({
     const { leaseId } = lease;
     const ending = leaseClient.end({ leaseId, seconds }).then(
       (answer) => {
-        if (answer.kind === "ended") {
-          log.info({ leaseId, seconds, reason }, "Lease ended early");
-        } else {
-          log.warn({ leaseId, seconds, reason, answer }, "Lease end refused");
+        switch (answer.kind) {
+          case "ended":
+            log.info({ leaseId, seconds, reason }, "Lease ended early");
+            return;
+          case "leaseNotFound":
+            log.warn(
+              { leaseId, seconds, reason },
+              "Lease end refused: WhisperAPP has no such lease",
+            );
+            return;
+          case "signedOut":
+            log.warn(
+              { leaseId, seconds, reason },
+              "Lease end refused: the desktop session is signed out",
+            );
+            return;
+          case "failed":
+            log.warn(
+              { leaseId, seconds, reason, failure: answer.reason },
+              "Lease end failed",
+            );
+            return;
         }
       },
       (err: unknown) => log.error({ err, leaseId }, "Lease end failed"),
@@ -393,19 +254,6 @@ export function createSttService({
     const seconds = secondsUsed(live);
     audioStreams.forEach((stream) => live.streams[stream].close());
     endLease({ lease: live.lease, seconds, reason });
-  };
-
-  const refusalError = ({ refusal }: { refusal: Refusal }): Error => {
-    switch (refusal.kind) {
-      case "quotaExceeded":
-        return new SttQuotaExceededError({ resetAt: refusal.resetAt });
-      case "leaseLimit":
-        return new Error("STT lease refused: too many open leases");
-      case "signedOut":
-        return new Error("STT lease refused: missing or expired session");
-      case "failed":
-        return new Error(`STT lease failed: ${refusal.reason}`);
-    }
   };
 
   const requestLease = async (): Promise<LeaseAnswer> => {
@@ -427,22 +275,22 @@ export function createSttService({
   };
 
   const releaseDrain = ({
-    speaker,
+    stream,
     drain,
   }: {
-    speaker: Speaker;
+    stream: AudioStream;
     drain: Drain;
   }): void => {
-    if (draining[speaker] !== drain) return;
-    draining[speaker] = null;
-    flushSpeaker({ speaker });
+    if (draining[stream] !== drain) return;
+    draining[stream] = null;
+    assemble({ stream, input: { kind: "flush" } });
     for (const event of drain.queue) {
       switch (event.kind) {
         case "text":
-          onPartial({ speaker, textChunk: event.text });
+          assemble({ stream, input: { kind: "text", text: event.text } });
           break;
         case "endpoint":
-          onTurnComplete(speaker);
+          assemble({ stream, input: { kind: "endpoint" } });
           break;
       }
     }
@@ -455,13 +303,12 @@ export function createSttService({
     old: LiveLease;
     stream: AudioStream;
   }): Promise<void> => {
-    const speaker = speakerOf[stream];
-    const earlier = draining[speaker];
-    if (earlier) releaseDrain({ speaker, drain: earlier });
+    const earlier = draining[stream];
+    if (earlier) releaseDrain({ stream, drain: earlier });
     const drain: Drain = { leaseId: old.lease.leaseId, queue: [] };
-    draining[speaker] = drain;
+    draining[stream] = drain;
     const done: Promise<void> = old.streams[stream].finish().then(() => {
-      releaseDrain({ speaker, drain });
+      releaseDrain({ stream, drain });
       drainsInFlight.delete(done);
     });
     drainsInFlight.add(done);
@@ -673,7 +520,7 @@ export function createSttService({
   const disconnect = ({ s, reason }: { s: Session; reason: string }): void => {
     if (session !== s) return;
     endSession({ s, reason });
-    resetCommitted();
+    forgetSplits();
     closeLive({ live: s.current, reason });
     log.warn({ leaseId: s.current.lease.leaseId, reason }, "STT disconnected");
   };
@@ -694,7 +541,7 @@ export function createSttService({
     await finishAll({ live: s.current });
     flushBoth();
     if (started !== generation) return;
-    callbacks?.onQuotaExceeded(resetAt);
+    events.onQuotaExceeded(resetAt);
   };
 
   const restartOnNewLease = async ({
@@ -735,7 +582,7 @@ export function createSttService({
       return;
     }
     if (answer.kind === "quotaExceeded") {
-      callbacks?.onQuotaExceeded(answer.resetAt);
+      events.onQuotaExceeded(answer.resetAt);
       return;
     }
     if (answer.kind !== "lease") return;
@@ -746,7 +593,7 @@ export function createSttService({
         return;
       }
       session = startSession({ current: next });
-      resetCommitted();
+      forgetSplits();
     } catch (err) {
       log.error({ err }, "STT could not continue on a new lease");
     }
@@ -784,10 +631,9 @@ export function createSttService({
     stream: AudioStream;
     text: string;
   }): void => {
-    const speaker = speakerOf[stream];
-    const drain = draining[speaker];
+    const drain = draining[stream];
     if (drain?.leaseId === leaseId) {
-      onPartial({ speaker, textChunk: text });
+      assemble({ stream, input: { kind: "text", text } });
       return;
     }
     if (currentLeaseId() !== leaseId) return;
@@ -795,7 +641,7 @@ export function createSttService({
       drain.queue.push({ kind: "text", text });
       return;
     }
-    onPartial({ speaker, textChunk: text });
+    assemble({ stream, input: { kind: "text", text } });
   };
 
   const onStreamEndpoint = ({
@@ -805,10 +651,9 @@ export function createSttService({
     leaseId: LeaseId;
     stream: AudioStream;
   }): void => {
-    const speaker = speakerOf[stream];
-    const drain = draining[speaker];
+    const drain = draining[stream];
     if (drain?.leaseId === leaseId) {
-      onTurnComplete(speaker);
+      assemble({ stream, input: { kind: "endpoint" } });
       return;
     }
     const s = session;
@@ -817,7 +662,7 @@ export function createSttService({
       drain.queue.push({ kind: "endpoint" });
       return;
     }
-    onTurnComplete(speaker);
+    assemble({ stream, input: { kind: "endpoint" } });
     if (phaseRank[s.phase] >= phaseRank.switchWindow) {
       switchLease({ s, trigger: "endpoint" });
     }
@@ -928,143 +773,73 @@ export function createSttService({
   }: {
     stream: AudioStream;
     data: string;
-  }) => {
+  }): void => {
     const current = session?.current;
-    if (!current) throw new Error("STT session not active");
+    if (!current) throw new Error(notListening[stream]);
     if (!data) throw new Error("Invalid audio payload");
     current.streams[stream].sendAudio(Buffer.from(data, "base64"));
   };
 
-  const stopMacOSAudioCapture = (): void => {
-    if (!systemAudioProc) return;
-    log.info("Stopping SystemAudioDump");
-    systemAudioProc.kill("SIGTERM");
-    systemAudioProc = null;
-  };
+  const stopSystemAudio = (): void => systemAudio.stop();
 
   return {
-    setCallbacks(next: SttCallbacks): void {
-      callbacks = next;
-    },
-
-    async initializeSttSessions({
-      language,
-    }: {
-      language: string;
-    }): Promise<void> {
-      const effectiveLanguage = language || "en";
+    async start(): Promise<StartResult> {
       generation += 1;
       const started = generation;
       if (session || drainsInFlight.size > 0) {
         await finishLive();
         flushBoth();
       }
-      log.info({ language: effectiveLanguage }, "Starting STT on a new lease");
+      log.info("Starting STT on a new lease");
       const answer = await requestLease();
-      if (answer.kind === "quotaExceeded") {
-        callbacks?.onQuotaExceeded(answer.resetAt);
+      if (answer.kind !== "lease") return answer;
+      let next: LiveLease;
+      try {
+        next = await openLease({ lease: answer.lease });
+      } catch (err) {
+        return { kind: "failed", reason: errorMessage(err) };
       }
-      if (answer.kind !== "lease") throw refusalError({ refusal: answer });
-      const next = await openLease({ lease: answer.lease });
       if (started !== generation) {
         closeLive({ live: next, reason: "closed while starting" });
-        throw new Error("STT start was cancelled by a stop");
+        return { kind: "failed", reason: "STT start was cancelled by a stop" };
       }
       session = startSession({ current: next });
-      resetCommitted();
+      forgetSplits();
       log.info({ leaseId: next.lease.leaseId }, "STT connected to Soniox");
+      return { kind: "started" };
     },
 
-    async sendMicAudioContent({ data }: AudioContent): Promise<void> {
-      if (!isSessionActive()) throw new Error("User STT session not active");
-      sendAudio({ stream: "me", data });
-    },
+    sendAudio,
 
-    async sendSystemAudioContent({
-      data,
-    }: AudioContent): Promise<{ success: true }> {
-      if (!isSessionActive()) throw new Error("Them STT session not active");
-      sendAudio({ stream: "them", data });
-      return { success: true };
-    },
+    isListening,
 
-    async startMacOSAudioCapture(): Promise<boolean> {
-      if (process.platform !== "darwin" || !isSessionActive()) return false;
-
-      await killExistingSystemAudioDump();
-      if (!isSessionActive()) return false;
-      log.info(
-        { leaseId: currentLeaseId() },
-        'Starting macOS audio capture for "Them"',
-      );
-
-      const path = systemAudioPath();
-      log.info({ systemAudioPath: path }, "SystemAudioDump path");
-      const proc = spawn(path, [], { stdio: ["ignore", "pipe", "pipe"] });
-      systemAudioProc = proc;
-
-      if (!proc.pid) {
-        log.error({ systemAudioPath: path }, "Failed to start SystemAudioDump");
-        return false;
-      }
-      log.info({ pid: proc.pid }, "SystemAudioDump started");
-
-      const CHUNK_DURATION = 0.1;
-      const SAMPLE_RATE = 16000;
-      const BYTES_PER_SAMPLE = 2;
-      const CHANNELS = 2;
-      const CHUNK_SIZE =
-        SAMPLE_RATE * BYTES_PER_SAMPLE * CHANNELS * CHUNK_DURATION;
-      let audioBuffer = Buffer.alloc(0);
-
-      proc.stdout.on("data", (data: Buffer) => {
-        audioBuffer = Buffer.concat([audioBuffer, data]);
-        while (audioBuffer.length >= CHUNK_SIZE) {
-          const chunk = audioBuffer.subarray(0, CHUNK_SIZE);
-          audioBuffer = audioBuffer.subarray(CHUNK_SIZE);
-          const base64Data = convertStereoToMono(chunk).toString("base64");
-
-          windows.send({
-            window: "listen",
-            channel: "system-audio-data",
-            args: [{ data: base64Data }],
-          });
-          if (isSessionActive()) {
-            try {
-              sendAudio({ stream: "them", data: base64Data });
-            } catch (err) {
-              log.error(
-                { err, leaseId: currentLeaseId() },
-                "Error sending system audio",
-              );
-            }
+    startSystemAudio(): Promise<boolean> {
+      if (!isListening()) return Promise.resolve(false);
+      return systemAudio.start({
+        stillWanted: isListening,
+        onAudio: (data) => {
+          events.onSystemAudio(data);
+          if (!isListening()) return;
+          try {
+            sendAudio({ stream: "them", data });
+          } catch (err) {
+            log.error(
+              { err, leaseId: currentLeaseId() },
+              "Error sending system audio",
+            );
           }
-        }
+        },
       });
-      proc.stderr.on("data", (data: Buffer) => {
-        log.error({ stderr: data.toString() }, "SystemAudioDump stderr");
-      });
-      proc.on("close", (code) => {
-        log.info({ code }, "SystemAudioDump process closed");
-        systemAudioProc = null;
-      });
-      proc.on("error", (err) => {
-        log.error({ err }, "SystemAudioDump process error");
-        systemAudioProc = null;
-      });
-      return true;
     },
 
-    stopMacOSAudioCapture,
+    stopSystemAudio,
 
-    isSessionActive,
-
-    async closeSessions(): Promise<void> {
+    async stop(): Promise<void> {
       generation += 1;
-      stopMacOSAudioCapture();
+      stopSystemAudio();
       await finishLive();
       flushBoth();
-      resetCommitted();
+      forgetSplits();
       log.info("All STT sessions closed");
     },
   };

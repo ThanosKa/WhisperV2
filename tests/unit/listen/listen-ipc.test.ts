@@ -13,30 +13,30 @@ import {
   channelsRegisteredWith,
   fromRenderer,
 } from "@/tests/support/from-renderer";
-import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
+import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
-  closeRelay,
+  closeSoniox,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
-let relay: FakeRelay;
+let soniox: FakeSoniox;
 let w: ListenWorld;
 
 const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 beforeAll(async () => {
-  relay = await startFakeRelay();
+  soniox = await startFakeSoniox();
 });
 
 afterAll(async () => {
-  await relay.stop();
+  await soniox.stop();
 });
 
 beforeEach(() => {
-  relay.connections.length = 0;
-  w = buildListen({ sonioxUrl: relay.url });
+  soniox.connections.length = 0;
+  w = buildListen({ sonioxUrl: soniox.url });
   registerListenIpc({
     listenService: w.listenService,
     settingsService: w.settingsService,
@@ -44,7 +44,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await closeRelay({ relay, listenService: w.listenService });
+  await closeSoniox({ soniox, listenService: w.listenService });
   w.closeDatabase();
 });
 
@@ -89,7 +89,7 @@ describe("registerListenIpc", () => {
     await vi.waitFor(() =>
       expect(
         (["me", "them"] as const).map((stream) =>
-          relay
+          soniox
             .latestOf(stream)
             .received.filter((message) => message.kind === "audio")
             .map((message) => message.bytes.toString("base64")),

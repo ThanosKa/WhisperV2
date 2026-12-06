@@ -12,7 +12,8 @@ import {
   type ListenService,
 } from "@/main/listen/listen-service";
 import { createLeaseClient } from "@/main/listen/stt/lease-client";
-import { createSttService } from "@/main/listen/stt/stt-service";
+import { createAudioStreams } from "@/main/listen/stt/audio-streams";
+import { createSystemAudioDump } from "@/main/listen/stt/system-audio-dump";
 import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import { createSummaryService } from "@/main/listen/summary/summary-service";
 import { createLlmClient, type LlmClient } from "@/main/llm/llm-client";
@@ -21,7 +22,7 @@ import {
   type SettingsService,
 } from "@/main/settings/settings-service";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
-import type { FakeRelay } from "./fake-relay";
+import type { FakeSoniox } from "./fake-soniox";
 import { CLIENT_VERSIONS, createFakeWhisperApp } from "./fake-whisper-app";
 import {
   createWindowsRecorder,
@@ -86,18 +87,21 @@ export function buildListen({
 
   const build = () =>
     createListenService({
-      sttService: createSttService({
-        leaseClient: createLeaseClient({
-          apiBaseUrl: whisperApp.baseUrl,
-          fetch,
-          currentUser,
+      createAudioStreams: (events) =>
+        createAudioStreams({
+          leaseClient: createLeaseClient({
+            apiBaseUrl: whisperApp.baseUrl,
+            fetch,
+            currentUser,
+          }),
+          sonioxUrl,
+          timing: productionSttTiming,
+          maxUtteranceChars: config.maxUtteranceChars,
+          systemAudio: createSystemAudioDump({
+            path: () => "/no/SystemAudioDump",
+          }),
+          events,
         }),
-        sonioxUrl,
-        timing: productionSttTiming,
-        maxUtteranceChars: config.maxUtteranceChars,
-        systemAudioPath: () => "/no/SystemAudioDump",
-        windows,
-      }),
       summaryService: createSummaryService({
         llm,
         sessions: repositories.session,
@@ -126,16 +130,16 @@ export function buildListen({
   };
 }
 
-export async function closeRelay({
-  relay,
+export async function closeSoniox({
+  soniox,
   listenService,
 }: {
-  relay: FakeRelay;
+  soniox: FakeSoniox;
   listenService: ListenService;
 }): Promise<void> {
   await listenService.stopAudioCapture();
-  relay.connections.forEach((connection) => connection.terminate());
-  await Promise.all(relay.connections.map((connection) => connection.closed));
+  soniox.connections.forEach((connection) => connection.terminate());
+  await Promise.all(soniox.connections.map((connection) => connection.closed));
   await new Promise((resolve) => setTimeout(resolve, 20));
-  relay.connections.length = 0;
+  soniox.connections.length = 0;
 }

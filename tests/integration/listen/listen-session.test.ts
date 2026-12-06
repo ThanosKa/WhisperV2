@@ -12,15 +12,15 @@ import {
   vi,
 } from "vitest";
 import type { WindowName } from "@/main/window/window-manager";
-import { startFakeRelay, type FakeRelay } from "@/tests/support/fake-relay";
+import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
-  closeRelay,
+  closeSoniox,
   signedIn,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
-let relay: FakeRelay;
+let soniox: FakeSoniox;
 let w: ListenWorld;
 
 const sentTo = (window: WindowName, channel: string): unknown[] =>
@@ -40,20 +40,20 @@ const currentSessionId = (): string => {
 };
 
 beforeAll(async () => {
-  relay = await startFakeRelay();
+  soniox = await startFakeSoniox();
 });
 
 afterAll(async () => {
-  await relay.stop();
+  await soniox.stop();
 });
 
 beforeEach(() => {
-  relay.connections.length = 0;
-  w = buildListen({ sonioxUrl: relay.url });
+  soniox.connections.length = 0;
+  w = buildListen({ sonioxUrl: soniox.url });
 });
 
 afterEach(async () => {
-  await closeRelay({ relay, listenService: w.listenService });
+  await closeSoniox({ soniox, listenService: w.listenService });
   w.closeDatabase();
 });
 
@@ -76,11 +76,11 @@ describe("Listen button", () => {
     });
 
     expect(w.whisperApp.requests).toContain("POST /api/stt/lease");
-    expect(relay.connections.map((connection) => connection.stream)).toEqual([
+    expect(soniox.connections.map((connection) => connection.stream)).toEqual([
       "me",
       "them",
     ]);
-    expect(relay.latestOf("me").received[0]).toMatchObject({ kind: "config" });
+    expect(soniox.latestOf("me").received[0]).toMatchObject({ kind: "config" });
 
     const session = w.repositories.session.getById(currentSessionId());
     expect(session).toMatchObject({
@@ -117,7 +117,7 @@ describe("Listen button", () => {
     await w.listenService.handleListenRequest("Listen");
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-    expect(relay.connections).toHaveLength(2);
+    expect(soniox.connections).toHaveLength(2);
     expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
   });
 
@@ -128,14 +128,14 @@ describe("Listen button", () => {
     });
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
-    relay.partial({ stream: "me", text: "Let us plan the third quarter" });
-    relay.endTurn({ stream: "me" });
+    soniox.partial({ stream: "me", text: "Let us plan the third quarter" });
+    soniox.endTurn({ stream: "me" });
     await vi.waitFor(() =>
       expect(
         w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
       ).toHaveLength(1),
     );
-    const connections = [relay.latestOf("me"), relay.latestOf("them")];
+    const connections = [soniox.latestOf("me"), soniox.latestOf("them")];
 
     await w.listenService.handleListenRequest("Done");
 
@@ -182,8 +182,8 @@ describe("Listen button", () => {
     w.chat.mockResolvedValue({ content: "Sorry, I cannot help with that." });
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
-    relay.partial({ stream: "them", text: "Hello there everyone" });
-    relay.endTurn({ stream: "them" });
+    soniox.partial({ stream: "them", text: "Hello there everyone" });
+    soniox.endTurn({ stream: "them" });
     await vi.waitFor(() =>
       expect(
         w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
@@ -235,19 +235,19 @@ describe("Starting a session", () => {
     expect(sentTo("listen", "change-listen-capture-state")).not.toContainEqual({
       status: "start",
     });
-    expect(relay.connections).toHaveLength(0);
+    expect(soniox.connections).toHaveLength(0);
   });
 });
 
 describe("Restarting fast", () => {
   test("a quick Done then Listen keeps the new session when the old socket closes late", async () => {
     await w.listenService.handleListenRequest("Listen");
-    const old = relay.latestOf("me");
+    const old = soniox.latestOf("me");
     old.holdIncoming();
 
     await w.listenService.handleListenRequest("Done");
     await w.listenService.handleListenRequest("Listen");
-    const fresh = relay.latestOf("me");
+    const fresh = soniox.latestOf("me");
     expect(fresh).not.toBe(old);
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
 
@@ -276,9 +276,9 @@ describe("Live transcription", () => {
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
 
-    relay.partial({ stream: "them", text: "How is the" });
-    relay.partial({ stream: "them", text: "How is the project going" });
-    relay.endTurn({ stream: "them" });
+    soniox.partial({ stream: "them", text: "How is the" });
+    soniox.partial({ stream: "them", text: "How is the project going" });
+    soniox.endTurn({ stream: "them" });
 
     await vi.waitFor(() =>
       expect(
@@ -316,12 +316,12 @@ describe("Live transcription", () => {
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
 
-    relay.partial({ stream: "me", text: "<noise>" });
-    relay.endTurn({ stream: "me" });
-    relay.partial({ stream: "me", text: "ok" });
-    relay.endTurn({ stream: "me" });
-    relay.partial({ stream: "them", text: "Sounds good to me" });
-    relay.endTurn({ stream: "them" });
+    soniox.partial({ stream: "me", text: "<noise>" });
+    soniox.endTurn({ stream: "me" });
+    soniox.partial({ stream: "me", text: "ok" });
+    soniox.endTurn({ stream: "me" });
+    soniox.partial({ stream: "them", text: "Sounds good to me" });
+    soniox.endTurn({ stream: "them" });
 
     await vi.waitFor(() =>
       expect(
@@ -340,11 +340,11 @@ describe("Live transcription", () => {
     await w.listenService.handleListenRequest("Listen");
     const sessionId = currentSessionId();
 
-    relay.latestOf("me").sendRaw("not json");
-    relay.latestOf("me").send({ tokens: [] });
-    relay.latestOf("me").send({ type: "unknown" });
-    relay.partial({ stream: "me", text: "Still listening here" });
-    relay.endTurn({ stream: "me" });
+    soniox.latestOf("me").sendRaw("not json");
+    soniox.latestOf("me").send({ tokens: [] });
+    soniox.latestOf("me").send({ type: "unknown" });
+    soniox.partial({ stream: "me", text: "Still listening here" });
+    soniox.endTurn({ stream: "me" });
 
     await vi.waitFor(() =>
       expect(
@@ -372,7 +372,7 @@ describe("Live transcription", () => {
 
     expect(result).toEqual({ success: true });
     await vi.waitFor(() =>
-      expect(relay.latestOf("me").received).toContainEqual({
+      expect(soniox.latestOf("me").received).toContainEqual({
         kind: "audio",
         bytes: Buffer.from("AAAA", "base64"),
       }),
@@ -397,7 +397,7 @@ describe("Live transcription", () => {
 
     expect(result).toEqual({ success: true });
     await vi.waitFor(() =>
-      expect(relay.latestOf("them").received).toContainEqual({
+      expect(soniox.latestOf("them").received).toContainEqual({
         kind: "audio",
         bytes: Buffer.from("BBBB", "base64"),
       }),
@@ -431,12 +431,12 @@ describe("Live transcription", () => {
   test("Soniox refusing an open stream ends the session without a quota message", async () => {
     await w.listenService.handleListenRequest("Listen");
 
-    relay.latestOf("me").send({
+    soniox.latestOf("me").send({
       error_code: 500,
       error_type: "server_error",
       error_message: "restart",
     });
-    relay.latestOf("me").close({ code: 1011, reason: "restart" });
+    soniox.latestOf("me").close({ code: 1011, reason: "restart" });
 
     await vi.waitFor(() =>
       expect(w.listenService.isSessionActive()).toBe(false),
@@ -459,8 +459,8 @@ describe("Live insights", () => {
   const sayTurns = async (sessionId: string, turns: string[]) => {
     for (const [index, text] of turns.entries()) {
       const stream = index % 2 === 0 ? "me" : "them";
-      relay.partial({ stream, text });
-      relay.endTurn({ stream });
+      soniox.partial({ stream, text });
+      soniox.endTurn({ stream });
       await vi.waitFor(() =>
         expect(
           w.repositories.stt.getAllTranscriptsBySessionId(sessionId),

@@ -36,7 +36,8 @@ import {
   systemAudioPath,
 } from "./listen/audio-sources";
 import { createLeaseClient } from "./listen/stt/lease-client";
-import { createSttService } from "./listen/stt/stt-service";
+import { createAudioStreams } from "./listen/stt/audio-streams";
+import { createSystemAudioDump } from "./listen/stt/system-audio-dump";
 import { productionSttTiming } from "./listen/stt/stt-timing";
 import { createSummaryService } from "./listen/summary/summary-service";
 import { logger } from "./logger/logger";
@@ -116,18 +117,19 @@ void app.whenReady().then(async () => {
       windows,
     });
     const listen = createListenService({
-      sttService: createSttService({
-        leaseClient: createLeaseClient({
-          apiBaseUrl: env.API_BASE_URL,
-          fetch: fetchWhisperApp,
-          currentUser: auth.currentUser,
+      createAudioStreams: (events) =>
+        createAudioStreams({
+          leaseClient: createLeaseClient({
+            apiBaseUrl: env.API_BASE_URL,
+            fetch: fetchWhisperApp,
+            currentUser: auth.currentUser,
+          }),
+          sonioxUrl: env.SONIOX_WS_URL ?? config.get("sonioxWsUrl"),
+          timing: productionSttTiming,
+          maxUtteranceChars: Math.max(0, config.get("maxUtteranceChars")),
+          systemAudio: createSystemAudioDump({ path: systemAudioPath }),
+          events,
         }),
-        sonioxUrl: env.SONIOX_WS_URL ?? config.get("sonioxWsUrl"),
-        timing: productionSttTiming,
-        maxUtteranceChars: Math.max(0, config.get("maxUtteranceChars")),
-        systemAudioPath,
-        windows,
-      }),
       summaryService: createSummaryService({
         llm,
         sessions: repositories.session,

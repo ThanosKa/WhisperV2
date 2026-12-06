@@ -8,10 +8,12 @@ export type SonioxMessage =
   | { kind: "config"; config: Record<string, unknown> }
   | { kind: "audio"; bytes: Buffer }
   | { kind: "keepalive" }
-  | { kind: "end" };
+  | { kind: "end" }
+  | { kind: "reconnect"; token: string; lastSeq: number };
 
 export type SonioxConnection = {
   stream: Stream | "unknown";
+  requests: number;
   closed: Promise<void>;
   received: SonioxMessage[];
   send: (message: Record<string, unknown>) => void;
@@ -20,16 +22,25 @@ export type SonioxConnection = {
   terminate: () => void;
   holdIncoming: () => void;
   releaseIncoming: () => void;
+  loseEverythingSentFromNowOn: () => void;
 };
 
-export type FakeRelay = {
+export type FakeSoniox = {
   url: string;
   connections: SonioxConnection[];
   latestOf: (stream: Stream) => SonioxConnection;
   partial: ({ stream, text }: { stream: Stream; text: string }) => void;
   endTurn: ({ stream }: { stream: Stream }) => void;
+  offerReconnect: ({ stream }: { stream: Stream }) => void;
+  refuseReconnects: () => void;
+  expireLease: ({ stream }: { stream: Stream }) => void;
   stop: () => Promise<void>;
 };
+
+const RECONNECT_PATH = "/reconnect";
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
 
 const rawBytes = (raw: RawData): Buffer =>
   Buffer.isBuffer(raw)
@@ -44,7 +55,7 @@ const streamOfKey = (authorization: string | undefined): Stream | "unknown" => {
   return "unknown";
 };
 
-export async function startFakeRelay(): Promise<FakeRelay> {
+export async function startFakeSoniox(): Promise<FakeSoniox> {
   const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
   await new Promise<void>((resolve) =>
     server.once("listening", () => resolve()),
@@ -53,11 +64,15 @@ export async function startFakeRelay(): Promise<FakeRelay> {
   if (address === null || typeof address === "string")
     throw new Error("Fake Soniox has no port");
 
-  const relay: FakeRelay = {
-    url: `ws://127.0.0.1:${address.port}`,
+  const url = `ws://127.0.0.1:${address.port}`;
+  const reconnectTokens = new Map<string, SonioxConnection>();
+  let refusingReconnects = false;
+
+  const soniox: FakeSoniox = {
+    url,
     connections: [],
     latestOf: (stream) => {
-      const connection = relay.connections.findLast(
+      const connection = soniox.connections.findLast(
         (candidate) => candidate.stream === stream,
       );
       if (!connection)
@@ -65,11 +80,33 @@ export async function startFakeRelay(): Promise<FakeRelay> {
       return connection;
     },
     partial: ({ stream, text }) =>
-      relay.latestOf(stream).send({ tokens: [{ text, is_final: false }] }),
+      soniox.latestOf(stream).send({ tokens: [{ text, is_final: false }] }),
     endTurn: ({ stream }) =>
-      relay
+      soniox
         .latestOf(stream)
         .send({ tokens: [{ text: "<end>", is_final: true }] }),
+    offerReconnect: ({ stream }) => {
+      const connection = soniox.latestOf(stream);
+      const token = `reconnect-${reconnectTokens.size + 1}`;
+      reconnectTokens.set(token, connection);
+      connection.send({
+        type: "reconnect",
+        reconnect_token: token,
+        reconnect_url: `${url}${RECONNECT_PATH}`,
+      });
+    },
+    refuseReconnects: () => {
+      refusingReconnects = true;
+    },
+    expireLease: ({ stream }) => {
+      const connection = soniox.latestOf(stream);
+      connection.send({
+        error_code: 408,
+        error_type: "temp_api_key_session_expired",
+        error_message: "Temporary API key session expired",
+      });
+      connection.close({ code: 1000, reason: "expired" });
+    },
     stop: () =>
       new Promise<void>((resolve) => {
         server.clients.forEach((client) => client.terminate());
@@ -78,8 +115,10 @@ export async function startFakeRelay(): Promise<FakeRelay> {
   };
 
   server.on("connection", (socket: WebSocket, request) => {
+    let losing = false;
     const connection: SonioxConnection = {
       stream: streamOfKey(request.headers.authorization),
+      requests: 0,
       closed: new Promise<void>((resolve) =>
         socket.once("close", () => resolve()),
       ),
@@ -90,29 +129,56 @@ export async function startFakeRelay(): Promise<FakeRelay> {
       terminate: () => socket.terminate(),
       holdIncoming: () => request.socket.pause(),
       releaseIncoming: () => request.socket.resume(),
+      loseEverythingSentFromNowOn: () => {
+        losing = true;
+      },
     };
-    relay.connections.push(connection);
+    soniox.connections.push(connection);
+    if (request.url === RECONNECT_PATH && refusingReconnects) {
+      socket.close(1011, "reconnect refused");
+      return;
+    }
     socket.on("message", (raw, isBinary) => {
+      if (losing) return;
       const bytes = rawBytes(raw);
       if (isBinary) {
+        connection.requests += 1;
         connection.received.push({ kind: "audio", bytes });
         return;
       }
       const text = bytes.toString();
       if (text === "") {
+        connection.requests += 1;
         connection.received.push({ kind: "end" });
         socket.send(JSON.stringify({ tokens: [], finished: true }));
         socket.close(1000, "finished");
         return;
       }
       const message: unknown = JSON.parse(text);
-      if (
-        typeof message === "object" &&
-        message !== null &&
-        "type" in message &&
-        message.type === "keepalive"
-      ) {
+      if (isObject(message) && message.type === "keepalive") {
         connection.received.push({ kind: "keepalive" });
+        return;
+      }
+      if (isObject(message) && message.type === "reconnect") {
+        const token = String(message.reconnect_token);
+        const previous = reconnectTokens.get(token);
+        connection.received.push({
+          kind: "reconnect",
+          token,
+          lastSeq: Number(message.last_seq),
+        });
+        if (!previous) {
+          socket.close(1008, "unknown reconnect token");
+          return;
+        }
+        connection.requests = previous.requests;
+        reconnectTokens.set(token, connection);
+        socket.send(
+          JSON.stringify({
+            type: "reconnected",
+            last_request: previous.requests,
+          }),
+        );
         return;
       }
       connection.received.push({
@@ -122,5 +188,5 @@ export async function startFakeRelay(): Promise<FakeRelay> {
     });
   });
 
-  return relay;
+  return soniox;
 }

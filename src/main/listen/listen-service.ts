@@ -1,10 +1,10 @@
 import { z } from "zod";
-import {
-  SttQuotaExceededError,
-  type AudioContent,
-  type Speaker,
-  type SttService,
-} from "./stt/stt-service";
+import type {
+  AudioStreams,
+  AudioStreamsEvents,
+  StartResult,
+  TranscriptEvent,
+} from "./stt/audio-streams";
 import type {
   AnalysisContext,
   SummaryService,
@@ -12,7 +12,11 @@ import type {
 import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { SessionRow } from "@/main/db/repositories/session";
-import type { TranscriptRow } from "./stt/stt-repository";
+import {
+  speakerOf,
+  type Speaker,
+  type TranscriptRow,
+} from "./stt/stt-repository";
 import type { Insight } from "./summary/insights-repository";
 import type { LlmClient } from "@/main/llm/llm-client";
 import type { SettingsService } from "@/main/settings/settings-service";
@@ -42,6 +46,21 @@ const ComprehensiveSummarySchema = z.object({
 
 type ComprehensiveSummary = z.infer<typeof ComprehensiveSummarySchema>;
 
+type AudioContent = { data: string; mimeType?: string | undefined };
+
+const startRefusal = (result: Exclude<StartResult, { kind: "started" }>) => {
+  switch (result.kind) {
+    case "quotaExceeded":
+      return `STT audio quota exceeded until ${result.resetAt}`;
+    case "leaseLimit":
+      return "STT lease refused: too many open leases";
+    case "signedOut":
+      return "STT lease refused: missing or expired session";
+    case "failed":
+      return `STT lease failed: ${result.reason}`;
+  }
+};
+
 export type StrandedSession = {
   session: SessionRow;
   transcripts: TranscriptRow[];
@@ -49,7 +68,7 @@ export type StrandedSession = {
 };
 
 export type ListenServiceDependencies = {
-  sttService: SttService;
+  createAudioStreams: (events: AudioStreamsEvents) => AudioStreams;
   summaryService: SummaryService;
   repositories: {
     session: Pick<
@@ -80,7 +99,7 @@ export type ListenService = ReturnType<typeof createListenService>;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function createListenService({
-  sttService,
+  createAudioStreams,
   summaryService,
   repositories,
   settings,
@@ -197,7 +216,7 @@ export function createListenService({
     });
 
     try {
-      await sttService.closeSessions();
+      await audioStreams.stop();
     } catch (err) {
       log.error(
         { err, sessionId: currentSessionId },
@@ -299,33 +318,33 @@ export function createListenService({
   }
 
   async function connectSttWithRetry({
-    language,
     failure,
   }: {
-    language: string;
     failure: string;
   }): Promise<void> {
     for (let attempt = 1; attempt <= STT_MAX_RETRY; attempt++) {
-      try {
-        await sttService.initializeSttSessions({ language });
-        return;
-      } catch (err) {
-        log.warn(
-          { err, attempt, sessionId: currentSessionId },
-          "STT connection attempt failed",
-        );
-        if (err instanceof SttQuotaExceededError) break;
-        if (attempt < STT_MAX_RETRY) {
-          await sleep(STT_RETRY_DELAY_MS);
-        }
+      const result = await audioStreams.start();
+      if (result.kind === "started") return;
+      log.warn(
+        {
+          refusal: startRefusal(result),
+          attempt,
+          sessionId: currentSessionId,
+        },
+        "STT connection attempt failed",
+      );
+      if (result.kind === "quotaExceeded") {
+        await handleSttQuotaExceeded(result.resetAt);
+        break;
+      }
+      if (attempt < STT_MAX_RETRY) {
+        await sleep(STT_RETRY_DELAY_MS);
       }
     }
     throw new Error(failure);
   }
 
-  async function initializeSession({
-    language = "en",
-  }: { language?: string } = {}): Promise<boolean> {
+  async function initializeSession(): Promise<boolean> {
     if (isInitializingSession) {
       log.info("Session initialization already in progress");
       return false;
@@ -339,7 +358,6 @@ export function createListenService({
       }
 
       await connectSttWithRetry({
-        language,
         failure: "STT init failed after retries",
       });
       log.info({ sessionId: currentSessionId }, "Listen service initialized");
@@ -365,7 +383,7 @@ export function createListenService({
       channel: "change-listen-capture-state",
       args: [{ status: "stop" }],
     });
-    await sttService.closeSessions();
+    await audioStreams.stop();
 
     if (currentSessionId) {
       const endedSessionId = currentSessionId;
@@ -385,7 +403,7 @@ export function createListenService({
       args: [{ status: "stop" }],
     });
     try {
-      sttService.stopMacOSAudioCapture();
+      audioStreams.stopSystemAudio();
     } catch (error) {
       log.error(
         { err: error, sessionId: currentSessionId },
@@ -575,7 +593,6 @@ export function createListenService({
     strandedSession = null;
 
     await connectSttWithRetry({
-      language: "en",
       failure: "STT resume failed after retries",
     });
 
@@ -669,10 +686,46 @@ export function createListenService({
     };
   }
 
-  sttService.setCallbacks({
-    onTranscriptionComplete: ({ speaker, text }) => {
-      void handleTranscriptionComplete({ speaker, text });
-    },
+  function handleTranscript(event: TranscriptEvent): void {
+    const speaker = speakerOf[event.stream];
+    switch (event.kind) {
+      case "partial":
+        sendToListen({
+          channel: "stt-update",
+          args: [
+            {
+              speaker,
+              text: event.text,
+              isPartial: true,
+              isFinal: false,
+              timestamp: Date.now(),
+            },
+          ],
+        });
+        return;
+      case "final":
+        void handleTranscriptionComplete({ speaker, text: event.text });
+        if (!event.shown) return;
+        sendToListen({
+          channel: "stt-update",
+          args: [
+            {
+              speaker,
+              text: event.text,
+              isPartial: false,
+              isFinal: true,
+              timestamp: Date.now(),
+            },
+          ],
+        });
+        return;
+    }
+  }
+
+  const audioStreams = createAudioStreams({
+    onTranscript: handleTranscript,
+    onSystemAudio: (data) =>
+      sendToListen({ channel: "system-audio-data", args: [{ data }] }),
     onQuotaExceeded: (resetAt) => {
       void handleSttQuotaExceeded(resetAt);
     },
@@ -773,7 +826,7 @@ export function createListenService({
               return;
             }
 
-            if (sttService.isSessionActive()) {
+            if (audioStreams.isListening()) {
               windows.setVisibility({ window: "listen", visible: true });
               setTimeout(() => {
                 try {
@@ -853,21 +906,18 @@ export function createListenService({
     },
 
     handleSendMicAudioContent: outcomeOf({
-      run: (content: AudioContent) => sttService.sendMicAudioContent(content),
+      run: async ({ data }: AudioContent) =>
+        audioStreams.sendAudio({ stream: "me", data }),
       successMessage: null,
       failureMessage: "Error sending user audio",
     }),
 
     async handleSendSystemAudioContent({
       data,
-      mimeType,
     }: AudioContent): Promise<{ success: true }> {
-      const result = await sttService.sendSystemAudioContent({
-        data,
-        mimeType,
-      });
+      audioStreams.sendAudio({ stream: "them", data });
       sendToListen({ channel: "system-audio-data", args: [{ data }] });
-      return result;
+      return { success: true };
     },
 
     handleStartMacosAudio: outcomeOf({
@@ -878,7 +928,7 @@ export function createListenService({
             error: "macOS audio capture only available on macOS",
           };
         }
-        await sttService.startMacOSAudioCapture();
+        await audioStreams.startSystemAudio();
         return { success: true, error: null };
       },
       successMessage: "macOS audio capture started",
@@ -886,13 +936,13 @@ export function createListenService({
     }),
 
     handleStopMacosAudio: outcomeOf({
-      run: async () => sttService.stopMacOSAudioCapture(),
+      run: async () => audioStreams.stopSystemAudio(),
       successMessage: "macOS audio capture stopped",
       failureMessage: "Error stopping macOS audio capture",
     }),
 
     isSessionActive(): boolean {
-      return sttService.isSessionActive();
+      return audioStreams.isListening();
     },
 
     setAnalysisPreset({ presetId }: { presetId: string | null }) {
@@ -905,7 +955,7 @@ export function createListenService({
           channel: "change-listen-capture-state",
           args: [{ status: "stop" }],
         });
-        await sttService.closeSessions();
+        await audioStreams.stop();
       } catch (err) {
         log.error(
           { err, sessionId: currentSessionId },

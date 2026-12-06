@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { logger } from "@/main/logger/logger";
 import { nowSeconds } from "@/main/db/now-seconds";
+import type { AudioStream } from "./lease-client";
 
 const log = logger.child({ module: "SttRepository" });
 
@@ -20,6 +21,13 @@ export const TranscriptRowSchema = z.object({
 });
 
 export type TranscriptRow = z.infer<typeof TranscriptRowSchema>;
+
+export type Speaker = "Me" | "Them";
+
+export const speakerOf: Record<AudioStream, Speaker> = {
+  me: "Me",
+  them: "Them",
+};
 
 export type NewTranscript = {
   sessionId: SessionId;

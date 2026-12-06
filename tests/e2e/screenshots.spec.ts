@@ -108,6 +108,12 @@ test("Plan window", async ({ electronApp, headerWindow }) => {
       { exact: true },
     ),
   ).toBeVisible();
+  await expect(
+    planWindow.getByText(
+      `Meeting Time: ${FAKE_USER.sttQuota.audioSecondsRemaining / 60}m remaining`,
+      { exact: true },
+    ),
+  ).toBeVisible();
   await expectWindowScreenshot({ page: planWindow, name: "plan.png" });
 });
 

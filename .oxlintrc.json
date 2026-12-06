@@ -29,6 +29,7 @@
     "src/renderer/assets/**",
     "src/renderer/audio/vendor/aec.js",
     ".scratch/**",
+    "tests/fixtures/db/release-client/**",
     "whisper_web/.next/**",
     "whisper_web/out/**",
     "whisper_web/next-env.d.ts"

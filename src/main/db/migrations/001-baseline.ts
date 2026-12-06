@@ -91,28 +91,6 @@ const TABLES: Record<
     ],
     constraints: ["PRIMARY KEY (preset_id, uid)"],
   },
-  provider_settings: {
-    columns: [
-      ["provider", "TEXT NOT NULL"],
-      ["selected_llm_model", "TEXT"],
-      ["selected_stt_model", "TEXT"],
-      ["is_active_llm", "INTEGER DEFAULT 0"],
-      ["is_active_stt", "INTEGER DEFAULT 0"],
-      ["created_at", "INTEGER"],
-      ["updated_at", "INTEGER"],
-    ],
-    constraints: ["PRIMARY KEY (provider)"],
-  },
-  shortcuts: {
-    columns: [
-      ["action", "TEXT PRIMARY KEY"],
-      ["accelerator", "TEXT NOT NULL"],
-      ["created_at", "INTEGER"],
-    ],
-  },
-  permissions: {
-    columns: [["uid", "TEXT PRIMARY KEY"]],
-  },
   session_insights: {
     columns: [
       ["id", "TEXT PRIMARY KEY"],

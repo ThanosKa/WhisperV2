@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -21,6 +22,7 @@ const releases = z
   .parse(
     JSON.parse(fs.readFileSync(path.join(FIXTURES, "releases.json"), "utf8")),
   );
+const lastRelease = Object.keys(releases).at(-1);
 const fixtures = [
   ...Array.from(new Set(Object.values(releases)), (file) => `releases/${file}`),
   "seeded-v1.7.0.sql",
@@ -28,6 +30,8 @@ const fixtures = [
 ];
 
 const NameSchema = z.array(z.object({ name: z.string() }).loose());
+
+const DROPPED_TABLES = ["permissions", "provider_settings", "shortcuts"];
 
 let dir: string;
 let opened: Database.Database[];
@@ -128,6 +132,47 @@ const contents = (db: Database.Database, like?: Contents): Contents => {
   );
 };
 
+const withoutDropped = (all: Contents): Contents =>
+  Object.fromEntries(
+    Object.entries(all).filter(([table]) => !DROPPED_TABLES.includes(table)),
+  );
+
+type ReleaseClient = {
+  connect: (file: string) => void;
+  initTables: () => Promise<void>;
+  cleanupEmptySessions: () => Promise<void> | void;
+  close: () => void;
+};
+
+const isReleaseClient = (value: unknown): value is ReleaseClient =>
+  typeof value === "object" &&
+  value !== null &&
+  ["connect", "initTables", "cleanupEmptySessions", "close"].every(
+    (method) =>
+      method in value && typeof Reflect.get(value, method) === "function",
+  );
+
+const startLastRelease = async (file: string) => {
+  const client: unknown = createRequire(import.meta.url)(
+    path.join(
+      FIXTURES,
+      "release-client",
+      `${lastRelease}`,
+      "src/features/common/services/sqliteClient.js",
+    ),
+  );
+  if (!isReleaseClient(client)) {
+    throw new Error(`${lastRelease} sqliteClient.js lost its start-up methods`);
+  }
+  client.connect(file);
+  try {
+    await client.initTables();
+    await client.cleanupEmptySessions();
+  } finally {
+    client.close();
+  }
+};
+
 const userVersion = (db: Database.Database) =>
   db.pragma("user_version", { simple: true });
 
@@ -141,13 +186,10 @@ describe("a new database", () => {
     expect(userVersion(db)).toBe(LATEST_VERSION);
     expect(tables(db)).toEqual([
       "ai_messages",
-      "permissions",
       "preset_append_overrides",
       "prompt_presets",
-      "provider_settings",
       "session_insights",
       "sessions",
-      "shortcuts",
       "summaries",
       "transcripts",
       "users",
@@ -178,14 +220,49 @@ describe("a new database", () => {
 });
 
 describe.each(fixtures)("a database left by %s", (fixture) => {
-  test("migrates without losing or changing a row", () => {
+  test("migrates without losing or changing a row of a kept table", () => {
     const file = restore(fixture);
-    const before = readOnly(file, contents);
+    const kept = withoutDropped(readOnly(file, contents));
 
     const db = open(file);
 
     expect(userVersion(db)).toBe(LATEST_VERSION);
-    expect(contents(db, before)).toEqual(before);
+    expect(contents(db, kept)).toEqual(kept);
+    expect(db.pragma("integrity_check", { simple: true })).toBe("ok");
+    expect(db.pragma("foreign_key_check")).toEqual([]);
+  });
+
+  test("loses the tables nothing reads", () => {
+    const file = restore(fixture);
+    expect(readOnly(file, tables)).toEqual(
+      expect.arrayContaining(DROPPED_TABLES),
+    );
+
+    const db = open(file);
+
+    expect(
+      tables(db).filter((table) => DROPPED_TABLES.includes(table)),
+    ).toEqual([]);
+  });
+
+  test(`still starts in ${lastRelease} after migrating, and a later start keeps every row`, async () => {
+    const file = restore(fixture);
+    open(file).close();
+    const migrated = readOnly(file, contents);
+
+    await startLastRelease(file);
+
+    readOnly(file, (db) => {
+      expect(userVersion(db)).toBe(LATEST_VERSION);
+      expect(contents(db, migrated)).toEqual(migrated);
+      for (const table of DROPPED_TABLES) {
+        expect(
+          db.prepare(`SELECT COUNT(*) FROM "${table}"`).pluck().get(),
+        ).toBe(0);
+      }
+    });
+    const db = open(file);
+    expect(contents(db, migrated)).toEqual(migrated);
     expect(db.pragma("integrity_check", { simple: true })).toBe("ok");
     expect(db.pragma("foreign_key_check")).toEqual([]);
   });
@@ -311,9 +388,9 @@ describe("a database a newer build migrated", () => {
   test("is refused, untouched, when a table gained a column this build cannot fill", () => {
     const file = fromNewerBuild((db) =>
       db.exec(`
-        CREATE TABLE shortcuts_next (action TEXT PRIMARY KEY, accelerator TEXT NOT NULL, created_at INTEGER, scope TEXT NOT NULL);
-        DROP TABLE shortcuts;
-        ALTER TABLE shortcuts_next RENAME TO shortcuts;
+        CREATE TABLE session_insights_next (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, analysis_round INTEGER NOT NULL, payload_json TEXT NOT NULL, created_at INTEGER NOT NULL, scope TEXT NOT NULL);
+        DROP TABLE session_insights;
+        ALTER TABLE session_insights_next RENAME TO session_insights;
       `),
     );
     const before = readOnly(file, (db) => ({
@@ -322,7 +399,7 @@ describe("a database a newer build migrated", () => {
     }));
 
     expect(() => open(file)).toThrow(NewerDatabaseError);
-    expect(() => open(file)).toThrow(/shortcuts\.scope/);
+    expect(() => open(file)).toThrow(/session_insights\.scope/);
 
     readOnly(file, (db) => {
       expect({ shape: shape(db), contents: contents(db) }).toEqual(before);

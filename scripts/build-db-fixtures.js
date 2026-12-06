@@ -17,16 +17,22 @@ const releaseTags = () =>
     .split("\n")
     .filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag));
 
-const loadSqliteClient = (rev) => {
-  const dir = path.join(work, rev.replace(/[^\w.-]/g, "_"));
-  for (const file of [
-    "src/features/common/config/schema.js",
-    "src/features/common/services/sqliteClient.js",
-  ]) {
+const RELEASE_CLIENT_FILES = [
+  "src/features/common/config/schema.js",
+  "src/features/common/services/sqliteClient.js",
+];
+
+const copyReleaseClient = ({ rev, dir }) => {
+  for (const file of RELEASE_CLIENT_FILES) {
     const target = path.join(dir, file);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, git(["show", `${rev}:${file}`]));
   }
+};
+
+const loadSqliteClient = (rev) => {
+  const dir = path.join(work, rev.replace(/[^\w.-]/g, "_"));
+  copyReleaseClient({ rev, dir });
   const modulePath = path.join(
     dir,
     "src/features/common/services/sqliteClient.js",
@@ -167,6 +173,13 @@ const main = async () => {
     path.join(out, "releases.json"),
     `${JSON.stringify(releases, null, 2)}\n`,
   );
+
+  const latest = releaseTags().at(-1);
+  fs.rmSync(path.join(out, "release-client"), { recursive: true, force: true });
+  copyReleaseClient({
+    rev: latest,
+    dir: path.join(out, "release-client", latest),
+  });
 
   const seeded = await build({
     steps: [PRE_RELEASE_DEV, "v1.7.0"],

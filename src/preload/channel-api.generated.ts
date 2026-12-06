@@ -1,5 +1,5 @@
 import type { EventChannel } from "@/shared/ipc";
-import { invoke, send } from "./channel-call";
+import { invoke, invokeWith, send, sendWith } from "./channel-call";
 
 export const channelApi = {
   settings: {
@@ -12,9 +12,9 @@ export const channelApi = {
     getContentProtectionStatus: invoke(
       "settings:get-content-protection-status",
     ),
-    moveWindowStep: invoke("settings:move-window-step"),
+    moveWindowStep: invokeWith("settings:move-window-step"),
     getDisplays: invoke("settings:get-displays"),
-    moveToDisplay: invoke("settings:move-to-display"),
+    moveToDisplay: invokeWith("settings:move-to-display"),
     showPermissionOnboarding: invoke("settings:show-permission-onboarding"),
     openPersonalizePage: invoke("settings:open-personalize-page"),
     show: send("settings:show"),
@@ -27,12 +27,12 @@ export const channelApi = {
   },
   app: {
     quitApplication: invoke("app:quit-application"),
-    openExternal: invoke("app:open-external"),
+    openExternal: invokeWith("app:open-external"),
   },
   permissions: {
     check: invoke("permissions:check"),
     requestMicrophone: invoke("permissions:request-microphone"),
-    openSystemPreferences: invoke("permissions:open-system-preferences"),
+    openSystemPreferences: invokeWith("permissions:open-system-preferences"),
   },
   auth: {
     getCurrentUser: invoke("auth:get-current-user"),
@@ -40,48 +40,48 @@ export const channelApi = {
     notifyStarted: send("auth:notify-started"),
   },
   ask: {
-    sendQuestion: invoke("ask:send-question"),
+    sendQuestion: invokeWith("ask:send-question"),
     toggle: invoke("ask:toggle"),
-    setUseScreenCapture: invoke("ask:set-use-screen-capture"),
+    setUseScreenCapture: invokeWith("ask:set-use-screen-capture"),
     close: invoke("ask:close"),
     interruptStream: invoke("ask:interrupt-stream"),
-    adjustWindowHeight: invoke("ask:adjust-window-height"),
+    adjustWindowHeight: invokeWith("ask:adjust-window-height"),
   },
   listen: {
-    sendQuestionFromSummary: invoke("listen:send-question-from-summary"),
-    changeSession: invoke("listen:change-session"),
+    sendQuestionFromSummary: invokeWith("listen:send-question-from-summary"),
+    changeSession: invokeWith("listen:change-session"),
     listAnalysisPresets: invoke("listen:list-analysis-presets"),
     getAnalysisPreset: invoke("listen:get-analysis-preset"),
-    setAnalysisPreset: invoke("listen:set-analysis-preset"),
+    setAnalysisPreset: invokeWith("listen:set-analysis-preset"),
     getStrandedSession: invoke("listen:get-stranded-session"),
-    adjustWindowHeight: invoke("listen:adjust-window-height"),
-    setWindowVisibility: invoke("listen:set-window-visibility"),
+    adjustWindowHeight: invokeWith("listen:adjust-window-height"),
+    setWindowVisibility: invokeWith("listen:set-window-visibility"),
     isWindowVisible: invoke("listen:is-window-visible"),
   },
   audio: {
-    sendMicAudio: invoke("audio:send-mic-audio"),
-    sendSystemAudio: invoke("audio:send-system-audio"),
+    sendMicAudio: invokeWith("audio:send-mic-audio"),
+    sendSystemAudio: invokeWith("audio:send-system-audio"),
     startMacosSystemAudio: invoke("audio:start-macos-system-audio"),
     stopMacosSystemAudio: invoke("audio:stop-macos-system-audio"),
     isSessionActive: invoke("audio:is-session-active"),
   },
   recovery: {
-    handleAction: invoke("recovery:handle-action"),
-    showToast: invoke("recovery:show-toast"),
+    handleAction: invokeWith("recovery:handle-action"),
+    showToast: invokeWith("recovery:show-toast"),
   },
   header: {
-    resize: invoke("header:resize"),
+    resize: invokeWith("header:resize"),
     getPosition: invoke("header:get-position"),
-    moveTo: invoke("header:move-to"),
-    notifyState: send("header:notify-state"),
+    moveTo: invokeWith("header:move-to"),
+    notifyState: sendWith("header:notify-state"),
   },
   screenshot: {
-    show: send("screenshot:show"),
+    show: sendWith("screenshot:show"),
     hide: send("screenshot:hide"),
     cancelHide: send("screenshot:cancel-hide"),
   },
   plan: {
-    setVisible: send("plan:set-visible"),
+    setVisible: sendWith("plan:set-visible"),
     hide: send("plan:hide"),
     cancelHide: send("plan:cancel-hide"),
   },

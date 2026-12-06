@@ -7,6 +7,16 @@ const root = path.join(__dirname, "..");
 const source = "src/shared/ipc.ts";
 const target = "src/preload/channel-api.generated.ts";
 
+const hasNoPayload = (property) =>
+  ts.isObjectLiteralExpression(property.initializer) &&
+  property.initializer.properties.some(
+    (field) =>
+      ts.isPropertyAssignment(field) &&
+      field.name.getText() === "payload" &&
+      ts.isIdentifier(field.initializer) &&
+      field.initializer.text === "none",
+  );
+
 function channelsOf({ file, kind }) {
   let found;
   file.forEachChild((node) => {
@@ -24,7 +34,7 @@ function channelsOf({ file, kind }) {
           throw new Error(
             `${source}: every ${kind} key must be a string literal`,
           );
-        return property.name.text;
+        return { name: property.name.text, bare: hasNoPayload(property) };
       });
     }
   });
@@ -44,7 +54,7 @@ function generate() {
   );
   const groups = new Map();
   for (const kind of ["invoke", "send"]) {
-    for (const channel of channelsOf({ file, kind })) {
+    for (const { name: channel, bare } of channelsOf({ file, kind })) {
       const [group, action] = channel.split(":");
       if (!group || !action)
         throw new Error(`${channel}: a channel is named feature:kebab-action`);
@@ -52,7 +62,7 @@ function generate() {
       const method = camelCase(action);
       if (methods.has(method))
         throw new Error(`${channel}: ${group}.${method} already exists`);
-      methods.set(method, `${kind}("${channel}")`);
+      methods.set(method, `${bare ? kind : `${kind}With`}("${channel}")`);
       groups.set(group, methods);
     }
   }
@@ -65,11 +75,11 @@ function generate() {
     )
     .join("\n");
   const events = channelsOf({ file, kind: "event" })
-    .map((channel) => `  "${channel}",`)
+    .map(({ name }) => `  "${name}",`)
     .join("\n");
   const text = [
     `import type { EventChannel } from "@/shared/ipc";`,
-    `import { invoke, send } from "./channel-call";`,
+    `import { invoke, invokeWith, send, sendWith } from "./channel-call";`,
     ``,
     `export const channelApi = {\n${api}\n};`,
     ``,

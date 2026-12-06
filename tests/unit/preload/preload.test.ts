@@ -276,6 +276,35 @@ describe("window.api", () => {
     },
   );
 
+  test("a method used as a click handler sends no payload, not the click event", () => {
+    const click = { type: "click", target: {} };
+
+    method({ namespace: "settings", name: "hide" })(click);
+    method({ namespace: "auth", name: "getCurrentUser" })(click);
+
+    expect(electronMock.ipcRenderer.send.mock.calls).toEqual([
+      ["settings:hide"],
+    ]);
+    expect(electronMock.ipcRenderer.invoke.mock.calls).toEqual([
+      ["auth:get-current-user"],
+    ]);
+  });
+
+  test("a method forwards its payload and drops any extra argument", () => {
+    method({ namespace: "header", name: "moveTo" })({ x: 412, y: 8 }, "extra");
+    method({ namespace: "plan", name: "setVisible" })(
+      { visible: true },
+      { type: "mouseenter" },
+    );
+
+    expect(electronMock.ipcRenderer.invoke.mock.calls).toEqual([
+      ["header:move-to", { x: 412, y: 8 }],
+    ]);
+    expect(electronMock.ipcRenderer.send.mock.calls).toEqual([
+      ["plan:set-visible", { visible: true }],
+    ]);
+  });
+
   describe("events.on", () => {
     const registeredListener = (channel: string) => {
       const registered: unknown = electronMock.ipcRenderer.on.mock.calls.find(

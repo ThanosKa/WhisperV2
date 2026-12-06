@@ -65,14 +65,26 @@ const launch = ({
   });
 
 describe("the analysis preset selection", () => {
-  test("is Meetings when nothing is saved, and keeps a choice, also a cleared one, after a restart", () => {
+  test("is Meetings when nothing is saved, and keeps a choice after a restart", () => {
     expect(launch().selected()).toBe("meetings");
 
     expect(launch().select({ presetId: "sales" })).toEqual({ success: true });
     expect(launch().selected()).toBe("sales");
+  });
 
+  test("reads as Meetings when the saved choice is a custom preset an older release saved", () => {
+    const settingsStore = store();
+    settingsStore.set("users.ann", {
+      analysisPresetId: "9b2f6c1e-legacy-custom-preset",
+    });
+
+    expect(launch({ settingsStore }).selected()).toBe("meetings");
+  });
+
+  test("reads as Meetings when the saved choice is cleared", () => {
     launch().select({ presetId: null });
-    expect(launch().selected()).toBeNull();
+
+    expect(launch().selected()).toBe("meetings");
   });
 
   test("keeps each user's choice apart, the signed-out one under its own key, beside keys older releases saved", () => {

@@ -9,6 +9,7 @@ import {
   vi,
 } from "vitest";
 import { registerListenIpc } from "@/main/listen/listen-ipc";
+import { mockStoreInstances } from "@/tests/setup/electron-mocks";
 import {
   channelsRegisteredWith,
   fromRenderer,
@@ -125,6 +126,25 @@ describe("registerListenIpc", () => {
     await expect(invoke("listen:getAnalysisPreset")).resolves.toEqual({
       presetId: "sales",
     });
+    expect(w.listenService.getAnalysisContext()).toMatchObject({
+      selectedPresetId: "sales",
+      analysisProfile: "sales_analysis",
+    });
+  });
+
+  test("a preset chosen while the settings file cannot be written still runs, and the save error comes back", async () => {
+    const [settingsStore] = mockStoreInstances;
+    settingsStore?.set.mockImplementation(() => {
+      throw new Error("EACCES: permission denied");
+    });
+
+    await expect(
+      invoke("listen:setAnalysisPreset", { presetId: "sales" }),
+    ).resolves.toEqual({
+      success: false,
+      error: "EACCES: permission denied",
+    });
+
     expect(w.listenService.getAnalysisContext()).toMatchObject({
       selectedPresetId: "sales",
       analysisProfile: "sales_analysis",

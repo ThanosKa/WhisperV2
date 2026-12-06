@@ -19,7 +19,6 @@ import {
 } from "./stt/stt-repository";
 import type { Insight } from "./summary/insights-repository";
 import type { LlmClient } from "@/main/llm/llm-client";
-import { DEFAULT_PRESET_ID } from "@/main/presets/default-presets";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import { logger } from "@/main/logger/logger";
@@ -296,7 +295,7 @@ export function createListenService({
 
       try {
         await summaryService.setAnalysisPreset({
-          presetId: presets.selected() || DEFAULT_PRESET_ID,
+          presetId: presets.selected(),
         });
       } catch (e) {
         log.warn(

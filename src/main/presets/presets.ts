@@ -7,7 +7,11 @@ import { logger } from "@/main/logger/logger";
 import type { Windows, WindowName } from "@/main/window/window-manager";
 import type { Outcome } from "@/shared/ipc-types";
 import type { ResolvedPreset } from "@/shared/preset";
-import { DEFAULT_PRESET_ID } from "./default-presets";
+import {
+  DEFAULT_PRESET_ID,
+  DEFAULT_PRESETS,
+  type DefaultPresetId,
+} from "./default-presets";
 
 const log = logger.child({ module: "Presets" });
 
@@ -25,7 +29,9 @@ const NOTICE_DEBOUNCE_MS = 300;
 
 const StoredUserSchema = z.record(z.string(), z.unknown()).catch({});
 const SelectionSchema = z.object({
-  analysisPresetId: z.string().nullable().catch(DEFAULT_PRESET_ID),
+  analysisPresetId: z
+    .literal(DEFAULT_PRESETS.map((preset) => preset.id))
+    .catch(DEFAULT_PRESET_ID),
 });
 
 const userKey = (uid: string | null) =>
@@ -52,7 +58,7 @@ export function createPresets({
 
   const storedUser = () => StoredUserSchema.parse(store.get(userKey(uid())));
 
-  function selected(): string | null {
+  function selected(): DefaultPresetId {
     return SelectionSchema.parse(storedUser()).analysisPresetId;
   }
 

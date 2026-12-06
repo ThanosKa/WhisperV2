@@ -5,14 +5,14 @@ export type ProfilePreset =
   | "customer_support"
   | "school";
 
-type DefaultPreset = {
+type PresetDefinition = {
   id: string;
   title: string;
   profile: ProfilePreset;
   prompt: string;
 };
 
-export const DEFAULT_PRESETS: readonly DefaultPreset[] = [
+export const DEFAULT_PRESETS = [
   {
     id: "customer-support",
     title: "Customer Support",
@@ -48,9 +48,13 @@ export const DEFAULT_PRESETS: readonly DefaultPreset[] = [
     prompt:
       "You are a school and lecture assistant. Your goal is to help the user, a student, understand academic material and answer questions.\n\nWhenever a question appears on the user's screen or is asked aloud, you provide a direct, step-by-step answer, showing all necessary reasoning or calculations.\n\nIf the user is watching a lecture or working through new material, you offer concise explanations of key concepts and clarify definitions as they come up.",
   },
-];
+] as const satisfies readonly PresetDefinition[];
 
-export const DEFAULT_PRESET_ID = "meetings";
+type DefaultPreset = (typeof DEFAULT_PRESETS)[number];
+
+export type DefaultPresetId = DefaultPreset["id"];
+
+export const DEFAULT_PRESET_ID: DefaultPresetId = "meetings";
 
 export const defaultPresetOf = ({
   presetId,

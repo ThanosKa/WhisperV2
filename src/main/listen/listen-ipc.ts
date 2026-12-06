@@ -69,16 +69,14 @@ export function registerListenIpc({
   });
   handle({
     channel: "listen:getAnalysisPreset",
-    handler: () => ({ presetId: presets.selected() || null }),
+    handler: () => ({ presetId: presets.selected() }),
   });
   handle({
     channel: "listen:setAnalysisPreset",
     handler: async ({ presetId }) => {
       try {
-        const saved = presets.select({ presetId: presetId || null });
-        if (!saved.success) return saved;
         await listenService.setAnalysisPreset({ presetId: presetId || null });
-        return { success: true };
+        return presets.select({ presetId: presetId || null });
       } catch (error) {
         log.error({ err: error, presetId }, "listen:setAnalysisPreset failed");
         return { success: false, error: errorMessage(error) };

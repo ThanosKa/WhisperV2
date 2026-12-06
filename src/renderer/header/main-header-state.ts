@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { EventArgs } from "@/shared/ipc";
-import type { UserState } from "@/shared/ipc-types";
+import { PLAN_LABELS, pricingUrl, type Plan } from "@/shared/plan";
 
 const ListenStatusSchema = z.enum([
   "beforeSession",
@@ -37,68 +37,27 @@ export function listenButtonText({
   }
 }
 
-type SignedInUser = NonNullable<UserState["currentUser"]>;
-
-export function planOf({ user }: { user: SignedInUser }): string {
-  return user.plan || "free";
+export function planLabel({ plan }: { plan: Plan | null }): string {
+  if (plan === null) return "Your plan";
+  if (plan.name === "free") return "Upgrade to Pro";
+  return `${PLAN_LABELS[plan.name]} plan`;
 }
 
-const PAID_PLAN_LABELS: Record<string, string> = {
-  pro: "Pro plan",
-  pro_plus: "Pro Plus plan",
-  ultra: "Ultra plan",
-};
-
-export function planLabel({ plan }: { plan: string }): string {
-  return PAID_PLAN_LABELS[plan.toLowerCase()] ?? "Upgrade to Pro";
+export function planTooltip({ plan }: { plan: Plan | null }): string {
+  if (plan === null || plan.limits === null)
+    return "Your plan's limits are not available.";
+  const { remaining, limit } = plan.limits.responses;
+  return `You have ${remaining} of ${limit} responses left today.`;
 }
 
-export function planTooltip({
-  plan,
-  apiQuota,
-}: {
-  plan: string;
-  apiQuota: SignedInUser["apiQuota"];
-}): string {
-  if (Object.hasOwn(PAID_PLAN_LABELS, plan.toLowerCase()))
-    return "You have unlimited responses.";
-  const remaining = apiQuota?.remaining;
-  return typeof remaining === "number"
-    ? `You have ${remaining} free responses left today.`
-    : "Free plan: limited responses.";
-}
-
-const DEFAULT_API_BASE_URL = "https://www.app-whisper.com";
-
-export function pricingUrl({
+export function planPricingUrl({
   plan,
   apiBaseUrl,
 }: {
-  plan: string;
+  plan: Plan | null;
   apiBaseUrl: string;
 }): string | null {
-  if (plan.toLowerCase() !== "free") return null;
-  return `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "")}/pricing`;
-}
-
-export type SttQuota =
-  | { kind: "available" }
-  | { kind: "exceeded"; resetAt: string | null };
-
-export function sttQuotaOf({
-  sttQuota,
-}: {
-  sttQuota: SignedInUser["sttQuota"];
-}): SttQuota | undefined {
-  if (!sttQuota) return undefined;
-  const remaining = sttQuota.audioSecondsRemaining;
-  if (typeof remaining !== "number" || remaining > 0)
-    return { kind: "available" };
-  const resetAt = sttQuota.resetAt;
-  return {
-    kind: "exceeded",
-    resetAt: typeof resetAt === "string" && resetAt !== "" ? resetAt : null,
-  };
+  return plan?.name === "free" ? pricingUrl({ apiBaseUrl }) : null;
 }
 
 export function countdownText({

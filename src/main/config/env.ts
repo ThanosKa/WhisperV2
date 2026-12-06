@@ -1,6 +1,5 @@
 import { z } from "zod";
-
-const DEFAULT_API_BASE_URL = "https://www.app-whisper.com";
+import { DEFAULT_API_BASE_URL } from "@/shared/plan";
 
 const EnvSchema = z.object({
   API_BASE_URL: z

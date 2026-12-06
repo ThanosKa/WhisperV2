@@ -22,7 +22,7 @@ export type AskView = {
 };
 
 export type AskAction =
-  | { kind: "main-state"; state: AskState; apiBaseUrl: string }
+  | { kind: "main-state"; state: AskState; plansUrl: string | null }
   | ({ kind: "screenshot" } & AskScreenshot)
   | { kind: "type-next"; words: number }
   | { kind: "analyze-elapsed" }
@@ -41,26 +41,26 @@ export function wordsDue({ elapsedMs }: { elapsedMs: number }): number {
   return Math.max(1, Math.floor(elapsedMs / TYPING_INTERVAL_MS));
 }
 
-const DEFAULT_API_BASE_URL = "https://www.app-whisper.com";
-
 export function streamErrorText({
   error,
-  apiBaseUrl,
+  plansUrl,
 }: {
   error: string;
-  apiBaseUrl: string;
+  plansUrl: string | null;
 }): string {
   if (!/429|too many requests/i.test(error)) return "Something went wrong.";
-  const pricingUrl = `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "")}/pricing`;
-  return `**Daily limit reached**\n\nYou've used all your free responses for today.\n\n[Upgrade to Pro](${pricingUrl}) for unlimited responses.`;
+  const limitReached =
+    "**Daily limit reached**\n\nYou've used all your responses for today.";
+  if (plansUrl === null) return limitReached;
+  return `${limitReached}\n\n[See plans](${plansUrl}) for a higher daily limit.`;
 }
 
 function answerText({
   answer,
-  apiBaseUrl,
+  plansUrl,
 }: {
   answer: AskAnswer;
-  apiBaseUrl: string;
+  plansUrl: string | null;
 }): string {
   switch (answer.kind) {
     case "waiting":
@@ -70,7 +70,7 @@ function answerText({
     case "interrupted":
       return answer.text;
     case "failed": {
-      const failure = streamErrorText({ error: answer.error, apiBaseUrl });
+      const failure = streamErrorText({ error: answer.error, plansUrl });
       return answer.text === "" ? failure : `${answer.text}\n\n${failure}`;
     }
   }
@@ -94,11 +94,11 @@ function typeNextWord(typed: TypedTurn): TypedTurn {
 function applyMainState({
   state,
   main,
-  apiBaseUrl,
+  plansUrl,
 }: {
   state: AskView;
   main: AskState;
-  apiBaseUrl: string;
+  plansUrl: string | null;
 }): AskView {
   const typed = new Map(state.turns.map((turn) => [turn.turn.id, turn]));
   const turns = main.thread.map((turn): TypedTurn => {
@@ -106,7 +106,7 @@ function applyMainState({
     return {
       turn,
       screenshot: before?.screenshot ?? null,
-      text: answerText({ answer: turn.answer, apiBaseUrl }),
+      text: answerText({ answer: turn.answer, plansUrl }),
       shown: before?.shown ?? 0,
       stopped: before?.stopped ?? false,
     };
@@ -132,7 +132,7 @@ export function askReducer({
       return applyMainState({
         state,
         main: action.state,
-        apiBaseUrl: action.apiBaseUrl,
+        plansUrl: action.plansUrl,
       });
     case "screenshot":
       return {

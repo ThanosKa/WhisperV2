@@ -47,7 +47,7 @@ const main = ({
 }): AskAction => ({
   kind: "main-state",
   state: { thread, showTextInput, useScreenCapture: true },
-  apiBaseUrl: "",
+  plansUrl: "https://www.app-whisper.com/pricing",
 });
 
 const streaming = (
@@ -556,24 +556,33 @@ describe("a failed request", () => {
     });
   });
 
-  test("over the daily limit, says so with a link to the pricing page", () => {
+  test("over the daily limit, says so with a link to the pricing page and never promises unlimited", () => {
     const text =
-      "**Daily limit reached**\n\nYou've used all your free responses for today.\n\n[Upgrade to Pro](https://www.app-whisper.com/pricing) for unlimited responses.";
+      "**Daily limit reached**\n\nYou've used all your responses for today.\n\n[See plans](https://www.app-whisper.com/pricing) for a higher daily limit.";
+    const plansUrl = "https://www.app-whisper.com/pricing";
     expect(
       streamErrorText({
         error: "LLM stream API error: 429 Daily limit reached",
-        apiBaseUrl: "https://www.app-whisper.com/",
+        plansUrl,
       }),
     ).toBe(text);
     expect(
-      streamErrorText({ error: "HTTP 429 Too Many Requests", apiBaseUrl: "" }),
+      streamErrorText({ error: "HTTP 429 Too Many Requests", plansUrl }),
     ).toBe(text);
+    expect(streamErrorText({ error: "too many requests", plansUrl })).toBe(
+      text,
+    );
+  });
+
+  test("over the daily limit with no higher plan, offers no plans", () => {
     expect(
       streamErrorText({
-        error: "too many requests",
-        apiBaseUrl: "http://localhost:3000",
+        error: "LLM stream API error: 429 Daily limit reached",
+        plansUrl: null,
       }),
-    ).toContain("(http://localhost:3000/pricing)");
+    ).toBe(
+      "**Daily limit reached**\n\nYou've used all your responses for today.",
+    );
   });
 });
 

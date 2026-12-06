@@ -1,5 +1,6 @@
 import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
+import { useHigherPlansUrl } from "@/renderer/shared/hooks/use-higher-plans-url";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { objectKey } from "@/renderer/shared/object-key";
 import { ResetAfter } from "@/renderer/shared/reset-after";
@@ -67,6 +68,7 @@ const scrollMarks = ({ state }: { state: AskView }) => {
 
 export function AskWindow() {
   const [state, dispatch] = useReducer(askViewReducer, emptyAsk);
+  const plansUrl = useHigherPlansUrl();
   const [useScreenCapture, setUseScreenCapture] = useState(true);
   const [webSearchEnabled, setWebSearchEnabled] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -151,7 +153,7 @@ export function AskWindow() {
       dispatch({
         kind: "main-state",
         state: main,
-        apiBaseUrl: window.api.env.API_BASE_URL,
+        plansUrl,
       });
       if (main.showTextInput) focusInput();
     },

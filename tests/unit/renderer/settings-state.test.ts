@@ -16,7 +16,7 @@ const userState = ({
   email?: string | null;
 }): UserState => ({
   isLoggedIn,
-  currentUser: isLoggedIn ? { uid: "u1", email } : null,
+  currentUser: isLoggedIn ? { uid: "u1", email, plan: null } : null,
 });
 
 describe("accountLabel", () => {

@@ -1,5 +1,6 @@
 import { useReducer, useRef, useState } from "react";
 import type { ResolvedPreset } from "@/shared/preset";
+import { useHigherPlansUrl } from "@/renderer/shared/hooks/use-higher-plans-url";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { ResetAfter } from "@/renderer/shared/reset-after";
@@ -91,6 +92,7 @@ export function ListenWindow() {
     listenSummaryReducer,
     emptySummary,
   );
+  const plansUrl = useHigherPlansUrl();
 
   const panel = useRef<HTMLDivElement>(null);
   const topBar = useRef<HTMLDivElement>(null);
@@ -239,7 +241,8 @@ export function ListenWindow() {
   });
   useIpcEvent({
     channel: "stt:quotaExceeded",
-    listener: () => dispatchTranscript({ kind: "quota-exceeded" }),
+    listener: ({ resetAt }) =>
+      dispatchTranscript({ kind: "quota-exceeded", resetAt }),
   });
   useIpcEvent({
     channel: "summary-update",
@@ -441,7 +444,8 @@ export function ListenWindow() {
           {viewMode === "transcript" ? (
             <SttView
               messages={transcript.messages}
-              quotaExceeded={transcript.quotaExceeded}
+              quota={transcript.quota}
+              plansUrl={plansUrl}
               containerRef={transcriptContainer}
             />
           ) : (

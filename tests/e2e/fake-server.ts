@@ -20,7 +20,13 @@ export const FAKE_USER = {
   email: "e2e@example.test",
   displayName: "E2E User",
   plan: "free",
-  apiQuota: { limit: 10, used: 0, remaining: 10 },
+  apiQuota: { daily: 10, used: 0, remaining: 10 },
+  sttQuota: {
+    audioSecondsUsed: 0,
+    audioSecondsLimit: 600,
+    audioSecondsRemaining: 600,
+    resetAt: "2026-12-07T00:00:00.000Z",
+  },
 } as const;
 
 export const FAKE_ANSWER_CHUNKS = [

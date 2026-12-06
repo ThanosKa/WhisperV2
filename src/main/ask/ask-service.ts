@@ -7,6 +7,7 @@ import type { Repositories } from "@/main/db/create-repositories";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
+import { responseQuotaOf } from "@/shared/plan";
 import type { SessionId } from "@/shared/session-id";
 import type { Outcome } from "@/shared/ipc-types";
 import {
@@ -218,36 +219,9 @@ export function createAskService({
   };
 
   function broadcastQuotaUpdateFromResponse(response: Response) {
-    try {
-      const headers = response.headers;
-      const limitHeader = headers.get("x-ratelimit-limit");
-      const usedHeader = headers.get("x-ratelimit-used");
-      const remainingHeader = headers.get("x-ratelimit-remaining");
-
-      const limit = Number.isFinite(Number(limitHeader))
-        ? Number(limitHeader)
-        : undefined;
-      const used = Number.isFinite(Number(usedHeader))
-        ? Number(usedHeader)
-        : undefined;
-      const remaining = Number.isFinite(Number(remainingHeader))
-        ? Number(remainingHeader)
-        : undefined;
-
-      if (
-        typeof limit === "undefined" &&
-        typeof used === "undefined" &&
-        typeof remaining === "undefined"
-      )
-        return;
-
-      windows.broadcast({
-        channel: "quota:update",
-        args: [{ limit, used, remaining }],
-      });
-    } catch (e) {
-      log.warn({ err: e }, "Failed to broadcast quota headers");
-    }
+    const quota = responseQuotaOf({ headers: response.headers });
+    if (quota === null) return;
+    windows.broadcast({ channel: "quota:update", args: [quota] });
   }
 
   function interruptStream() {

@@ -9,16 +9,16 @@ import {
   listenButtonText,
   listenStatusOf,
   planLabel,
-  planOf,
+  planPricingUrl,
   planTooltip,
-  pricingUrl,
-  sttQuotaOf,
 } from "@/renderer/header/main-header-state";
 import { allGranted, primaryButton } from "@/renderer/header/permission-state";
+import { PLAN_LABELS, planOf } from "@/shared/plan";
+import { madeUpPlan, madeUpProfile } from "@/tests/support/made-up-plan";
 
 const userState = ({ isLoggedIn }: { isLoggedIn: boolean }): UserState => ({
   isLoggedIn,
-  currentUser: isLoggedIn ? { uid: "u1" } : null,
+  currentUser: isLoggedIn ? { uid: "u1", plan: null } : null,
 });
 
 const granted: SystemPermissions = {
@@ -132,101 +132,66 @@ describe("listenButtonText", () => {
   });
 });
 
-describe("the plan label", () => {
-  test("names a paid plan, and offers the upgrade on any other", () => {
-    expect(planLabel({ plan: "pro" })).toBe("Pro plan");
-    expect(planLabel({ plan: "PRO_PLUS" })).toBe("Pro Plus plan");
-    expect(planLabel({ plan: "ultra" })).toBe("Ultra plan");
-    expect(planLabel({ plan: "free" })).toBe("Upgrade to Pro");
-    expect(planLabel({ plan: "team" })).toBe("Upgrade to Pro");
+describe("the plan button", () => {
+  test("names a paid plan, offers the upgrade on Free, and stays neutral on an unread plan", () => {
+    expect(planLabel({ plan: madeUpPlan({ name: "pro" }) })).toBe("Pro plan");
+    expect(planLabel({ plan: madeUpPlan({ name: "pro_plus" }) })).toBe(
+      "Pro Plus plan",
+    );
+    expect(planLabel({ plan: madeUpPlan({ name: "ultra" }) })).toBe(
+      "Ultra plan",
+    );
+    expect(planLabel({ plan: madeUpPlan({ name: "free" }) })).toBe(
+      "Upgrade to Pro",
+    );
+    expect(planLabel({ plan: null })).toBe("Your plan");
   });
 
-  test("its tooltip gives the free responses left today, when the quota says", () => {
-    expect(
-      planTooltip({
-        plan: "free",
-        apiQuota: { daily: 10, used: 3, remaining: 7 },
-      }),
-    ).toBe("You have 7 free responses left today.");
-    expect(planTooltip({ plan: "free", apiQuota: { remaining: 0 } })).toBe(
-      "You have 0 free responses left today.",
+  test("its tooltip gives the responses left today on every plan; none is unlimited", () => {
+    for (const name of ["free", "pro", "pro_plus", "ultra"] as const)
+      expect(planTooltip({ plan: madeUpPlan({ name }) })).toBe(
+        "You have 37 of 40 responses left today.",
+      );
+    expect(planTooltip({ plan: null })).toBe(
+      "Your plan's limits are not available.",
     );
-    expect(planTooltip({ plan: "free", apiQuota: null })).toBe(
-      "Free plan: limited responses.",
-    );
-    expect(planTooltip({ plan: "free", apiQuota: { remaining: "7" } })).toBe(
-      "Free plan: limited responses.",
-    );
-    expect(planTooltip({ plan: "pro", apiQuota: { remaining: 7 } })).toBe(
-      "You have unlimited responses.",
-    );
-    expect(planTooltip({ plan: "Ultra", apiQuota: null })).toBe(
-      "You have unlimited responses.",
+    expect(planTooltip({ plan: madeUpPlan({ limits: null }) })).toBe(
+      "Your plan's limits are not available.",
     );
   });
 
-  test("a click opens the pricing page only on the free plan", () => {
+  test("a click opens the pricing page only on Free", () => {
+    const apiBaseUrl = "http://127.0.0.1:4010";
     expect(
-      pricingUrl({ plan: "free", apiBaseUrl: "https://www.app-whisper.com/" }),
-    ).toBe("https://www.app-whisper.com/pricing");
-    expect(
-      pricingUrl({ plan: "FREE", apiBaseUrl: "http://127.0.0.1:4010" }),
+      planPricingUrl({ plan: madeUpPlan({ name: "free" }), apiBaseUrl }),
     ).toBe("http://127.0.0.1:4010/pricing");
-    expect(pricingUrl({ plan: "free", apiBaseUrl: "" })).toBe(
-      "https://www.app-whisper.com/pricing",
-    );
+    expect(planPricingUrl({ plan: null, apiBaseUrl })).toBeNull();
     expect(
-      pricingUrl({ plan: "pro", apiBaseUrl: "https://www.app-whisper.com" }),
+      planPricingUrl({ plan: madeUpPlan({ name: "ultra" }), apiBaseUrl }),
     ).toBeNull();
-    expect(
-      pricingUrl({ plan: "team", apiBaseUrl: "https://www.app-whisper.com" }),
-    ).toBeNull();
-  });
-
-  test("a user without a plan is on the free plan", () => {
-    expect(planOf({ user: { uid: "u1", plan: null } })).toBe("free");
-    expect(planOf({ user: { uid: "u1", plan: "" } })).toBe("free");
-    expect(planOf({ user: { uid: "u1", plan: "pro" } })).toBe("pro");
   });
 });
 
-describe("the STT quota", () => {
-  test("is used up when no audio seconds are left, until it resets", () => {
-    expect(
-      sttQuotaOf({
-        sttQuota: {
-          audioSecondsRemaining: 0,
-          resetAt: "2026-11-30T00:00:00.000Z",
-        },
-      }),
-    ).toEqual({
-      kind: "exceeded",
-      resetAt: "2026-11-30T00:00:00.000Z",
-    });
-    expect(sttQuotaOf({ sttQuota: { audioSecondsRemaining: -5 } })).toEqual({
-      kind: "exceeded",
-      resetAt: null,
-    });
+describe("the plan button when the profile is only partly readable", () => {
+  const apiBaseUrl = "http://127.0.0.1:4010";
+
+  test("a paid plan whose quota cannot be read still shows that plan, never the upgrade", () => {
+    for (const name of ["pro", "pro_plus", "ultra"] as const) {
+      const plan = planOf({
+        profile: { ...madeUpProfile, plan: name, apiQuota: undefined },
+      });
+      expect(planLabel({ plan })).toBe(`${PLAN_LABELS[name]} plan`);
+      expect(planPricingUrl({ plan, apiBaseUrl })).toBeNull();
+      expect(planTooltip({ plan })).toBe(
+        "Your plan's limits are not available.",
+      );
+    }
   });
 
-  test("is available while seconds are left, or the count is unknown", () => {
-    expect(
-      sttQuotaOf({
-        sttQuota: {
-          audioSecondsRemaining: 120,
-          resetAt: "2026-11-30T00:00:00.000Z",
-        },
-      }),
-    ).toEqual({ kind: "available" });
-    expect(sttQuotaOf({ sttQuota: { audioSecondsRemaining: "0" } })).toEqual({
-      kind: "available",
-    });
-    expect(sttQuotaOf({ sttQuota: {} })).toEqual({ kind: "available" });
-  });
-
-  test("a profile without an STT quota leaves the shown quota as it is", () => {
-    expect(sttQuotaOf({ sttQuota: null })).toBeUndefined();
-    expect(sttQuotaOf({ sttQuota: undefined })).toBeUndefined();
+  test("a plan name it cannot read shows a neutral label and opens nothing", () => {
+    const plan = planOf({ profile: { ...madeUpProfile, plan: "team" } });
+    expect(planLabel({ plan })).toBe("Your plan");
+    expect(planPricingUrl({ plan, apiBaseUrl })).toBeNull();
   });
 });
 

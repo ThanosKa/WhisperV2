@@ -1,4 +1,5 @@
 import type { InvokeArgs } from "@/shared/ipc";
+import { PCM_FORMAT, SAMPLES_PER_CHUNK } from "@/shared/pcm-format";
 import { loadEchoCanceller } from "./echo-cancellation";
 import { log } from "./log";
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from "./pcm";
@@ -12,15 +13,14 @@ export type AudioCapture = {
   dispose(): void;
 };
 
-const SAMPLE_RATE = 16000;
-const SAMPLES_PER_CHUNK = SAMPLE_RATE * 0.1;
+const SAMPLE_RATE = PCM_FORMAT.sampleRate;
 const PCM_COLLECTOR = "pcm-collector";
-const PCM_MIME_TYPE = "audio/pcm;rate=16000";
+const PCM_MIME_TYPE = `audio/pcm;rate=${SAMPLE_RATE}`;
 
 const MIC_CONSTRAINTS = {
   audio: {
     sampleRate: SAMPLE_RATE,
-    channelCount: 1,
+    channelCount: PCM_FORMAT.channels,
     echoCancellation: true,
     noiseSuppression: true,
     autoGainControl: true,
@@ -31,14 +31,20 @@ const MIC_CONSTRAINTS = {
 const SESSION_NOT_ACTIVE =
   "STT sessions not initialized - please wait for initialization to complete";
 
-type Platform = "macos" | "linux" | "windows";
+export type CapturePlatform = "macos" | "linux" | "windows";
 
-const currentPlatform = (): Platform =>
-  window.api.platform.isMacOS
-    ? "macos"
-    : window.api.platform.isLinux
-      ? "linux"
-      : "windows";
+export type CaptureMedia = Pick<
+  MediaDevices,
+  "getUserMedia" | "getDisplayMedia"
+>;
+
+export const capturePlatform = ({
+  isMacOS,
+  isLinux,
+}: {
+  isMacOS: boolean;
+  isLinux: boolean;
+}): CapturePlatform => (isMacOS ? "macos" : isLinux ? "linux" : "windows");
 
 const toChunk = (samples: ArrayLike<number>): AudioChunk => ({
   data: arrayBufferToBase64(float32ToInt16(samples).buffer),
@@ -87,8 +93,13 @@ const noResources = (): Resources => ({
   systemProcessor: null,
 });
 
-export function createAudioCapture(): AudioCapture {
-  const platform = currentPlatform();
+export function createAudioCapture({
+  platform,
+  media,
+}: {
+  platform: CapturePlatform;
+  media: CaptureMedia;
+}): AudioCapture {
   const held = noResources();
 
   let latestSystemAudio: string | null = null;
@@ -200,8 +211,7 @@ export function createAudioCapture(): AudioCapture {
     log.info({ message: "Starting macOS capture with SystemAudioDump" });
     await startMacosSystemAudio();
     try {
-      held.micStream =
-        await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+      held.micStream = await media.getUserMedia(MIC_CONSTRAINTS);
       log.info({ message: "macOS microphone capture started" });
       await processMicWithEchoCancellation(held.micStream);
     } catch (error) {
@@ -217,13 +227,12 @@ export function createAudioCapture(): AudioCapture {
 
   async function startLinux(): Promise<void> {
     await requireActiveSession();
-    held.displayStream = await navigator.mediaDevices.getDisplayMedia({
+    held.displayStream = await media.getDisplayMedia({
       video: { frameRate: 1, width: { ideal: 1920 }, height: { ideal: 1080 } },
       audio: false,
     });
     try {
-      const micStream =
-        await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+      const micStream = await media.getUserMedia(MIC_CONSTRAINTS);
       log.info({ message: "Linux microphone capture started" });
       await processLinuxMic(micStream);
     } catch (error) {
@@ -241,8 +250,7 @@ export function createAudioCapture(): AudioCapture {
     });
     await requireActiveSession();
     try {
-      held.micStream =
-        await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+      held.micStream = await media.getUserMedia(MIC_CONSTRAINTS);
       log.info({ message: "Windows microphone capture started" });
       await processMicWithEchoCancellation(held.micStream);
     } catch (error) {
@@ -252,7 +260,7 @@ export function createAudioCapture(): AudioCapture {
       });
     }
     try {
-      held.displayStream = await navigator.mediaDevices.getDisplayMedia({
+      held.displayStream = await media.getDisplayMedia({
         video: true,
         audio: true,
       });

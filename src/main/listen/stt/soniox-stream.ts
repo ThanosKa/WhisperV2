@@ -1,6 +1,7 @@
 import WebSocket from "ws";
 import { z } from "zod";
 import { logger } from "@/main/logger/logger";
+import { PCM_FORMAT } from "@/shared/pcm-format";
 import type { SttTiming } from "./stt-timing";
 
 const log = logger.child({ module: "SonioxStream" });
@@ -10,9 +11,9 @@ const LEASE_EXPIRED_ERROR = "temp_api_key_session_expired";
 
 const sonioxConfig = {
   model: "stt-rt-v6",
-  audio_format: "pcm_s16le",
-  sample_rate: 16_000,
-  num_channels: 1,
+  audio_format: PCM_FORMAT.encoding,
+  sample_rate: PCM_FORMAT.sampleRate,
+  num_channels: PCM_FORMAT.channels,
   enable_speaker_diarization: false,
   enable_language_identification: true,
   language_hints: ["en", "es", "it", "de", "fr", "el", "pt", "nl"],

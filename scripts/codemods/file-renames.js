@@ -1,8 +1,9 @@
 /* oxlint-disable */
 // Remaining file, folder and type renames of the desktop architecture review (rows R08, R12,
-// R13, R19, R20, R21, R22, R26, R29, R30, R33, R34, R35). Rerunnable: a second run prints
+// R13, R14, R19, R20, R21, R22, R26, R29, R30, R33, R34, R35). Rerunnable: a second run prints
 // "already applied". Never renames a wire value, stored key, channel name, vite input key or
-// e2e key.
+// e2e key. R08's Speaker reshape, R10 and R35's payload enums are type changes, not renames:
+// they are hand edits after this script's output.
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -114,11 +115,12 @@ function moveBlock({ from, to, start, end, names, header = "" }) {
     const spec = from.startsWith("src/")
       ? "@/" + noExt(to).replace(/^src\//, "")
       : makeSpec({ original: "./", from, target: noExt(to) });
-    const line = `\nimport { ${used
-      .map((n) =>
-        /^[A-Z][a-z]/.test(n) && !/^[A-Z_]+$/.test(n) ? `type ${n}` : n,
-      )
-      .join(", ")} } from "${spec}";`;
+    const isType = (n) => /^[A-Z][a-z]/.test(n) && !/^[A-Z_]+$/.test(n);
+    const line = used.every(isType)
+      ? `\nimport type { ${used.join(", ")} } from "${spec}";`
+      : `\nimport { ${used
+          .map((n) => (isType(n) ? `type ${n}` : n))
+          .join(", ")} } from "${spec}";`;
     files.set(from, rest.slice(0, at) + line + rest.slice(at));
   }
 }
@@ -155,63 +157,6 @@ function edit({ file, id, from, to, all = false }) {
   );
   note(`${id}`);
 }
-// R08: delete the Speaker type; Me/Them stay stored and displayed, mapped at the edge.
-edit({
-  file: "src/main/db/conversations.ts",
-  id: "R08 delete Speaker type",
-  from: "\nexport type Speaker = z.infer<typeof SpeakerSchema>;\n",
-  to: "",
-});
-edit({
-  file: "src/main/db/conversations.ts",
-  id: "R08 record() takes the stored label",
-  from: "      speaker: Speaker;",
-  to: "      speaker: string;",
-});
-edit({
-  file: "src/main/listen/listen-service.ts",
-  id: "R08 listen-service drops Speaker import",
-  from: 'import type { Speaker } from "@/main/db/conversations";\n',
-  to: "",
-});
-edit({
-  file: "src/main/listen/listen-service.ts",
-  id: "R08 listen-service speaker labels",
-  from: "Record<AudioStream, Speaker>",
-  to: "Record<AudioStream, string>",
-});
-edit({
-  file: "src/main/listen/listen-service.ts",
-  id: "R08 listen-service speaker params",
-  from: "    speaker: Speaker;",
-  to: "    speaker: string;",
-  all: true,
-});
-edit({
-  file: "src/main/listen/summary/summary-service.ts",
-  id: "R08 summary-service import",
-  from: "import type { InsightPayload, Speaker } from",
-  to: "import type { InsightPayload } from",
-});
-edit({
-  file: "src/main/listen/summary/summary-service.ts",
-  id: "R08 summary-service speaker param",
-  from: "      speaker: Speaker;",
-  to: "      speaker: string;",
-});
-edit({
-  file: "tests/integration/listen/crash-recovery.test.ts",
-  id: "R08 crash-recovery import",
-  from: "import type { InsightPayload, Speaker } from",
-  to: "import type { InsightPayload } from",
-});
-edit({
-  file: "tests/integration/listen/crash-recovery.test.ts",
-  id: "R08 crash-recovery speaker",
-  from: "speaker: Speaker;",
-  to: "speaker: string;",
-});
-
 // R13: the service method; the audio:is-session-active channel and window.api name stay.
 for (const file of [
   "src/main/listen/listen-service.ts",
@@ -282,6 +227,33 @@ edit({
   from: "(`auto-update.ts`, `auto-update-ipc.ts`)",
   to: "(`updates/auto-update.ts`, `updates/auto-update-ipc.ts`)",
 });
+
+edit({
+  file: "src/renderer/CLAUDE.md",
+  id: "src/renderer/CLAUDE.md names window-name.ts",
+  from: "and its entry in `src/main/window/window-catalog.ts`;",
+  to: "its entry in `src/main/window/window-catalog.ts` and its name in `src/shared/window-name.ts`;",
+});
+
+// R12: the tests' insights service variable is `insights`, not `summary`.
+for (const file of [
+  "tests/unit/listen/summary-service.smart-trigger.test.ts",
+  "tests/unit/whisper-app/whisper-app-contracts.test.ts",
+]) {
+  const text = files.get(file);
+  if (text === undefined) continue;
+  const next = text
+    .replace(/(?<![\w.])summary(?=\.\w+\()/g, "insights")
+    .replace(/\blet summary: /g, "let insights: ")
+    .replace(/(?<![\w.])summary(?= = create\w+Service\()/g, "insights")
+    .replace(/\breturn summary;/g, "return insights;")
+    .replace(/\{ summary, windows \}/g, "{ insights, windows }")
+    .replace(/\bbuildSummary\b/g, "buildInsights");
+  if (next !== text) {
+    files.set(file, next);
+    note(`R12 test variable summary -> insights in ${file}`);
+  }
+}
 
 // R34: split header-state.test.ts by the module each describe covers.
 (function splitHeaderTest() {
@@ -389,6 +361,15 @@ const symbols = [
   // R21
   [/\btoggleAskButton\b/g, "toggleAskWindow"],
   [/\bsendMessageManual\b/g, "askFromAskWindow"],
+  [/\bsendMessage\b/g, "askFromSummary"],
+  // R14
+  [/\bSttView\b/g, "TranscriptView"],
+  // R22 (the components of the renamed header files)
+  [/\bMainHeader\b/g, "ControlBar"],
+  [/\bAuthHeader\b/g, "SignInBar"],
+  [/\bPermissionSetup\b/g, "Onboarding"],
+  // R29
+  [/\bsettingsFromUserConfig\b/g, "tuningConfigFromUserConfig"],
 ];
 for (const [file, text] of files) {
   if (!/\.(ts|tsx|js|mjs|md)$/.test(file) || file.startsWith("whisper_web/"))
@@ -436,6 +417,10 @@ const moves = [
     "tests/unit/common/preload-arguments.test.ts",
     "tests/unit/shared/preload-arguments.test.ts",
   ],
+  [
+    "src/renderer/listen/stt-view.tsx",
+    "src/renderer/listen/transcript-view.tsx",
+  ],
 ];
 const live = moves.filter(([from]) => files.has(from));
 const moveMap = new Map(live.map(([f, t]) => [noExt(f), noExt(t)]));
@@ -474,10 +459,15 @@ for (const [file, text] of files) {
     const fb = path.posix.basename(from);
     const tb = path.posix.basename(to);
     if (fb !== tb) {
-      next = next
-        .replace(new RegExp(`(?<![\\w./-])${escape(fb)}(?![\\w-])`, "g"), tb)
-        .replace(
-          new RegExp(`(?<![\\w./-])${escape(noExt(fb))}(?![\\w-])`, "g"),
+      next = next.replace(
+        new RegExp(`(?<![\\w./-])${escape(fb)}(?![\\w-])`, "g"),
+        tb,
+      );
+      // A base name without its extension is rewritten only when it is hyphenated (so it is
+      // not a common word like `ipc`) and not followed by `/` (then it names a folder).
+      if (noExt(fb).includes("-"))
+        next = next.replace(
+          new RegExp(`(?<![\\w./-])${escape(noExt(fb))}(?![\\w/-])`, "g"),
           noExt(tb),
         );
     }

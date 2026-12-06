@@ -231,6 +231,19 @@ for (const file of ["src/main/config/config.ts"]) {
   }
 }
 
+edit({
+  file: "src/main/listen/summary/summary-service.ts",
+  id: "R29 insights-service uses TuningConfig",
+  from: 'import type { Settings } from "@/main/config/config";',
+  to: 'import type { TuningConfig } from "@/main/config/config";',
+});
+edit({
+  file: "src/main/listen/summary/summary-service.ts",
+  id: "R29 insights-service trigger type",
+  from: "Pick<Settings,",
+  to: "Pick<TuningConfig,",
+});
+
 // R34: split header-state.test.ts by the module each describe covers.
 (function splitHeaderTest() {
   const file = "tests/unit/renderer/header-state.test.ts";

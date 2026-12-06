@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseAnalysisAnswer } from "@/main/listen/summary/summary-service";
+import { parseAnalysisAnswer } from "@/main/listen/summary/insights-service";
 
 const analysed = (sections: { type: string; items: string[] }[]) =>
   parseAnalysisAnswer({

@@ -1,4 +1,4 @@
-import type { EventArgs } from "@/shared/ipc";
+import type { EventArgs } from "@/shared/ipc-channels";
 import type { ListenResult } from "@/shared/ipc-types";
 
 type StrandedSession = EventArgs["recovery:show-toast"][0];

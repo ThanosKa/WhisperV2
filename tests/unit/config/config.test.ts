@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { settingsFromUserConfig } from "@/main/config/config";
+import { tuningConfigFromUserConfig } from "@/main/config/config";
 
 const defaults = {
   sonioxWsUrl: "wss://stt-rt.soniox.com/transcribe-websocket",
@@ -14,14 +14,16 @@ const defaults = {
   },
 };
 
-describe("settingsFromUserConfig", () => {
+describe("tuningConfigFromUserConfig", () => {
   test("no user config gives the defaults", () => {
-    expect(settingsFromUserConfig({ userConfig: undefined })).toEqual(defaults);
+    expect(tuningConfigFromUserConfig({ userConfig: undefined })).toEqual(
+      defaults,
+    );
   });
 
   test("a known key in the user config replaces its default", () => {
     expect(
-      settingsFromUserConfig({
+      tuningConfigFromUserConfig({
         userConfig: { recapStep: 30, smartTrigger: { enabled: false } },
       }),
     ).toEqual({
@@ -33,7 +35,7 @@ describe("settingsFromUserConfig", () => {
 
   test("a valid key still applies when another key is invalid, which keeps its default", () => {
     expect(
-      settingsFromUserConfig({
+      tuningConfigFromUserConfig({
         userConfig: { recapStep: "thirty", analysisStep: 3 },
       }),
     ).toEqual({ ...defaults, analysisStep: 3 });
@@ -41,7 +43,7 @@ describe("settingsFromUserConfig", () => {
 
   test("keys no code reads any more do not stop the others applying", () => {
     expect(
-      settingsFromUserConfig({
+      tuningConfigFromUserConfig({
         userConfig: {
           apiUrl: "http://localhost:9001",
           logLevel: "debug",
@@ -55,9 +57,9 @@ describe("settingsFromUserConfig", () => {
   });
 
   test("a file that is not a JSON object gives the defaults", () => {
-    expect(settingsFromUserConfig({ userConfig: ["recapStep", 30] })).toEqual(
-      defaults,
-    );
-    expect(settingsFromUserConfig({ userConfig: null })).toEqual(defaults);
+    expect(
+      tuningConfigFromUserConfig({ userConfig: ["recapStep", 30] }),
+    ).toEqual(defaults);
+    expect(tuningConfigFromUserConfig({ userConfig: null })).toEqual(defaults);
   });
 });

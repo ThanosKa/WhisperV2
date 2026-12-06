@@ -1,5 +1,5 @@
 import type { SessionRow } from "@/main/db/repositories/session";
-import type { EventArgs } from "@/shared/ipc";
+import type { EventArgs } from "@/shared/ipc-channels";
 import type { SessionId } from "@/shared/session-id";
 import type { Insight, TranscriptRow } from "@/main/db/conversations";
 

@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, test } from "vitest";
 import type { UpdateInfo } from "electron-updater";
-import { startAutoUpdate, type Updater } from "@/main/auto-update";
+import { startAutoUpdate, type Updater } from "@/main/updates/auto-update";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 function createFakeUpdater() {

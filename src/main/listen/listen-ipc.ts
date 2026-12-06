@@ -2,7 +2,7 @@ import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { Presets } from "@/main/presets/presets";
-import type { ListenButtonText } from "@/shared/ipc";
+import type { ListenButtonText } from "@/shared/ipc-channels";
 import type { ListenAction } from "./listen-session";
 import type { ListenService } from "./listen-service";
 
@@ -27,11 +27,10 @@ export function registerListenIpc({
 }: {
   listenService: Pick<
     ListenService,
-    | "handleSendMicAudioContent"
-    | "handleSendSystemAudioContent"
+    | "sendAudio"
     | "handleStartMacosAudio"
     | "handleStopMacosAudio"
-    | "isSessionActive"
+    | "isListening"
     | "act"
     | "setAnalysisPreset"
     | "handleRecoveryAction"
@@ -40,14 +39,14 @@ export function registerListenIpc({
   presets: Pick<Presets, "list" | "selected" | "select">;
 }) {
   return registerHandlers({
-    "audio:send-mic-audio": ({ data, mimeType }) =>
-      listenService.handleSendMicAudioContent({ data, mimeType }),
-    "audio:send-system-audio": ({ data, mimeType }) =>
-      listenService.handleSendSystemAudioContent({ data, mimeType }),
+    "audio:send-mic-audio": (content) =>
+      listenService.sendAudio({ stream: "me", ...content }),
+    "audio:send-system-audio": (content) =>
+      listenService.sendAudio({ stream: "them", ...content }),
     "audio:start-macos-system-audio": () =>
       listenService.handleStartMacosAudio(),
     "audio:stop-macos-system-audio": () => listenService.handleStopMacosAudio(),
-    "audio:is-session-active": () => listenService.isSessionActive(),
+    "audio:is-session-active": () => listenService.isListening(),
     "listen:change-session": async ({ buttonText: listenButtonText }) => {
       log.info({ listenButtonText }, "listen:change-session from main header");
       try {

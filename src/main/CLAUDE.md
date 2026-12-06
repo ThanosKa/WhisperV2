@@ -14,9 +14,9 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 ## IPC
 
-- The channel list and payload schemas live in `src/shared/ipc.ts`: `invoke` (renderer asks, main answers), `send` (renderer tells main) and `event` (main tells a window, through `ipc/send-event.ts`). A channel is named `feature:kebab-action`, which `tests/unit/ipc/channel-names.test.ts` enforces.
+- The channel list and payload schemas live in `src/shared/ipc-channels.ts`: `invoke` (renderer asks, main answers), `send` (renderer tells main) and `event` (main tells a window, through `ipc/send-event.ts`). A channel is named `feature:kebab-action`, which `tests/unit/ipc/channel-names.test.ts` enforces.
 - Each feature's `*-ipc.ts` returns `registerHandlers({ ... } satisfies Partial<IpcHandlers>)` from `ipc/typed-ipc.ts`, one entry per channel taking the parsed payload. An invoke payload that fails its schema throws to the caller; a send payload is logged and dropped. `register-ipc.ts` spreads every feature's map and checks it with `satisfies IpcHandlers`, so a channel without a handler fails the typecheck.
-- A new channel: add it to `src/shared/ipc.ts` (`payload: none` when it carries nothing; the generator reads that name), add its handler to the feature's map, then run `pnpm generate:preload` and commit `src/preload/channel-api.generated.ts` (a test fails when it is stale). The preload method is `window.api.<feature>.<camelCase action>`; it forwards its one payload and nothing else. A new event channel needs the list, `pnpm generate:preload` (it adds the channel to `eventChannels`, which `window.api.events.on` checks) and a `useIpcEvent` in the window that listens; main sends it with `windows.send` or `windows.broadcast`.
+- A new channel: add it to `src/shared/ipc-channels.ts` (`payload: none` when it carries nothing; the generator reads that name), add its handler to the feature's map, then run `pnpm generate:preload` and commit `src/preload/channel-api.generated.ts` (a test fails when it is stale). The preload method is `window.api.<feature>.<camelCase action>`; it forwards its one payload and nothing else. A new event channel needs the list, `pnpm generate:preload` (it adds the channel to `eventChannels`, which `window.api.events.on` checks) and a `useIpcEvent` in the window that listens; main sends it with `windows.send` or `windows.broadcast`.
 - Renamed channels: `scripts/codemods/ipc-channels.js` holds the old-to-new table. Rerun it after a rebase brings in an old name; a second run prints "already applied".
 
 ## Database
@@ -33,7 +33,7 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 - Crash recovery: a listen session without an end time is stranded. `listen-service.ts` (`bootstrapRecovery`, run at the end of startup in `index.ts`) finds the latest one with transcripts and shows the `recoveryToast` window; the user's choice comes back through `recovery:handle-action`. A resume that gets no lease leaves the session stranded, so the toast can try again.
 - Quit: `before-quit` in `index.ts` stops audio capture, which ends capture and the lease and saves the last words (the session stays open, so the next start offers it); quit waits at most 5 seconds in total for that and for a Done still in progress, which writes its summary and then ends the session (a Done cut off leaves its session open, so the next start offers it); then it closes the database. New shutdown work belongs in that path.
-- Auto-update (`auto-update.ts`, `auto-update-ipc.ts`) checks once at startup and broadcasts what happens. Whisper needs macOS 13; the update feed's `minimumSystemVersion` is Darwin `22.0.0`, so an older Mac is never offered an update (see `docs/agents/release.md`).
+- Auto-update (`updates/auto-update.ts`, `updates/auto-update-ipc.ts`) checks once at startup and broadcasts what happens. Whisper needs macOS 13; the update feed's `minimumSystemVersion` is Darwin `22.0.0`, so an older Mac is never offered an update (see `docs/agents/release.md`).
 
 ## Permissions
 

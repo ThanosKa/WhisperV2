@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { EventArgs } from "@/shared/ipc";
+import type { EventArgs } from "@/shared/ipc-channels";
 import {
   emptyTranscript,
   quotaNoticeText,

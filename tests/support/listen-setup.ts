@@ -1,7 +1,7 @@
 import Store from "electron-store";
 import { vi } from "vitest";
 import type { CurrentUser } from "@/main/auth/current-user";
-import { settingsFromUserConfig } from "@/main/config/config";
+import { tuningConfigFromUserConfig } from "@/main/config/config";
 import {
   createRepositories,
   type Repositories,
@@ -15,7 +15,7 @@ import { createLeaseClient } from "@/main/listen/stt/lease-client";
 import { createAudioStreams } from "@/main/listen/stt/audio-streams";
 import { createSystemAudioDump } from "@/main/listen/stt/system-audio-dump";
 import { productionSttTiming } from "@/main/listen/stt/stt-timing";
-import { createSummaryService } from "@/main/listen/summary/summary-service";
+import { createInsightsService } from "@/main/listen/summary/insights-service";
 import { createLlmClient, type LlmClient } from "@/main/llm/llm-client";
 import { createPresets, type Presets } from "@/main/presets/presets";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
@@ -71,7 +71,7 @@ export function buildListen({
     currentUser,
     windows,
   });
-  const config = settingsFromUserConfig({ userConfig: undefined });
+  const config = tuningConfigFromUserConfig({ userConfig: undefined });
   const whisperApp = createFakeWhisperApp();
   const fetch = whisperAppFetch({
     fetch: whisperApp.fetch,
@@ -99,7 +99,7 @@ export function buildListen({
           }),
           events,
         }),
-      summaryService: createSummaryService({
+      insightsService: createInsightsService({
         llm,
         sessions: repositories.session,
         conversations: repositories.conversations,

@@ -5,7 +5,7 @@ import { CAPSULE, ROUND_BUTTON } from "./header-styles";
 
 const LOGIN_DOT_DELAYS_S = [-0.32, -0.16, 0];
 
-export function AuthHeader({ startLogin }: { startLogin: boolean }) {
+export function SignInBar({ startLogin }: { startLogin: boolean }) {
   const [loggingIn, setLoggingInState] = useState(false);
   const loggingInRef = useRef(false);
   const setLoggingIn = (value: boolean) => {

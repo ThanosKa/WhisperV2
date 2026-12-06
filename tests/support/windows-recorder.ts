@@ -2,8 +2,8 @@ import {
   eventArgSchemas,
   type EventArgs,
   type EventChannel,
-} from "@/shared/ipc";
-import { WINDOW_NAMES } from "@/main/window/window-catalog";
+} from "@/shared/ipc-channels";
+import { WINDOW_NAMES } from "@/shared/window-name";
 import type { WindowName, Windows } from "@/main/window/window-manager";
 
 type Queries = "openWindowNames" | "isOpen" | "isVisible" | "appDisplayId";

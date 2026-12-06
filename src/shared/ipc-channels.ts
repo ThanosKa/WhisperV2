@@ -28,6 +28,16 @@ export const ListenButtonTextSchema = z.enum([
   "Done",
 ]);
 export type ListenButtonText = z.infer<typeof ListenButtonTextSchema>;
+export const HeaderKindSchema = z.enum(["main", "auth", "permission"]);
+export type HeaderKind = z.infer<typeof HeaderKindSchema>;
+export const ListenModeSchema = z.enum([
+  "start",
+  "pause",
+  "resume",
+  "end",
+  "quotaExceeded",
+]);
+export type ListenMode = z.infer<typeof ListenModeSchema>;
 export const RecoveryActionSchema = z.enum(["resume", "finalize"]);
 export type RecoveryAction = z.infer<typeof RecoveryActionSchema>;
 const audioContent = z.object({ data: z.string(), mimeType: z.string() });
@@ -88,7 +98,7 @@ const invoke = {
   },
   "audio:send-system-audio": {
     payload: audioContent,
-    result: result<{ success: true }>(),
+    result: result<ListenResult>(),
   },
   "audio:start-macos-system-audio": {
     payload: none,
@@ -197,7 +207,7 @@ const send = {
   },
   "plan:hide": { payload: none },
   "plan:cancel-hide": { payload: none },
-  "header:notify-state": { payload: z.object({ state: z.string() }) },
+  "header:notify-state": { payload: z.object({ state: HeaderKindSchema }) },
   "auth:notify-started": { payload: none },
 };
 
@@ -231,7 +241,9 @@ const event = {
     args: z.tuple([z.object({ resetAt: z.string().nullable() })]),
   },
   "listen:session-state-changed": {
-    args: z.tuple([z.object({ isActive: z.boolean(), mode: z.string() })]),
+    args: z.tuple([
+      z.object({ isActive: z.boolean(), mode: ListenModeSchema }),
+    ]),
   },
   "listen:sync-conversation-history": {
     args: z.tuple([

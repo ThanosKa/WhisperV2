@@ -6,8 +6,8 @@ import type {
 } from "./stt/audio-streams";
 import type {
   AnalysisContext,
-  SummaryService,
-} from "./summary/summary-service";
+  InsightsService,
+} from "./summary/insights-service";
 import { createSessionSummary } from "./summary/session-summary";
 import { productionSttTiming } from "./stt/stt-timing";
 import {
@@ -21,14 +21,18 @@ import {
 } from "./listen-session";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
-import type { Speaker } from "@/main/db/conversations";
+import { speakerOf } from "@/main/db/conversations";
 import type { SessionRow } from "@/main/db/repositories/session";
-import type { AudioStream } from "./stt/lease-client";
+import type { AudioStream } from "@/shared/audio-stream";
 import type { LlmClient } from "@/main/llm/llm-client";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import { logger } from "@/main/logger/logger";
-import type { EventArgs, EventChannel, RecoveryAction } from "@/shared/ipc";
+import type {
+  EventArgs,
+  EventChannel,
+  RecoveryAction,
+} from "@/shared/ipc-channels";
 import type { ListenResult, StrandedSessionInfo } from "@/shared/ipc-types";
 import { errorMessage } from "@/main/logger/errors";
 import type { SessionId } from "@/shared/session-id";
@@ -65,7 +69,7 @@ const startRefusal = (
 
 export type ListenServiceDependencies = {
   createAudioStreams: (events: AudioStreamsEvents) => AudioStreams;
-  summaryService: SummaryService;
+  insightsService: InsightsService;
   repositories: {
     session: Pick<
       Repositories["session"],
@@ -86,13 +90,11 @@ export type ListenServiceDependencies = {
 
 export type ListenService = ReturnType<typeof createListenService>;
 
-const speakerOf: Record<AudioStream, Speaker> = { me: "Me", them: "Them" };
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function createListenService({
   createAudioStreams,
-  summaryService,
+  insightsService,
   repositories,
   presets,
   llm,
@@ -178,40 +180,40 @@ export function createListenService({
   }
 
   async function handleTranscriptionComplete({
-    speaker,
+    stream,
     text,
   }: {
-    speaker: Speaker;
+    stream: AudioStream;
     text: string;
   }): Promise<void> {
     const trimmedText = text.trim();
     const sessionId = currentSessionId();
     if (trimmedText.length < 3) {
       log.info(
-        { sessionId, speaker, chars: trimmedText.length },
+        { sessionId, stream, chars: trimmedText.length },
         "Skipping very short transcription",
       );
       return;
     }
 
     log.info(
-      { sessionId, speaker, chars: trimmedText.length },
+      { sessionId, stream, chars: trimmedText.length },
       "Forwarding meaningful utterance",
     );
-    saveConversationTurn({ speaker, transcription: trimmedText });
-    void summaryService.addConversationTurn({ speaker, text: trimmedText });
+    saveConversationTurn({ stream, transcription: trimmedText });
+    void insightsService.addConversationTurn({ stream, text: trimmedText });
   }
 
   function saveConversationTurn({
-    speaker,
+    stream,
     transcription,
   }: {
-    speaker: Speaker;
+    stream: AudioStream;
     transcription: string;
   }): void {
     const sessionId = currentSessionId();
     if (!sessionId) {
-      log.error({ speaker }, "Cannot save turn: no active session id");
+      log.error({ stream }, "Cannot save turn: no active session id");
       return;
     }
     if (transcription.trim() === "") return;
@@ -220,10 +222,10 @@ export function createListenService({
       repositories.session.touch(sessionId);
       repositories.conversations.record.transcript({
         sessionId,
-        speaker,
+        stream,
         text: transcription.trim(),
       });
-      log.info({ sessionId, speaker }, "Saved transcript");
+      log.info({ sessionId, stream }, "Saved transcript");
     } catch (error) {
       log.error({ err: error, sessionId }, "Failed to save transcript");
     }
@@ -277,10 +279,10 @@ export function createListenService({
         return { kind: "openFailed" };
       }
       log.info({ sessionId }, "Listen session ensured");
-      summaryService.setSessionId({ sessionId });
-      summaryService.resetConversationHistory();
+      insightsService.setSessionId({ sessionId });
+      insightsService.resetConversationHistory();
       try {
-        await summaryService.setAnalysisPreset({
+        await insightsService.setAnalysisPreset({
           presetId: presets.selected(),
         });
       } catch (err) {
@@ -294,8 +296,8 @@ export function createListenService({
   }
 
   function restore({ session: row, transcripts, insights }: StrandedSession) {
-    summaryService.setSessionId({ sessionId: row.id });
-    summaryService.hydrateConversation({ transcripts });
+    insightsService.setSessionId({ sessionId: row.id });
+    insightsService.hydrateConversation({ transcripts });
 
     const latestInsight = insights.at(-1);
     if (latestInsight) {
@@ -307,7 +309,7 @@ export function createListenService({
         },
         "Recovery: hydrating insights",
       );
-      summaryService.hydrateInsights({ payload: latestInsight.payload });
+      insightsService.hydrateInsights({ payload: latestInsight.payload });
     }
 
     if (transcripts.length > 0 && windows.isOpen({ window: "listen" })) {
@@ -407,7 +409,7 @@ export function createListenService({
           () =>
             sendToListen({
               channel: "listen:sync-conversation-history",
-              args: [summaryService.getConversationHistory()],
+              args: [insightsService.getConversationHistory()],
             }),
           100,
         );
@@ -420,7 +422,7 @@ export function createListenService({
             args: [
               {
                 ...insight.payload,
-                presetId: summaryService.getCurrentContext().selectedPresetId,
+                presetId: insightsService.getCurrentContext().selectedPresetId,
               },
             ],
           });
@@ -452,7 +454,7 @@ export function createListenService({
       case "offerStranded":
         return notifyHeaderOfStrandedSession(effect.stranded.session);
       case "resetConversation":
-        return summaryService.resetConversationHistory();
+        return insightsService.resetConversationHistory();
     }
   }
 
@@ -528,7 +530,10 @@ export function createListenService({
         });
         return;
       case "final":
-        void handleTranscriptionComplete({ speaker, text: event.text });
+        void handleTranscriptionComplete({
+          stream: event.stream,
+          text: event.text,
+        });
         if (!event.shown) return;
         sendToListen({
           channel: "listen:stt-update",
@@ -601,20 +606,18 @@ export function createListenService({
       await dispatch({ kind: "act", action });
     },
 
-    handleSendMicAudioContent: outcomeOf({
-      run: async ({ data }: AudioContent) =>
-        audioStreams.sendAudio({ stream: "me", data }),
+    sendAudio: outcomeOf({
+      run: async ({ stream, data }: AudioContent & { stream: AudioStream }) => {
+        audioStreams.sendAudio({ stream, data });
+        if (stream === "them")
+          sendToListen({
+            channel: "audio:system-audio-data",
+            args: [{ data }],
+          });
+      },
       successMessage: null,
-      failureMessage: "Error sending user audio",
+      failureMessage: "Error sending audio",
     }),
-
-    async handleSendSystemAudioContent({
-      data,
-    }: AudioContent): Promise<{ success: true }> {
-      audioStreams.sendAudio({ stream: "them", data });
-      sendToListen({ channel: "audio:system-audio-data", args: [{ data }] });
-      return { success: true };
-    },
 
     handleStartMacosAudio: outcomeOf({
       run: async () => {
@@ -637,12 +640,12 @@ export function createListenService({
       failureMessage: "Error stopping macOS audio capture",
     }),
 
-    isSessionActive(): boolean {
+    isListening(): boolean {
       return audioStreams.isListening();
     },
 
     setAnalysisPreset({ presetId }: { presetId: string | null }) {
-      return summaryService.setAnalysisPreset({ presetId });
+      return insightsService.setAnalysisPreset({ presetId });
     },
 
     async stopAudioCapture(): Promise<void> {
@@ -662,18 +665,18 @@ export function createListenService({
     getCurrentSessionData() {
       return {
         sessionId: currentSessionId(),
-        conversationHistory: summaryService.getConversationHistory(),
-        totalTexts: summaryService.getConversationHistory().length,
-        analysisData: summaryService.getCurrentAnalysisData(),
+        conversationHistory: insightsService.getConversationHistory(),
+        totalTexts: insightsService.getConversationHistory().length,
+        analysisData: insightsService.getCurrentAnalysisData(),
       };
     },
 
     getConversationHistory(): string[] {
-      return summaryService.getConversationHistory();
+      return insightsService.getConversationHistory();
     },
 
     getAnalysisContext(): AnalysisContext {
-      return summaryService.getCurrentContext();
+      return insightsService.getCurrentContext();
     },
   };
 }

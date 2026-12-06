@@ -1,8 +1,8 @@
 import type { Updater } from "./auto-update";
-import type { Windows } from "./window/window-manager";
-import { registerHandlers, type IpcHandlers } from "./ipc/typed-ipc";
-import { errorMessage } from "./logger/errors";
-import { logger } from "./logger/logger";
+import type { Windows } from "@/main/window/window-manager";
+import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
 
 const log = logger.child({ module: "AutoUpdateIpc" });
 

@@ -18,7 +18,7 @@ import {
   type Stopwatch,
   type ViewMode,
 } from "./listen-state";
-import { SttView } from "./stt-view";
+import { TranscriptView } from "./transcript-view";
 import { SummaryView } from "./summary-view";
 import {
   emptySummary,
@@ -442,7 +442,7 @@ export function ListenWindow() {
 
         <div ref={shownView} className="block w-full">
           {viewMode === "transcript" ? (
-            <SttView
+            <TranscriptView
               messages={transcript.messages}
               quota={transcript.quota}
               plansUrl={plansUrl}

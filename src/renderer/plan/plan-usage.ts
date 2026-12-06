@@ -1,4 +1,4 @@
-import type { EventArgs } from "@/shared/ipc";
+import type { EventArgs } from "@/shared/ipc-channels";
 import type { UserState } from "@/shared/ipc-types";
 import { PLAN_LABELS, withResponseQuota, type Plan } from "@/shared/plan";
 

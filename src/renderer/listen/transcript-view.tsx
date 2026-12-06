@@ -112,7 +112,7 @@ function QuotaNotice({
   );
 }
 
-export function SttView({
+export function TranscriptView({
   messages,
   quota,
   plansUrl,

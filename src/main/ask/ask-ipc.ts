@@ -9,9 +9,9 @@ export function registerAskIpc({
 }: {
   askService: Pick<
     AskService,
-    | "sendMessageManual"
-    | "sendMessage"
-    | "toggleAskButton"
+    | "askFromAskWindow"
+    | "askFromSummary"
+    | "toggleAskWindow"
     | "setUseScreenCapture"
     | "closeAskWindow"
     | "interruptStream"
@@ -32,7 +32,7 @@ export function registerAskIpc({
         },
         "Question from Ask",
       );
-      return await askService.sendMessageManual({
+      return await askService.askFromAskWindow({
         userPrompt: text,
         useScreenCapture,
         webSearchEnabled,
@@ -46,9 +46,9 @@ export function registerAskIpc({
         },
         "Question from Summary",
       );
-      return await askService.sendMessage({ userPrompt: text });
+      return await askService.askFromSummary({ userPrompt: text });
     },
-    "ask:toggle": async () => await askService.toggleAskButton(),
+    "ask:toggle": async () => await askService.toggleAskWindow(),
     "ask:set-use-screen-capture": ({ useScreenCapture }) =>
       askService.setUseScreenCapture({ useScreenCapture }),
     "ask:close": async () => await askService.closeAskWindow(),

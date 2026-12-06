@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import { readApiBaseUrlArgument } from "@/shared/preload-arguments";
-import type { EventArgs, EventChannel } from "@/shared/ipc";
+import type { EventArgs, EventChannel } from "@/shared/ipc-channels";
 import { channelApi, eventChannels } from "./channel-api.generated";
 
 function on<C extends EventChannel>({

@@ -21,7 +21,7 @@ export type ShortcutsServiceDependencies = {
     | "moveToEdge"
     | "setIgnoreMouseEvents"
   >;
-  ask: Pick<AskService, "toggleAskButton">;
+  ask: Pick<AskService, "toggleAskWindow">;
 };
 
 export type ShortcutsService = ReturnType<typeof createShortcutsService>;
@@ -59,7 +59,7 @@ export function createShortcutsService({
         ignore: mouseEventsIgnored,
       });
     },
-    nextStep: () => void ask.toggleAskButton({ fromShortcut: true }),
+    nextStep: () => void ask.toggleAskWindow({ fromShortcut: true }),
   };
 
   function register(action: KeybindAction) {

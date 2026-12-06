@@ -19,10 +19,10 @@ import {
 } from "@/shared/ask-thread";
 import {
   deriveTitleFromPrompt,
-  expandInsightRequest,
+  intentFromText,
   parsePrompt,
   resolveProfileForIntent,
-} from "./ask-routing";
+} from "./ask-prompt";
 import type { ScreenshotResult } from "./screen-capture";
 
 const log = logger.child({ module: "AskService" });
@@ -238,7 +238,7 @@ export function createAskService({
     state = { ...state, useScreenCapture };
   }
 
-  async function toggleAskButton({
+  async function toggleAskWindow({
     fromShortcut = false,
   }: { fromShortcut?: boolean } = {}): Promise<void> {
     const askVisible = windows.isVisible({ window: "ask" });
@@ -407,7 +407,7 @@ export function createAskService({
         },
         "What the LLM sees",
       );
-      const expansion = expandInsightRequest({ prompt: actualPrompt });
+      const expansion = intentFromText({ prompt: actualPrompt });
       log.info({ mode: expansion.mode }, "Expanded intent (heuristic)");
 
       const explicitIntent = parsed.intent || expansion.mode;
@@ -678,12 +678,12 @@ export function createAskService({
   return {
     getState: (): Readonly<AskState> => state,
     setUseScreenCapture,
-    toggleAskButton,
+    toggleAskWindow,
     closeAskWindow,
     closeIfEmpty,
     interruptStream,
 
-    sendMessageManual: ({
+    askFromAskWindow: ({
       userPrompt,
       useScreenCapture,
       webSearchEnabled,
@@ -693,7 +693,7 @@ export function createAskService({
       webSearchEnabled: boolean;
     }) => ask({ userPrompt, useScreenCapture, webSearchEnabled, manual: true }),
 
-    sendMessage: ({ userPrompt }: { userPrompt: string }) =>
+    askFromSummary: ({ userPrompt }: { userPrompt: string }) =>
       ask({
         userPrompt,
         useScreenCapture: true,

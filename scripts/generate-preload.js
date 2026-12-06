@@ -4,7 +4,7 @@ const path = require("path");
 const ts = require("typescript");
 
 const root = path.join(__dirname, "..");
-const source = "src/shared/ipc.ts";
+const source = "src/shared/ipc-channels.ts";
 const target = "src/preload/channel-api.generated.ts";
 
 const hasNoPayload = (property) =>
@@ -78,7 +78,7 @@ function generate() {
     .map(({ name }) => `  "${name}",`)
     .join("\n");
   const text = [
-    `import type { EventChannel } from "@/shared/ipc";`,
+    `import type { EventChannel } from "@/shared/ipc-channels";`,
     `import { invoke, invokeWith, send, sendWith } from "./channel-call";`,
     ``,
     `export const channelApi = {\n${api}\n};`,

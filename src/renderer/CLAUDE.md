@@ -4,7 +4,7 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 
 ## Layout
 
-- One folder per window: `header`, `ask`, `listen`, `settings`, `plan`, `screenshot`, `recovery-toast`. Each has `index.html` (one electron-vite entry, listed in `electron.vite.config.mjs`), `main.tsx` (calls `mountWindow`), the window component and its `.css`. A new window means a new folder, a new entry there, and its entry in `src/main/window/window-catalog.ts`; there is no router.
+- One folder per window: `header`, `ask`, `listen`, `settings`, `plan`, `screenshot`, `recovery-toast`. Each has `index.html` (one electron-vite entry, listed in `electron.vite.config.mjs`), `main.tsx` (calls `mountWindow`), the window component and its `.css`. A new window means a new folder, a new entry there, its entry in `src/main/window/window-catalog.ts` and its name in `src/shared/window-name.ts`; there is no router.
 - `*-state.ts` and `*-text.ts` files hold the window's logic as pure functions (reducers, parsing, formatting) with no React. The unit tests in `tests/unit/renderer/` call them directly; keep logic there, not in the component.
 - `shared/` is for code used by two or more windows: `mount-window.tsx`, `hooks/use-ipc-event.ts`, `markdown/`. Code used by one window stays in that window's folder.
 - `audio/` is audio capture as plain TypeScript. `audio/worklet/` runs in the AudioWorklet global scope and has its own `tsconfig.json`, which is why `pnpm typecheck` runs three renderer-side projects (five with the audio capture and markdown tests).
@@ -12,7 +12,7 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 
 ## Talking to main
 
-- Everything goes through `window.api.<feature>.<method>` (`ask`, `listen`, `settings`, ...), typed from `src/shared/ipc.ts` through `src/preload/window-api.d.ts`. A window makes no network call: WhisperAPP and Soniox are main's business.
+- Everything goes through `window.api.<feature>.<method>` (`ask`, `listen`, `settings`, ...), typed from `src/shared/ipc-channels.ts` through `src/preload/window-api.d.ts`. A window makes no network call: WhisperAPP and Soniox are main's business.
 - Events from main: `useIpcEvent({ channel, listener })`, the only way a component listens. It unsubscribes on unmount, and the listener always sees current props and state.
 - Mount every window with `mountWindow`, which flushes the first render synchronously on purpose. Main sends a new window its first state right after `did-finish-load`, and an event sent before a listener exists is lost, so the first render happens at once.
 - A window keeps view state only (`useState`, `useReducer`; no store library) and shows what main's events and replies say. Anything that must outlive the window lives in main.

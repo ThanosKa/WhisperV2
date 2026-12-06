@@ -45,7 +45,7 @@ const SOUND_BAR_PATHS = [
 ];
 const SOUND_BAR_DELAYS_S = [-0.2, -0.4, -0.6, -0.8, -1, -1.2];
 
-export function MainHeader() {
+export function ControlBar() {
   const [status, setStatusState] = useState<ListenStatus>("beforeSession");
   const statusRef = useRef(status);
   const setStatus = (value: ListenStatus) => {
@@ -82,7 +82,7 @@ export function MainHeader() {
       const headerBounds = await window.api.header.getPosition();
       await window.api.recovery.showToast({ sessionInfo, headerBounds });
     } catch (error) {
-      console.warn("[MainHeader] Failed to offer the recovery toast:", error);
+      console.warn("[ControlBar] Failed to offer the recovery toast:", error);
     }
   };
 
@@ -163,7 +163,7 @@ export function MainHeader() {
       await window.api.listen.setWindowVisibility({ visible: !visible });
       setListenWindowVisible(!visible);
     } catch (error) {
-      console.warn("[MainHeader] Failed to toggle the listen window:", error);
+      console.warn("[ControlBar] Failed to toggle the listen window:", error);
     }
   };
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import Store from "electron-store";
-import { ipcChannels } from "@/shared/ipc";
+import { ipcChannels } from "@/shared/ipc-channels";
 import { startAuth } from "@/main/auth/auth";
 import { desktopCapturer, shell, systemPreferences } from "electron";
 import { createPermissionService } from "@/main/permissions/permission-service";

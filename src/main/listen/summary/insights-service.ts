@@ -1,14 +1,15 @@
 import { z } from "zod";
 import type { LlmClient } from "@/main/llm/llm-client";
 import type { Repositories } from "@/main/db/create-repositories";
-import type { Settings } from "@/main/config/config";
+import type { TuningConfig } from "@/main/config/config";
 import { profileOf } from "@/main/presets/default-presets";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
-import type { InsightPayload, Speaker } from "@/main/db/conversations";
+import type { InsightPayload } from "@/main/db/conversations";
 import { logger } from "@/main/logger/logger";
 import { errorMessage } from "@/main/logger/errors";
 import type { Outcome } from "@/shared/ipc-types";
+import type { AudioStream } from "@/shared/audio-stream";
 import type { SessionId } from "@/shared/session-id";
 import {
   DEFAULT_ACTIONS,
@@ -18,7 +19,7 @@ import {
   type PillKind,
 } from "@/shared/summary-prompts";
 
-const log = logger.child({ module: "SummaryService" });
+const log = logger.child({ module: "InsightsService" });
 
 const MAX_TURNS = 30;
 
@@ -41,16 +42,16 @@ export type AnalysisContext = {
   roleText: string;
 };
 
-export type SummaryServiceDependencies = {
+export type InsightsServiceDependencies = {
   llm: Pick<LlmClient, "chat">;
   sessions: Pick<Repositories["session"], "touch">;
   conversations: Pick<Repositories["conversations"], "record" | "of">;
   presets: Pick<Presets, "list">;
   windows: Pick<Windows, "send">;
-  triggers: Pick<Settings, "analysisStep" | "recapStep" | "smartTrigger">;
+  triggers: Pick<TuningConfig, "analysisStep" | "recapStep" | "smartTrigger">;
 };
 
-export type SummaryService = ReturnType<typeof createSummaryService>;
+export type InsightsService = ReturnType<typeof createInsightsService>;
 
 const RolePromptSchema = z.object({
   kind: z.literal("analysis_role"),
@@ -260,14 +261,14 @@ function trimToWordLimit({
 
 const roughTokenCount = (text: string): number => Math.ceil(text.length / 4);
 
-export function createSummaryService({
+export function createInsightsService({
   llm,
   sessions,
   conversations,
   presets,
   windows,
   triggers,
-}: SummaryServiceDependencies) {
+}: InsightsServiceDependencies) {
   let previousAnalysisResult: AnalysisResult | null = null;
   let analysisHistory: AnalysisHistoryEntry[] = [];
   let conversationHistory: string[] = [];
@@ -574,26 +575,26 @@ export function createSummaryService({
     },
 
     addConversationTurn({
-      speaker,
+      stream,
       text,
     }: {
-      speaker: Speaker;
+      stream: AudioStream;
       text: string;
     }): Promise<void> {
       const trimmedText = text.trim();
       if (trimmedText.length < 5) {
         log.info(
-          { sessionId: currentSessionId, speaker, chars: trimmedText.length },
+          { sessionId: currentSessionId, stream, chars: trimmedText.length },
           "Skipping short utterance for batching",
         );
         return Promise.resolve();
       }
 
-      conversationHistory.push(`${speaker.toLowerCase()}: ${trimmedText}`);
+      conversationHistory.push(`${stream}: ${trimmedText}`);
       log.info(
         {
           sessionId: currentSessionId,
-          speaker,
+          stream,
           total: conversationHistory.length,
         },
         "Added utterance to batch",

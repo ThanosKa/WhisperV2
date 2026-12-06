@@ -49,7 +49,7 @@ const SUBTITLE =
 const ROW_TITLE = "text-heading leading-[1.2] font-semibold text-foreground";
 const ROW_DESCRIPTION = "text-title leading-[1.3] text-muted-foreground";
 
-export function PermissionSetup({
+export function Onboarding({
   onContinue,
   onLogin,
 }: {
@@ -75,7 +75,7 @@ export function PermissionSetup({
         screen: permissions.screen,
       });
     } catch (error) {
-      console.warn("[PermissionSetup] Failed to check the permissions:", error);
+      console.warn("[Onboarding] Failed to check the permissions:", error);
     }
     checking.current = false;
   };
@@ -129,10 +129,7 @@ export function PermissionSetup({
       if (result.success)
         setGrants((current) => ({ ...current, microphone: "granted" }));
     } catch (error) {
-      console.warn(
-        "[PermissionSetup] Failed to request the microphone:",
-        error,
-      );
+      console.warn("[Onboarding] Failed to request the microphone:", error);
     }
   };
 
@@ -149,7 +146,7 @@ export function PermissionSetup({
       });
     } catch (error) {
       console.warn(
-        "[PermissionSetup] Failed to open the screen recording settings:",
+        "[Onboarding] Failed to open the screen recording settings:",
         error,
       );
     }

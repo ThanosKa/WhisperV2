@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ipcChannels } from "@/shared/ipc";
+import { ipcChannels } from "@/shared/ipc-channels";
 
 const invokeCallsFromTheUi: [string, unknown][] = [
   ["settings:get-app-version", undefined],
@@ -152,5 +152,25 @@ describe("the IPC list", () => {
 
   test("rejects a malformed payload on a send channel", () => {
     expect(parsesSend(["plan:set-visible", { visible: "yes" }])).toBe(false);
+  });
+
+  test("the header state is one of the three header views", () => {
+    expect(
+      ["main", "auth", "permission", "apikey"].map((state) =>
+        parsesSend(["header:notify-state", { state }]),
+      ),
+    ).toEqual([true, true, true, false]);
+  });
+
+  test("the Listen window's session mode is one main sends", () => {
+    const parsesMode = (mode: string) =>
+      ipcChannels.event["listen:session-state-changed"].args.safeParse([
+        { isActive: true, mode },
+      ]).success;
+    expect(
+      ["start", "pause", "resume", "end", "quotaExceeded", "stop"].map(
+        parsesMode,
+      ),
+    ).toEqual([true, true, true, true, true, false]);
   });
 });

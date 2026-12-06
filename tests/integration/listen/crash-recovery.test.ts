@@ -9,7 +9,8 @@ import {
   vi,
 } from "vitest";
 import { productionSttTiming } from "@/main/listen/stt/stt-timing";
-import type { InsightPayload, Speaker } from "@/main/db/conversations";
+import type { InsightPayload } from "@/main/db/conversations";
+import type { AudioStream } from "@/shared/audio-stream";
 import type { WindowName } from "@/main/window/window-manager";
 import type { SessionId } from "@/shared/session-id";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
@@ -49,23 +50,23 @@ const insight = ({
 const leaveSessionOpen = ({
   userId = "user-1",
   transcripts = [
-    { speaker: "Me", text: "Before the crash we discussed hiring" },
-    { speaker: "Them", text: "And the new office" },
+    { stream: "me", text: "Before the crash we discussed hiring" },
+    { stream: "them", text: "And the new office" },
   ],
   insights = [
     insight({ summary: ["Hiring plan"], actions: ["❓ When do we hire?"] }),
   ],
 }: {
   userId?: string;
-  transcripts?: { speaker: Speaker; text: string }[];
+  transcripts?: { stream: AudioStream; text: string }[];
   insights?: InsightPayload[];
 } = {}): SessionId => {
   const sessionId = w.repositories.session.create({ userId, type: "listen" });
   if (!sessionId) throw new Error("No session created");
-  transcripts.forEach(({ speaker, text }) =>
+  transcripts.forEach(({ stream, text }) =>
     w.repositories.conversations.record.transcript({
       sessionId,
-      speaker,
+      stream,
       text,
     }),
   );
@@ -209,10 +210,10 @@ describe("finding a session left open", () => {
   test("of several open sessions, the latest is offered", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-27T10:00:00Z"));
-    leaveSessionOpen({ transcripts: [{ speaker: "Me", text: "Yesterday" }] });
+    leaveSessionOpen({ transcripts: [{ stream: "me", text: "Yesterday" }] });
     vi.setSystemTime(new Date("2026-11-28T10:00:00Z"));
     const latest = leaveSessionOpen({
-      transcripts: [{ speaker: "Me", text: "Today" }],
+      transcripts: [{ stream: "me", text: "Today" }],
     });
     vi.useRealTimers();
 
@@ -379,7 +380,7 @@ describe("resume", () => {
       },
     });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
-    expect(w.listenService.isSessionActive()).toBe(true);
+    expect(w.listenService.isListening()).toBe(true);
     await vi.waitFor(() =>
       expect(soniox.latestOf("me").received[0]).toMatchObject({
         kind: "config",
@@ -404,7 +405,7 @@ describe("resume", () => {
 
   test("shows every saved line of a long session, in order", async () => {
     const transcripts = Array.from({ length: 150 }, (_, index) => ({
-      speaker: index % 2 === 0 ? ("Me" as const) : ("Them" as const),
+      stream: index % 2 === 0 ? ("me" as const) : ("them" as const),
       text: `Message ${index + 1}`,
     }));
     const sessionId = leaveSessionOpen({ transcripts, insights: [] });
@@ -413,7 +414,12 @@ describe("resume", () => {
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
 
     expect(sentTo({ window: "listen", channel: "listen:stt-update" })).toEqual(
-      transcripts.map((line) => ({ ...line, isFinal: true, isPartial: false })),
+      transcripts.map(({ stream, text }) => ({
+        speaker: stream === "me" ? "Me" : "Them",
+        text,
+        isFinal: true,
+        isPartial: false,
+      })),
     );
     expect(sentTo({ window: "listen", channel: "listen:insights" })).toEqual(
       [],

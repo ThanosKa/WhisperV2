@@ -93,7 +93,7 @@ describe("Listen button", () => {
       session_type: "listen",
       ended_at: null,
     });
-    expect(w.listenService.isSessionActive()).toBe(true);
+    expect(w.listenService.isListening()).toBe(true);
   });
 
   test("Stop pauses capture and keeps Soniox open; Resume restarts capture", async () => {
@@ -105,7 +105,7 @@ describe("Listen button", () => {
       isActive: false,
       mode: "pause",
     });
-    expect(w.listenService.isSessionActive()).toBe(true);
+    expect(w.listenService.isListening()).toBe(true);
 
     await w.listenService.act({ action: "resume" });
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
@@ -157,7 +157,7 @@ describe("Listen button", () => {
         expect(connection.received).toContainEqual({ kind: "end" }),
       ),
     );
-    expect(w.listenService.isSessionActive()).toBe(false);
+    expect(w.listenService.isListening()).toBe(false);
     expect(w.listenService.getConversationHistory()).toEqual([]);
     expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
       expect.any(Number),
@@ -260,7 +260,7 @@ describe("Restarting fast", () => {
         (request) => request === "POST /api/stt/lease",
       ),
     ).toHaveLength(1);
-    expect(w.listenService.isSessionActive()).toBe(false);
+    expect(w.listenService.isListening()).toBe(false);
     expect(lastResult()).toEqual({
       success: false,
       nextStatus: "beforeSession",
@@ -363,9 +363,10 @@ describe("Restarting fast", () => {
     await old.closed;
     await settle();
 
-    expect(w.listenService.isSessionActive()).toBe(true);
+    expect(w.listenService.isListening()).toBe(true);
     expect(
-      await w.listenService.handleSendMicAudioContent({
+      await w.listenService.sendAudio({
+        stream: "me",
         data: "CCCC",
         mimeType: undefined,
       }),
@@ -420,6 +421,31 @@ describe("Live transcription", () => {
     ]);
   });
 
+  test("a microphone turn is shown, saved and kept in the history as Me", async () => {
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+
+    soniox.partial({ stream: "me", text: "We ship on Friday" });
+    soniox.endTurn({ stream: "me" });
+
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.conversations.of(sessionId).transcripts(),
+      ).toHaveLength(1),
+    );
+    expect(sentTo("listen", "listen:stt-update").at(-1)).toMatchObject({
+      speaker: "Me",
+      text: "We ship on Friday",
+      isFinal: true,
+    });
+    expect(
+      w.repositories.conversations.of(sessionId).transcripts()[0],
+    ).toMatchObject({ speaker: "Me", text: "We ship on Friday" });
+    expect(w.listenService.getConversationHistory()).toEqual([
+      "me: We ship on Friday",
+    ]);
+  });
+
   test("noise and very short turns are not saved", async () => {
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
@@ -459,11 +485,12 @@ describe("Live transcription", () => {
         w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
-    expect(w.listenService.isSessionActive()).toBe(true);
+    expect(w.listenService.isListening()).toBe(true);
   });
 
   test("microphone audio goes to Soniox on the me stream", async () => {
-    const before = await w.listenService.handleSendMicAudioContent({
+    const before = await w.listenService.sendAudio({
+      stream: "me",
       data: "AAAA",
       mimeType: "audio/pcm;rate=24000",
     });
@@ -473,7 +500,8 @@ describe("Live transcription", () => {
     });
 
     await w.listenService.act({ action: "start" });
-    const result = await w.listenService.handleSendMicAudioContent({
+    const result = await w.listenService.sendAudio({
+      stream: "me",
       data: "AAAA",
       mimeType: "audio/pcm;rate=24000",
     });
@@ -488,17 +516,19 @@ describe("Live transcription", () => {
   });
 
   test("system audio goes to Soniox on the them stream, and back to the Listen window", async () => {
-    await expect(
-      w.listenService.handleSendSystemAudioContent({
+    expect(
+      await w.listenService.sendAudio({
+        stream: "them",
         data: "BBBB",
         mimeType: undefined,
       }),
-    ).rejects.toThrow("Them STT session not active");
+    ).toEqual({ success: false, error: "Them STT session not active" });
     expect(sentTo("listen", "audio:system-audio-data")).toEqual([]);
 
     await w.listenService.act({ action: "start" });
 
-    const result = await w.listenService.handleSendSystemAudioContent({
+    const result = await w.listenService.sendAudio({
+      stream: "them",
       data: "BBBB",
       mimeType: undefined,
     });
@@ -538,7 +568,7 @@ describe("Live transcription", () => {
         error: "STT_AUDIO_QUOTA_EXCEEDED",
       },
     ]);
-    expect(w.listenService.isSessionActive()).toBe(false);
+    expect(w.listenService.isListening()).toBe(false);
   });
 
   test("Soniox refusing an open stream ends the session without a quota message", async () => {
@@ -551,9 +581,7 @@ describe("Live transcription", () => {
     });
     soniox.latestOf("me").close({ code: 1011, reason: "restart" });
 
-    await vi.waitFor(() =>
-      expect(w.listenService.isSessionActive()).toBe(false),
-    );
+    await vi.waitFor(() => expect(w.listenService.isListening()).toBe(false));
     expect(sentTo("header", "stt:quota-exceeded")).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-export type ProfilePreset =
+export type AnalysisProfile =
   | "meeting"
   | "sales"
   | "recruiting"
@@ -8,7 +8,7 @@ export type ProfilePreset =
 type PresetDefinition = {
   id: string;
   title: string;
-  profile: ProfilePreset;
+  profile: AnalysisProfile;
   prompt: string;
 };
 
@@ -67,4 +67,4 @@ export const profileOf = ({
   presetId,
 }: {
   presetId: string | null;
-}): ProfilePreset => defaultPresetOf({ presetId })?.profile ?? "meeting";
+}): AnalysisProfile => defaultPresetOf({ presetId })?.profile ?? "meeting";

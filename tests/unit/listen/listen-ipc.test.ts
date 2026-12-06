@@ -165,7 +165,7 @@ describe("registerListenIpc", () => {
     if (!sessionId) throw new Error("No session created");
     w.repositories.conversations.record.transcript({
       sessionId,
-      speaker: "Me",
+      stream: "me",
       text: "Left open by a crash",
     });
     await w.listenService.bootstrapRecovery();

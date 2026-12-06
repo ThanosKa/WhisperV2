@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ipcChannels } from "@/shared/ipc";
+import { ipcChannels } from "@/shared/ipc-channels";
 
 const channelName = /^[a-z]+:[a-z]+(-[a-z]+)*$/;
 

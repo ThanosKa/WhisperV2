@@ -63,7 +63,7 @@ const summaryOf = ({
 const insight = { summary: ["said"], actions: [], followUps: [], sections: [] };
 
 const fill = (sessionId: SessionId) => {
-  conversations.record.transcript({ sessionId, speaker: "Me", text: "words" });
+  conversations.record.transcript({ sessionId, stream: "me", text: "words" });
   conversations.record.askTurn({ sessionId, role: "user", content: "why" });
   summaryOf({ sessionId, tldr: "short", text: "long" });
   conversations.record.insights({
@@ -130,6 +130,21 @@ describe("recording a conversation", () => {
     expect(
       conversations.of(SessionIdSchema.parse("none")).summary(),
     ).toBeNull();
+  });
+
+  test("a transcript line keeps the stored speaker Me for the me stream and Them for the them stream", () => {
+    const sessionId = seed({ id: "s1", startedAt: 1 });
+    conversations.record.transcript({ sessionId, stream: "me", text: "mine" });
+    conversations.record.transcript({
+      sessionId,
+      stream: "them",
+      text: "theirs",
+    });
+
+    expect(conversations.of(sessionId).transcripts()).toMatchObject([
+      { speaker: "Me", text: "mine" },
+      { speaker: "Them", text: "theirs" },
+    ]);
   });
 });
 

@@ -1,3 +1,5 @@
+import type { ListenMode } from "@/shared/ipc-channels";
+
 export type ViewMode = "insights" | "transcript";
 
 export type SessionChange =
@@ -12,7 +14,7 @@ export function sessionChange({
 }: {
   wasActive: boolean;
   isActive: boolean;
-  mode: string;
+  mode: ListenMode;
 }): SessionChange {
   if (!wasActive && isActive)
     return { kind: "started", isNew: mode === "start" };

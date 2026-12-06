@@ -23,7 +23,7 @@ describe("the session", () => {
 
   test("a session that stops is an end, whatever the mode (a quota stop is one too)", () => {
     expect(
-      sessionChange({ wasActive: true, isActive: false, mode: "stop" }),
+      sessionChange({ wasActive: true, isActive: false, mode: "pause" }),
     ).toEqual({ kind: "ended" });
     expect(
       sessionChange({
@@ -39,7 +39,7 @@ describe("the session", () => {
       sessionChange({ wasActive: true, isActive: true, mode: "start" }),
     ).toEqual({ kind: "unchanged" });
     expect(
-      sessionChange({ wasActive: false, isActive: false, mode: "stop" }),
+      sessionChange({ wasActive: false, isActive: false, mode: "pause" }),
     ).toEqual({ kind: "unchanged" });
   });
 });

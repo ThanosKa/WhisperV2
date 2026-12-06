@@ -1,4 +1,4 @@
-import type { EventArgs } from "@/shared/ipc";
+import type { EventArgs } from "@/shared/ipc-channels";
 import type { ListeningQuota } from "@/shared/plan";
 
 export type SttUpdate = EventArgs["listen:stt-update"][0];

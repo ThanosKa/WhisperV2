@@ -12,7 +12,7 @@ import {
 } from "electron";
 import Store from "electron-store";
 import { autoUpdater } from "electron-updater";
-import { startAutoUpdate } from "./auto-update";
+import { startAutoUpdate } from "./updates/auto-update";
 import { setupDeepLinks } from "./deep-links";
 import { createWindows, watchDisplays, windows } from "./window/window-manager";
 import path from "path";
@@ -39,7 +39,7 @@ import { createLeaseClient } from "./listen/stt/lease-client";
 import { createAudioStreams } from "./listen/stt/audio-streams";
 import { createSystemAudioDump } from "./listen/stt/system-audio-dump";
 import { productionSttTiming } from "./listen/stt/stt-timing";
-import { createSummaryService } from "./listen/summary/summary-service";
+import { createInsightsService } from "./listen/summary/insights-service";
 import { logger } from "./logger/logger";
 import { registerIpc } from "./register-ipc";
 import { startDashboard } from "./webStack/start-dashboard";
@@ -130,7 +130,7 @@ void app.whenReady().then(async () => {
           systemAudio: createSystemAudioDump({ path: systemAudioPath }),
           events,
         }),
-      summaryService: createSummaryService({
+      insightsService: createInsightsService({
         llm,
         sessions: repositories.session,
         conversations: repositories.conversations,

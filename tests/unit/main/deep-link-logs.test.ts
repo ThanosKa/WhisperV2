@@ -140,7 +140,7 @@ describe("deep link logs", () => {
       await listen.listenService.bootstrapRecovery();
       listen.repositories.conversations.record.transcript({
         sessionId,
-        speaker: "Me",
+        stream: "me",
         text: "Left open by a crash",
       });
       await listen.listenService.bootstrapRecovery();

@@ -1,7 +1,7 @@
 import type { UpdateInfo } from "electron-updater";
-import type { Windows } from "./window/window-manager";
-import { errorMessage } from "./logger/errors";
-import { logger } from "./logger/logger";
+import type { Windows } from "@/main/window/window-manager";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
 
 const log = logger.child({ module: "AutoUpdater" });
 

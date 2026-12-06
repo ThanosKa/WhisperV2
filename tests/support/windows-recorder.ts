@@ -3,6 +3,7 @@ import {
   type EventArgs,
   type EventChannel,
 } from "@/shared/ipc";
+import { WINDOW_NAMES } from "@/main/window/window-catalog";
 import type { WindowName, Windows } from "@/main/window/window-manager";
 
 type Queries = "openWindowNames" | "isOpen" | "isVisible" | "appDisplayId";
@@ -28,18 +29,8 @@ export type WindowsRecorder = Windows & {
   reset(): void;
 };
 
-const ALL_WINDOWS: WindowName[] = [
-  "header",
-  "listen",
-  "ask",
-  "settings",
-  "plan",
-  "screenshot",
-  "recoveryToast",
-];
-
 export function createWindowsRecorder({
-  open = ALL_WINDOWS,
+  open = [...WINDOW_NAMES],
   visible = [],
 }: { open?: WindowName[]; visible?: WindowName[] } = {}): WindowsRecorder {
   const initialOpen = [...open];

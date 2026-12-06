@@ -17,7 +17,9 @@ type FadeOptions = {
 };
 
 export class WindowAnimator {
-  private readonly windowPool: Map<string, BrowserWindow>;
+  private readonly windowFor: (
+    name: keyof WindowLayout,
+  ) => BrowserWindow | null;
   private readonly animationDuration = 300;
   private readonly animations = new Map<
     BrowserWindow,
@@ -28,8 +30,8 @@ export class WindowAnimator {
     return this.animations.size > 0;
   }
 
-  constructor(windowPool: Map<string, BrowserWindow>) {
-    this.windowPool = windowPool;
+  constructor(windowFor: (name: keyof WindowLayout) => BrowserWindow | null) {
+    this.windowFor = windowFor;
   }
 
   private isWindowValid(win: BrowserWindow): boolean {
@@ -133,8 +135,9 @@ export class WindowAnimator {
     layout: WindowLayout;
     animated?: boolean;
   }) {
-    for (const [winName, targetBounds] of Object.entries(layout)) {
-      const win = this.windowPool.get(winName);
+    for (const name of ["ask", "listen"] as const) {
+      const win = this.windowFor(name);
+      const targetBounds = layout[name];
       if (win && !win.isDestroyed() && targetBounds) {
         if (animated) {
           this.animateWindowBounds({ win, targetBounds });

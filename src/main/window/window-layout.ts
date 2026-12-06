@@ -1,510 +1,314 @@
-import { screen } from "electron";
-import type { BrowserWindow, Display, Rectangle } from "electron";
-import { logger } from "@/main/logger/logger";
+import type { Rectangle } from "electron";
+import { HEADER_SIZE } from "./window-catalog";
 
-const log = logger.child({ module: "WindowLayoutManager" });
-
-type Position = { x: number; y: number };
+export type Position = { x: number; y: number };
+export type Size = { width: number; height: number };
 export type Direction = "left" | "right" | "up" | "down";
 export type WindowLayout = Partial<Record<"listen" | "ask", Rectangle>>;
-type Visibility = { listen?: boolean | undefined; ask?: boolean | undefined };
 
-export function getCurrentDisplay(window: BrowserWindow | undefined): Display {
-  if (!window || window.isDestroyed()) return screen.getPrimaryDisplay();
+const FEATURE_PAD = 8;
+const BELOW_HEADER_GAP = 5;
+const SCREEN_MARGIN = 10;
+const STEP = 80;
+const ROOM_FOR_WINDOWS = 400;
+const RECOVERY_TOAST = { width: 270, height: 125, gap: 10 };
 
-  const windowBounds = window.getBounds();
-  const windowCenter = {
-    x: windowBounds.x + windowBounds.width / 2,
-    y: windowBounds.y + windowBounds.height / 2,
+const clamp = ({
+  value,
+  min,
+  max,
+}: {
+  value: number;
+  min: number;
+  max: number;
+}) => Math.max(min, Math.min(max, value));
+
+const rounded = ({ x, y, width, height }: Rectangle): Rectangle => ({
+  x: Math.round(x),
+  y: Math.round(y),
+  width,
+  height,
+});
+
+const placed = ({ x, y, size }: Position & { size: Size }): Rectangle =>
+  rounded({ x, y, width: size.width, height: size.height });
+
+const opensAbove = ({
+  header,
+  workArea,
+}: {
+  header: Rectangle;
+  workArea: Rectangle;
+}) => {
+  const spaceAbove = header.y - workArea.y;
+  const spaceBelow = workArea.height - (spaceAbove + header.height);
+  return spaceBelow < ROOM_FOR_WINDOWS && spaceAbove >= ROOM_FOR_WINDOWS;
+};
+
+export function initialHeaderBounds({
+  workArea,
+}: {
+  workArea: Rectangle;
+}): Rectangle {
+  return {
+    x: Math.round((workArea.width - HEADER_SIZE.width) / 2),
+    y: workArea.y + 21,
+    ...HEADER_SIZE,
   };
-
-  return screen.getDisplayNearestPoint(windowCenter);
 }
 
-export class WindowLayoutManager {
-  private readonly windowPool: Map<string, BrowserWindow>;
+export function featureWindowLayout({
+  header,
+  workArea,
+  ask,
+  listen,
+}: {
+  header: Rectangle;
+  workArea: Rectangle;
+  ask: Size | null;
+  listen: Size | null;
+}): WindowLayout {
+  const above = opensAbove({ header, workArea });
+  const centerX = header.x - workArea.x + header.width / 2;
+  const yFor = (size: Size) =>
+    above
+      ? header.y - FEATURE_PAD - size.height
+      : header.y + header.height + FEATURE_PAD;
 
-  constructor(windowPool: Map<string, BrowserWindow>) {
-    this.windowPool = windowPool;
-  }
-
-  private determineLayoutStrategy({
-    headerBounds,
-    screenWidth,
-    screenHeight,
-    relativeX,
-    workAreaX,
-    workAreaY,
-  }: {
-    headerBounds: Rectangle;
-    screenWidth: number;
-    screenHeight: number;
-    relativeX: number;
-    workAreaX: number;
-    workAreaY: number;
-  }): { name: string; primary: string; secondary: string } {
-    const headerRelX = headerBounds.x - workAreaX;
-    const headerRelY = headerBounds.y - workAreaY;
-
-    const spaceBelow = screenHeight - (headerRelY + headerBounds.height);
-    const spaceAbove = headerRelY;
-    const spaceLeft = headerRelX;
-    const spaceRight = screenWidth - (headerRelX + headerBounds.width);
-
-    if (spaceBelow >= 400) {
-      return {
-        name: "below",
-        primary: "below",
-        secondary: relativeX < 0.5 ? "right" : "left",
-      };
-    } else if (spaceAbove >= 400) {
-      return {
-        name: "above",
-        primary: "above",
-        secondary: relativeX < 0.5 ? "right" : "left",
-      };
-    } else if (relativeX < 0.3 && spaceRight >= 800) {
-      return {
-        name: "right-side",
-        primary: "right",
-        secondary: spaceBelow > spaceAbove ? "below" : "above",
-      };
-    } else if (relativeX > 0.7 && spaceLeft >= 800) {
-      return {
-        name: "left-side",
-        primary: "left",
-        secondary: spaceBelow > spaceAbove ? "below" : "above",
-      };
-    } else {
-      return {
-        name: "adaptive",
-        primary: spaceBelow > spaceAbove ? "below" : "above",
-        secondary: spaceRight > spaceLeft ? "right" : "left",
-      };
+  if (ask && listen) {
+    let askX = centerX - ask.width / 2;
+    let listenX = askX - listen.width - FEATURE_PAD;
+    if (listenX < FEATURE_PAD) {
+      listenX = FEATURE_PAD;
+      askX = listenX + listen.width + FEATURE_PAD;
     }
-  }
-
-  calculateSettingsWindowPosition(): Position | null {
-    const header = this.windowPool.get("header");
-    const settings = this.windowPool.get("settings");
-
-    if (
-      !header ||
-      header.isDestroyed() ||
-      !settings ||
-      settings.isDestroyed()
-    ) {
-      return null;
+    if (askX + ask.width > workArea.width - FEATURE_PAD) {
+      askX = workArea.width - FEATURE_PAD - ask.width;
+      listenX = askX - listen.width - FEATURE_PAD;
     }
-
-    const headerBounds = header.getBounds();
-    const settingsBounds = settings.getBounds();
-
-    log.info(
-      { height: settingsBounds.height, width: settingsBounds.width },
-      "Settings window bounds",
-    );
-
-    const display = getCurrentDisplay(header);
-    const {
-      x: workAreaX,
-      y: workAreaY,
-      width: screenWidth,
-      height: screenHeight,
-    } = display.workArea;
-
-    const PAD = 5;
-    const buttonPadding = 100;
-
-    const x =
-      headerBounds.x +
-      headerBounds.width -
-      settingsBounds.width +
-      buttonPadding;
-    const y = headerBounds.y + headerBounds.height + PAD;
-
-    const clampedX = Math.max(
-      workAreaX + 10,
-      Math.min(workAreaX + screenWidth - settingsBounds.width - 10, x),
-    );
-    const clampedY = Math.max(
-      workAreaY + 10,
-      Math.min(workAreaY + screenHeight - settingsBounds.height - 10, y),
-    );
-
-    const newPosition = { x: Math.round(clampedX), y: Math.round(clampedY) };
-    log.info(newPosition, "Settings window new position");
-
-    return newPosition;
-  }
-
-  calculatePlanWindowPosition(): Position | null {
-    const header = this.windowPool.get("header");
-    const plan = this.windowPool.get("plan");
-
-    if (!header || header.isDestroyed() || !plan || plan.isDestroyed()) {
-      return null;
-    }
-
-    const headerBounds = header.getBounds();
-    const planBounds = plan.getBounds();
-
-    const display = getCurrentDisplay(header);
-    const {
-      x: workAreaX,
-      y: workAreaY,
-      width: screenWidth,
-      height: screenHeight,
-    } = display.workArea;
-
-    const PAD = 5;
-    const leftPadding = 12;
-    const x = headerBounds.x + leftPadding;
-    const y = headerBounds.y + headerBounds.height + PAD;
-
-    const clampedX = Math.max(
-      workAreaX + 10,
-      Math.min(workAreaX + screenWidth - planBounds.width - 10, x),
-    );
-    const clampedY = Math.max(
-      workAreaY + 10,
-      Math.min(workAreaY + screenHeight - planBounds.height - 10, y),
-    );
-
-    return { x: Math.round(clampedX), y: Math.round(clampedY) };
-  }
-
-  calculateHeaderResize({
-    header,
-    width,
-    height,
-  }: {
-    header: BrowserWindow;
-    width: number;
-    height: number;
-  }): Rectangle {
-    const currentBounds = header.getBounds();
-    const centerX = currentBounds.x + currentBounds.width / 2;
-    const newX = Math.round(centerX - width / 2);
-    const display = getCurrentDisplay(header);
-    const { x: workAreaX, width: workAreaWidth } = display.workArea;
-    const clampedX = Math.max(
-      workAreaX,
-      Math.min(workAreaX + workAreaWidth - width, newX),
-    );
-    return { x: clampedX, y: currentBounds.y, width, height };
-  }
-
-  calculateClampedPosition({
-    header,
-    x: newX,
-    y: newY,
-  }: {
-    header: BrowserWindow;
-    x: number;
-    y: number;
-  }): Position {
-    const currentDisplay = getCurrentDisplay(header);
-    const {
-      x: workAreaX,
-      y: workAreaY,
-      width,
-      height,
-    } = currentDisplay.workArea;
-    const headerBounds = header.getBounds();
-    const clampedX = Math.max(
-      workAreaX,
-      Math.min(newX, workAreaX + width - headerBounds.width),
-    );
-    const clampedY = Math.max(
-      workAreaY,
-      Math.min(newY, workAreaY + height - headerBounds.height),
-    );
-    return { x: clampedX, y: clampedY };
-  }
-
-  calculateWindowHeightAdjustment({
-    senderWindow,
-    targetHeight,
-  }: {
-    senderWindow: BrowserWindow;
-    targetHeight: number;
-  }): Rectangle {
-    const currentBounds = senderWindow.getBounds();
-    const minHeight = senderWindow.getMinimumSize()[1] ?? 0;
-    const maxHeight = senderWindow.getMaximumSize()[1] ?? 0;
-    let adjustedHeight = Math.max(minHeight, targetHeight);
-    if (maxHeight > 0) {
-      adjustedHeight = Math.min(maxHeight, adjustedHeight);
-    }
-
-    const display = getCurrentDisplay(senderWindow);
-    const { y: workAreaY, height: workAreaHeight } = display.workArea;
-
-    const header = this.windowPool.get("header");
-    const headerBounds = header ? header.getBounds() : null;
-    const MIN_HEADER_GAP = 8;
-    const minY = headerBounds
-      ? headerBounds.y + headerBounds.height + MIN_HEADER_GAP
-      : workAreaY;
-
-    let newY = currentBounds.y;
-    const newBottomEdge = currentBounds.y + adjustedHeight;
-    const maxBottomEdge = workAreaY + workAreaHeight - 10;
-
-    if (newBottomEdge > maxBottomEdge) {
-      newY = Math.max(minY, maxBottomEdge - adjustedHeight);
-    }
-
     return {
-      x: currentBounds.x,
-      y: Math.round(newY),
-      width: currentBounds.width,
-      height: adjustedHeight,
+      ask: placed({ x: askX + workArea.x, y: yFor(ask), size: ask }),
+      listen: placed({
+        x: listenX + workArea.x,
+        y: yFor(listen),
+        size: listen,
+      }),
     };
   }
 
-  calculateFeatureWindowLayout({
-    visibility,
-    headerBoundsOverride,
-  }: {
-    visibility: Visibility;
-    headerBoundsOverride?: Rectangle;
-  }): WindowLayout {
-    const header = this.windowPool.get("header");
-    const headerBounds =
-      headerBoundsOverride || (header ? header.getBounds() : null);
+  const name = ask ? "ask" : "listen";
+  const size = ask ?? listen;
+  if (!size) return {};
+  const x = clamp({
+    value: centerX - size.width / 2,
+    min: FEATURE_PAD,
+    max: workArea.width - size.width - FEATURE_PAD,
+  });
+  return { [name]: placed({ x: x + workArea.x, y: yFor(size), size }) };
+}
 
-    if (!headerBounds) return {};
+function belowHeader({
+  header,
+  size,
+  workArea,
+  x,
+}: {
+  header: Rectangle;
+  size: Size;
+  workArea: Rectangle;
+  x: number;
+}): Position {
+  const y = header.y + header.height + BELOW_HEADER_GAP;
+  return {
+    x: Math.round(
+      clamp({
+        value: x,
+        min: workArea.x + SCREEN_MARGIN,
+        max: workArea.x + workArea.width - size.width - SCREEN_MARGIN,
+      }),
+    ),
+    y: Math.round(
+      clamp({
+        value: y,
+        min: workArea.y + SCREEN_MARGIN,
+        max: workArea.y + workArea.height - size.height - SCREEN_MARGIN,
+      }),
+    ),
+  };
+}
 
-    let display: Display;
-    if (headerBoundsOverride) {
-      const boundsCenter = {
-        x: headerBounds.x + headerBounds.width / 2,
-        y: headerBounds.y + headerBounds.height / 2,
-      };
-      display = screen.getDisplayNearestPoint(boundsCenter);
-    } else {
-      display = getCurrentDisplay(header);
-    }
+export function settingsPosition({
+  header,
+  settings,
+  workArea,
+}: {
+  header: Rectangle;
+  settings: Size;
+  workArea: Rectangle;
+}): Position {
+  const x = header.x + header.width - settings.width + 100;
+  return belowHeader({ header, size: settings, workArea, x });
+}
 
-    const {
-      width: screenWidth,
-      height: screenHeight,
-      x: workAreaX,
-      y: workAreaY,
-    } = display.workArea;
+export function planPosition({
+  header,
+  plan,
+  workArea,
+}: {
+  header: Rectangle;
+  plan: Size;
+  workArea: Rectangle;
+}): Position {
+  return belowHeader({ header, size: plan, workArea, x: header.x + 12 });
+}
 
-    const ask = this.windowPool.get("ask");
-    const listen = this.windowPool.get("listen");
+export function recoveryToastBounds({
+  header,
+}: {
+  header: Rectangle;
+}): Rectangle {
+  return rounded({
+    x: header.x + header.width / 2 - RECOVERY_TOAST.width / 2,
+    y: header.y + header.height + RECOVERY_TOAST.gap,
+    width: RECOVERY_TOAST.width,
+    height: RECOVERY_TOAST.height,
+  });
+}
 
-    const askB =
-      visibility.ask && ask && !ask.isDestroyed() ? ask.getBounds() : null;
-    const listenB =
-      visibility.listen && listen && !listen.isDestroyed()
-        ? listen.getBounds()
-        : null;
+export function headerResize({
+  header,
+  workArea,
+  width,
+  height,
+}: {
+  header: Rectangle;
+  workArea: Rectangle;
+  width: number;
+  height: number;
+}): Rectangle {
+  const x = Math.round(header.x + header.width / 2 - width / 2);
+  return {
+    x: clamp({
+      value: x,
+      min: workArea.x,
+      max: workArea.x + workArea.width - width,
+    }),
+    y: header.y,
+    width,
+    height,
+  };
+}
 
-    if (!askB && !listenB) return {};
+export function clampToWorkArea({
+  position,
+  size,
+  workArea,
+}: {
+  position: Position;
+  size: Size;
+  workArea: Rectangle;
+}): Position {
+  return {
+    x: clamp({
+      value: position.x,
+      min: workArea.x,
+      max: workArea.x + workArea.width - size.width,
+    }),
+    y: clamp({
+      value: position.y,
+      min: workArea.y,
+      max: workArea.y + workArea.height - size.height,
+    }),
+  };
+}
 
-    const PAD = 8;
-    const headerTopRel = headerBounds.y - workAreaY;
-    const headerCenterXRel =
-      headerBounds.x - workAreaX + headerBounds.width / 2;
+export function stepPosition({
+  header,
+  direction,
+  workArea,
+}: {
+  header: Rectangle;
+  direction: Direction;
+  workArea: Rectangle;
+}): Position {
+  const step = {
+    left: { x: -STEP, y: 0 },
+    right: { x: STEP, y: 0 },
+    up: { x: 0, y: -STEP },
+    down: { x: 0, y: STEP },
+  }[direction];
+  return clampToWorkArea({
+    position: { x: header.x + step.x, y: header.y + step.y },
+    size: header,
+    workArea,
+  });
+}
 
-    const relativeX = headerCenterXRel / screenWidth;
-    const strategy = this.determineLayoutStrategy({
-      headerBounds,
-      screenWidth,
-      screenHeight,
-      relativeX,
-      workAreaX,
-      workAreaY,
-    });
-
-    if (askB) {
-      log.info({ height: askB.height, width: askB.width }, "Ask window bounds");
-    }
-
-    const layout: WindowLayout = {};
-
-    if (askB && listenB) {
-      let askXRel = headerCenterXRel - askB.width / 2;
-      let listenXRel = askXRel - listenB.width - PAD;
-
-      if (listenXRel < PAD) {
-        listenXRel = PAD;
-        askXRel = listenXRel + listenB.width + PAD;
-      }
-      if (askXRel + askB.width > screenWidth - PAD) {
-        askXRel = screenWidth - PAD - askB.width;
-        listenXRel = askXRel - listenB.width - PAD;
-      }
-
-      if (strategy.primary === "above") {
-        const windowBottomAbs = headerBounds.y - PAD;
-        layout.ask = {
-          x: Math.round(askXRel + workAreaX),
-          y: Math.round(windowBottomAbs - askB.height),
-          width: askB.width,
-          height: askB.height,
-        };
-        layout.listen = {
-          x: Math.round(listenXRel + workAreaX),
-          y: Math.round(windowBottomAbs - listenB.height),
-          width: listenB.width,
-          height: listenB.height,
-        };
-      } else {
-        const yAbs = headerBounds.y + headerBounds.height + PAD;
-        layout.ask = {
-          x: Math.round(askXRel + workAreaX),
-          y: Math.round(yAbs),
-          width: askB.width,
-          height: askB.height,
-        };
-        layout.listen = {
-          x: Math.round(listenXRel + workAreaX),
-          y: Math.round(yAbs),
-          width: listenB.width,
-          height: listenB.height,
-        };
-      }
-    } else {
-      const winName = askB ? "ask" : "listen";
-      const winB = askB ?? listenB;
-      if (!winB) return {};
-
-      let xRel = headerCenterXRel - winB.width / 2;
-      xRel = Math.max(PAD, Math.min(screenWidth - winB.width - PAD, xRel));
-
-      let yPos: number;
-      if (strategy.primary === "above") {
-        yPos = headerTopRel - PAD - winB.height;
-      } else {
-        yPos = headerTopRel + headerBounds.height + PAD;
-      }
-
-      layout[winName] = {
-        x: Math.round(xRel + workAreaX),
-        y: Math.round(yPos + workAreaY),
-        width: winB.width,
-        height: winB.height,
-      };
-    }
-    return layout;
+export function edgePosition({
+  header,
+  direction,
+  workArea,
+}: {
+  header: Rectangle;
+  direction: Direction;
+  workArea: Rectangle;
+}): Position {
+  switch (direction) {
+    case "left":
+      return { x: workArea.x, y: header.y };
+    case "right":
+      return { x: workArea.x + workArea.width - header.width, y: header.y };
+    case "up":
+      return { x: header.x, y: workArea.y };
+    case "down":
+      return { x: header.x, y: workArea.y + workArea.height - header.height };
   }
+}
 
-  calculateStepMovePosition({
-    header,
-    direction,
-  }: {
-    header: BrowserWindow;
-    direction: Direction;
-  }): Position {
-    const currentBounds = header.getBounds();
-    const stepSize = 80;
-    let targetX = currentBounds.x;
-    let targetY = currentBounds.y;
+export function heightAdjustment({
+  bounds,
+  targetHeight,
+  minHeight,
+  maxHeight,
+  workArea,
+  header,
+}: {
+  bounds: Rectangle;
+  targetHeight: number;
+  minHeight: number;
+  maxHeight: number;
+  workArea: Rectangle;
+  header: Rectangle | null;
+}): Rectangle {
+  const atLeastMin = Math.max(minHeight, targetHeight);
+  const height = maxHeight > 0 ? Math.min(maxHeight, atLeastMin) : atLeastMin;
+  const minY = header ? header.y + header.height + FEATURE_PAD : workArea.y;
+  const maxBottom = workArea.y + workArea.height - SCREEN_MARGIN;
+  const y =
+    bounds.y + height > maxBottom
+      ? Math.max(minY, maxBottom - height)
+      : bounds.y;
+  return { x: bounds.x, y: Math.round(y), width: bounds.width, height };
+}
 
-    switch (direction) {
-      case "left":
-        targetX -= stepSize;
-        break;
-      case "right":
-        targetX += stepSize;
-        break;
-      case "up":
-        targetY -= stepSize;
-        break;
-      case "down":
-        targetY += stepSize;
-        break;
-    }
-
-    return this.calculateClampedPosition({ header, x: targetX, y: targetY });
-  }
-
-  calculateEdgePosition({
-    header,
-    direction,
-  }: {
-    header: BrowserWindow;
-    direction: Direction;
-  }): Position {
-    const display = getCurrentDisplay(header);
-    const { workArea } = display;
-    const currentBounds = header.getBounds();
-
-    let targetX = currentBounds.x;
-    let targetY = currentBounds.y;
-
-    switch (direction) {
-      case "left":
-        targetX = workArea.x;
-        break;
-      case "right":
-        targetX = workArea.x + workArea.width - currentBounds.width;
-        break;
-      case "up":
-        targetY = workArea.y;
-        break;
-      case "down":
-        targetY = workArea.y + workArea.height - currentBounds.height;
-        break;
-    }
-    return { x: targetX, y: targetY };
-  }
-
-  calculateNewPositionForDisplay({
-    window,
-    targetDisplayId,
-  }: {
-    window: BrowserWindow;
-    targetDisplayId: number;
-  }): Position | null {
-    const targetDisplay = screen
-      .getAllDisplays()
-      .find((d) => d.id === targetDisplayId);
-    if (!targetDisplay) return null;
-
-    const currentBounds = window.getBounds();
-    const currentDisplay = getCurrentDisplay(window);
-
-    if (currentDisplay.id === targetDisplay.id)
-      return { x: currentBounds.x, y: currentBounds.y };
-
-    const relativeX =
-      (currentBounds.x - currentDisplay.workArea.x) /
-      currentDisplay.workArea.width;
-    const relativeY =
-      (currentBounds.y - currentDisplay.workArea.y) /
-      currentDisplay.workArea.height;
-
-    const targetX =
-      targetDisplay.workArea.x + targetDisplay.workArea.width * relativeX;
-    const targetY =
-      targetDisplay.workArea.y + targetDisplay.workArea.height * relativeY;
-
-    const clampedX = Math.max(
-      targetDisplay.workArea.x,
-      Math.min(
-        targetX,
-        targetDisplay.workArea.x +
-          targetDisplay.workArea.width -
-          currentBounds.width,
-      ),
-    );
-    const clampedY = Math.max(
-      targetDisplay.workArea.y,
-      Math.min(
-        targetY,
-        targetDisplay.workArea.y +
-          targetDisplay.workArea.height -
-          currentBounds.height,
-      ),
-    );
-
-    return { x: Math.round(clampedX), y: Math.round(clampedY) };
-  }
+export function positionOnDisplay({
+  bounds,
+  from,
+  to,
+}: {
+  bounds: Rectangle;
+  from: Rectangle;
+  to: Rectangle;
+}): Position {
+  const relativeX = (bounds.x - from.x) / from.width;
+  const relativeY = (bounds.y - from.y) / from.height;
+  const position = clampToWorkArea({
+    position: {
+      x: to.x + to.width * relativeX,
+      y: to.y + to.height * relativeY,
+    },
+    size: bounds,
+    workArea: to,
+  });
+  return { x: Math.round(position.x), y: Math.round(position.y) };
 }

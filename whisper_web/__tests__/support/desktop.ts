@@ -106,7 +106,7 @@ const app = createWebApp({
   staticDir: null,
 });
 
-export const handlers = [
+const handlers = [
   http.all("/api/*", ({ request }) =>
     desktop.mode === "web"
       ? new HttpResponse("Not Found", { status: 404 })

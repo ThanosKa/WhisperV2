@@ -311,7 +311,7 @@ const VISITS: Visit[] = [
     name: "details--api-fail-data",
     scenario: "faildata",
     path: `/activity/details/?sessionId=${MEETING_ID}`,
-    ready: textVisible("Session not found"),
+    ready: textVisible("Could not load this session."),
   },
   {
     name: "settings--api-fail-data",

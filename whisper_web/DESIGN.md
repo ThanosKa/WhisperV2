@@ -264,7 +264,7 @@ Only the components the dashboard uses (`components/ui`), installed from Kosmos 
 - **Dialogs and the drawer:** Popover color, `--shadow-modal`, Scrim behind. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
 - **Toasts:** bottom right, one at a time, closing after 5 seconds; a `destructive` toast shows an error icon. They sit in a `z-60` layer (`components/shared/toaster.tsx`), so a toast fired from the drawer or a dialog shows above it.
 - **Badges:** small `rounded-full` pills: `primary`, `secondary` and Kosmos's colored variants.
-- **A failed load:** `try-again` shows what failed in Ink ("Could not load your meetings.") above a "Try again" button drawn as an underlined Info strong link, which loads it again. The Could-not-reach-the-desktop screen, the activity lists and the search results use it; personalize does not yet. The activity totals show "—" instead of zeros. A failed next page keeps the items already shown.
+- **A failed load:** `try-again` shows what failed in Ink ("Could not load your meetings.") above a "Try again" button drawn as an underlined Info strong link, which loads it again. The Could-not-reach-the-desktop screen, the activity lists, the search results and the session details use it; personalize does not yet. The activity totals show "—" instead of zeros. A failed next page keeps the items already shown.
 
 ## Do's and Don'ts
 

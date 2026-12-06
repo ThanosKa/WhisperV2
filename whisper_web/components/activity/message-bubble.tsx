@@ -5,6 +5,13 @@ import { cn } from "@/lib/cn";
 import { CopyButton } from "@/components/activity/copy-button";
 import { Markdown } from "@/components/activity/markdown";
 
+const stripSpeechTags = (text: string) =>
+  text
+    .replace(/<end>/gi, "")
+    .replace(/<noise>/gi, "")
+    .replace(/^\s*<[^>]*>\s*$/gm, "")
+    .trim();
+
 type MessageBubbleProps = {
   content: string | null;
   role?: string | null;
@@ -23,15 +30,9 @@ export function MessageBubble({
   const isUser = role === "user" || (speaker && speaker.toLowerCase() === "me");
   const isSpeaker = isTranscript && speaker;
 
-  const filterSonioxTags = (text: string) => {
-    if (!isTranscript) return text;
-    return text
-      .replace(/<end>/gi, "")
-      .replace(/<noise>/gi, "")
-      .trim();
-  };
-
-  const filteredContent = filterSonioxTags(content ?? "");
+  const filteredContent = isTranscript
+    ? stripSpeechTags(content ?? "")
+    : (content ?? "");
 
   const formatTime = (timestamp?: number | null) => {
     if (!timestamp) return "";

@@ -44,7 +44,6 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     <div className="code-chrome">
       {resetTimer}
       <div className="code-bar">
-        <span className="code-lang" />
         <button type="button" className="code-copy" onClick={copy}>
           {copied ? "Copied" : "Copy"}
         </button>
@@ -98,7 +97,7 @@ function Link({ href = "", title, className, children }: ComponentProps<"a">) {
       title={title}
       target="_blank"
       rel={isCitation ? undefined : "noopener noreferrer"}
-      className={isCitation ? className : "ai-link"}
+      className={isCitation ? className : undefined}
       onClick={open}
     >
       {children}
@@ -111,8 +110,6 @@ const components: Components = {
   table: ({ children }) => <Table>{children}</Table>,
   a: Link,
   del: ({ children }) => <s>{children}</s>,
-  th: ({ children }) => <th>{children}</th>,
-  td: ({ children }) => <td>{children}</td>,
 };
 
 const remarkPlugins = [remarkGfm, remarkBreaks];

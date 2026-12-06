@@ -1,6 +1,6 @@
 @import "../styles/tailwind.css";
 
-/* The page, as header.html set it for the Lit header */
+/* The page: transparent, no scroll. */
 html,
 body {
   margin: 0;
@@ -10,7 +10,7 @@ body {
 }
 
 /*
- * What the Lit CSS drew that Tailwind's classes cannot say plainly: the Listen button's gradient
+ * What Tailwind's classes cannot say plainly: the Listen button's gradient
  * ring, and the permission setup's backdrop, glow, title gradient and button motion. Each reads
  * only theme variables.
  */
@@ -89,7 +89,7 @@ body {
     opacity var(--transition-duration-fast) var(--ease-css);
 }
 
-/* The header's own motion, as the Lit CSS had it: `animate-audio-wave`, `animate-listen-ripple`, ... */
+/* The header's own motion: `animate-audio-wave`, `animate-listen-ripple`, ... */
 @theme {
   /* Main header: the Listen button's sound bars in a session, and its ripple while a change is pending */
   --animate-audio-wave: audio-wave var(--animation-duration-wave)

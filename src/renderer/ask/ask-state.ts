@@ -58,7 +58,6 @@ export type AskView = {
   activeAnswerId: number | null;
   hasTypedAnswer: boolean;
   typing: boolean;
-  wordCount: number;
   appendedCurrentQuestion: boolean;
   lastScreenshotTimestamp: number | null;
 };
@@ -92,7 +91,6 @@ export const emptyAsk: AskView = {
   activeAnswerId: null,
   hasTypedAnswer: false,
   typing: false,
-  wordCount: 0,
   appendedCurrentQuestion: false,
   lastScreenshotTimestamp: null,
 };
@@ -135,12 +133,6 @@ const withScreenshotOnLastQuestion = ({
   };
 };
 
-const BASE_DELAY_MS = 1;
-
-export function typewriterDelay({ wordIndex }: { wordIndex: number }): number {
-  return BASE_DELAY_MS * Math.exp(-wordIndex / 30);
-}
-
 const TYPING_INTERVAL_MS = 4;
 
 export function wordsDue({ elapsedMs }: { elapsedMs: number }): number {
@@ -174,18 +166,6 @@ export function isTypingDue({ state }: { state: AskView }): boolean {
     state.typing &&
     answer !== undefined &&
     (answer.shown < answer.text.length || !state.isStreaming)
-  );
-}
-
-export function shownAnswers({
-  state,
-}: {
-  state: AskView;
-}): { id: number; text: string; done: boolean }[] {
-  return state.thread.flatMap((item) =>
-    item.kind === "answer"
-      ? [{ id: item.id, text: item.text.slice(0, item.shown), done: item.done }]
-      : [],
   );
 }
 
@@ -231,13 +211,10 @@ function typeNextWord({ state }: { state: AskView }): AskView {
   const end = nextSpace === -1 ? answer.text.length : nextSpace;
   const next =
     end > answer.shown
-      ? {
-          ...withActiveAnswer({
-            state,
-            change: (typed) => ({ ...typed, shown: end }),
-          }),
-          wordCount: state.wordCount + 1,
-        }
+      ? withActiveAnswer({
+          state,
+          change: (typed) => ({ ...typed, shown: end }),
+        })
       : state;
   return end < answer.text.length || next.isStreaming
     ? next
@@ -267,7 +244,6 @@ function renderAnswer({ state }: { state: AskView }): AskView {
       nextId: next.nextId + 1,
       activeAnswerId: answer.id,
       hasTypedAnswer: true,
-      wordCount: 0,
     };
   }
   const text = next.currentResponse;
@@ -537,16 +513,4 @@ export function askIndicators({ state }: { state: AskView }): {
           ? "streaming"
           : null,
   };
-}
-
-export function answerCitations({
-  state,
-}: {
-  state: AskView;
-}): { id: number; sources: Citation[] | null; links: Citation[] | null }[] {
-  return state.thread.flatMap((item) =>
-    item.kind === "answer"
-      ? [{ id: item.id, sources: item.sources, links: item.citationLinks }]
-      : [],
-  );
 }

@@ -149,7 +149,7 @@ export function Settings() {
     return (
       <div className={CONTAINER}>
         <div className="flex items-center justify-center p-5 text-caption text-white-a70">
-          <div className="mr-1.5 size-3 animate-settings-spin rounded-circle border border-white-a20 border-t-white-a80" />
+          <div className="mr-1.5 size-3 animate-spin rounded-circle border border-white-a20 border-t-white-a80" />
           <span>Loading...</span>
         </div>
       </div>

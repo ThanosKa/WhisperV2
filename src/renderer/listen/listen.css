@@ -1,6 +1,6 @@
 @import "../styles/tailwind.css";
 
-/* The page, as content.html set it for the Lit window */
+/* The page: transparent, no scroll. */
 html,
 body {
   margin: 0;
@@ -15,9 +15,8 @@ body {
 }
 
 /*
- * The Lit `whisper-app` element: it is the stacking context the panel's glass layer sits behind, and
- * it clips what the panel's shadow draws outside the window. The page's `* { box-sizing: border-box }`
- * reached this element only, not the shadow roots below it, so it is set here and not for every element.
+ * The window's root: the stacking context the panel's glass layer sits behind, and it clips what
+ * the panel's shadow draws outside the window. Box sizing is set here and not for every element.
  */
 #root {
   display: block;
@@ -31,7 +30,7 @@ body {
 }
 
 /*
- * What the Lit CSS drew that Tailwind's classes cannot say plainly: the panel's gradient ring and
+ * What Tailwind's classes cannot say plainly: the panel's gradient ring and
  * glass layer, the scrollbars, the preset select's arrow, and the listening dots' bounce. Each reads
  * only theme variables.
  */
@@ -115,7 +114,7 @@ body {
   background-size: --spacing(3);
 }
 
-/* The listening dots' bounce and the suggested questions' fade-in, as the Lit CSS had them */
+/* The listening dots' bounce and the suggested questions' fade-in */
 @theme {
   --animate-listen-bounce: listen-bounce var(--animation-duration-bounce)
     var(--ease-css-in-out) infinite;

@@ -18,15 +18,12 @@ const destroyedError = () => new TypeError("Object has been destroyed");
 export type FakeElectronWindow = ReturnType<typeof createFakeElectronWindow>;
 
 export const viewOf = (win: FakeElectronWindow): string | undefined => {
-  const [file, options] = win.loadFile.mock.calls[0] ?? [];
+  const [file] = win.loadFile.mock.calls[0] ?? [];
   const address =
     typeof file === "string" ? file : win.loadURL.mock.calls[0]?.[0];
-  return (
-    options?.query?.view ??
-    (typeof address === "string"
-      ? address.match(/\/([^/]+)\/index\.html$/)?.[1]
-      : undefined)
-  );
+  return typeof address === "string"
+    ? address.match(/\/([^/]+)\/index\.html$/)?.[1]
+    : undefined;
 };
 
 export const windowWithView = ({
@@ -109,9 +106,7 @@ export function createFakeElectronWindow(options: WindowOptions = {}) {
     focus: vi.fn(),
     restore: vi.fn(),
     isMinimized: () => false,
-    loadFile: vi.fn((_file: string, _options?: { query?: { view?: string } }) =>
-      Promise.resolve(),
-    ),
+    loadFile: vi.fn((_file: string) => Promise.resolve()),
     loadURL: vi.fn((_url: string) => Promise.resolve()),
     getBounds: () => ({ ...bounds }),
     setBounds: (next: Partial<Rectangle>) => {

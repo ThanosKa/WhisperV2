@@ -1,12 +1,11 @@
 /*
  * The Electron UI theme: the one place for every color, shadow, radius, type and motion value of
- * the Lit windows (and, later, the React windows). Components read these variables; they never
+ * the windows. Components read these variables; they never
  * write a value themselves. Names follow Kosmos's `tokens` item where a Kosmos role fits; the
  * others are new names in Kosmos's style, recorded in src/renderer/DESIGN.md.
  *
- * One dark, translucent look: one set of values, no light/dark switch. Loaded by the Lit HTML
- * pages (custom properties pass into the Lit shadow roots) and by the React windows through
- * styles/tailwind.css.
+ * One dark, translucent look: one set of values, no light/dark switch. Loaded by the windows
+ * through styles/tailwind.css.
  */
 :root {
   /* Colors */

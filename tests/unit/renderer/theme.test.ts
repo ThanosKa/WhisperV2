@@ -1,29 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "vitest";
-import { z } from "zod";
-import {
-  colorDifferenceOver,
-  parseCssColor,
-  type Rgba,
-} from "@/tests/support/color-difference";
 import { findLiterals, varReferences } from "@/tests/support/theme-css";
 
 const ROOT = path.resolve(__dirname, "../../..");
 const RENDERER = path.join(ROOT, "src/renderer");
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
-
-const BEFORE_FILE = "tests/unit/renderer/theme-literals.before.json";
-const Before = z.object({
-  merges: z.array(z.object({ from: z.string(), token: z.string() })),
-});
-
-const SURFACES: Rgba[] = [
-  { r: 0, g: 0, b: 0, alpha: 1 },
-  { r: 255, g: 255, b: 255, alpha: 1 },
-  { r: 102, g: 102, b: 102, alpha: 1 },
-];
-const MERGE_LIMIT = 2;
 
 function themeTokens(): Map<string, string> {
   const css = read("src/renderer/styles/theme.css").replace(
@@ -37,37 +19,8 @@ function themeTokens(): Map<string, string> {
   );
 }
 
-function worstDifference({
-  first,
-  second,
-}: {
-  first: Rgba;
-  second: Rgba;
-}): number {
-  return Math.max(
-    ...SURFACES.map((surface) =>
-      colorDifferenceOver({ first, second, surface }),
-    ),
-  );
-}
-
 describe("the theme file", () => {
-  const before = Before.parse(JSON.parse(read(BEFORE_FILE)));
   const tokens = themeTokens();
-
-  test("every recorded merge is under the limit over every surface", () => {
-    const over = before.merges.flatMap((merge) => {
-      const from = parseCssColor(merge.from);
-      const to = parseCssColor(tokens.get(merge.token) ?? "");
-      if (!from || !to)
-        return [`${merge.from} -> --${merge.token}: not a color`];
-      const difference = worstDifference({ first: from, second: to });
-      return difference < MERGE_LIMIT
-        ? []
-        : [`${merge.from} -> --${merge.token}: ΔE ${difference.toFixed(2)}`];
-    });
-    expect(over).toEqual([]);
-  });
 
   test("src/renderer/DESIGN.md records every token of the theme file", () => {
     const design = read("src/renderer/DESIGN.md");
@@ -102,10 +55,7 @@ function rendererFiles(extensions: string[]): string[] {
 const THEME_FILE = "src/renderer/styles/theme.css";
 const TAILWIND_ENTRY = "src/renderer/styles/tailwind.css";
 const reactCss = () =>
-  rendererFiles([".css"]).filter(
-    (file) =>
-      file !== THEME_FILE && file !== "src/renderer/styles/glass-bypass.css",
-  );
+  rendererFiles([".css"]).filter((file) => file !== THEME_FILE);
 const reactEntries = () => rendererFiles(["index.html"]);
 
 const ARBITRARY_THEME_VALUE =

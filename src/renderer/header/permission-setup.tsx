@@ -3,8 +3,6 @@ import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { HEADER_WINDOW_SIZES } from "./header-state";
 import {
   allGranted,
-  microphoneGranted,
-  needsRequest,
   primaryButton,
   type Grants,
   type PermissionStep,
@@ -125,9 +123,8 @@ export function PermissionSetup({
         setGrants((current) => ({ ...current, microphone: "granted" }));
         return;
       }
-      if (!needsRequest({ status: permissions.microphone })) return;
       const result = await window.api.permissions.requestMicrophone();
-      if (microphoneGranted({ result }))
+      if (result.success)
         setGrants((current) => ({ ...current, microphone: "granted" }));
     } catch (error) {
       console.warn(
@@ -145,10 +142,9 @@ export function PermissionSetup({
         setGrants((current) => ({ ...current, screen: "granted" }));
         return;
       }
-      if (needsRequest({ status: permissions.screen }))
-        await window.api.permissions.openSystemPreferences({
-          pane: "screen-recording",
-        });
+      await window.api.permissions.openSystemPreferences({
+        pane: "screen-recording",
+      });
     } catch (error) {
       console.warn(
         "[PermissionSetup] Failed to open the screen recording settings:",
@@ -175,8 +171,6 @@ export function PermissionSetup({
         return onLogin();
       case "continue":
         return granted ? onContinue() : undefined;
-      case "back-to-permissions":
-        return setStep("permissions");
     }
   };
 

@@ -52,7 +52,7 @@ export function Plan() {
       <div className="px-4 py-3 font-helvetica-system text-foreground max-[320px]:px-3 max-[320px]:py-2.5">
         {texts.kind === "loading" ? (
           <div className={`${LINE} flex items-center gap-2`}>
-            <div className="size-3 animate-plan-spin rounded-circle border border-white-a30 border-t-white-a80" />
+            <div className="size-3 animate-spin rounded-circle border border-white-a30 border-t-white-a80" />
             <span>Loading...</span>
           </div>
         ) : (

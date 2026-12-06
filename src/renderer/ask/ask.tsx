@@ -16,7 +16,6 @@ import {
   interruptsOnEscape,
   isTypingDue,
   streamErrorText,
-  typewriterDelay,
   wordsDue,
   type AskAction,
   type AskView,
@@ -177,17 +176,14 @@ export function AskWindow() {
       typingIdle.current = false;
       lastTick.current = performance.now();
     }
-    const timer = setTimeout(
-      () => {
-        const now = performance.now();
-        dispatch({
-          kind: "type-next",
-          words: wordsDue({ elapsedMs: now - lastTick.current }),
-        });
-        lastTick.current = now;
-      },
-      typewriterDelay({ wordIndex: state.wordCount }),
-    );
+    const timer = setTimeout(() => {
+      const now = performance.now();
+      dispatch({
+        kind: "type-next",
+        words: wordsDue({ elapsedMs: now - lastTick.current }),
+      });
+      lastTick.current = now;
+    }, 0);
     return () => clearTimeout(timer);
   };
 

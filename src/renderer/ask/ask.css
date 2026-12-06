@@ -1,6 +1,6 @@
 @import "../styles/tailwind.css";
 
-/* The page, as content.html set it for the Lit window */
+/* The page: transparent, no scroll. */
 html,
 body {
   margin: 0;
@@ -15,9 +15,8 @@ body {
 }
 
 /*
- * The Lit `whisper-app` element, the window's root: the stacking context the panel's glass layer sits
- * in, and it clips what the panel's shadow draws outside the window. The page's
- * `* { box-sizing: border-box }` reached this element only, not the shadow roots below it.
+ * The window's root: the stacking context the panel's glass layer sits in, and it clips what the
+ * panel's shadow draws outside the window. Box sizing is set here and not for every element.
  */
 #root {
   display: block;
@@ -31,7 +30,7 @@ body {
 }
 
 /*
- * What the Lit CSS drew that Tailwind's classes cannot say plainly: the panel's glass layer, the
+ * What Tailwind's classes cannot say plainly: the panel's glass layer, the
  * header's border while the thread is empty, the thread's scrollbar, the answers' markdown (its
  * elements come from the shared markdown component), and the search line's shine. Each reads only
  * theme variables.
@@ -106,7 +105,7 @@ body {
   padding: 0;
 }
 
-/* ── The answers' markdown, as the Lit CSS styled the streaming parser's elements ─────────────── */
+/* ── The answers' markdown: the elements of the shared markdown component ─────────────────────── */
 
 .response-container a {
   color: var(--blue-300);
@@ -134,7 +133,7 @@ body {
 
 .response-container .code-bar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   background: var(--black-a60);
   padding: --spacing(1.5) --spacing(3);
@@ -142,14 +141,6 @@ body {
   color: var(--white-a70);
   font-family: var(--font-mono);
   border-bottom: 1px solid var(--border);
-}
-
-.response-container .code-lang {
-  color: var(--white-a80);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  flex: 1;
 }
 
 .response-container .code-copy {
@@ -301,7 +292,7 @@ body {
   background: var(--white-a0);
 }
 
-/* The Ask window's motion, as the Lit CSS had it */
+/* The Ask window's motion */
 @theme {
   --animate-ask-text-pulse: ask-text-pulse var(--animation-duration-pulse)
     var(--ease-css-in-out) infinite;

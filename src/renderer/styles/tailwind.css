@@ -14,20 +14,18 @@
  * A Kosmos component restyles only through these names: its `bg-background`, `rounded-lg`,
  * `text-muted-foreground` read the same tokens (DESIGN.md, Components).
  *
- * Base styles: Tailwind's preflight is not imported. The Lit components render in shadow roots,
- * where the page's styles never reached, so they were drawn on the browser's own defaults (button
- * borders and fonts, `content-box` sizing, margins). Leaving preflight out keeps those defaults,
- * so a React window draws like its Lit window. A window sets what its Lit component set itself:
- * `box-border` on the root, the button resets (`border-none`, `p-0`, `font-sans`), and its page
- * styles (the Lit page's `html, body` rules) in its own CSS file. Do not add a global reset here:
- * it would move pixels in every window.
+ * Base styles: Tailwind's preflight is not imported. The windows are drawn on the browser's own
+ * defaults (button borders and fonts, `content-box` sizing, margins), and a global reset would
+ * move pixels in every window. A window sets what it needs itself: `box-border` on the root, the
+ * button resets (`border-none`, `p-0`, `font-sans`), and its page styles (`html, body`) in its
+ * own CSS file. Do not add a global reset here.
  */
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./theme.css";
 
-/* Classes are read from the React files only, not from the Lit files or the rest of the repo. */
+/* Classes are read from the React files only, not from the rest of the repo. */
 @source '../**/*.tsx';
 @source '../**/*.ts';
 
@@ -45,6 +43,21 @@
   /* A bare `transition` class takes these: the theme's fast duration and plain `ease`. */
   --default-transition-duration: var(--transition-duration-fast);
   --default-transition-timing-function: var(--ease-css);
+}
+
+/* The loading spinner's turn: `animate-spin` */
+@theme {
+  --animate-spin: spin var(--animation-duration-spin) var(--ease-linear)
+    infinite;
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 
 @theme inline reference {

@@ -374,9 +374,11 @@ describe("resume", () => {
     });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     expect(w.listenService.isSessionActive()).toBe(true);
-    expect(soniox.latestOf("me").received[0]).toMatchObject({
-      kind: "config",
-    });
+    await vi.waitFor(() =>
+      expect(soniox.latestOf("me").received[0]).toMatchObject({
+        kind: "config",
+      }),
+    );
   });
 
   test("what is said next is saved in the resumed session", async () => {

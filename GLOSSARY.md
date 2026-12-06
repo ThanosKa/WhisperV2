@@ -31,6 +31,14 @@ Permission to transcribe a set number of seconds on each audio stream, issued by
 A suggested question the Listen window shows as a button, which asks Ask when clicked. A summary analysis writes most of them as a prefix and its own words (`❗❗ Objection: Price is too high`); the rest are fixed prompts (`✨ What should I say next?`). Both live in `src/shared/summary-prompts.ts`.
 _Avoid_: action pill, chip, suggestion
 
+**Keybind**:
+The keys that run one desktop action, such as `toggleVisibility` on Cmd+\\ (`KEYBINDS`, `src/shared/keybinds.ts`). Main registers them and every window draws its key caps from the same list. They are fixed: the user cannot change them.
+_Avoid_: hotkey, accelerator (Electron's string form of a keybind, `accelerator()`)
+
+**Shortcut**:
+A keybind main has registered with the OS (`globalShortcut`, `src/main/shortcuts/`), so it works while another app has focus. Main registers them again when Show / Hide toggles the windows and when the header state changes; if the header is hidden then, only Show / Hide is registered. A macOS app-hide does not register again. A key another app holds is logged and skipped.
+_Avoid_: hotkey
+
 **Migration**:
 One numbered step that changes the desktop database's schema, in `src/main/db/migrations/`; the last one applied is the database's version (`PRAGMA user_version`). Not WhisperAPP's SQL migrations.
 _Avoid_: schema sync, schema update

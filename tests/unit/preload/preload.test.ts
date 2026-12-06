@@ -39,7 +39,6 @@ const expectedShape = {
     "installUpdate",
     "getContentProtectionStatus",
     "toggleContentProtection",
-    "getCurrentShortcuts",
     "getDisplays",
     "moveToDisplay",
     "moveWindowStep",

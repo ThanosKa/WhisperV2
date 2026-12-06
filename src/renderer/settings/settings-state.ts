@@ -46,31 +46,3 @@ export function nextUpdateStatus({
       return current === "ready" ? "ready" : "failed";
   }
 }
-
-const KEY_SYMBOLS: Record<string, string> = {
-  Cmd: "⌘",
-  Command: "⌘",
-  Ctrl: "Ctrl",
-  Alt: "⌥",
-  Shift: "⇧",
-  Enter: "↵",
-  Up: "↑",
-  Down: "↓",
-  Left: "←",
-  Right: "→",
-};
-
-export function shortcutKeys({
-  accelerator,
-  isMac,
-}: {
-  accelerator: string | undefined;
-  isMac: boolean;
-}): string[] | null {
-  if (!accelerator) return null;
-  const processed = accelerator.replace(
-    "CommandOrControl",
-    isMac ? "Cmd" : "Ctrl",
-  );
-  return processed.split("+").map((key) => KEY_SYMBOLS[key] ?? key);
-}

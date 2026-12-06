@@ -6,7 +6,6 @@ import {
 } from "@/renderer/header/header-state";
 import {
   countdownText,
-  headerShortcutKeys,
   listenButtonText,
   listenStatusOf,
   planLabel,
@@ -257,63 +256,6 @@ describe("countdownText", () => {
       "Listen",
     );
     expect(countdownText({ resetAt: null, now })).toBe("Listen");
-  });
-});
-
-describe("headerShortcutKeys", () => {
-  test("draws an accelerator as one key cap per key, with the Mac symbols", () => {
-    expect(
-      headerShortcutKeys({
-        accelerator: "CommandOrControl+Enter",
-        isMac: true,
-      }),
-    ).toEqual([
-      { kind: "text", text: "⌘" },
-      { kind: "text", text: "↵" },
-    ]);
-    expect(
-      headerShortcutKeys({ accelerator: "Alt+Shift+Tab", isMac: true }),
-    ).toEqual([
-      { kind: "text", text: "⌥" },
-      { kind: "text", text: "⇧" },
-      { kind: "text", text: "⇥" },
-    ]);
-  });
-
-  test("uses Ctrl off the Mac", () => {
-    expect(
-      headerShortcutKeys({ accelerator: "CommandOrControl+Up", isMac: false }),
-    ).toEqual([
-      { kind: "text", text: "Ctrl" },
-      { kind: "text", text: "↑" },
-    ]);
-    expect(
-      headerShortcutKeys({
-        accelerator: "Control+Option+Escape",
-        isMac: false,
-      }),
-    ).toEqual([
-      { kind: "text", text: "Ctrl" },
-      { kind: "text", text: "⌥" },
-      { kind: "text", text: "⎋" },
-    ]);
-  });
-
-  test("draws the backslash as its own glyph, and any other key as it is", () => {
-    expect(
-      headerShortcutKeys({ accelerator: "CommandOrControl+\\", isMac: true }),
-    ).toEqual([{ kind: "text", text: "⌘" }, { kind: "backslash" }]);
-    expect(headerShortcutKeys({ accelerator: "Cmd+R", isMac: true })).toEqual([
-      { kind: "text", text: "⌘" },
-      { kind: "text", text: "R" },
-    ]);
-  });
-
-  test("draws nothing for a shortcut with no accelerator", () => {
-    expect(headerShortcutKeys({ accelerator: undefined, isMac: true })).toEqual(
-      [],
-    );
-    expect(headerShortcutKeys({ accelerator: "", isMac: true })).toEqual([]);
   });
 });
 

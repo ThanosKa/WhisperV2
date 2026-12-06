@@ -3,10 +3,11 @@ import type { AskService } from "@/main/ask/ask-service";
 import type { Direction, Windows } from "@/main/window/window-manager";
 import { logger } from "@/main/logger/logger";
 import {
+  accelerator,
   KEYBIND_ACTIONS,
+  KEYBINDS,
   type KeybindAction,
-  type Keybinds,
-} from "@/shared/ipc-types";
+} from "@/shared/keybinds";
 
 const log = logger.child({ module: "ShortcutsService" });
 
@@ -19,28 +20,13 @@ export type ShortcutsServiceDependencies = {
     | "moveStep"
     | "moveToEdge"
     | "setIgnoreMouseEvents"
-    | "send"
   >;
   ask: Pick<AskService, "toggleAskButton">;
 };
 
 export type ShortcutsService = ReturnType<typeof createShortcutsService>;
 
-const MODIFIER = "CommandOrControl";
-const DEFAULT_KEYBINDS: Keybinds = {
-  moveUp: `${MODIFIER}+Up`,
-  moveDown: `${MODIFIER}+Down`,
-  moveLeft: `${MODIFIER}+Left`,
-  moveRight: `${MODIFIER}+Right`,
-  toggleVisibility: `${MODIFIER}+\\`,
-  toggleClickThrough: `${MODIFIER}+M`,
-  nextStep: `${MODIFIER}+Enter`,
-};
-
-const EDGE_SNAPS: { key: string; direction: Direction }[] = [
-  { key: `${MODIFIER}+Shift+Left`, direction: "left" },
-  { key: `${MODIFIER}+Shift+Right`, direction: "right" },
-];
+const WHILE_HIDDEN: KeybindAction[] = ["toggleVisibility"];
 
 export function createShortcutsService({
   globalShortcut,
@@ -50,15 +36,21 @@ export function createShortcutsService({
   let mouseEventsIgnored = false;
 
   const headerVisible = () => windows.isVisible({ window: "header" });
-  const moveStep = (direction: Direction) => () => {
-    if (headerVisible()) windows.moveStep({ direction });
+  const whileVisible = (run: () => void) => () => {
+    if (headerVisible()) run();
   };
+  const moveStep = (direction: Direction) =>
+    whileVisible(() => windows.moveStep({ direction }));
+  const snap = (direction: Direction) =>
+    whileVisible(() => windows.moveToEdge({ direction }));
 
   const actions: Record<KeybindAction, () => void> = {
     moveUp: moveStep("up"),
     moveDown: moveStep("down"),
     moveLeft: moveStep("left"),
     moveRight: moveStep("right"),
+    snapLeft: snap("left"),
+    snapRight: snap("right"),
     toggleVisibility: () => toggleAllWindowsVisibility(),
     toggleClickThrough: () => {
       mouseEventsIgnored = !mouseEventsIgnored;
@@ -70,76 +62,33 @@ export function createShortcutsService({
     nextStep: () => void ask.toggleAskButton({ fromShortcut: true }),
   };
 
-  function register({
-    action,
-    accelerator,
-    callback,
-  }: {
-    action: string;
-    accelerator: string;
-    callback: () => void;
-  }) {
+  function register(action: KeybindAction) {
+    const keys = accelerator(KEYBINDS[action]);
     try {
-      globalShortcut.register(accelerator, callback);
+      if (!globalShortcut.register(keys, actions[action]))
+        log.warn(
+          { action, accelerator: keys },
+          "Shortcut is held by another app",
+        );
     } catch (err) {
-      log.error({ err, action, accelerator }, "Failed to register shortcut");
+      log.error(
+        { err, action, accelerator: keys },
+        "Failed to register shortcut",
+      );
     }
-  }
-
-  function loadKeybinds(): Keybinds {
-    return { ...DEFAULT_KEYBINDS };
   }
 
   function registerShortcuts(): void {
-    const keybinds = loadKeybinds();
     globalShortcut.unregisterAll();
-
-    for (const { key, direction } of EDGE_SNAPS) {
-      register({
-        action: `edge-${direction}`,
-        accelerator: key,
-        callback: () => {
-          if (headerVisible()) windows.moveToEdge({ direction });
-        },
-      });
-    }
-    for (const action of KEYBIND_ACTIONS)
-      register({
-        action,
-        accelerator: keybinds[action],
-        callback: actions[action],
-      });
-    log.info("All shortcuts have been registered");
-  }
-
-  function registerToggleVisibilityOnly(): void {
-    globalShortcut.unregisterAll();
-    register({
-      action: "toggleVisibility",
-      accelerator: loadKeybinds().toggleVisibility,
-      callback: actions.toggleVisibility,
-    });
-    log.info(
-      "registerOnlyToggleVisibility, only toggleVisibility shortcut is registered",
-    );
+    const registered = headerVisible() ? KEYBIND_ACTIONS : WHILE_HIDDEN;
+    registered.forEach(register);
+    log.info({ actions: registered }, "Shortcuts registered");
   }
 
   function toggleAllWindowsVisibility(): void {
-    const visible = !headerVisible();
-    windows.toggleAllVisibility({ visible });
-    if (visible) registerShortcuts();
-    else registerToggleVisibilityOnly();
+    windows.toggleAllVisibility({ visible: !headerVisible() });
+    registerShortcuts();
   }
 
-  function unregisterAll(): void {
-    globalShortcut.unregisterAll();
-    log.info("All shortcuts have been unregistered");
-  }
-
-  return {
-    loadKeybinds,
-    registerShortcuts,
-    toggleAllWindowsVisibility,
-    unregisterAll,
-  };
+  return { registerShortcuts, toggleAllWindowsVisibility };
 }

@@ -1,12 +1,12 @@
 import { useEffectEvent, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
-import type { DisplayList, Keybinds } from "@/shared/ipc-types";
+import type { DisplayList } from "@/shared/ipc-types";
+import { keyCaps, type KeybindAction } from "@/shared/keybinds";
 import {
   accountLabel,
   accountOf,
   nextUpdateStatus,
-  shortcutKeys,
   type Account,
   type UpdateEvent,
   type UpdateStatus,
@@ -15,7 +15,7 @@ import {
 const SHORTCUT_NAMES = [
   { name: "Show / Hide", action: "toggleVisibility" },
   { name: "Ask Anything", action: "nextStep" },
-] as const satisfies readonly { name: string; action: keyof Keybinds }[];
+] as const satisfies readonly { name: string; action: KeybindAction }[];
 
 const NO_DISPLAYS: DisplayList = { currentDisplayId: null, displays: [] };
 
@@ -38,7 +38,6 @@ export function Settings() {
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState<Account>({ kind: "signed-out" });
   const [contentProtection, setContentProtection] = useState(true);
-  const [shortcuts, setShortcuts] = useState<Partial<Keybinds>>({});
   const [displayList, setDisplayList] = useState<DisplayList>(NO_DISPLAYS);
   const [loggingOut, setLoggingOut] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
@@ -58,12 +57,10 @@ export function Settings() {
     Promise.all([
       window.api.common.getCurrentUser(),
       window.api.settings.getContentProtectionStatus(),
-      window.api.settings.getCurrentShortcuts(),
     ])
-      .then(async ([userState, protection, keybinds]) => {
+      .then(async ([userState, protection]) => {
         if (userState.isLoggedIn) setAccount(accountOf({ userState }));
         setContentProtection(protection);
-        setShortcuts(keybinds);
         await loadDisplays();
       })
       .catch((error: unknown) =>
@@ -212,26 +209,21 @@ export function Settings() {
       </div>
 
       <div className="relative z-1 flex flex-col gap-0.5 py-1">
-        {SHORTCUT_NAMES.map(({ name, action }) => {
-          const keys = shortcutKeys({ accelerator: shortcuts[action], isMac });
-          return (
-            <div
-              key={action}
-              className="flex items-center justify-between py-1 text-caption text-foreground"
-            >
-              <span className="font-light">{name}</span>
-              <div className="flex items-center gap-0.75">
-                {keys === null
-                  ? "N/A"
-                  : keys.map((key, index) => (
-                      <span key={index} className={SHORTCUT_KEY}>
-                        {key}
-                      </span>
-                    ))}
-              </div>
+        {SHORTCUT_NAMES.map(({ name, action }) => (
+          <div
+            key={action}
+            className="flex items-center justify-between py-1 text-caption text-foreground"
+          >
+            <span className="font-light">{name}</span>
+            <div className="flex items-center gap-0.75">
+              {keyCaps({ actions: [action], isMac }).map((key) => (
+                <span key={key} className={SHORTCUT_KEY}>
+                  {key}
+                </span>
+              ))}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       {displayList.displays.length > 1 && (

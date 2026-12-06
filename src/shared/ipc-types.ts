@@ -37,18 +37,6 @@ export type PermissionResult =
   | Outcome<{ status?: "granted" }>
   | { success: false; status: "denied" };
 
-export const KEYBIND_ACTIONS = [
-  "moveUp",
-  "moveDown",
-  "moveLeft",
-  "moveRight",
-  "toggleVisibility",
-  "toggleClickThrough",
-  "nextStep",
-] as const;
-export type KeybindAction = (typeof KEYBIND_ACTIONS)[number];
-export type Keybinds = Record<KeybindAction, string>;
-
 export type ScreenshotData = { base64: string; timestamp: number };
 
 export const StrandedSessionInfoSchema = z.object({

@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
+import { keyCaps, type KeybindAction } from "@/shared/keybinds";
 import { HEADER_WINDOW_SIZES } from "./header-state";
 import {
   allGranted,
@@ -12,26 +13,27 @@ const COMMANDS = [
   {
     title: "Show / Hide",
     description: "Toggle Whisper visibility",
-    shortcuts: ["⌘", "\\"],
+    actions: ["toggleVisibility"],
   },
   {
     title: "Ask Anything",
     description: "Open the AI assistant",
-    shortcuts: ["⌘", "↵"],
-  },
-  {
-    title: "Clear",
-    description: "Clear current conversation and reload",
-    shortcuts: ["⌘", "R"],
+    actions: ["nextStep"],
   },
   {
     title: "Move",
     description: "Reposition Whisper window",
-    shortcuts: ["⌘", "←", "→"],
+    actions: ["moveLeft", "moveRight"],
   },
-] as const;
+] as const satisfies readonly {
+  title: string;
+  description: string;
+  actions: readonly KeybindAction[];
+}[];
 
-const COMMAND_DELAYS_S = [0.6, 0.7, 0.8, 0.9];
+const COMMAND_DELAYS_S = [0.6, 0.7, 0.8];
+
+const isMac = navigator.userAgent.includes("Mac");
 
 const STEP_SWITCH_MS = 150;
 
@@ -380,7 +382,7 @@ function CommandsStep() {
               <div className={ROW_DESCRIPTION}>{command.description}</div>
             </div>
             <div className="flex items-center gap-1.5">
-              {command.shortcuts.map((key) => (
+              {keyCaps({ actions: command.actions, isMac }).map((key) => (
                 <div
                   key={key}
                   className="min-w-8 rounded-md border border-white-a25 bg-background px-3 py-2 text-center text-body font-medium text-white-a90 backdrop-blur-[25px]"

@@ -74,6 +74,14 @@ describe("windowManager", () => {
     expect(shortcutRegistrations).toBe(2);
   });
 
+  test("Show / Hide brings back a header that was hidden some other way", () => {
+    header().hide();
+
+    windowManager.windows.toggleAllVisibility({ visible: true });
+
+    expect(header().isVisible()).toBe(true);
+  });
+
   afterEach(() => {
     vi.useRealTimers();
   });

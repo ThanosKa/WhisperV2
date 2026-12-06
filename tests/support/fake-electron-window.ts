@@ -84,7 +84,6 @@ export function createFakeElectronWindow(options: WindowOptions = {}) {
   const webContents = Object.assign(new EventEmitter(), {
     send: vi.fn(),
     openDevTools: vi.fn(),
-    executeJavaScript: vi.fn(() => Promise.resolve()),
     reloadIgnoringCache: vi.fn(),
     loadURL: vi.fn(() => Promise.resolve()),
     isDestroyed: () => destroyed,

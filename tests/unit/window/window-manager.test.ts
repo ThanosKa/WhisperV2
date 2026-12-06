@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SessionIdSchema } from "@/shared/session-id";
+import { electronMock } from "@/tests/setup/electron-mocks";
 import {
   installFakeElectronWindows,
   windowWithView as findWindow,
@@ -105,6 +106,22 @@ describe("windowManager", () => {
       expect(() => vi.advanceTimersByTime(400)).not.toThrow();
     });
 
+    test("a window destroyed while its height animates leaves the next move free to run", () => {
+      const listen = windowWithView("listen");
+      windowManager.adjustWindowHeight({
+        winName: "listen",
+        targetHeight: 450,
+      });
+      vi.advanceTimersByTime(50);
+      listen.destroy();
+      vi.advanceTimersByTime(400);
+
+      windowManager.resizeHeaderWindow({ width: 500, height: 60 });
+      vi.advanceTimersByTime(400);
+
+      expect(header().getBounds()).toMatchObject({ width: 500, height: 60 });
+    });
+
     test("showing or hiding all windows after the header is destroyed does not throw", () => {
       header().destroy();
 
@@ -129,6 +146,22 @@ describe("windowManager", () => {
         "listen-window-visibility",
         false,
       );
+    });
+  });
+
+  describe("display changes", () => {
+    test("opening the windows a second time listens to display changes only once", () => {
+      windowManager.watchDisplays();
+      windowManager.createWindows({
+        shortcuts: { registerShortcuts: () => undefined },
+        ask: { closeIfEmpty: () => undefined },
+      });
+
+      const events = electronMock.screen.on.mock.calls.map(([event]) => event);
+      expect(events.toSorted()).toEqual([
+        "display-metrics-changed",
+        "display-removed",
+      ]);
     });
   });
 

@@ -96,6 +96,20 @@ describe("shortcutsService", () => {
     ]);
   });
 
+  test("with the header already hidden by other means, one press shows the windows", () => {
+    launch().registerShortcuts();
+    windows.toggleAllVisibility({ visible: false });
+    windows.requests.length = 0;
+
+    keyboard.press("CommandOrControl+\\");
+
+    expect(windows.isVisible({ window: "header" })).toBe(true);
+    expect(windows.requests).toEqual([
+      { method: "toggleAllVisibility", visible: true },
+    ]);
+    expect(keyboard.keys()).toEqual(ALL_KEYS);
+  });
+
   test("the move keys move the header a step, or snap it to an edge, only while it is visible", () => {
     launch().registerShortcuts();
 

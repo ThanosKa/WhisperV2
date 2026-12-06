@@ -44,13 +44,18 @@ const testDisplay = {
   workArea: { x: 0, y: 0, width: 1920, height: 1080 },
 };
 
-export function installFakeElectronWindows(): FakeElectronWindow[] {
+export function installFakeElectronWindows({
+  onCreate,
+}: {
+  onCreate?: (created: { win: FakeElectronWindow; options: object }) => void;
+} = {}): FakeElectronWindow[] {
   const created: FakeElectronWindow[] = [];
   BrowserWindowMock.mockImplementation(function BrowserWindow(
     options?: WindowOptions,
   ) {
     const win = createFakeElectronWindow(options);
     created.push(win);
+    onCreate?.({ win, options: options ?? {} });
     return win;
   });
   BrowserWindowMock.getAllWindows.mockImplementation(() => created);

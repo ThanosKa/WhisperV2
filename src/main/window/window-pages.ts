@@ -1,18 +1,7 @@
 import path from "node:path";
 import type { BrowserWindow } from "electron";
-import type { WindowName } from "./window-manager";
 
 export type WindowPage = { entry: string };
-
-export const WINDOW_PAGES = {
-  header: { entry: "header" },
-  listen: { entry: "listen" },
-  ask: { entry: "ask" },
-  settings: { entry: "settings" },
-  plan: { entry: "plan" },
-  screenshot: { entry: "screenshot" },
-  recoveryToast: { entry: "recovery-toast" },
-} as const satisfies Record<WindowName, WindowPage>;
 
 const PAGES_DIR = path.join(__dirname, "../renderer");
 

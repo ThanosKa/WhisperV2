@@ -49,12 +49,16 @@ const createMocks = () => {
       exposeInMainWorld: vi.fn(),
     },
     screen: {
-      getAllDisplays: vi.fn(() => []),
-      getDisplayNearestPoint: vi.fn((): unknown => null),
-      getPrimaryDisplay: vi.fn(() => ({
+      getAllDisplays: vi.fn((): unknown[] => []),
+      getDisplayNearestPoint: vi.fn(
+        (_point: { x: number; y: number }): unknown => null,
+      ),
+      getPrimaryDisplay: vi.fn((): unknown => ({
         workArea: { width: 1920, height: 1080 },
       })),
-      on: vi.fn(),
+      on: vi.fn(
+        (_event: string, _listener: (...args: unknown[]) => void) => undefined,
+      ),
     },
     desktopCapturer: {
       getSources: vi.fn((): Promise<unknown[]> => Promise.resolve([])),

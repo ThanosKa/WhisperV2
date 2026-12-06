@@ -4,7 +4,7 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 
 ## Layout
 
-- One folder per window: `header`, `ask`, `listen`, `settings`, `plan`, `screenshot`, `recovery-toast`. Each has `index.html` (one electron-vite entry, listed in `electron.vite.config.mjs`), `main.tsx` (calls `mountWindow`), the window component and its `.css`. A new window means a new folder and a new entry there; there is no router.
+- One folder per window: `header`, `ask`, `listen`, `settings`, `plan`, `screenshot`, `recovery-toast`. Each has `index.html` (one electron-vite entry, listed in `electron.vite.config.mjs`), `main.tsx` (calls `mountWindow`), the window component and its `.css`. A new window means a new folder, a new entry there, and its entry in `src/main/window/window-catalog.ts`; there is no router.
 - `*-state.ts` and `*-text.ts` files hold the window's logic as pure functions (reducers, parsing, formatting) with no React. The unit tests in `tests/unit/renderer/` call them directly; keep logic there, not in the component.
 - `shared/` is for code used by two or more windows: `mount-window.tsx`, `hooks/use-ipc-event.ts`, `markdown/`. Code used by one window stays in that window's folder.
 - `audio/` is audio capture as plain TypeScript. `audio/worklet/` runs in the AudioWorklet global scope and has its own `tsconfig.json`, which is why `pnpm typecheck` runs three renderer-side projects (four with the audio capture tests).

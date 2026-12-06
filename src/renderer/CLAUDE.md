@@ -7,7 +7,7 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 - One folder per window: `header`, `ask`, `listen`, `settings`, `plan`, `screenshot`, `recovery-toast`. Each has `index.html` (one electron-vite entry, listed in `electron.vite.config.mjs`), `main.tsx` (calls `mountWindow`), the window component and its `.css`. A new window means a new folder and a new entry there; there is no router.
 - `*-state.ts` and `*-text.ts` files hold the window's logic as pure functions (reducers, parsing, formatting) with no React. The unit tests in `tests/unit/renderer/` call them directly; keep logic there, not in the component.
 - `shared/` is for code used by two or more windows: `mount-window.tsx`, `hooks/use-ipc-event.ts`, `markdown/`. Code used by one window stays in that window's folder.
-- `audio/` is audio capture as plain TypeScript. `audio/worklet/` runs in the AudioWorklet global scope and has its own `tsconfig.json`, which is why `pnpm typecheck` runs three renderer-side projects.
+- `audio/` is audio capture as plain TypeScript. `audio/worklet/` runs in the AudioWorklet global scope and has its own `tsconfig.json`, which is why `pnpm typecheck` runs three renderer-side projects (four with the audio capture tests).
 - `styles/theme.css` is the only place for values; `styles/tailwind.css` names them for Tailwind.
 
 ## Talking to main
@@ -20,9 +20,11 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 
 ## Audio capture
 
-- Capture runs outside React, in `audio/capture.ts` (`createAudioCapture`). The Listen window only wraps it in `listen/use-audio-capture.ts`: one capture for the window's life, started and stopped by main's `change-listen-capture-state` event.
-- Chunks are 100 ms of 16 kHz mono PCM, sent to main with `window.api.audio.sendMicAudio` and `sendSystemAudio` as base64. The two streams, `me` (microphone) and `them` (system audio), stay separate all the way to the speech-to-text service.
-- The branches differ per platform: macOS gets system audio from the native `SystemAudioDump` binary through main (`startMacosSystemAudio`, then `system-audio-data` events), Windows from `getDisplayMedia` loopback, Linux has only the microphone. Check all three branches when you change capture.
+- Capture runs outside React, in `audio/capture.ts` (`createAudioCapture({ platform, media })`). The Listen window only wraps it in `listen/use-audio-capture.ts`, passing the platform and `navigator.mediaDevices`: one capture for the window's life, started and stopped by main's `change-listen-capture-state` event.
+- Each Start holds everything it opens (streams, audio contexts, worklet nodes, macOS `SystemAudioDump`), and Stop releases all of it. Open a stream or context only through `openStream` and `openContext`, which register it; a resource opened any other way stays open after Stop, as the Linux microphone did.
+- `tests/unit/renderer/audio/capture.test.ts` runs all three platforms against a fake `media` and fake Web Audio, with the real echo canceller. Those tests have their own `tsconfig.json` (the renderer's DOM settings), which `pnpm typecheck` also runs.
+- Chunks are 100 ms of 16 kHz mono PCM (`PCM_FORMAT` in `src/shared/pcm-format.ts`, which main's Soniox stream and `SystemAudioDump` reader use too), sent to main with `window.api.audio.sendMicAudio` and `sendSystemAudio` as base64. The two streams, `me` (microphone) and `them` (system audio), stay separate all the way to the speech-to-text service.
+- The branches differ per platform: macOS gets system audio from the native `SystemAudioDump` binary through main (`startMacosSystemAudio`, then `system-audio-data` events), Windows from `getDisplayMedia` loopback, Linux has only the microphone and asks for nothing else. Check all three branches when you change capture.
 - The microphone passes through the WASM echo canceller (`audio/echo-cancellation.ts`, `audio/vendor/aec.js`, vendored: excluded from lint) using the latest system audio chunk as the reference. Without the cancel, speaker output returns on `me` and shows up twice in the transcript.
 - `audio/log.ts` is the audio code's logger (`[audio]` prefix). `no-console` is off in `src/renderer`.
 

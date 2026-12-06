@@ -20,6 +20,10 @@ _Avoid_: web mode, webapp mode
 One of the two live audio feeds the desktop transcribes: the microphone (`me`) or the system audio (`them`). Not the LLM stream route.
 _Avoid_: channel, track, source
 
+**PCM chunk**:
+100 ms of one audio stream as 16 kHz mono signed 16-bit PCM (`PCM_FORMAT`, `src/shared/pcm-format.ts`), base64 on its way from the renderer to main and raw from main to Soniox.
+_Avoid_: frame (the echo canceller's 10 ms unit), buffer
+
 **Lease**:
 Permission to transcribe a set number of seconds on each audio stream, issued by WhisperAPP. Defined in `../WhisperAPP/GLOSSARY.md`.
 

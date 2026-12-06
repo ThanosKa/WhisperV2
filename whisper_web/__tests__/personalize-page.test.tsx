@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import PersonalizePage from "@/app/personalize/page";
+import { defaultPresetRows } from "@desktop-tests/support/memory-dashboard-data";
 import { desktop, holdApi, sentRequests, server } from "./support/desktop";
 import { renderPage } from "./support/render-page";
 
@@ -10,18 +11,14 @@ vi.mock("next/navigation", () => import("./support/navigation"));
 const render = () => renderPage("/personalize", <PersonalizePage />);
 const page = () => within(screen.getByRole("main"));
 
-const seedPreset = ({ append_text = "" }: { append_text?: string } = {}) => {
-  desktop.presets.push({
-    id: "sales",
-    uid: "",
-    title: "Sales call",
-    prompt: "Sales call prompt",
-    is_default: 1,
-    created_at: null,
-    sync_state: null,
-    append_text: "",
-  });
-  desktop.appendTexts = { "user-1": { sales: append_text } };
+const openedPreset = () => {
+  const [first] = defaultPresetRows();
+  if (!first) throw new Error("No default presets");
+  return first;
+};
+
+const seedAppendText = (appendText: string) => {
+  desktop.appendTexts = { "user-1": { [openedPreset().id]: appendText } };
 };
 
 const failPresetSave = () =>
@@ -44,9 +41,13 @@ describe("PersonalizePage", () => {
   });
 
   it("saves the instructions to the desktop and says Saved", async () => {
-    seedPreset();
-
     render();
+    expect(
+      await page().findByRole("heading", {
+        level: 1,
+        name: openedPreset().title,
+      }),
+    ).toBeInTheDocument();
     fireEvent.change(
       await page().findByPlaceholderText(
         "Add your custom instructions here...",
@@ -60,11 +61,12 @@ describe("PersonalizePage", () => {
         selector: '[data-slot="toast-title"]',
       }),
     ).toBeInTheDocument();
-    expect(desktop.appendTexts).toEqual({ "user-1": { sales: " Be brief." } });
+    expect(desktop.appendTexts).toEqual({
+      "user-1": { [openedPreset().id]: " Be brief." },
+    });
   });
 
   it("says it could not save the instructions when a save fails", async () => {
-    seedPreset();
     failPresetSave();
 
     render();
@@ -82,7 +84,7 @@ describe("PersonalizePage", () => {
   });
 
   it("says it could not reset the instructions when a reset fails", async () => {
-    seedPreset({ append_text: " Be brief." });
+    seedAppendText(" Be brief.");
     failPresetSave();
 
     render();

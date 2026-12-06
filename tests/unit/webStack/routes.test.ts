@@ -536,6 +536,21 @@ describe.each(DASHBOARDS)(
     });
 
     describe("presets", () => {
+      test("list holds the default presets", async () => {
+        desktop.signIn({ uid: "ann", name: "Ann" });
+
+        const { status, body } = await call("/api/presets");
+
+        expect(status).toBe(200);
+        expect(idsOf(body)).toEqual([
+          "customer-support",
+          "meetings",
+          "recruiting",
+          "sales",
+          "school",
+        ]);
+      });
+
       test("update stores the user's append text and tells the windows", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
 
@@ -579,6 +594,26 @@ describe.each(DASHBOARDS)(
         ).toEqual({ status: 500, body: { error: "Internal Server Error" } });
         expect(presetNotices).toEqual([]);
       });
+
+      test("update of the user's own custom preset is a 500", async () => {
+        desktop.signIn({ uid: "ann", name: "Ann" });
+        desktop.seedPreset({ id: "p-ann", uid: "ann", title: "Mine" });
+
+        expect(
+          await call(
+            "/api/presets/p-ann",
+            json(
+              {
+                title: "Mine",
+                prompt: "Mine prompt Be brief.",
+                append_text: "",
+              },
+              "PUT",
+            ),
+          ),
+        ).toEqual({ status: 500, body: { error: "Internal Server Error" } });
+        expect(presetNotices).toEqual([]);
+      });
     });
 
     describe("pins from the old fake", () => {
@@ -604,7 +639,6 @@ describe.each(DASHBOARDS)(
           id: "p-ann",
           uid: "ann",
           title: "Mine",
-          isDefault: false,
         });
         desktop.signOut();
         expect(
@@ -643,7 +677,6 @@ describe.each(DASHBOARDS)(
           id: "p-bob",
           uid: "bob",
           title: "Bobs",
-          isDefault: false,
         });
         expect(
           (
@@ -661,7 +694,6 @@ describe.each(DASHBOARDS)(
           id: "p-bob",
           uid: "bob",
           title: "A bobs",
-          isDefault: false,
         });
         await call(
           "/api/presets/sales",
@@ -672,7 +704,6 @@ describe.each(DASHBOARDS)(
           id: "p-ann",
           uid: "ann",
           title: "A mine",
-          isDefault: false,
         });
         await call(
           "/api/presets/meetings",
@@ -785,20 +816,5 @@ describe("routes on SQLite only", () => {
         (await call("/api/conversations/search/page?scope=all&q=plan")).status,
       ).toBe(500);
     });
-  });
-
-  test("list holds the default presets", async () => {
-    desktop.signIn({ uid: "ann", name: "Ann" });
-
-    const { status, body } = await call("/api/presets");
-
-    expect(status).toBe(200);
-    expect(idsOf(body)).toEqual([
-      "customer-support",
-      "meetings",
-      "recruiting",
-      "sales",
-      "school",
-    ]);
   });
 });

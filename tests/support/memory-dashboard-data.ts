@@ -21,10 +21,6 @@ const newestFirst = (a: SessionRow, b: SessionRow) =>
   (b.started_at ?? Number.NEGATIVE_INFINITY) -
   (a.started_at ?? Number.NEGATIVE_INFINITY);
 
-const byDefaultThenTitle = (a: ResolvedPreset, b: ResolvedPreset) =>
-  b.is_default - a.is_default ||
-  (a.title < b.title ? -1 : a.title > b.title ? 1 : 0);
-
 export const defaultPresetRows = (): ResolvedPreset[] =>
   DEFAULT_PRESETS.map(({ id, title, prompt }) => ({
     id,
@@ -40,7 +36,6 @@ export const defaultPresetRows = (): ResolvedPreset[] =>
 export function createMemoryDashboardData(
   desktop: MemoryDesktop,
 ): DashboardData {
-  const defaults = () => desktop.presets.filter((p) => p.is_default === 1);
   const ownSession = (sessionId: string) =>
     desktop.sessions.find(
       (s) => s.id === sessionId && !!desktop.user && s.uid === desktop.user.uid,
@@ -85,12 +80,10 @@ export function createMemoryDashboardData(
       const appended = desktop.user
         ? desktop.appendTexts?.[desktop.user.uid]
         : undefined;
-      return defaults()
-        .sort(byDefaultThenTitle)
-        .map((p) => ({
-          ...p,
-          append_text: appended?.[p.id] ?? p.append_text,
-        }));
+      return defaultPresetRows().map((p) => ({
+        ...p,
+        append_text: appended?.[p.id] ?? "",
+      }));
     },
     renameSession: ({ sessionId, title }) => {
       const session = ownSession(sessionId);
@@ -105,7 +98,7 @@ export function createMemoryDashboardData(
       return { success: true };
     },
     updatePreset: ({ id, changes }) => {
-      const preset = defaults().find((p) => p.id === id);
+      const preset = defaultPresetRows().find((p) => p.id === id);
       if (!preset) throw new Error("Preset not found");
       if (changes.prompt !== undefined && changes.prompt !== preset.prompt) {
         throw new Error("Cannot modify prompt for default presets");

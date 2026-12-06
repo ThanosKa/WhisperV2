@@ -105,6 +105,22 @@ describe("windowManager", () => {
       expect(() => vi.advanceTimersByTime(400)).not.toThrow();
     });
 
+    test("a window destroyed while its height animates leaves the next move free to run", () => {
+      const listen = windowWithView("listen");
+      windowManager.adjustWindowHeight({
+        winName: "listen",
+        targetHeight: 450,
+      });
+      vi.advanceTimersByTime(50);
+      listen.destroy();
+      vi.advanceTimersByTime(400);
+
+      windowManager.resizeHeaderWindow({ width: 500, height: 60 });
+      vi.advanceTimersByTime(400);
+
+      expect(header().getBounds()).toMatchObject({ width: 500, height: 60 });
+    });
+
     test("showing or hiding all windows after the header is destroyed does not throw", () => {
       header().destroy();
 

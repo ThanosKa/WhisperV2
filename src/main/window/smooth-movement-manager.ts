@@ -19,11 +19,14 @@ type FadeOptions = {
 export class SmoothMovementManager {
   private readonly windowPool: Map<string, BrowserWindow>;
   private readonly animationDuration = 300;
-  isAnimating = false;
-  private readonly animationTimers = new Map<
+  private readonly animations = new Map<
     BrowserWindow,
-    ReturnType<typeof setTimeout>
+    ReturnType<typeof setTimeout> | "first-step"
   >();
+
+  get isAnimating(): boolean {
+    return this.animations.size > 0;
+  }
 
   constructor(windowPool: Map<string, BrowserWindow>) {
     this.windowPool = windowPool;
@@ -31,14 +34,16 @@ export class SmoothMovementManager {
 
   private isWindowValid(win: BrowserWindow): boolean {
     if (win.isDestroyed()) {
-      const timer = this.animationTimers.get(win);
-      if (timer !== undefined) {
-        clearTimeout(timer);
-        this.animationTimers.delete(win);
-      }
+      this.stop(win);
       return false;
     }
     return true;
+  }
+
+  private stop(win: BrowserWindow) {
+    const timer = this.animations.get(win);
+    if (timer !== undefined && timer !== "first-step") clearTimeout(timer);
+    this.animations.delete(win);
   }
 
   fade({ win, from, to, duration = 250, onComplete }: FadeOptions) {
@@ -67,14 +72,13 @@ export class SmoothMovementManager {
     targetBounds,
     ...options
   }: { win: BrowserWindow; targetBounds: Rectangle } & AnimationOptions) {
-    const pending = this.animationTimers.get(win);
-    if (pending !== undefined) {
+    const pending = this.animations.get(win);
+    if (pending !== undefined && pending !== "first-step")
       clearTimeout(pending);
-    }
 
     if (!this.isWindowValid(win)) return;
 
-    this.isAnimating = true;
+    this.animations.set(win, "first-step");
 
     const startBounds = win.getBounds();
     const startTime = Date.now();
@@ -100,15 +104,10 @@ export class SmoothMovementManager {
       win.setBounds(newBounds);
 
       if (progress < 1) {
-        const timerId = setTimeout(step, 8);
-        this.animationTimers.set(win, timerId);
+        this.animations.set(win, setTimeout(step, 8));
       } else {
         win.setBounds(targetBounds);
-        this.animationTimers.delete(win);
-
-        if (this.animationTimers.size === 0) {
-          this.isAnimating = false;
-        }
+        this.animations.delete(win);
 
         if (options.onComplete) options.onComplete();
       }

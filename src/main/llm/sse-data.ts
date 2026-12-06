@@ -1,4 +1,4 @@
-const DATA_PREFIX = "data: ";
+const DATA_FIELD = /^data: ?/;
 
 export async function* sseData(
   reader: ReadableStreamDefaultReader<Uint8Array>,
@@ -13,7 +13,9 @@ export async function* sseData(
     const lines = pending.split("\n");
     pending = done ? "" : (lines.pop() ?? "");
     for (const line of lines) {
-      if (line.startsWith(DATA_PREFIX)) yield line.slice(DATA_PREFIX.length);
+      const field = line.endsWith("\r") ? line.slice(0, -1) : line;
+      const prefix = DATA_FIELD.exec(field);
+      if (prefix) yield field.slice(prefix[0].length);
     }
     if (done) return;
   }

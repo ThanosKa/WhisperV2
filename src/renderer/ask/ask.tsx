@@ -157,6 +157,11 @@ export function AskWindow() {
     },
   });
 
+  useIpcEvent({
+    channel: "ask:screenshot",
+    listener: (shot) => dispatch({ kind: "screenshot", ...shot }),
+  });
+
   const typingDue = isTypingDue({ state });
   const typeNextWords = () => {
     if (!typingDue) {

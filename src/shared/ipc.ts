@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
-import type { AskState } from "./ask-thread";
+import type { AskScreenshot, AskState } from "./ask-thread";
 import {
   RectangleSchema,
   StrandedSessionInfoSchema,
@@ -256,6 +256,7 @@ const event = {
   },
 
   "ask:stateUpdate": { args: z.tuple([result<AskState>()]) },
+  "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
   "quota:update": {
     args: z.tuple([
       z.object({

@@ -32,13 +32,11 @@ const turn = ({
   id = 1,
   question = "Q",
   answer,
-  screenshot = null,
 }: {
   id?: number;
   question?: string;
   answer: AskAnswer;
-  screenshot?: AskTurn["screenshot"];
-}): AskTurn => ({ id, question, screenshot, answer });
+}): AskTurn => ({ id, question, answer });
 
 const main = ({
   thread,
@@ -100,26 +98,13 @@ const answered = ({
 ];
 
 describe("the question in the thread", () => {
-  test("shows main's question, and its screenshot once main has taken it", () => {
+  test("shows main's question, and keeps its screenshot from the one time main sends it", () => {
+    const question = "What is due today?";
     const state = run({
       actions: [
-        main({
-          thread: [
-            turn({
-              question: "What is due today?",
-              answer: { kind: "waiting" },
-            }),
-          ],
-        }),
-        main({
-          thread: [
-            turn({
-              question: "What is due today?",
-              answer: { kind: "waiting" },
-              screenshot: SHOT,
-            }),
-          ],
-        }),
+        main({ thread: [turn({ question, answer: { kind: "waiting" } })] }),
+        { kind: "screenshot", turnId: 1, screenshot: SHOT },
+        main({ thread: [turn({ question, answer: streaming("") })] }),
       ],
     });
 
@@ -516,7 +501,14 @@ describe("a failed request", () => {
           main({ thread: [turn({ answer: { kind: "waiting" } })] }),
           main({
             thread: [
-              turn({ answer: { kind: "failed", error: "fetch failed" } }),
+              turn({
+                answer: {
+                  kind: "failed",
+                  text: "",
+                  citations: [],
+                  error: "fetch failed",
+                },
+              }),
             ],
             showTextInput: true,
           }),
@@ -529,6 +521,35 @@ describe("a failed request", () => {
     ]);
     expect(state.showTextInput).toBe(true);
     expect(interruptsOnEscape({ state })).toBe(false);
+  });
+
+  test("that breaks off mid-answer keeps the text already typed and types the failure after it", () => {
+    const partly = run({
+      actions: [
+        main({ thread: [turn({ answer: streaming("Hello there") })] }),
+        { kind: "type-next", words: 1 },
+        main({
+          thread: [
+            turn({
+              answer: {
+                kind: "failed",
+                text: "Hello there",
+                citations: [],
+                error: "terminated",
+              },
+            }),
+          ],
+          showTextInput: true,
+        }),
+      ],
+    });
+    expect(shownAnswers({ state: partly })).toEqual([
+      { id: 1, text: "Hello", done: false },
+    ]);
+
+    expect(shownAnswers({ state: typeAll(partly) })).toEqual([
+      { id: 1, text: "Hello there\n\nSomething went wrong.", done: true },
+    ]);
   });
 
   test("over the daily limit, says so with a link to the pricing page", () => {

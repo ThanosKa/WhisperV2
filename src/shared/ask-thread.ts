@@ -18,14 +18,15 @@ export type AskAnswer =
     }
   | { kind: "done"; text: string; citations: Citation[] }
   | { kind: "interrupted"; text: string; citations: Citation[] }
-  | { kind: "failed"; error: string };
+  | { kind: "failed"; text: string; citations: Citation[]; error: string };
 
 export type AskTurn = {
   id: number;
   question: string;
-  screenshot: ScreenshotData | null;
   answer: AskAnswer;
 };
+
+export type AskScreenshot = { turnId: number; screenshot: ScreenshotData };
 
 export type AskState = {
   thread: AskTurn[];

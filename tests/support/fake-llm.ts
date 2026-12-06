@@ -22,6 +22,7 @@ export type FakeLlm = {
   answer(options: { events: string[]; headers?: Record<string, string> }): void;
   answerChunks(options: { chunks: (string | Uint8Array)[] }): void;
   fail(options: { error: Error }): void;
+  breakOff(options: { events: string[]; error: Error }): void;
   holdOpen(options: { events: string[] }): void;
 };
 
@@ -87,6 +88,18 @@ export function createFakeLlm(): FakeLlm {
     fail: ({ error }) =>
       void replies.push(async () => {
         throw error;
+      }),
+    breakOff: ({ events, error }) =>
+      void replies.push(async () => {
+        const chunks = events.map(line);
+        const body = new ReadableStream<Uint8Array>({
+          pull(controller) {
+            const chunk = chunks.shift();
+            if (chunk) controller.enqueue(chunk);
+            else controller.error(error);
+          },
+        });
+        return new Response(body, { headers: RATE_LIMIT_HEADERS });
       }),
     holdOpen: ({ events }) =>
       void replies.push(async (signal) =>

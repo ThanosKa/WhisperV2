@@ -56,7 +56,10 @@ export function createAskSetup({
       roleText: listen.roleText,
     }),
   };
-  const screen: { captures: number; result: ScreenshotResult } = {
+  const screen: {
+    captures: number;
+    result: ScreenshotResult | Promise<ScreenshotResult>;
+  } = {
     captures: 0,
     result: { success: true, base64: SCREENSHOT },
   };

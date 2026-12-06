@@ -1,4 +1,6 @@
+import { serialize } from "node:v8";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { ScreenshotResult } from "@/main/ask/screen-capture";
 import { token } from "@/tests/support/fake-llm";
 import { SCREENSHOT, createAskSetup } from "./ask-setup";
 
@@ -53,7 +55,6 @@ describe("a question typed in the Ask window", () => {
       {
         id: expect.any(Number),
         question: "✨ what is the main topic of this meeting? And more.",
-        screenshot: null,
         answer: { kind: "done", text: "Hello world", citations: [] },
       },
     ]);
@@ -88,6 +89,17 @@ describe("a question typed in the Ask window", () => {
 
     expect(ask.savedSessions().map((session) => session.title)).toEqual([
       "Q3 revenue #1 * 2",
+    ]);
+  });
+
+  test("drops the hidden tag characters of a flag like England's from the session title", async () => {
+    await typeInAsk({
+      userPrompt:
+        "Go \u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F} team",
+    });
+
+    expect(ask.savedSessions().map((session) => session.title)).toEqual([
+      "Go team",
     ]);
   });
 
@@ -238,10 +250,59 @@ describe("screen capture", () => {
         image_url: { url: `data:image/jpeg;base64,${SCREENSHOT}` },
       },
     ]);
-    expect(ask.lastTurn().screenshot).toEqual({
-      base64: SCREENSHOT,
-      timestamp: expect.any(Number),
+    expect(
+      ask.windows.argsSentTo({ window: "ask", channel: "ask:screenshot" }),
+    ).toEqual([
+      [
+        {
+          turnId: ask.lastTurn().id,
+          screenshot: { base64: SCREENSHOT, timestamp: expect.any(Number) },
+        },
+      ],
+    ]);
+  });
+
+  test("shows the question as waiting before the screenshot is taken", async () => {
+    const shot = Promise.withResolvers<ScreenshotResult>();
+    ask.screen.result = shot.promise;
+
+    const sending = typeInAsk({
+      userPrompt: "What is this?",
+      useScreenCapture: true,
     });
+    await vi.waitFor(() => expect(ask.screen.captures).toBe(1));
+
+    expect(ask.lastTurn()).toMatchObject({
+      question: "What is this?",
+      answer: { kind: "waiting" },
+    });
+    shot.resolve({ success: true, base64: SCREENSHOT });
+    await sending;
+  });
+
+  test("an answer streamed into a thread of ten screenshots sends each screenshot once, not with every token", async () => {
+    const screenshotBytes = 400_000;
+    ask.screen.result = { success: true, base64: "A".repeat(screenshotBytes) };
+    for (let question = 1; question <= 10; question++) {
+      answered("An", " answer");
+      await typeInAsk({
+        userPrompt: `Question ${question}`,
+        useScreenCapture: true,
+      });
+    }
+
+    const tokenBroadcast = ask
+      .states()
+      .findLast(
+        ({ thread }) =>
+          thread.length === 10 && thread.at(-1)?.answer.kind === "streaming",
+      );
+    expect(serialize(tokenBroadcast).byteLength).toBeLessThan(
+      screenshotBytes / 100,
+    );
+    expect(
+      ask.windows.argsSentTo({ window: "ask", channel: "ask:screenshot" }),
+    ).toHaveLength(10);
   });
 
   test("a typed question goes without one when capture is off in the Ask window", async () => {
@@ -464,9 +525,36 @@ describe("a failed request", () => {
     expect(ask.llm.payloads).toHaveLength(1);
     expect(ask.lastTurn().answer).toEqual({
       kind: "failed",
+      text: "",
+      citations: [],
       error: "LLM stream API error: 500 Internal Server Error",
     });
     expect(ask.lastState().showTextInput).toBe(true);
+  });
+
+  test("that breaks off mid-answer keeps the text already shown, adds the failure, and gives the input back", async () => {
+    ask.llm.breakOff({
+      events: [token("Hel"), token("lo")],
+      error: new Error("terminated"),
+    });
+
+    await typeInAsk({ userPrompt: "Hi" });
+
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "failed",
+      text: "Hello",
+      citations: [],
+      error: "terminated",
+    });
+    expect(ask.lastState().showTextInput).toBe(true);
+    expect(ask.savedSessions()[0]?.messages.at(-1)).toEqual({
+      role: "assistant",
+      content: "Hello",
+    });
+
+    await ask.askService.toggleAskButton();
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
+    expect(ask.lastState().showTextInput).toBe(false);
   });
 
   test("over the quota, the failed answer carries the 429 the Ask window names", async () => {

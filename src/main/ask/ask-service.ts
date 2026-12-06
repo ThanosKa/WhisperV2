@@ -141,13 +141,13 @@ function formatConversationForPrompt(conversationTexts: string[]): string {
 function hasContent({ answer }: { answer: AskAnswer | undefined }): boolean {
   switch (answer?.kind) {
     case undefined:
-    case "failed":
       return false;
     case "waiting":
     case "streaming":
       return true;
     case "done":
     case "interrupted":
+    case "failed":
       return answer.text !== "";
   }
 }
@@ -344,7 +344,6 @@ export function createAskService({
         {
           id: turnId,
           question: actualPrompt,
-          screenshot: null,
           answer: { kind: "waiting" },
         },
       ],
@@ -408,8 +407,16 @@ export function createAskService({
           : null;
       }
       if (screenshotBase64 !== null) {
-        const screenshot = { base64: screenshotBase64, timestamp: Date.now() };
-        changeTurn({ id: turnId, change: (turn) => ({ ...turn, screenshot }) });
+        windows.send({
+          window: "ask",
+          channel: "ask:screenshot",
+          args: [
+            {
+              turnId,
+              screenshot: { base64: screenshotBase64, timestamp: Date.now() },
+            },
+          ],
+        });
         log.info(
           {
             b64Len: screenshotBase64.length,
@@ -524,7 +531,12 @@ export function createAskService({
       state = { ...state, showTextInput: true };
       setAnswer({
         id: turnId,
-        answer: { kind: "failed", error: message || "Unknown error occurred" },
+        answer: {
+          kind: "failed",
+          text: "",
+          citations: [],
+          error: message || "Unknown error occurred",
+        },
       });
       return { success: false, error: message };
     }
@@ -660,9 +672,15 @@ export function createAskService({
           "Error while processing stream",
         );
         if (live?.turnId === turnId) live = null;
+        state = { ...state, showTextInput: true };
         setAnswer({
           id: turnId,
-          answer: { kind: "failed", error: errorMessage(streamError) },
+          answer: {
+            kind: "failed",
+            text: answer.text,
+            citations: answer.citations,
+            error: errorMessage(streamError),
+          },
         });
       }
     } finally {

@@ -176,7 +176,7 @@ export function resolveProfileForIntent({
 }
 
 const EMOJI =
-  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}/gu;
+  /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}|[\u{E0020}-\u{E007F}]/gu;
 
 export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
   const raw = (prompt || "").replace(EMOJI, "").trim();

@@ -1,12 +1,15 @@
 import type {
   AskAnswer,
+  AskScreenshot,
   AskState,
   AskTurn,
   Citation,
 } from "@/shared/ask-thread";
+import type { ScreenshotData } from "@/shared/ipc-types";
 
 export type TypedTurn = {
   turn: AskTurn;
+  screenshot: ScreenshotData | null;
   text: string;
   shown: number;
   stopped: boolean;
@@ -20,6 +23,7 @@ export type AskView = {
 
 export type AskAction =
   | { kind: "main-state"; state: AskState; apiBaseUrl: string }
+  | ({ kind: "screenshot" } & AskScreenshot)
   | { kind: "type-next"; words: number }
   | { kind: "analyze-elapsed" }
   | { kind: "interrupt-requested" }
@@ -65,8 +69,10 @@ function answerText({
     case "done":
     case "interrupted":
       return answer.text;
-    case "failed":
-      return streamErrorText({ error: answer.error, apiBaseUrl });
+    case "failed": {
+      const failure = streamErrorText({ error: answer.error, apiBaseUrl });
+      return answer.text === "" ? failure : `${answer.text}\n\n${failure}`;
+    }
   }
 }
 
@@ -99,6 +105,7 @@ function applyMainState({
     const before = typed.get(turn.id);
     return {
       turn,
+      screenshot: before?.screenshot ?? null,
       text: answerText({ answer: turn.answer, apiBaseUrl }),
       shown: before?.shown ?? 0,
       stopped: before?.stopped ?? false,
@@ -127,6 +134,15 @@ export function askReducer({
         main: action.state,
         apiBaseUrl: action.apiBaseUrl,
       });
+    case "screenshot":
+      return {
+        ...state,
+        turns: state.turns.map((typed) =>
+          typed.turn.id === action.turnId
+            ? { ...typed, screenshot: action.screenshot }
+            : typed,
+        ),
+      };
     case "type-next": {
       let turns = state.turns;
       for (let word = 0; word < action.words; word++)
@@ -160,7 +176,7 @@ export type ShownAnswer = {
 export type ShownTurn = {
   id: number;
   question: string;
-  screenshot: AskTurn["screenshot"];
+  screenshot: ScreenshotData | null;
   answer: ShownAnswer | null;
   interrupted: boolean;
 };
@@ -168,17 +184,19 @@ export type ShownTurn = {
 const NO_CITATIONS: Citation[] = [];
 
 export function shownTurn({ typed }: { typed: TypedTurn }): ShownTurn {
-  const { turn, text, shown, stopped } = typed;
+  const { turn, screenshot, text, shown, stopped } = typed;
   const { answer } = turn;
   const done = stopped || (isFinished(answer) && shown >= text.length);
   const citations =
-    answer.kind === "done" || answer.kind === "interrupted"
+    answer.kind === "done" ||
+    answer.kind === "interrupted" ||
+    answer.kind === "failed"
       ? answer.citations
       : NO_CITATIONS;
   return {
     id: turn.id,
     question: turn.question,
-    screenshot: turn.screenshot,
+    screenshot,
     answer:
       text === ""
         ? null

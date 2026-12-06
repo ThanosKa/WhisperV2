@@ -532,9 +532,13 @@ describe("a failed request", () => {
     expect(ask.lastState().showTextInput).toBe(true);
   });
 
-  test("that breaks off mid-answer keeps the text already shown, adds the failure, and gives the input back", async () => {
+  test("that breaks off mid-answer keeps the text and sources already shown, adds the failure, and gives the input back", async () => {
     ask.llm.breakOff({
-      events: [token("Hel"), token("lo")],
+      events: [
+        token("Hel"),
+        '{"citations":[{"url":"https://a.com","title":"A"}]}',
+        token("lo"),
+      ],
       error: new Error("terminated"),
     });
 
@@ -543,7 +547,7 @@ describe("a failed request", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "failed",
       text: "Hello",
-      citations: [],
+      citations: [{ url: "https://a.com", title: "A" }],
       error: "terminated",
     });
     expect(ask.lastState().showTextInput).toBe(true);

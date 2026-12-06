@@ -523,7 +523,7 @@ describe("a failed request", () => {
     expect(interruptsOnEscape({ state })).toBe(false);
   });
 
-  test("that breaks off mid-answer keeps the text already typed and types the failure after it", () => {
+  test("that breaks off mid-answer keeps the text already typed and its sources, and types the failure after it", () => {
     const partly = run({
       actions: [
         main({ thread: [turn({ answer: streaming("Hello there") })] }),
@@ -534,7 +534,7 @@ describe("a failed request", () => {
               answer: {
                 kind: "failed",
                 text: "Hello there",
-                citations: [],
+                citations: CITES,
                 error: "terminated",
               },
             }),
@@ -547,9 +547,13 @@ describe("a failed request", () => {
       { id: 1, text: "Hello", done: false },
     ]);
 
-    expect(shownAnswers({ state: typeAll(partly) })).toEqual([
-      { id: 1, text: "Hello there\n\nSomething went wrong.", done: true },
-    ]);
+    const [finished] = shown({ state: typeAll(partly) });
+    expect(finished?.answer).toEqual({
+      text: "Hello there\n\nSomething went wrong.",
+      done: true,
+      sources: CITES,
+      links: CITES,
+    });
   });
 
   test("over the daily limit, says so with a link to the pricing page", () => {

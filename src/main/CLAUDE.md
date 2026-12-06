@@ -14,7 +14,7 @@ The Electron main process. It owns every window, all state, the database, and ev
 ## IPC
 
 - The channel list and payload schemas live in `src/shared/ipc.ts`. A channel exists only there first; `ipc/typed-ipc.ts` (`handle`, `on`) parses each payload with its schema, and `ipc/send-event.ts` sends events. A payload that fails its schema is logged and dropped.
-- A new channel needs three edits: the list in `src/shared/ipc.ts`, the handler in the feature's `*-ipc.ts`, and the preload bridge in `src/preload/`.
+- A new invoke or send channel (renderer to main) needs three edits: the list in `src/shared/ipc.ts`, the handler in the feature's `*-ipc.ts`, and the preload bridge in `src/preload/`. A new event channel (main to renderer) needs two: the list in `src/shared/ipc.ts`, and a `useIpcEvent` in the window that listens; main sends it with `windows.send` or `windows.broadcast`.
 
 ## Database
 

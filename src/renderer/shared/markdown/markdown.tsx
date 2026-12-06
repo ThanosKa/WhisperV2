@@ -109,6 +109,10 @@ const components: Components = {
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
   table: ({ children }) => <Table>{children}</Table>,
   a: Link,
+  img: ({ src, alt }) => {
+    const href = typeof src === "string" ? src : "";
+    return <Link href={href}>{alt || href}</Link>;
+  },
   del: ({ children }) => <s>{children}</s>,
 };
 

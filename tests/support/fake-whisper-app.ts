@@ -72,7 +72,7 @@ export const CLIENT_VERSIONS: ClientVersions = {
   osVersion: "14.5.0",
 };
 
-export const STREAM_QUOTA = { limit: 5, used: 1, remaining: 4 } as const;
+export const STREAM_QUOTA = { limit: 40, used: 4, remaining: 36 } as const;
 
 const json = ({ status, body }: { status: number; body: unknown }) =>
   new Response(JSON.stringify(body), {

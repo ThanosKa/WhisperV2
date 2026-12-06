@@ -19,16 +19,21 @@ export const MeterSchema = z.object({
 });
 export type Meter = z.infer<typeof MeterSchema>;
 
-export type Plan = {
-  name: PlanName;
+export type PlanLimits = {
   responses: Meter;
   listening: Meter;
   resetsAt: string;
 };
 
-const ProfilePlanSchema = z
+export type Plan = {
+  name: PlanName;
+  limits: PlanLimits | null;
+};
+
+const ProfilePlanNameSchema = z.object({ plan: z.enum(PLAN_NAMES) });
+
+const ProfileLimitsSchema = z
   .object({
-    plan: z.enum(PLAN_NAMES),
     apiQuota: z.object({
       daily: z.number(),
       used: z.number(),
@@ -41,8 +46,7 @@ const ProfilePlanSchema = z
       resetAt: z.iso.datetime({ offset: true }),
     }),
   })
-  .transform(({ plan, apiQuota, sttQuota }): Plan => ({
-    name: plan,
+  .transform(({ apiQuota, sttQuota }): PlanLimits => ({
     responses: {
       used: apiQuota.used,
       limit: apiQuota.daily,
@@ -57,8 +61,10 @@ const ProfilePlanSchema = z
   }));
 
 export function planOf({ profile }: { profile: unknown }): Plan | null {
-  const parsed = ProfilePlanSchema.safeParse(profile);
-  return parsed.success ? parsed.data : null;
+  const named = ProfilePlanNameSchema.safeParse(profile);
+  if (!named.success) return null;
+  const limits = ProfileLimitsSchema.safeParse(profile);
+  return { name: named.data.plan, limits: limits.success ? limits.data : null };
 }
 
 const headerCount = z
@@ -97,16 +103,27 @@ export const withResponseQuota = ({
 }: {
   plan: Plan;
   quota: Meter;
-}): Plan => ({ ...plan, responses: quota });
+}): Plan =>
+  plan.limits === null
+    ? plan
+    : { ...plan, limits: { ...plan.limits, responses: quota } };
 
 export type ListeningQuota =
   | { kind: "available" }
   | { kind: "exceeded"; resetAt: string | null };
 
 export const listeningQuotaOf = ({ plan }: { plan: Plan }): ListeningQuota =>
-  plan.listening.remaining > 0
+  plan.limits === null || plan.limits.listening.remaining > 0
     ? { kind: "available" }
-    : { kind: "exceeded", resetAt: plan.resetsAt };
+    : { kind: "exceeded", resetAt: plan.limits.resetsAt };
 
 export const pricingUrl = ({ apiBaseUrl }: { apiBaseUrl: string }): string =>
   `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "")}/pricing`;
+
+export const higherPlansUrl = ({
+  name,
+  apiBaseUrl,
+}: {
+  name: PlanName | null;
+  apiBaseUrl: string;
+}): string | null => (name === "ultra" ? null : pricingUrl({ apiBaseUrl }));

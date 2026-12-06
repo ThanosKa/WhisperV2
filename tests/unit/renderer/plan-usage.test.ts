@@ -9,7 +9,7 @@ import {
   planTexts,
   type PlanState,
 } from "@/renderer/plan/plan-usage";
-import { madeUpPlan } from "@/tests/support/made-up-plan";
+import { madeUpLimits, madeUpPlan } from "@/tests/support/made-up-plan";
 
 const signedIn = ({ plan }: { plan: Plan | null }): UserState => ({
   isLoggedIn: true,
@@ -48,7 +48,13 @@ describe("the plan card's state", () => {
         update: { limit: 40, used: 4, remaining: 36 },
       }),
     ).toEqual(
-      loaded(madeUpPlan({ responses: { limit: 40, used: 4, remaining: 36 } })),
+      loaded(
+        madeUpPlan({
+          limits: madeUpLimits({
+            responses: { limit: 40, used: 4, remaining: 36 },
+          }),
+        }),
+      ),
     );
   });
 
@@ -82,11 +88,24 @@ describe("the plan card's texts", () => {
       planTexts({
         state: loaded(
           madeUpPlan({
-            listening: { used: 0, limit: 12000, remaining: 3 * 3600 + 330 },
+            limits: madeUpLimits({
+              listening: { used: 0, limit: 12000, remaining: 3 * 3600 + 330 },
+            }),
           }),
         ),
       }),
     ).toMatchObject({ meeting: "Meeting Time: 3h 5m remaining" });
+  });
+
+  test("name a plan whose limits could not be read, and say only that they are not available", () => {
+    expect(
+      planTexts({ state: loaded(madeUpPlan({ name: "ultra", limits: null })) }),
+    ).toEqual({
+      kind: "shown",
+      primary: "The Ultra plan's limits are not available right now.",
+      secondary: null,
+      meeting: null,
+    });
   });
 
   test("say the plan is not available when it could not be read", () => {

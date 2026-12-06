@@ -1,25 +1,19 @@
 import { describe, expect, test } from "vitest";
 import {
   PLAN_NAMES,
+  higherPlansUrl,
   listeningQuotaOf,
   planOf,
   pricingUrl,
   responseQuotaOf,
   withResponseQuota,
 } from "@/shared/plan";
-import { MADE_UP_RESET_AT, madeUpPlan } from "@/tests/support/made-up-plan";
-
-const profile = {
-  uid: "u1",
-  plan: "pro",
-  apiQuota: { daily: 40, used: 3, remaining: 37 },
-  sttQuota: {
-    audioSecondsUsed: 600,
-    audioSecondsLimit: 2400,
-    audioSecondsRemaining: 1800,
-    resetAt: MADE_UP_RESET_AT,
-  },
-};
+import {
+  MADE_UP_RESET_AT,
+  madeUpLimits,
+  madeUpPlan,
+  madeUpProfile as profile,
+} from "@/tests/support/made-up-plan";
 
 describe("planOf, the plan in a WhisperAPP profile", () => {
   test("reads the plan, both daily meters and the usage day's reset", () => {
@@ -29,18 +23,25 @@ describe("planOf, the plan in a WhisperAPP profile", () => {
   test("every plan has a limit on both meters; none is unlimited", () => {
     for (const name of PLAN_NAMES) {
       const plan = planOf({ profile: { ...profile, plan: name } });
-      expect(plan?.responses.limit).toBe(40);
-      expect(plan?.listening.limit).toBe(2400);
+      expect(plan?.limits?.responses.limit).toBe(40);
+      expect(plan?.limits?.listening.limit).toBe(2400);
     }
   });
 
-  test("a profile it cannot read in full gives no plan, never a guessed one", () => {
+  test("a plan name it cannot read gives no plan, never a guessed one", () => {
     expect(planOf({ profile: { ...profile, plan: "team" } })).toBeNull();
     expect(planOf({ profile: { ...profile, plan: null } })).toBeNull();
-    expect(planOf({ profile: { ...profile, apiQuota: null } })).toBeNull();
+    expect(planOf({ profile: { uid: "u1" } })).toBeNull();
+  });
+
+  test("quotas it cannot read keep the plan's name and leave its limits unavailable", () => {
+    const withoutLimits = madeUpPlan({ name: "pro", limits: null });
+    expect(planOf({ profile: { ...profile, apiQuota: null } })).toEqual(
+      withoutLimits,
+    );
     expect(
       planOf({ profile: { ...profile, apiQuota: { limit: 40, used: 3 } } }),
-    ).toBeNull();
+    ).toEqual(withoutLimits);
     expect(
       planOf({
         profile: {
@@ -48,8 +49,7 @@ describe("planOf, the plan in a WhisperAPP profile", () => {
           sttQuota: { ...profile.sttQuota, resetAt: "tomorrow" },
         },
       }),
-    ).toBeNull();
-    expect(planOf({ profile: { uid: "u1" } })).toBeNull();
+    ).toEqual(withoutLimits);
   });
 });
 
@@ -89,12 +89,12 @@ describe("responseQuotaOf, the X-RateLimit headers of an answer", () => {
 });
 
 test("an answer's response quota replaces the plan's and keeps the rest", () => {
-  expect(
-    withResponseQuota({
-      plan: madeUpPlan(),
-      quota: { limit: 40, used: 4, remaining: 36 },
-    }),
-  ).toEqual(madeUpPlan({ responses: { limit: 40, used: 4, remaining: 36 } }));
+  const quota = { limit: 40, used: 4, remaining: 36 };
+  expect(withResponseQuota({ plan: madeUpPlan(), quota })).toEqual(
+    madeUpPlan({ limits: madeUpLimits({ responses: quota }) }),
+  );
+  const withoutLimits = madeUpPlan({ limits: null });
+  expect(withResponseQuota({ plan: withoutLimits, quota })).toBe(withoutLimits);
 });
 
 test("listening is used up when no seconds are left, until the usage day resets", () => {
@@ -104,10 +104,15 @@ test("listening is used up when no seconds are left, until the usage day resets"
   expect(
     listeningQuotaOf({
       plan: madeUpPlan({
-        listening: { used: 2400, limit: 2400, remaining: 0 },
+        limits: madeUpLimits({
+          listening: { used: 2400, limit: 2400, remaining: 0 },
+        }),
       }),
     }),
   ).toEqual({ kind: "exceeded", resetAt: MADE_UP_RESET_AT });
+  expect(listeningQuotaOf({ plan: madeUpPlan({ limits: null }) })).toEqual({
+    kind: "available",
+  });
 });
 
 test("the pricing page is on the WhisperAPP base URL", () => {
@@ -117,4 +122,13 @@ test("the pricing page is on the WhisperAPP base URL", () => {
   expect(pricingUrl({ apiBaseUrl: "" })).toBe(
     "https://www.app-whisper.com/pricing",
   );
+});
+
+test("the pricing page is offered for a higher limit on every plan but Ultra", () => {
+  const apiBaseUrl = "http://127.0.0.1:4010";
+  for (const name of ["free", "pro", "pro_plus", null] as const)
+    expect(higherPlansUrl({ name, apiBaseUrl })).toBe(
+      "http://127.0.0.1:4010/pricing",
+    );
+  expect(higherPlansUrl({ name: "ultra", apiBaseUrl })).toBeNull();
 });

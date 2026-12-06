@@ -1,6 +1,6 @@
 import { useState, type RefObject } from "react";
 import { ResetAfter } from "@/renderer/shared/reset-after";
-import { pricingUrl, type ListeningQuota } from "@/shared/plan";
+import type { ListeningQuota } from "@/shared/plan";
 import {
   quotaNoticeText,
   speakerSide,
@@ -78,14 +78,13 @@ function MessageCopyButton({ text }: { text: string }) {
   );
 }
 
-function QuotaNotice({ resetAt }: { resetAt: string | null }) {
-  const upgrade = (event: React.MouseEvent) => {
-    event.preventDefault();
-    void window.api.common
-      .openExternal(pricingUrl({ apiBaseUrl: window.api.env.API_BASE_URL }))
-      .catch(() => undefined);
-  };
-
+function QuotaNotice({
+  resetAt,
+  plansUrl,
+}: {
+  resetAt: string | null;
+  plansUrl: string | null;
+}) {
   return (
     <div className="flex min-h-37.5 flex-col items-center justify-center px-5 py-6 text-center">
       <div className="mb-2 text-body font-semibold text-red-400">
@@ -94,16 +93,23 @@ function QuotaNotice({ resetAt }: { resetAt: string | null }) {
       <div className="mb-3 text-caption text-muted-foreground">
         {quotaNoticeText({ resetAt })}
       </div>
-      <div className="text-caption text-muted-foreground">
-        <button
-          type="button"
-          className="plain-button inline cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc"
-          onClick={upgrade}
-        >
-          See plans
-        </button>{" "}
-        for more listening time.
-      </div>
+      {plansUrl !== null && (
+        <div className="text-caption text-muted-foreground">
+          <button
+            type="button"
+            className="plain-button inline cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc"
+            onClick={(event) => {
+              event.preventDefault();
+              void window.api.common
+                .openExternal(plansUrl)
+                .catch(() => undefined);
+            }}
+          >
+            See plans
+          </button>{" "}
+          for more listening time.
+        </div>
+      )}
     </div>
   );
 }
@@ -111,16 +117,18 @@ function QuotaNotice({ resetAt }: { resetAt: string | null }) {
 export function SttView({
   messages,
   quota,
+  plansUrl,
   containerRef,
 }: {
   messages: SttMessage[];
   quota: ListeningQuota;
+  plansUrl: string | null;
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
   return (
     <div ref={containerRef} className={CONTAINER}>
       {quota.kind === "exceeded" ? (
-        <QuotaNotice resetAt={quota.resetAt} />
+        <QuotaNotice resetAt={quota.resetAt} plansUrl={plansUrl} />
       ) : messages.length === 0 ? (
         <div className={EMPTY_STATE}>Waiting for speech</div>
       ) : (

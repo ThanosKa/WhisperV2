@@ -13,7 +13,8 @@ import {
   planTooltip,
 } from "@/renderer/header/main-header-state";
 import { allGranted, primaryButton } from "@/renderer/header/permission-state";
-import { madeUpPlan } from "@/tests/support/made-up-plan";
+import { PLAN_LABELS, planOf } from "@/shared/plan";
+import { madeUpPlan, madeUpProfile } from "@/tests/support/made-up-plan";
 
 const userState = ({ isLoggedIn }: { isLoggedIn: boolean }): UserState => ({
   isLoggedIn,
@@ -132,7 +133,7 @@ describe("listenButtonText", () => {
 });
 
 describe("the plan button", () => {
-  test("names a paid plan, and offers the upgrade on Free or an unread plan", () => {
+  test("names a paid plan, offers the upgrade on Free, and stays neutral on an unread plan", () => {
     expect(planLabel({ plan: madeUpPlan({ name: "pro" }) })).toBe("Pro plan");
     expect(planLabel({ plan: madeUpPlan({ name: "pro_plus" }) })).toBe(
       "Pro Plus plan",
@@ -143,7 +144,7 @@ describe("the plan button", () => {
     expect(planLabel({ plan: madeUpPlan({ name: "free" }) })).toBe(
       "Upgrade to Pro",
     );
-    expect(planLabel({ plan: null })).toBe("Upgrade to Pro");
+    expect(planLabel({ plan: null })).toBe("Your plan");
   });
 
   test("its tooltip gives the responses left today on every plan; none is unlimited", () => {
@@ -154,19 +155,43 @@ describe("the plan button", () => {
     expect(planTooltip({ plan: null })).toBe(
       "Your plan's limits are not available.",
     );
+    expect(planTooltip({ plan: madeUpPlan({ limits: null }) })).toBe(
+      "Your plan's limits are not available.",
+    );
   });
 
-  test("a click opens the pricing page only on Free or an unread plan", () => {
+  test("a click opens the pricing page only on Free", () => {
     const apiBaseUrl = "http://127.0.0.1:4010";
     expect(
       planPricingUrl({ plan: madeUpPlan({ name: "free" }), apiBaseUrl }),
     ).toBe("http://127.0.0.1:4010/pricing");
-    expect(planPricingUrl({ plan: null, apiBaseUrl })).toBe(
-      "http://127.0.0.1:4010/pricing",
-    );
+    expect(planPricingUrl({ plan: null, apiBaseUrl })).toBeNull();
     expect(
       planPricingUrl({ plan: madeUpPlan({ name: "ultra" }), apiBaseUrl }),
     ).toBeNull();
+  });
+});
+
+describe("the plan button when the profile is only partly readable", () => {
+  const apiBaseUrl = "http://127.0.0.1:4010";
+
+  test("a paid plan whose quota cannot be read still shows that plan, never the upgrade", () => {
+    for (const name of ["pro", "pro_plus", "ultra"] as const) {
+      const plan = planOf({
+        profile: { ...madeUpProfile, plan: name, apiQuota: undefined },
+      });
+      expect(planLabel({ plan })).toBe(`${PLAN_LABELS[name]} plan`);
+      expect(planPricingUrl({ plan, apiBaseUrl })).toBeNull();
+      expect(planTooltip({ plan })).toBe(
+        "Your plan's limits are not available.",
+      );
+    }
+  });
+
+  test("a plan name it cannot read shows a neutral label and opens nothing", () => {
+    const plan = planOf({ profile: { ...madeUpProfile, plan: "team" } });
+    expect(planLabel({ plan })).toBe("Your plan");
+    expect(planPricingUrl({ plan, apiBaseUrl })).toBeNull();
   });
 });
 

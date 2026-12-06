@@ -38,13 +38,15 @@ export function listenButtonText({
 }
 
 export function planLabel({ plan }: { plan: Plan | null }): string {
-  if (plan === null || plan.name === "free") return "Upgrade to Pro";
+  if (plan === null) return "Your plan";
+  if (plan.name === "free") return "Upgrade to Pro";
   return `${PLAN_LABELS[plan.name]} plan`;
 }
 
 export function planTooltip({ plan }: { plan: Plan | null }): string {
-  if (plan === null) return "Your plan's limits are not available.";
-  const { remaining, limit } = plan.responses;
+  if (plan === null || plan.limits === null)
+    return "Your plan's limits are not available.";
+  const { remaining, limit } = plan.limits.responses;
   return `You have ${remaining} of ${limit} responses left today.`;
 }
 
@@ -55,8 +57,7 @@ export function planPricingUrl({
   plan: Plan | null;
   apiBaseUrl: string;
 }): string | null {
-  if (plan !== null && plan.name !== "free") return null;
-  return pricingUrl({ apiBaseUrl });
+  return plan?.name === "free" ? pricingUrl({ apiBaseUrl }) : null;
 }
 
 export function countdownText({

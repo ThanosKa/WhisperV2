@@ -21,6 +21,7 @@ import {
   type ReceivedRequest,
 } from "@/tests/support/fake-whisper-app";
 import { buildListen, openListenDatabase } from "@/tests/support/listen-setup";
+import { madeUpPlan, madeUpProfile } from "@/tests/support/made-up-plan";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 const SESSION_UUID = "3f2b8c1e-6d4a-4e8f-9b7c-2a1d5e6f7a8b";
@@ -41,17 +42,10 @@ const jsonHeaders = { "content-type": "application/json", ...versionHeaders };
 const sessionHeaders = { ...jsonHeaders, "x-session-uuid": SESSION_UUID };
 
 const whisperAppProfile = {
+  ...madeUpProfile,
   uid: "user_2abc",
   email: "ann@example.com",
   displayName: "Ann Lee",
-  plan: "pro",
-  apiQuota: { daily: 60, used: 3, remaining: 57 },
-  sttQuota: {
-    audioSecondsUsed: 120,
-    audioSecondsLimit: 1200,
-    audioSecondsRemaining: 1080,
-    resetAt: "2026-12-06T00:00:00.000Z",
-  },
 };
 
 let whisperApp: FakeWhisperApp;
@@ -234,12 +228,9 @@ describe("auth, WhisperAPP src/app/api/auth", () => {
 
       await auth.completeSignIn({ sessionUuid: SESSION_UUID });
 
-      expect(toUserState(auth.currentUser()).currentUser?.plan).toEqual({
-        name: "pro",
-        responses: { limit: 60, used: 3, remaining: 57 },
-        listening: { limit: 1200, used: 120, remaining: 1080 },
-        resetsAt: "2026-12-06T00:00:00.000Z",
-      });
+      expect(toUserState(auth.currentUser()).currentUser?.plan).toEqual(
+        madeUpPlan(),
+      );
     });
 
     test("a 401 { success: false, error, code } refuses the sign-in with WhisperAPP's error", async () => {
@@ -679,7 +670,7 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
       status: 429,
       body: {
         success: false,
-        error: "Daily limit reached. Used: 5/5 calls",
+        error: "Daily limit reached. Used: 7/7 calls",
         code: 429,
       },
     });
@@ -687,9 +678,12 @@ describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and s
     await typeInAsk({ userPrompt: "Hi" });
 
     const [error = ""] = ask.failures();
-    expect(error).toContain("Daily limit reached. Used: 5/5 calls");
+    expect(error).toContain("Daily limit reached. Used: 7/7 calls");
     expect(
-      streamErrorText({ error, apiBaseUrl: "https://www.app-whisper.com" }),
+      streamErrorText({
+        error,
+        plansUrl: "https://www.app-whisper.com/pricing",
+      }),
     ).toContain("**Daily limit reached**");
   });
 
@@ -736,7 +730,7 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
           leaseId: "00000000-0000-4000-8000-000000000001",
           leaseSeconds: 300,
           keys: FAKE_LEASE_KEYS,
-          quotaStatus: { audioSecondsRemaining: 180 },
+          quotaStatus: { audioSecondsRemaining: 2400 },
         },
       });
     });
@@ -748,10 +742,10 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
           body: {
             ok: false,
             code: "STT_AUDIO_QUOTA_EXCEEDED",
-            message: "Daily STT limit reached: 180/180 seconds",
+            message: "Daily STT limit reached: 2400/2400 seconds",
             resetAt: "2026-12-06T00:00:00.000Z",
-            audioSecondsUsed: 180,
-            audioSecondsLimit: 180,
+            audioSecondsUsed: 2400,
+            audioSecondsLimit: 2400,
             audioSecondsRemaining: 0,
           },
         },

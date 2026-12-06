@@ -68,10 +68,18 @@ export function planTexts({ state }: { state: PlanState }): PlanTexts {
       secondary: null,
       meeting: null,
     };
+  const { name, limits } = plan;
+  if (limits === null)
+    return {
+      kind: "shown",
+      primary: `The ${PLAN_LABELS[name]} plan's limits are not available right now.`,
+      secondary: null,
+      meeting: null,
+    };
   return {
     kind: "shown",
-    primary: `You have ${plan.responses.remaining} responses left.`,
-    secondary: `The ${PLAN_LABELS[plan.name]} plan is limited to ${plan.responses.limit} responses per day.`,
-    meeting: meetingText({ seconds: plan.listening.remaining }),
+    primary: `You have ${limits.responses.remaining} responses left.`,
+    secondary: `The ${PLAN_LABELS[name]} plan is limited to ${limits.responses.limit} responses per day.`,
+    meeting: meetingText({ seconds: limits.listening.remaining }),
   };
 }

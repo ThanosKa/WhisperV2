@@ -58,8 +58,8 @@ export const leaseAnswer = ({
     keys,
     quotaStatus: {
       audioSecondsUsed: 0,
-      audioSecondsRemaining: 180,
-      audioSecondsLimit: 180,
+      audioSecondsRemaining: 2400,
+      audioSecondsLimit: 2400,
       resetAt: new Date(Date.now() + 86_400_000).toISOString(),
     },
   },

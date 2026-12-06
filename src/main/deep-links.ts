@@ -213,7 +213,7 @@ export function setupDeepLinks({
         authLog.error("Header window not found after auth callback");
     } catch (error) {
       authLog.error(
-        { err: error },
+        { error: errorMessage(error) },
         "Error during session validation or sign-in",
       );
       windows.send({

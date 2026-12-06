@@ -20,6 +20,10 @@ _Avoid_: web mode, webapp mode
 One of the two live audio feeds the desktop transcribes: the microphone (`me`) or the system audio (`them`). Not the LLM stream route.
 _Avoid_: channel, track, source
 
+**Channel**:
+One named IPC message kind between a window and main, `feature:kebab-action` (`listen:change-session`), listed with its payload schema in `src/shared/ipc.ts` as an invoke, a send or an event. Not an audio stream.
+_Avoid_: IPC event (for invoke and send), route, message type
+
 **PCM chunk**:
 100 ms of one audio stream as 16 kHz mono signed 16-bit PCM (`PCM_FORMAT`, `src/shared/pcm-format.ts`), base64 on its way from the renderer to main and raw from main to Soniox. On macOS the system audio skips the renderer: `SystemAudioDump` hands main raw stereo, which main cuts into mono chunks itself.
 _Avoid_: frame (the echo canceller's 10 ms unit), buffer

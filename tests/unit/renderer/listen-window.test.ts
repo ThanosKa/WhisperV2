@@ -6,6 +6,9 @@ import {
   needsResize,
   selectedPresetValue,
   sessionChange,
+  stopwatchAfter,
+  stoppedStopwatch,
+  stopwatchSeconds,
 } from "@/renderer/listen/listen-state";
 
 describe("the session", () => {
@@ -38,6 +41,57 @@ describe("the session", () => {
     expect(
       sessionChange({ wasActive: false, isActive: false, mode: "stop" }),
     ).toEqual({ kind: "unchanged" });
+  });
+});
+
+describe("the elapsed time (B22)", () => {
+  test("keeps counting from where it stopped after Stop then Resume", () => {
+    const started = stopwatchAfter({
+      watch: stoppedStopwatch,
+      change: { kind: "started", isNew: true },
+      now: 0,
+    });
+    const paused = stopwatchAfter({
+      watch: started,
+      change: { kind: "ended" },
+      now: 65_000,
+    });
+    const resumed = stopwatchAfter({
+      watch: paused,
+      change: { kind: "started", isNew: false },
+      now: 100_000,
+    });
+
+    expect(
+      formatElapsed({
+        seconds: stopwatchSeconds({ watch: paused, now: 99_000 }),
+      }),
+    ).toBe("01:05");
+    expect(
+      formatElapsed({
+        seconds: stopwatchSeconds({ watch: resumed, now: 105_000 }),
+      }),
+    ).toBe("01:10");
+  });
+
+  test("starts again from zero for a new session", () => {
+    const ended = stopwatchAfter({
+      watch: stopwatchAfter({
+        watch: stoppedStopwatch,
+        change: { kind: "started", isNew: true },
+        now: 0,
+      }),
+      change: { kind: "ended" },
+      now: 30_000,
+    });
+
+    const fresh = stopwatchAfter({
+      watch: ended,
+      change: { kind: "started", isNew: true },
+      now: 50_000,
+    });
+
+    expect(stopwatchSeconds({ watch: fresh, now: 52_000 })).toBe(2);
   });
 });
 

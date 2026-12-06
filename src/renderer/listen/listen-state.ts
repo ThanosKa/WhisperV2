@@ -39,6 +39,50 @@ export function formatElapsed({ seconds }: { seconds: number }): string {
   return `${minutes.toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 }
 
+export type Stopwatch =
+  | { kind: "stopped"; elapsedMs: number }
+  | { kind: "running"; elapsedMs: number; since: number };
+
+export const stoppedStopwatch: Stopwatch = { kind: "stopped", elapsedMs: 0 };
+
+export function stopwatchAfter({
+  watch,
+  change,
+  now,
+}: {
+  watch: Stopwatch;
+  change: SessionChange;
+  now: number;
+}): Stopwatch {
+  switch (change.kind) {
+    case "started":
+      return {
+        kind: "running",
+        elapsedMs: change.isNew ? 0 : stoppedElapsed({ watch, now }),
+        since: now,
+      };
+    case "ended":
+      return { kind: "stopped", elapsedMs: stoppedElapsed({ watch, now }) };
+    case "unchanged":
+      return watch;
+  }
+}
+
+const stoppedElapsed = ({ watch, now }: { watch: Stopwatch; now: number }) =>
+  watch.kind === "running"
+    ? watch.elapsedMs + (now - watch.since)
+    : watch.elapsedMs;
+
+export function stopwatchSeconds({
+  watch,
+  now,
+}: {
+  watch: Stopwatch;
+  now: number;
+}): number {
+  return Math.floor(stoppedElapsed({ watch, now }) / 1000);
+}
+
 export function selectedPresetValue({
   presetId,
 }: {

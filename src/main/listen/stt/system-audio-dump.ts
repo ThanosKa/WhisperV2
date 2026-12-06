@@ -104,11 +104,11 @@ export function createSystemAudioDump({
     });
     started.on("close", (code) => {
       log.info({ code }, "SystemAudioDump process closed");
-      proc = null;
+      if (proc === started) proc = null;
     });
     started.on("error", (err) => {
       log.error({ err }, "SystemAudioDump process error");
-      proc = null;
+      if (proc === started) proc = null;
     });
     return true;
   };

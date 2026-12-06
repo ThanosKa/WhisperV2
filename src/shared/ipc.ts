@@ -19,7 +19,8 @@ import {
 
 const result = <T>() => z.custom<T>();
 
-const none = z.tuple([]);
+const none = z.undefined();
+const noArgs = z.tuple([]);
 export const ListenButtonTextSchema = z.enum([
   "Listen",
   "Stop",
@@ -31,163 +32,173 @@ export const RecoveryActionSchema = z.enum(["resume", "finalize"]);
 export type RecoveryAction = z.infer<typeof RecoveryActionSchema>;
 const audioContent = z.object({ data: z.string(), mimeType: z.string() });
 const strandedSessionInfo = StrandedSessionInfoSchema.loose();
+const windowHeight = z.object({ height: z.number() });
 
 const invoke = {
-  "settings:get-app-version": { args: none, result: result<string>() },
-  "settings:open-data-folder": { args: none, result: result<Outcome>() },
+  "settings:get-app-version": { payload: none, result: result<string>() },
+  "settings:open-data-folder": { payload: none, result: result<Outcome>() },
   "shortcuts:toggle-all-windows-visibility": {
-    args: none,
+    payload: none,
     result: result<void>(),
   },
-  "app:quit-application": { args: none, result: result<void>() },
-  "settings:check-for-updates": { args: none, result: result<Outcome>() },
-  "settings:install-update": { args: none, result: result<Outcome>() },
+  "app:quit-application": { payload: none, result: result<void>() },
+  "settings:check-for-updates": { payload: none, result: result<Outcome>() },
+  "settings:install-update": { payload: none, result: result<Outcome>() },
 
   "permissions:check": {
-    args: none,
+    payload: none,
     result: result<SystemPermissions>(),
   },
   "permissions:request-microphone": {
-    args: none,
+    payload: none,
     result: result<PermissionResult>(),
   },
   "permissions:open-system-preferences": {
-    args: z.tuple([z.string()]),
+    payload: z.object({ pane: z.string() }),
     result: result<PermissionResult>(),
   },
 
-  "auth:get-current-user": { args: none, result: result<UserState>() },
-  "auth:start-webapp-auth": { args: none, result: result<SignInStart>() },
-  "settings:sign-out": { args: none, result: result<{ success: true }>() },
+  "auth:get-current-user": { payload: none, result: result<UserState>() },
+  "auth:start-webapp-auth": { payload: none, result: result<SignInStart>() },
+  "settings:sign-out": { payload: none, result: result<{ success: true }>() },
 
   "ask:send-question": {
-    args: z.tuple([z.string(), z.boolean().optional(), z.boolean().optional()]),
+    payload: z.object({
+      text: z.string(),
+      useScreenCapture: z.boolean().optional(),
+      webSearchEnabled: z.boolean().optional(),
+    }),
     result: result<Outcome>(),
   },
   "listen:send-question-from-summary": {
-    args: z.tuple([z.string()]),
+    payload: z.object({ text: z.string() }),
     result: result<Outcome>(),
   },
-  "ask:toggle": { args: none, result: result<void>() },
+  "ask:toggle": { payload: none, result: result<void>() },
   "ask:set-use-screen-capture": {
-    args: z.tuple([z.boolean()]),
+    payload: z.object({ useScreenCapture: z.boolean() }),
     result: result<void>(),
   },
-  "ask:close": { args: none, result: result<{ success: true }>() },
-  "ask:interrupt-stream": { args: none, result: result<void>() },
+  "ask:close": { payload: none, result: result<{ success: true }>() },
+  "ask:interrupt-stream": { payload: none, result: result<void>() },
 
   "audio:send-mic-audio": {
-    args: z.tuple([audioContent]),
+    payload: audioContent,
     result: result<ListenResult>(),
   },
   "audio:send-system-audio": {
-    args: z.tuple([audioContent]),
+    payload: audioContent,
     result: result<{ success: true }>(),
   },
   "audio:start-macos-system-audio": {
-    args: none,
+    payload: none,
     result: result<ListenResult>(),
   },
   "audio:stop-macos-system-audio": {
-    args: none,
+    payload: none,
     result: result<ListenResult>(),
   },
-  "audio:is-session-active": { args: none, result: result<boolean>() },
+  "audio:is-session-active": { payload: none, result: result<boolean>() },
   "listen:change-session": {
-    args: z.tuple([ListenButtonTextSchema]),
+    payload: z.object({ buttonText: ListenButtonTextSchema }),
     result: result<Outcome>(),
   },
   "listen:list-analysis-presets": {
-    args: none,
+    payload: none,
     result: result<ResolvedPreset[]>(),
   },
   "listen:get-analysis-preset": {
-    args: none,
+    payload: none,
     result: result<{ presetId: string | null }>(),
   },
   "listen:set-analysis-preset": {
-    args: z.tuple([z.object({ presetId: z.string().nullable() })]),
+    payload: z.object({ presetId: z.string().nullable() }),
     result: result<Outcome>(),
   },
   "recovery:handle-action": {
-    args: z.tuple([RecoveryActionSchema, SessionIdSchema]),
+    payload: z.object({
+      action: RecoveryActionSchema,
+      sessionId: SessionIdSchema,
+    }),
     result: result<ListenResult>(),
   },
   "listen:get-stranded-session": {
-    args: none,
+    payload: none,
     result: result<StrandedSessionInfo | null>(),
   },
 
   "settings:toggle-content-protection": {
-    args: none,
+    payload: none,
     result: result<boolean>(),
   },
   "settings:get-content-protection-status": {
-    args: none,
+    payload: none,
     result: result<boolean>(),
   },
   "header:resize": {
-    args: z.tuple([z.object({ width: z.number(), height: z.number() })]),
+    payload: z.object({ width: z.number(), height: z.number() }),
     result: result<void>(),
   },
-  "header:get-position": { args: none, result: result<Rectangle>() },
+  "header:get-position": { payload: none, result: result<Rectangle>() },
   "header:move-to": {
-    args: z.tuple([z.number(), z.number()]),
+    payload: z.object({ x: z.number(), y: z.number() }),
     result: result<void>(),
   },
   "settings:move-window-step": {
-    args: z.tuple([z.enum(["left", "right", "up", "down"])]),
+    payload: z.object({ direction: z.enum(["left", "right", "up", "down"]) }),
     result: result<void>(),
   },
-  "adjust-window-height": {
-    args: z.tuple([z.object({ winName: z.string(), height: z.number() })]),
+  "listen:adjust-window-height": {
+    payload: windowHeight,
+    result: result<void>(),
+  },
+  "ask:adjust-window-height": {
+    payload: windowHeight,
     result: result<void>(),
   },
   "listen:set-window-visibility": {
-    args: z.tuple([z.object({ name: z.string(), visible: z.boolean() })]),
+    payload: z.object({ visible: z.boolean() }),
     result: result<Outcome>(),
   },
-  "listen:is-window-visible": {
-    args: z.tuple([z.string()]),
-    result: result<boolean>(),
-  },
-  "settings:get-displays": { args: none, result: result<DisplayList>() },
+  "listen:is-window-visible": { payload: none, result: result<boolean>() },
+  "settings:get-displays": { payload: none, result: result<DisplayList>() },
   "settings:move-to-display": {
-    args: z.tuple([z.number()]),
+    payload: z.object({ displayId: z.number() }),
     result: result<Outcome>(),
   },
   "settings:show-permission-onboarding": {
-    args: none,
+    payload: none,
     result: result<Outcome>(),
   },
   "recovery:show-toast": {
-    args: z.tuple([strandedSessionInfo, RectangleSchema.optional()]),
+    payload: z.object({
+      sessionInfo: strandedSessionInfo,
+      headerBounds: RectangleSchema.optional(),
+    }),
     result: result<{ success: true }>(),
   },
-  "settings:open-personalize-page": { args: none, result: result<void>() },
-  "app:open-external": { args: z.tuple([z.string()]), result: result<void>() },
+  "settings:open-personalize-page": { payload: none, result: result<void>() },
+  "app:open-external": { payload: z.string(), result: result<void>() },
 };
 
 const send = {
-  "settings:show": { args: none },
-  "settings:hide": { args: none },
+  "settings:show": { payload: none },
+  "settings:hide": { payload: none },
   "screenshot:show": {
-    args: z.tuple([
-      z.object({
-        base64Data: z.string(),
-        position: z.object({ x: z.number(), y: z.number() }).optional(),
-      }),
-    ]),
+    payload: z.object({
+      base64Data: z.string(),
+      position: z.object({ x: z.number(), y: z.number() }).optional(),
+    }),
   },
-  "screenshot:hide": { args: none },
-  "screenshot:cancel-hide": { args: none },
+  "screenshot:hide": { payload: none },
+  "screenshot:cancel-hide": { payload: none },
   "plan:set-visible": {
-    args: z.tuple([z.object({ visible: z.boolean() })]),
+    payload: z.object({ visible: z.boolean() }),
   },
-  "plan:hide": { args: none },
-  "plan:cancel-hide": { args: none },
-  "header:notify-state": { args: z.tuple([z.string()]) },
-  "auth:notify-started": { args: none },
+  "plan:hide": { payload: none },
+  "plan:cancel-hide": { payload: none },
+  "header:notify-state": { payload: z.object({ state: z.string() }) },
+  "auth:notify-started": { payload: none },
 };
 
 const updateInfo = z.object({
@@ -199,8 +210,8 @@ const updateInfo = z.object({
 const event = {
   "auth:user-state-changed": { args: z.tuple([result<UserState>()]) },
   "auth:failed": { args: z.tuple([z.object({ message: z.string() })]) },
-  "auth:notify-started": { args: none },
-  "settings:show-permission-onboarding": { args: none },
+  "auth:notify-started": { args: noArgs },
+  "settings:show-permission-onboarding": { args: noArgs },
 
   "listen:change-session-result": {
     args: z.tuple([
@@ -257,7 +268,7 @@ const event = {
   "listen:insights": {
     args: z.tuple([z.looseObject({ presetId: z.string().nullable() })]),
   },
-  "listen:force-height-recalc": { args: none },
+  "listen:force-height-recalc": { args: noArgs },
   "listen:change-capture-state": {
     args: z.tuple([z.object({ status: z.enum(["start", "stop"]) })]),
   },
@@ -307,30 +318,34 @@ export type InvokeChannel = keyof typeof invoke;
 export type SendChannel = keyof typeof send;
 export type EventChannel = keyof typeof event;
 
-export type InvokeArgs = {
-  [C in InvokeChannel]: z.input<(typeof invoke)[C]["args"]>;
+export type InvokePayload = {
+  [C in InvokeChannel]: z.input<(typeof invoke)[C]["payload"]>;
 };
-export type InvokeParsedArgs = {
-  [C in InvokeChannel]: z.output<(typeof invoke)[C]["args"]>;
+export type InvokeParsedPayload = {
+  [C in InvokeChannel]: z.output<(typeof invoke)[C]["payload"]>;
 };
 export type InvokeResult = {
   [C in InvokeChannel]: z.output<(typeof invoke)[C]["result"]>;
 };
-export type SendArgs = {
-  [C in SendChannel]: z.input<(typeof send)[C]["args"]>;
+export type SendPayload = {
+  [C in SendChannel]: z.input<(typeof send)[C]["payload"]>;
 };
-export type SendParsedArgs = {
-  [C in SendChannel]: z.output<(typeof send)[C]["args"]>;
+export type SendParsedPayload = {
+  [C in SendChannel]: z.output<(typeof send)[C]["payload"]>;
 };
 export type EventArgs = {
   [C in EventChannel]: z.output<(typeof event)[C]["args"]>;
 };
 
-export const invokeArgSchemas: {
-  [C in InvokeChannel]: { args: z.ZodType<InvokeParsedArgs[C], InvokeArgs[C]> };
+export const invokePayloadSchemas: {
+  [C in InvokeChannel]: {
+    payload: z.ZodType<InvokeParsedPayload[C], InvokePayload[C]>;
+  };
 } = invoke;
-export const sendArgSchemas: {
-  [C in SendChannel]: { args: z.ZodType<SendParsedArgs[C], SendArgs[C]> };
+export const sendPayloadSchemas: {
+  [C in SendChannel]: {
+    payload: z.ZodType<SendParsedPayload[C], SendPayload[C]>;
+  };
 } = send;
 export const eventArgSchemas: {
   [C in EventChannel]: { args: z.ZodType<EventArgs[C]> };

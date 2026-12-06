@@ -20,6 +20,7 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
+    "generate:preload": "node scripts/generate-preload.js",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/renderer/tsconfig.json && tsc -p src/renderer/audio/worklet/tsconfig.json && tsc -p tests/unit/renderer/audio/tsconfig.json && tsc -p tests/unit/renderer/markdown/tsconfig.json && tsc -p tests/e2e/tsconfig.json && pnpm run web:typecheck",
     "web:typecheck": "pnpm --filter whisper-frontend run typecheck",
     "build:app": "electron-vite build --ignoreConfigWarning",

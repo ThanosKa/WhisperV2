@@ -1,4 +1,4 @@
-import { handle } from "@/main/ipc/typed-ipc";
+import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import type { PermissionService } from "./permission-service";
 
 export function registerPermissionsIpc({
@@ -11,16 +11,11 @@ export function registerPermissionsIpc({
     | "openSystemPreferences"
   >;
 }) {
-  handle({
-    channel: "permissions:check",
-    handler: () => permissionService.checkSystemPermissions(),
-  });
-  handle({
-    channel: "permissions:request-microphone",
-    handler: () => permissionService.requestMicrophonePermission(),
-  });
-  handle({
-    channel: "permissions:open-system-preferences",
-    handler: (section) => permissionService.openSystemPreferences(section),
-  });
+  return registerHandlers({
+    "permissions:check": () => permissionService.checkSystemPermissions(),
+    "permissions:request-microphone": () =>
+      permissionService.requestMicrophonePermission(),
+    "permissions:open-system-preferences": ({ pane }) =>
+      permissionService.openSystemPreferences(pane),
+  } satisfies Partial<IpcHandlers>);
 }

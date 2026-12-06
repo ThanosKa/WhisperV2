@@ -70,7 +70,9 @@ describe("registerListenIpc", () => {
   test("the Listen button starts a session, and the audio reaches Soniox", async () => {
     await expect(invoke("audio:is-session-active")).resolves.toBe(false);
 
-    await expect(invoke("listen:change-session", "Listen")).resolves.toEqual({
+    await expect(
+      invoke("listen:change-session", { buttonText: "Listen" }),
+    ).resolves.toEqual({
       success: true,
     });
 
@@ -106,9 +108,9 @@ describe("registerListenIpc", () => {
   });
 
   test("a button text the header does not have is rejected before Listen sees it", async () => {
-    await expect(invoke("listen:change-session", "Pause")).rejects.toThrow(
-      /listen:change-session/,
-    );
+    await expect(
+      invoke("listen:change-session", { buttonText: "Pause" }),
+    ).rejects.toThrow(/listen:change-session/);
 
     expect(w.windows.eventsTo("header")).toEqual([]);
   });
@@ -172,10 +174,10 @@ describe("registerListenIpc", () => {
       id: sessionId,
     });
     await expect(
-      invoke("recovery:handle-action", "dismiss", sessionId),
+      invoke("recovery:handle-action", { action: "dismiss", sessionId }),
     ).rejects.toThrow(/recovery:handle-action/);
     await expect(
-      invoke("recovery:handle-action", "finalize", sessionId),
+      invoke("recovery:handle-action", { action: "finalize", sessionId }),
     ).resolves.toEqual({ success: true });
 
     await expect(invoke("listen:get-stranded-session")).resolves.toBeNull();

@@ -34,7 +34,7 @@ describe("registerPermissionsIpc", () => {
 
   test("rejects a settings section that is not a string", async () => {
     await expect(
-      invoke("permissions:open-system-preferences", 7),
+      invoke("permissions:open-system-preferences", { pane: 7 }),
     ).rejects.toThrow(/permissions:open-system-preferences/);
     expect(electronMock.shell.openExternal).not.toHaveBeenCalled();
   });
@@ -66,7 +66,9 @@ describe("registerPermissionsIpc", () => {
 
     test("the screen recording section opens its privacy pane", async () => {
       await expect(
-        invoke("permissions:open-system-preferences", "screen-recording"),
+        invoke("permissions:open-system-preferences", {
+          pane: "screen-recording",
+        }),
       ).resolves.toEqual({ success: true });
 
       expect(electronMock.shell.openExternal).toHaveBeenCalledWith(

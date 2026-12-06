@@ -14,8 +14,10 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 ## IPC
 
-- The channel list and payload schemas live in `src/shared/ipc.ts`. A channel exists only there first; `ipc/typed-ipc.ts` (`handle`, `on`) parses each payload with its schema, and `ipc/send-event.ts` sends events. A payload that fails its schema is logged and dropped.
-- A new invoke or send channel (renderer to main) needs three edits: the list in `src/shared/ipc.ts`, the handler in the feature's `*-ipc.ts`, and the preload bridge in `src/preload/`. A new event channel (main to renderer) needs two: the list in `src/shared/ipc.ts`, and a `useIpcEvent` in the window that listens; main sends it with `windows.send` or `windows.broadcast`.
+- The channel list and payload schemas live in `src/shared/ipc.ts`: `invoke` (renderer asks, main answers), `send` (renderer tells main) and `event` (main tells a window, through `ipc/send-event.ts`). A channel is named `feature:kebab-action`, which `tests/unit/ipc/channel-names.test.ts` enforces.
+- Each feature's `*-ipc.ts` returns `registerHandlers({ ... } satisfies Partial<IpcHandlers>)` from `ipc/typed-ipc.ts`, one entry per channel taking the parsed payload. An invoke payload that fails its schema throws to the caller; a send payload is logged and dropped. `register-ipc.ts` spreads every feature's map and checks it with `satisfies IpcHandlers`, so a channel without a handler fails the typecheck.
+- A new channel: add it to `src/shared/ipc.ts`, add its handler to the feature's map, then run `pnpm generate:preload` and commit `src/preload/channel-api.generated.ts` (a test fails when it is stale). The preload method is `window.api.<feature>.<camelCase action>`. A new event channel needs only the list and a `useIpcEvent` in the window that listens; main sends it with `windows.send` or `windows.broadcast`.
+- Renamed channels: `scripts/codemods/ipc-channels.js` holds the old-to-new table. Rerun it after a rebase brings in an old name; a second run prints "already applied".
 
 ## Database
 

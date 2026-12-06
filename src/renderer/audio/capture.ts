@@ -1,11 +1,11 @@
-import type { InvokeArgs } from "@/shared/ipc";
+import type { InvokePayload } from "@/shared/ipc";
 import { PCM_FORMAT, SAMPLES_PER_CHUNK } from "@/shared/pcm-format";
 import { loadEchoCanceller } from "./echo-cancellation";
 import { log } from "./log";
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from "./pcm";
 import pcmCollectorUrl from "./worklet/pcm-collector.ts?worker&url";
 
-export type AudioChunk = InvokeArgs["audio:send-mic-audio"][0];
+export type AudioChunk = InvokePayload["audio:send-mic-audio"];
 
 export type AudioCapture = {
   start(): Promise<void>;

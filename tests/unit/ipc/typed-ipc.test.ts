@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { electronMock } from "@/tests/setup/electron-mocks";
-import { handle, on } from "@/main/ipc/typed-ipc";
+import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 
 const fakeEvent = {};
 
@@ -21,18 +21,21 @@ const registered = ({
     Reflect.apply(listener, undefined, [fakeEvent, ...args]);
 };
 
-describe("handle", () => {
-  test("runs the handler with the parsed arguments", async () => {
+describe("registerHandlers", () => {
+  test("runs an invoke handler with the parsed payload", async () => {
     const handler = vi.fn();
-    handle({ channel: "header:move-to", handler });
+    registerHandlers({ "header:move-to": handler });
 
-    await registered({ method: "handle", channel: "header:move-to" })(412, 8);
+    await registered({ method: "handle", channel: "header:move-to" })({
+      x: 412,
+      y: 8,
+    });
 
-    expect(handler).toHaveBeenCalledWith(412, 8);
+    expect(handler).toHaveBeenCalledWith({ x: 412, y: 8 });
   });
 
-  test("resolves with what the handler returns", async () => {
-    handle({ channel: "settings:get-app-version", handler: () => "1.7.0" });
+  test("resolves with what the handler returns, for a channel without a payload", async () => {
+    registerHandlers({ "settings:get-app-version": () => "1.7.0" });
 
     await expect(
       registered({ method: "handle", channel: "settings:get-app-version" })(),
@@ -41,21 +44,31 @@ describe("handle", () => {
 
   test("rejects a payload the schema refuses, naming the channel, without running the handler", async () => {
     const handler = vi.fn();
-    handle({ channel: "adjust-window-height", handler });
+    registerHandlers({ "ask:adjust-window-height": handler });
 
     await expect(
-      registered({ method: "handle", channel: "adjust-window-height" })({
+      registered({ method: "handle", channel: "ask:adjust-window-height" })({
         winName: "ask",
       }),
-    ).rejects.toThrow(/adjust-window-height/);
+    ).rejects.toThrow(/ask:adjust-window-height/);
     expect(handler).not.toHaveBeenCalled();
   });
-});
 
-describe("on", () => {
-  test("runs the listener with the parsed arguments", () => {
+  test("rejects a payload on a channel that takes none", async () => {
+    const handler = vi.fn();
+    registerHandlers({ "auth:get-current-user": handler });
+
+    await expect(
+      registered({ method: "handle", channel: "auth:get-current-user" })(
+        "extra",
+      ),
+    ).rejects.toThrow(/auth:get-current-user/);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  test("runs a send listener with the parsed payload", () => {
     const listener = vi.fn();
-    on({ channel: "plan:set-visible", listener });
+    registerHandlers({ "plan:set-visible": listener });
 
     registered({ method: "on", channel: "plan:set-visible" })({
       visible: true,
@@ -64,14 +77,38 @@ describe("on", () => {
     expect(listener).toHaveBeenCalledWith({ visible: true });
   });
 
-  test("drops a payload the schema refuses", () => {
+  test("drops a send payload the schema refuses", () => {
     const listener = vi.fn();
-    on({ channel: "plan:set-visible", listener });
+    registerHandlers({ "plan:set-visible": listener });
 
     registered({ method: "on", channel: "plan:set-visible" })({
       visible: "yes",
     });
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("returns the map it registered", () => {
+    const handlers = { "plan:hide": () => undefined };
+
+    expect(registerHandlers(handlers)).toBe(handlers);
+  });
+});
+
+describe("IpcHandlers", () => {
+  test("a map that misses a channel, names an unknown one, or takes the wrong payload does not compile", () => {
+    const { "plan:hide": _missing, ...withoutPlanHide } = {} as IpcHandlers;
+    // @ts-expect-error plan:hide has no handler
+    const missing: IpcHandlers = withoutPlanHide;
+    const unknown = {
+      // @ts-expect-error not a channel in src/shared/ipc.ts
+      "plan:hide-now": () => undefined,
+    } satisfies Partial<IpcHandlers>;
+    const wrongPayload = {
+      // @ts-expect-error header:move-to takes { x, y }
+      "header:move-to": ({ left }: { left: number }) => left,
+    } satisfies Partial<IpcHandlers>;
+
+    expect([missing, unknown, wrongPayload]).toHaveLength(3);
   });
 });

@@ -39,11 +39,12 @@ const header = (): FakeElectronWindow => {
 describe("registerWindowIpc", () => {
   test("registers the window channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "adjust-window-height",
       "app:open-external",
+      "ask:adjust-window-height",
       "header:get-position",
       "header:move-to",
       "header:resize",
+      "listen:adjust-window-height",
       "listen:is-window-visible",
       "listen:set-window-visibility",
       "recovery:show-toast",
@@ -71,8 +72,8 @@ describe("registerWindowIpc", () => {
   test("passes the window height the Ask view asks for on to the window layout", async () => {
     await fromRenderer({
       method: "handle",
-      channel: "adjust-window-height",
-      args: [{ winName: "ask", height: 420 }],
+      channel: "ask:adjust-window-height",
+      args: [{ height: 420 }],
     });
     vi.advanceTimersByTime(400);
 
@@ -85,7 +86,7 @@ describe("registerWindowIpc", () => {
     await fromRenderer({
       method: "handle",
       channel: "header:move-to",
-      args: [412, 8],
+      args: [{ x: 412, y: 8 }],
     });
 
     expect(header().getBounds()).toMatchObject({ x: 412, y: 8 });
@@ -114,10 +115,10 @@ describe("registerWindowIpc", () => {
     await expect(
       fromRenderer({
         method: "handle",
-        channel: "adjust-window-height",
-        args: [{ winName: "ask", height: "tall" }],
+        channel: "ask:adjust-window-height",
+        args: [{ height: "tall" }],
       }),
-    ).rejects.toThrow(/adjust-window-height/);
+    ).rejects.toThrow(/ask:adjust-window-height/);
     vi.advanceTimersByTime(400);
 
     expect(ask.getBounds()).toEqual(before);

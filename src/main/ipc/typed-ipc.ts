@@ -1,67 +1,86 @@
 import { ipcMain } from "electron";
-import type { z } from "zod";
 import {
-  invokeArgSchemas,
-  sendArgSchemas,
+  invokePayloadSchemas,
+  sendPayloadSchemas,
   type InvokeChannel,
-  type InvokeParsedArgs,
+  type InvokeParsedPayload,
   type InvokeResult,
   type SendChannel,
-  type SendParsedArgs,
+  type SendParsedPayload,
 } from "@/shared/ipc";
 import { logger } from "@/main/logger/logger";
 
 const log = logger.child({ module: "Ipc" });
 
-type InvokeHandler<C extends InvokeChannel> = (
-  ...args: InvokeParsedArgs[C]
-) => InvokeResult[C] | Promise<InvokeResult[C]>;
-type SendListener<C extends SendChannel> = (...args: SendParsedArgs[C]) => void;
+type InvokeHandlers = {
+  [C in InvokeChannel]: (
+    payload: InvokeParsedPayload[C],
+  ) => InvokeResult[C] | Promise<InvokeResult[C]>;
+};
+type SendHandlers = {
+  [C in SendChannel]: (payload: SendParsedPayload[C]) => void;
+};
 
-function parsePayload<T>({
+export type IpcHandlers = InvokeHandlers & SendHandlers;
+
+const isInvokeChannel = (name: string): name is InvokeChannel =>
+  name in invokePayloadSchemas;
+const isSendChannel = (name: string): name is SendChannel =>
+  name in sendPayloadSchemas;
+
+function logRefused({
   channel,
-  schema,
-  args,
+  issues,
 }: {
   channel: string;
-  schema: z.ZodType<T>;
-  args: unknown[];
-}): T | undefined {
-  const parsed = schema.safeParse(args);
-  if (parsed.success) return parsed.data;
-  log.error(
-    { channel, issues: parsed.error.issues },
-    "IPC payload failed its schema",
-  );
-  return undefined;
+  issues: unknown;
+}): void {
+  log.error({ channel, issues }, "IPC payload failed its schema");
 }
 
-export function handle<C extends InvokeChannel>({
+function handleChannel<C extends InvokeChannel>({
   channel,
-  handler,
+  handlers,
 }: {
   channel: C;
-  handler: InvokeHandler<C>;
+  handlers: Partial<InvokeHandlers>;
 }): void {
-  const schema = invokeArgSchemas[channel].args;
-  ipcMain.handle(channel, async (_event, ...args: unknown[]) => {
-    const parsed = parsePayload({ channel, schema, args });
-    if (parsed === undefined)
+  const handler = handlers[channel];
+  if (handler === undefined) return;
+  const schema = invokePayloadSchemas[channel].payload;
+  ipcMain.handle(channel, async (_event, payload: unknown) => {
+    const parsed = schema.safeParse(payload);
+    if (!parsed.success) {
+      logRefused({ channel, issues: parsed.error.issues });
       throw new Error(`Invalid payload on IPC channel ${channel}`);
-    return handler(...parsed);
+    }
+    return handler(parsed.data);
   });
 }
 
-export function on<C extends SendChannel>({
+function onChannel<C extends SendChannel>({
   channel,
-  listener,
+  handlers,
 }: {
   channel: C;
-  listener: SendListener<C>;
+  handlers: Partial<SendHandlers>;
 }): void {
-  const schema = sendArgSchemas[channel].args;
-  ipcMain.on(channel, (_event, ...args: unknown[]) => {
-    const parsed = parsePayload({ channel, schema, args });
-    if (parsed !== undefined) listener(...parsed);
+  const listener = handlers[channel];
+  if (listener === undefined) return;
+  const schema = sendPayloadSchemas[channel].payload;
+  ipcMain.on(channel, (_event, payload: unknown) => {
+    const parsed = schema.safeParse(payload);
+    if (parsed.success) listener(parsed.data);
+    else logRefused({ channel, issues: parsed.error.issues });
   });
+}
+
+export function registerHandlers<H extends Partial<IpcHandlers>>(
+  handlers: H,
+): H {
+  for (const channel of Object.keys(handlers)) {
+    if (isInvokeChannel(channel)) handleChannel({ channel, handlers });
+    else if (isSendChannel(channel)) onChannel({ channel, handlers });
+  }
+  return handlers;
 }

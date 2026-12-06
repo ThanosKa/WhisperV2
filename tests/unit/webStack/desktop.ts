@@ -54,16 +54,14 @@ export function createDesktop() {
     id,
     uid,
     title,
-    isDefault,
   }: {
     id: string;
     uid: string;
     title: string;
-    isDefault: boolean;
   }) => {
     db.prepare(
-      "INSERT INTO prompt_presets (id, uid, title, prompt, is_default, created_at, sync_state, append_text) VALUES (?, ?, ?, ?, ?, ?, 'clean', '')",
-    ).run(id, uid, title, `${title} prompt`, isDefault ? 1 : 0, 0);
+      "INSERT INTO prompt_presets (id, uid, title, prompt, is_default, created_at, sync_state, append_text) VALUES (?, ?, ?, ?, 0, 0, 'clean', '')",
+    ).run(id, uid, title, `${title} prompt`);
   };
 
   const signIn = ({

@@ -1,0 +1,197 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type Store from "electron-store";
+import type Database from "better-sqlite3";
+import { openDatabase } from "@/main/db/database";
+import { createPresetRepository } from "@/main/db/repositories/preset";
+import { createPresets } from "@/main/presets/presets";
+import type { CurrentUser } from "@/main/db/current-user";
+import {
+  createWindowsRecorder,
+  type WindowsRecorder,
+} from "@/tests/support/windows-recorder";
+
+const { default: RealStore } = await vi.importActual<{ default: typeof Store }>(
+  "electron-store",
+);
+
+const ann: CurrentUser = {
+  kind: "signedIn",
+  sessionUuid: "ann-session",
+  profile: { uid: "ann" },
+};
+const bob: CurrentUser = {
+  kind: "signedIn",
+  sessionUuid: "bob-session",
+  profile: { uid: "bob" },
+};
+
+let db: Database.Database;
+let storeDir: string;
+let windows: WindowsRecorder;
+let user: CurrentUser;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  db = openDatabase({ path: ":memory:" });
+  storeDir = fs.mkdtempSync(path.join(os.tmpdir(), "whisper-presets-"));
+  windows = createWindowsRecorder({ visible: ["listen", "header"] });
+  user = ann;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  db.close();
+  fs.rmSync(storeDir, { recursive: true, force: true });
+});
+
+const store = () =>
+  new RealStore<Record<string, unknown>>({
+    name: "whisper-settings",
+    cwd: storeDir,
+    defaults: { users: {} },
+  });
+
+const launch = ({
+  settingsStore = store(),
+}: { settingsStore?: Store<Record<string, unknown>> } = {}) =>
+  createPresets({
+    repository: createPresetRepository({ db }),
+    store: settingsStore,
+    currentUser: () => user,
+    windows,
+  });
+
+describe("the analysis preset selection", () => {
+  test("is Meetings when nothing is saved, and keeps a choice after a restart", () => {
+    expect(launch().selected()).toBe("meetings");
+
+    expect(launch().select({ presetId: "sales" })).toEqual({ success: true });
+    expect(launch().selected()).toBe("sales");
+  });
+
+  test("reads as Meetings when the saved choice is a custom preset an older release saved", () => {
+    const settingsStore = store();
+    settingsStore.set("users.ann", {
+      analysisPresetId: "9b2f6c1e-legacy-custom-preset",
+    });
+
+    expect(launch({ settingsStore }).selected()).toBe("meetings");
+  });
+
+  test("reads as Meetings when the saved choice is cleared", () => {
+    launch().select({ presetId: null });
+
+    expect(launch().selected()).toBe("meetings");
+  });
+
+  test("keeps each user's choice apart, the signed-out one under its own key, beside keys older releases saved", () => {
+    const settingsStore = store();
+    settingsStore.set("users.ann", { fontSize: 16 });
+    const presets = launch({ settingsStore });
+
+    presets.select({ presetId: "sales" });
+    user = bob;
+    presets.select({ presetId: "school" });
+    user = { kind: "signedOut" };
+    presets.select({ presetId: "recruiting" });
+
+    expect(store().get("users")).toEqual({
+      ann: { fontSize: 16, analysisPresetId: "sales" },
+      bob: { analysisPresetId: "school" },
+      default: { analysisPresetId: "recruiting" },
+    });
+    user = ann;
+    expect(presets.selected()).toBe("sales");
+  });
+
+  test("a stored value that is not text, or not an object, reads as Meetings", () => {
+    const settingsStore = store();
+    settingsStore.set("users.ann", { analysisPresetId: 5 });
+    expect(launch({ settingsStore }).selected()).toBe("meetings");
+
+    settingsStore.set("users.ann", "not settings");
+    expect(launch({ settingsStore }).selected()).toBe("meetings");
+  });
+});
+
+describe("the preset list", () => {
+  test("is the five defaults with the signed-in user's append text, and none signed out", () => {
+    createPresetRepository({ db }).update({
+      id: "sales",
+      changes: { append_text: "Be brief" },
+      userId: "ann",
+    });
+    const presets = launch();
+
+    const appendText = () =>
+      Object.fromEntries(
+        presets.list().map((preset) => [preset.id, preset.append_text]),
+      );
+    expect(appendText()).toEqual({
+      "customer-support": "",
+      meetings: "",
+      recruiting: "",
+      sales: "Be brief",
+      school: "",
+    });
+    user = { kind: "signedOut" };
+    expect(appendText().sales).toBe("");
+  });
+});
+
+describe("a preset change notice", () => {
+  test("reaches the Settings window and a visible Listen window once the debounce ends, once per burst", () => {
+    const presets = launch();
+    presets.notifyPresetUpdate({ action: "updated", presetId: "sales" });
+    presets.notifyPresetUpdate({ action: "updated", presetId: "school" });
+    expect(windows.eventsTo("settings")).toEqual([]);
+
+    vi.advanceTimersByTime(300);
+
+    const notice = [
+      "presets-updated",
+      { action: "updated", presetId: "school" },
+    ];
+    expect(windows.eventsTo("settings")).toEqual([notice]);
+    expect(windows.eventsTo("listen")).toEqual([notice]);
+    expect(windows.eventsTo("header")).toEqual([]);
+  });
+
+  test("skips a hidden Listen window", () => {
+    windows.setVisibility({ window: "listen", visible: false });
+
+    launch().notifyPresetUpdate({ action: "updated", presetId: "sales" });
+    vi.advanceTimersByTime(300);
+
+    expect(windows.eventsTo("settings")).toHaveLength(1);
+    expect(windows.eventsTo("listen")).toEqual([]);
+  });
+
+  test("carries the title only when it has one", () => {
+    const presets = launch();
+
+    presets.notifyPresetUpdate({
+      action: "updated",
+      presetId: "sales",
+      title: null,
+    });
+    vi.advanceTimersByTime(300);
+    presets.notifyPresetUpdate({
+      action: "updated",
+      presetId: "sales",
+      title: "Renamed",
+    });
+    vi.advanceTimersByTime(300);
+
+    expect(windows.eventsTo("settings")).toEqual([
+      ["presets-updated", { action: "updated", presetId: "sales" }],
+      [
+        "presets-updated",
+        { action: "updated", presetId: "sales", title: "Renamed" },
+      ],
+    ]);
+  });
+});

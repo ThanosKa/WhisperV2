@@ -24,12 +24,7 @@ export type DashboardDriver = {
   signIn: (user: { uid: string; name: string }) => void;
   signOut: () => void;
   seedSession: (session: SessionSeed) => void;
-  seedPreset: (preset: {
-    id: string;
-    uid: string;
-    title: string;
-    isDefault: boolean;
-  }) => void;
+  seedPreset: (preset: { id: string; uid: string; title: string }) => void;
   addAiMessage: (m: {
     sessionId: string;
     role: string;
@@ -110,6 +105,7 @@ const memoryDashboard = (): DashboardDriver => {
     sessions: [],
     content: {},
     presets: [],
+    appendTexts: {},
   };
   let clock = 0;
   const tick = () => (clock += 1);
@@ -140,13 +136,13 @@ const memoryDashboard = (): DashboardDriver => {
         updated_at: startedAt,
       });
     },
-    seedPreset: ({ id, uid, title, isDefault }) => {
+    seedPreset: ({ id, uid, title }) => {
       desktop.presets.push({
         id,
         uid,
         title,
         prompt: `${title} prompt`,
-        is_default: isDefault ? 1 : 0,
+        is_default: 0,
         created_at: 0,
         sync_state: "clean",
         append_text: "",

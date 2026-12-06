@@ -27,7 +27,7 @@ beforeEach(async () => {
     sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
   });
   const { askService, close: closeAsk } = createAskSetup();
-  const { listenService, settingsService, closeDatabase } = buildListen({
+  const { listenService, presets, closeDatabase } = buildListen({
     sonioxUrl: "ws://127.0.0.1:9",
   });
   closeDatabases = [closeAsk, closeDatabase];
@@ -47,7 +47,7 @@ beforeEach(async () => {
       quitAndInstall: () => undefined,
     },
     isDevelopment: false,
-    settingsService,
+    presets,
     shortcutsService: createShortcutsService({
       globalShortcut: electronMock.globalShortcut,
       windows,

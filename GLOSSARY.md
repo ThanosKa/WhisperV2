@@ -26,3 +26,7 @@ Permission to transcribe a set number of seconds on each audio stream, issued by
 **Migration**:
 One numbered step that changes the desktop database's schema, in `src/main/db/migrations/`; the last one applied is the database's version (`PRAGMA user_version`). Not WhisperAPP's SQL migrations.
 _Avoid_: schema sync, schema update
+
+**Preset**:
+One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks for a Listen session; it picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append text to one, stored per user. There are no custom presets.
+_Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset

@@ -4,7 +4,8 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 ## Layout
 
-- One folder per feature (`ask`, `auth`, `listen`, `settings`, `shortcuts`, `permissions`, `window`, `llm`, `webStack`, `db`). A feature has a `*-service.ts` (logic), a `*-repository.ts` (SQLite) and a `*-ipc.ts` (its IPC handlers).
+- One folder per feature (`ask`, `auth`, `listen`, `presets`, `settings`, `shortcuts`, `permissions`, `window`, `llm`, `webStack`, `db`). A feature has a `*-service.ts` (logic), a `*-repository.ts` (SQLite) and a `*-ipc.ts` (its IPC handlers). `presets/` is the exception: its logic is `presets.ts`, its SQLite is `db/repositories/preset.ts`, and its channels are in `listen/listen-ipc.ts`.
+- `presets/` owns the analysis presets: the five defaults as constants (`default-presets.ts`, with the WhisperAPP profile each selects), the user's appended text (`db/repositories/preset.ts`, table `preset_append_overrides`), the chosen preset (`presets.ts` `selected`/`select`, in the `whisper-settings` store; a saved id that is not one of the five reads as Meetings) and the `presets-updated` notice. Nothing reads `prompt_presets` any more.
 - `index.ts` is the composition root: it builds every service with its dependencies passed in, then calls `registerIpc` (`register-ipc.ts`) once. Wire a new service there; a feature does not import another feature's singleton.
 - Only `window/window-manager.ts` creates or touches a `BrowserWindow` (with `window-layout-manager.ts` and `smooth-movement-manager.ts` inside it). Everyone else goes through the `windows` object: `windows.send` to one window, `windows.broadcast` to all.
 - Every call to WhisperAPP goes through `whisper-app/whisper-app-fetch.ts`, which adds `X-App-Version` and `X-OS-Version`. Build a new WhisperAPP client on the `fetch` it wraps, not on bare `fetch`.

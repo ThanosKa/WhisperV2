@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { definePill, PILL_PREFIX } from "@/main/llm/action-pills";
 import type { LlmClient } from "@/main/llm/llm-client";
-import { profilePresetOf } from "@/main/llm/preset-profiles";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { Settings } from "@/main/config/config";
-import type { SettingsService } from "@/main/settings/settings-service";
+import { profileOf } from "@/main/presets/default-presets";
+import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import type { InsightPayload } from "./insights-repository";
 import type { Speaker } from "@/main/listen/stt/stt-repository";
@@ -46,7 +46,7 @@ export type SummaryServiceDependencies = {
   llm: Pick<LlmClient, "chat">;
   sessions: Pick<Repositories["session"], "touch">;
   summaries: Pick<Repositories["summary"], "saveSummary" | "saveInsight">;
-  presets: Pick<SettingsService, "getPresets">;
+  presets: Pick<Presets, "list">;
   windows: Pick<Windows, "send">;
   triggers: Pick<Settings, "analysisStep" | "recapStep" | "smartTrigger">;
 };
@@ -284,7 +284,7 @@ export function createSummaryService({
   let conversationHistory: string[] = [];
   let currentSessionId: SessionId | null = null;
   let lastAnalyzedIndex = 0;
-  let analysisProfile: string | null = "meeting_analysis";
+  let analysisProfile = "meeting_analysis";
   let analysisRound = 0;
   let selectedPresetId: string | null = null;
   let selectedRoleText = "";
@@ -311,7 +311,7 @@ export function createSummaryService({
       "Analysis round started",
     );
 
-    const profile = analysisProfile || "meeting_analysis";
+    const profile = analysisProfile;
     try {
       if (sessionId) sessions.touch(sessionId);
 
@@ -509,48 +509,32 @@ export function createSummaryService({
       presetId: string | null;
     }): Promise<Outcome> {
       try {
-        selectedPresetId = presetId || null;
-        if (!presetId) {
+        const preset = presetId
+          ? presets.list().find((p) => p.id === presetId)
+          : undefined;
+        if (!preset) {
+          if (presetId) {
+            log.warn(
+              { presetId, sessionId: currentSessionId },
+              "Analysis preset not found, using the meeting profile",
+            );
+          }
+          selectedPresetId = null;
           selectedRoleText = "";
           analysisProfile = "meeting_analysis";
           return { success: false, error: "preset_not_found" };
         }
 
-        const preset = (await presets.getPresets()).find(
-          (p) => p.id === presetId,
+        selectedPresetId = preset.id;
+        selectedRoleText = trimToWordLimit({
+          text: roleFromPrompt(preset.prompt + preset.append_text),
+          maxWords: 100,
+        });
+        analysisProfile = `${profileOf({ presetId: preset.id })}_analysis`;
+        log.info(
+          { presetId, profile: analysisProfile, sessionId: currentSessionId },
+          "Set analysis preset",
         );
-        if (!preset) {
-          log.warn(
-            { presetId, sessionId: currentSessionId },
-            "Analysis preset not found, clearing role",
-          );
-          selectedRoleText = "";
-          return { success: false, error: "preset_not_found" };
-        }
-
-        const fullPrompt = preset.prompt + (preset.append_text || "");
-        if (preset.is_default === 1) {
-          selectedRoleText = trimToWordLimit({
-            text: roleFromPrompt(fullPrompt),
-            maxWords: 100,
-          });
-          analysisProfile = `${profilePresetOf({ presetId })}_analysis`;
-          log.info(
-            { presetId, profile: analysisProfile, sessionId: currentSessionId },
-            "Set default analysis preset",
-          );
-        } else {
-          selectedRoleText = "";
-          analysisProfile = null;
-          log.info(
-            {
-              presetId,
-              promptLength: fullPrompt.length,
-              sessionId: currentSessionId,
-            },
-            "Set custom analysis preset",
-          );
-        }
         return { success: true };
       } catch (err) {
         log.warn(

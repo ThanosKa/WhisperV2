@@ -4,7 +4,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { Logger } from "@/main/logger/logger";
-import type { SettingsService } from "@/main/settings/settings-service";
+import type { Presets } from "@/main/presets/presets";
 import type { DashboardData } from "./dashboard-data";
 import { conversationRoutes } from "./routes/conversations";
 import { meRoutes } from "./routes/me";
@@ -25,7 +25,7 @@ export function createWebApp({
   staticDir,
 }: {
   data: DashboardData;
-  notifyPresetUpdate: SettingsService["notifyPresetUpdate"];
+  notifyPresetUpdate: Presets["notifyPresetUpdate"];
   log: Pick<Logger, "warn" | "error">;
   staticDir: string | null;
 }) {

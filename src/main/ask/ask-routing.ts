@@ -1,8 +1,5 @@
 import { PILL_PREFIX } from "@/main/llm/action-pills";
-import {
-  profilePresetOf,
-  type ProfilePreset,
-} from "@/main/llm/preset-profiles";
+import { profileOf, type ProfilePreset } from "@/main/presets/default-presets";
 
 export type Intent =
   | "next"
@@ -151,7 +148,7 @@ export function resolveProfileForIntent({
     },
   };
 
-  const table = MAP[profilePresetOf({ presetId: (presetId || "").trim() })];
+  const table = MAP[profileOf({ presetId: (presetId || "").trim() })];
   const profileToUse = table[intent] || MAP.meeting[intent] || "whisper";
 
   const intentsWithoutContext = new Set<Intent>(["define"]);

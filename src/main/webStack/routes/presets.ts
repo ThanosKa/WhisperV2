@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { SettingsService } from "@/main/settings/settings-service";
+import type { Presets } from "@/main/presets/presets";
 import type { DashboardData } from "@/main/webStack/dashboard-data";
 
 const PresetParamSchema = z.object({ id: z.string() });
@@ -17,7 +17,7 @@ export function presetRoutes({
   notifyPresetUpdate,
 }: {
   data: DashboardData;
-  notifyPresetUpdate: SettingsService["notifyPresetUpdate"];
+  notifyPresetUpdate: Presets["notifyPresetUpdate"];
 }) {
   return new Hono()
     .get("/", (c) => c.json(data.presets(), 200))

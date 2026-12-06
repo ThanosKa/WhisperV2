@@ -260,7 +260,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
       llm,
       sessions: repositories.session,
       summaries: repositories.summary,
-      presets: { getPresets: async () => [] },
+      presets: { list: () => [] },
       windows,
       triggers: {
         analysisStep: 2,

@@ -82,6 +82,7 @@ const initialState = (): Desktop => ({
   mode: "electron",
   user: makeUser(),
   presets: [],
+  appendTexts: {},
   sessions: [],
   content: {},
 });

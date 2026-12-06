@@ -11,7 +11,6 @@ import { createAskRepository } from "@/main/ask/ask-repository";
 import { createSttRepository } from "@/main/listen/stt/stt-repository";
 import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
 import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
-import { createSettingsRepository } from "@/main/settings/settings-repository";
 
 let db: Database.Database;
 
@@ -241,66 +240,114 @@ describe("preset repository", () => {
       )
       .run(id, uid, title);
 
-  test("a user sees the default presets and their own, never another user's", () => {
+  const appendTextFor = ({
+    id,
+    userId,
+  }: {
+    id: string;
+    userId: string | null;
+  }) =>
+    createPresetRepository({ db })
+      .getPresets({ userId })
+      .find((preset) => preset.id === id)?.append_text;
+
+  test("append text on a default preset is stored per user, and clearing it removes it", () => {
     const presets = createPresetRepository({ db });
-    addCustom({ id: "a1", uid: "ann", title: "Ann preset" });
-    addCustom({ id: "b1", uid: "bob", title: "Bob preset" });
-
-    const titles = presets
-      .getPresets({ userId: "ann" })
-      .map((preset) => preset.title);
-    expect(titles).toContain("Ann preset");
-    expect(titles).not.toContain("Bob preset");
-    expect(
-      presets
-        .getPresets({ userId: null })
-        .every((preset) => preset.is_default === 1),
-    ).toBe(true);
-  });
-
-  test("a user cannot update or find another user's preset", () => {
-    const presets = createPresetRepository({ db });
-    addCustom({ id: "a1", uid: "ann", title: "Ann preset" });
-
-    expect(
-      presets.findUserPresetByTitle({ title: "ann PRESET", userId: "ann" })?.id,
-    ).toBe("a1");
-    expect(
-      presets.findUserPresetByTitle({ title: "Ann preset", userId: "bob" }),
-    ).toBeNull();
-    expect(() =>
-      presets.update({
-        id: "a1",
-        changes: { title: "Hacked", prompt: "x" },
-        userId: "bob",
-      }),
-    ).toThrow("Preset not found or permission denied.");
-    expect(
-      presets.update({
-        id: "a1",
-        changes: { title: "Renamed", prompt: "x" },
-        userId: "ann",
-      }),
-    ).toEqual({ changes: 1 });
-  });
-
-  test("append text on a default preset is stored per user", () => {
-    const presets = createPresetRepository({ db });
-    const [defaultPreset] = presets.getPresets({ userId: "ann" });
-    if (!defaultPreset) throw new Error("no default preset");
 
     presets.update({
-      id: defaultPreset.id,
+      id: "sales",
       changes: { append_text: "Ann only" },
       userId: "ann",
     });
+    expect(appendTextFor({ id: "sales", userId: "ann" })).toBe("Ann only");
+    expect(appendTextFor({ id: "sales", userId: "bob" })).toBe("");
+
+    presets.update({
+      id: "sales",
+      changes: { append_text: "" },
+      userId: "ann",
+    });
+    expect(appendTextFor({ id: "sales", userId: "ann" })).toBe("");
+  });
+
+  test("update refuses an unknown preset, a changed prompt, and append text while signed out", () => {
+    const presets = createPresetRepository({ db });
+    const shipped = presets
+      .getPresets({ userId: null })
+      .find((preset) => preset.id === "sales")?.prompt;
+
+    expect(() =>
+      presets.update({ id: "nope", changes: {}, userId: "ann" }),
+    ).toThrow("Preset not found");
+    expect(() =>
+      presets.update({ id: "sales", changes: { prompt: "x" }, userId: "ann" }),
+    ).toThrow("Cannot modify prompt for default presets");
+    expect(
+      presets.update({
+        id: "sales",
+        changes: { prompt: shipped, append_text: "Be brief" },
+        userId: "ann",
+      }),
+    ).toEqual({ changes: 1 });
+    expect(() =>
+      presets.update({
+        id: "sales",
+        changes: { append_text: "x" },
+        userId: null,
+      }),
+    ).toThrow("Not signed in");
+  });
+
+  test("signed out, no one's append text is shown, the old default_user's included", () => {
+    db.prepare(
+      "INSERT INTO preset_append_overrides (preset_id, uid, append_text) VALUES ('meetings', 'default_user', 'Signed-out note.')",
+    ).run();
+
+    expect(appendTextFor({ id: "meetings", userId: null })).toBe("");
+  });
+
+  test("a title change on a default preset changes it for no one (B11)", () => {
+    const presets = createPresetRepository({ db });
+
+    presets.update({
+      id: "sales",
+      changes: { title: "Renamed" },
+      userId: "ann",
+    });
+
+    const titleFor = (userId: string) =>
+      presets.getPresets({ userId }).find((preset) => preset.id === "sales")
+        ?.title;
+    expect(titleFor("ann")).toBe("Sales");
+    expect(titleFor("bob")).toBe("Sales");
+  });
+
+  test("a default preset's prompt is the shipped text, whatever an older release stored (B12)", () => {
+    db.prepare(
+      "INSERT OR REPLACE INTO prompt_presets (id, uid, title, prompt, is_default) VALUES ('sales', '', 'Sales', 'old', 1)",
+    ).run();
+
+    const sales = createPresetRepository({ db })
+      .getPresets({ userId: "ann" })
+      .find((preset) => preset.id === "sales");
+
+    expect(sales?.prompt).toMatch(/^You are a real-time AI sales assistant/);
+  });
+
+  test("a custom preset row is never offered (B21)", () => {
+    addCustom({ id: "a1", uid: "ann", title: "Ann preset" });
 
     expect(
-      presets.getById({ id: defaultPreset.id, userId: "ann" })?.append_text,
-    ).toBe("Ann only");
-    expect(
-      presets.getById({ id: defaultPreset.id, userId: "bob" })?.append_text,
-    ).toBe("");
+      createPresetRepository({ db })
+        .getPresets({ userId: "ann" })
+        .map((preset) => preset.id),
+    ).toEqual([
+      "customer-support",
+      "meetings",
+      "recruiting",
+      "sales",
+      "school",
+    ]);
   });
 });
 
@@ -344,21 +391,5 @@ describe("ask, stt, summary and insights repositories", () => {
     expect(
       createInsightsRepository({ db }).getAllInsightsBySessionId(sessionId),
     ).toMatchObject([{ analysis_round: 1, payload: { summary: ["s"] } }]);
-  });
-});
-
-describe("settings repository", () => {
-  test("presets are the defaults plus the asking user's own", () => {
-    const settings = createSettingsRepository({ db });
-    db.prepare(
-      "INSERT INTO prompt_presets (id, uid, title, prompt, is_default) VALUES ('b1', 'bob', 'Bob preset', 'x', 0)",
-    ).run();
-
-    expect(
-      settings.getPresets({ userId: "ann" }).map((preset) => preset.title),
-    ).not.toContain("Bob preset");
-    expect(
-      settings.getPresets({ userId: "bob" }).map((preset) => preset.title),
-    ).toContain("Bob preset");
   });
 });

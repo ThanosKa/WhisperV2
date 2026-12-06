@@ -10,7 +10,7 @@ import {
   type TranscriptState,
 } from "@/renderer/listen/transcript-state";
 
-type SttUpdate = EventArgs["stt-update"][0];
+type SttUpdate = EventArgs["listen:stt-update"][0];
 
 const utterance = ({
   speaker,

@@ -100,9 +100,7 @@ function QuotaNotice({
             className="plain-button inline cursor-pointer text-blue-4dabf7 underline transition-[color] hover:text-blue-74c0fc"
             onClick={(event) => {
               event.preventDefault();
-              void window.api.common
-                .openExternal(plansUrl)
-                .catch(() => undefined);
+              void window.api.app.openExternal(plansUrl).catch(() => undefined);
             }}
           >
             See plans

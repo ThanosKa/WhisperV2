@@ -348,7 +348,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
     ]);
     expect(
       windows
-        .argsSentTo({ window: "listen", channel: "summary-update" })
+        .argsSentTo({ window: "listen", channel: "listen:insights" })
         .map(([update]) => update.actions),
     ).toContainEqual(["❓ Who owns the launch?"]);
   });

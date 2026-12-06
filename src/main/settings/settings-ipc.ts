@@ -11,7 +11,7 @@ export function registerSettingsIpc() {
     handler: () => app.getVersion(),
   });
   handle({
-    channel: "settings:open-db-path",
+    channel: "settings:open-data-folder",
     handler: async () => {
       try {
         const userDataPath = app.getPath("userData");

@@ -17,12 +17,15 @@ export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
   auth.subscribe((user) => broadcastUserState({ user, windows }));
 
   handle({
-    channel: "get-current-user",
+    channel: "auth:get-current-user",
     handler: () => toUserState(auth.currentUser()),
   });
-  handle({ channel: "start-webapp-auth", handler: () => auth.startSignIn() });
   handle({
-    channel: "sign-out",
+    channel: "auth:start-webapp-auth",
+    handler: () => auth.startSignIn(),
+  });
+  handle({
+    channel: "settings:sign-out",
     handler: async () => {
       await auth.signOut();
       return { success: true };
@@ -30,8 +33,9 @@ export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
   });
 
   on({
-    channel: "auth-started",
-    listener: () => windows.broadcast({ channel: "auth-started", args: [] }),
+    channel: "auth:notify-started",
+    listener: () =>
+      windows.broadcast({ channel: "auth:notify-started", args: [] }),
   });
 }
 
@@ -49,7 +53,11 @@ function broadcastUserState({
   );
 
   for (const window of windows.openWindowNames()) {
-    windows.send({ window, channel: "user-state-changed", args: [userState] });
+    windows.send({
+      window,
+      channel: "auth:user-state-changed",
+      args: [userState],
+    });
     if (userState.isLoggedIn) continue;
 
     try {

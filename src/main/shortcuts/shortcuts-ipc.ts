@@ -7,7 +7,7 @@ export function registerShortcutsIpc({
   shortcutsService: Pick<ShortcutsService, "toggleAllWindowsVisibility">;
 }) {
   handle({
-    channel: "shortcut:toggleAllWindowsVisibility",
+    channel: "shortcuts:toggle-all-windows-visibility",
     handler: () => shortcutsService.toggleAllWindowsVisibility(),
   });
 }

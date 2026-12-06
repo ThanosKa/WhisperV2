@@ -5,7 +5,7 @@ import { log } from "./log";
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from "./pcm";
 import pcmCollectorUrl from "./worklet/pcm-collector.ts?worker&url";
 
-export type AudioChunk = InvokeArgs["listen:sendMicAudio"][0];
+export type AudioChunk = InvokeArgs["audio:send-mic-audio"][0];
 
 export type AudioCapture = {
   start(): Promise<void>;
@@ -139,7 +139,7 @@ export function createAudioCapture({
 
   let latestSystemAudio: string | null = null;
   const stopListening = window.api.events.on({
-    channel: "system-audio-data",
+    channel: "audio:system-audio-data",
     listener: ({ data }) => {
       latestSystemAudio = data;
     },

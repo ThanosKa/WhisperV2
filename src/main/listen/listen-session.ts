@@ -39,8 +39,8 @@ export type ListenEvent =
   | { kind: "streamsClosed" }
   | { kind: "quit" };
 
-type HeaderResult = EventArgs["listen:changeSessionResult"][0];
-type WindowState = EventArgs["session-state-changed"][0];
+type HeaderResult = EventArgs["listen:change-session-result"][0];
+type WindowState = EventArgs["listen:session-state-changed"][0];
 
 export type ListenEffect =
   | { kind: "openSession" }

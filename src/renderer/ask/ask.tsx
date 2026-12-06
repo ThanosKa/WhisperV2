@@ -148,7 +148,7 @@ export function AskWindow() {
   };
 
   useIpcEvent({
-    channel: "ask:stateUpdate",
+    channel: "ask:state-update",
     listener: (main) => {
       dispatch({
         kind: "main-state",

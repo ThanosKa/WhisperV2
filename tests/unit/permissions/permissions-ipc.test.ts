@@ -25,17 +25,17 @@ const invoke = (channel: string, ...args: unknown[]) =>
 describe("registerPermissionsIpc", () => {
   test("registers the three permission channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "check-system-permissions",
-      "open-system-preferences",
-      "request-microphone-permission",
+      "permissions:check",
+      "permissions:open-system-preferences",
+      "permissions:request-microphone",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
 
   test("rejects a settings section that is not a string", async () => {
-    await expect(invoke("open-system-preferences", 7)).rejects.toThrow(
-      /open-system-preferences/,
-    );
+    await expect(
+      invoke("permissions:open-system-preferences", 7),
+    ).rejects.toThrow(/permissions:open-system-preferences/);
     expect(electronMock.shell.openExternal).not.toHaveBeenCalled();
   });
 
@@ -45,7 +45,7 @@ describe("registerPermissionsIpc", () => {
         (mediaType: string) => (mediaType === "screen" ? "denied" : "granted"),
       );
 
-      await expect(invoke("check-system-permissions")).resolves.toEqual({
+      await expect(invoke("permissions:check")).resolves.toEqual({
         microphone: "granted",
         screen: "denied",
         needsSetup: true,
@@ -58,7 +58,7 @@ describe("registerPermissionsIpc", () => {
       );
       electronMock.systemPreferences.askForMediaAccess.mockResolvedValue(false);
 
-      await expect(invoke("request-microphone-permission")).resolves.toEqual({
+      await expect(invoke("permissions:request-microphone")).resolves.toEqual({
         success: false,
         status: "denied",
       });
@@ -66,7 +66,7 @@ describe("registerPermissionsIpc", () => {
 
     test("the screen recording section opens its privacy pane", async () => {
       await expect(
-        invoke("open-system-preferences", "screen-recording"),
+        invoke("permissions:open-system-preferences", "screen-recording"),
       ).resolves.toEqual({ success: true });
 
       expect(electronMock.shell.openExternal).toHaveBeenCalledWith(

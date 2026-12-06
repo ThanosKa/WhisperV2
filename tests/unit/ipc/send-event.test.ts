@@ -9,11 +9,11 @@ describe("sendEvent", () => {
 
     sendEvent({
       webContents,
-      channel: "stt:quotaExceeded",
+      channel: "stt:quota-exceeded",
       args: [{ resetAt: "2026-11-29T00:00:00Z" }],
     });
 
-    expect(webContents.send).toHaveBeenCalledWith("stt:quotaExceeded", {
+    expect(webContents.send).toHaveBeenCalledWith("stt:quota-exceeded", {
       resetAt: "2026-11-29T00:00:00Z",
     });
   });
@@ -21,8 +21,10 @@ describe("sendEvent", () => {
   test("sends no argument for an event without a payload", () => {
     const webContents = fakeWebContents();
 
-    sendEvent({ webContents, channel: "force-height-recalc", args: [] });
+    sendEvent({ webContents, channel: "listen:force-height-recalc", args: [] });
 
-    expect(webContents.send.mock.calls).toEqual([["force-height-recalc"]]);
+    expect(webContents.send.mock.calls).toEqual([
+      ["listen:force-height-recalc"],
+    ]);
   });
 });

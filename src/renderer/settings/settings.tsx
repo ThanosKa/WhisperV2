@@ -55,7 +55,7 @@ export function Settings() {
 
   const loadData = () =>
     Promise.all([
-      window.api.common.getCurrentUser(),
+      window.api.auth.getCurrentUser(),
       window.api.settings.getContentProtectionStatus(),
     ])
       .then(async ([userState, protection]) => {
@@ -69,7 +69,7 @@ export function Settings() {
       .finally(() => setLoading(false));
 
   useIpcEvent({
-    channel: "user-state-changed",
+    channel: "auth:user-state-changed",
     listener: (userState) => {
       setAccount(accountOf({ userState }));
       setLoggingOut(false);
@@ -319,7 +319,7 @@ export function Settings() {
             <button
               className={`${BUTTON_PLAIN} flex-1`}
               onClick={() =>
-                void window.api.common.startWebappAuth().catch(() => undefined)
+                void window.api.auth.startWebappAuth().catch(() => undefined)
               }
             >
               <span>Login</span>
@@ -328,7 +328,7 @@ export function Settings() {
           <button
             className={`${BUTTON_PLAIN} flex-1`}
             onClick={() =>
-              void window.api.common.quitApplication().catch(() => undefined)
+              void window.api.app.quitApplication().catch(() => undefined)
             }
           >
             <span>Quit</span>
@@ -352,7 +352,7 @@ export function Settings() {
           <button
             className={`${BUTTON_PLAIN} w-full`}
             onClick={() =>
-              void window.api.settings.openDbPath().catch(() => undefined)
+              void window.api.settings.openDataFolder().catch(() => undefined)
             }
           >
             <span>Open Whisper Storage</span>

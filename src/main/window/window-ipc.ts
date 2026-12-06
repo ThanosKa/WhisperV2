@@ -8,53 +8,53 @@ export function registerWindowIpc({
   dashboardUrl: string | null;
 }) {
   handle({
-    channel: "toggle-content-protection",
+    channel: "settings:toggle-content-protection",
     handler: () => windowManager.toggleContentProtection(),
   });
   handle({
-    channel: "resize-header-window",
+    channel: "header:resize",
     handler: (args) => windowManager.resizeHeaderWindow(args),
   });
   handle({
-    channel: "get-content-protection-status",
+    channel: "settings:get-content-protection-status",
     handler: () => windowManager.getContentProtectionStatus(),
   });
   on({
-    channel: "show-settings-window",
+    channel: "settings:show",
     listener: () => windowManager.showSettingsWindow(),
   });
   on({
-    channel: "hide-settings-window",
+    channel: "settings:hide",
     listener: () => windowManager.hideSettingsWindow(),
   });
   on({
-    channel: "show-screenshot-window",
+    channel: "screenshot:show",
     listener: ({ base64Data, position }) =>
       windowManager.showScreenshotWindow({ base64Data, position }),
   });
   on({
-    channel: "hide-screenshot-window",
+    channel: "screenshot:hide",
     listener: () => windowManager.hideScreenshotWindow(),
   });
   on({
-    channel: "cancel-hide-screenshot-window",
+    channel: "screenshot:cancel-hide",
     listener: () => windowManager.cancelHideScreenshotWindow(),
   });
   on({
-    channel: "window:showPlanWindow",
+    channel: "plan:set-visible",
     listener: ({ visible }) => windowManager.showPlanWindow(visible),
   });
   on({
-    channel: "hide-plan-window",
+    channel: "plan:hide",
     listener: () => windowManager.hidePlanWindow(),
   });
   on({
-    channel: "cancel-hide-plan-window",
+    channel: "plan:cancel-hide",
     listener: () => windowManager.cancelHidePlanWindow(),
   });
 
   handle({
-    channel: "recovery-toast:show",
+    channel: "recovery:show-toast",
     handler: (sessionInfo, headerBounds) => {
       windowManager.showRecoveryToast({ sessionInfo, headerBounds });
       return { success: true };
@@ -62,28 +62,28 @@ export function registerWindowIpc({
   });
 
   handle({
-    channel: "open-personalize-page",
+    channel: "settings:open-personalize-page",
     handler: () => windowManager.openPersonalizePage({ dashboardUrl }),
   });
   handle({
-    channel: "move-window-step",
+    channel: "settings:move-window-step",
     handler: (direction) => windowManager.moveWindowStep(direction),
   });
   handle({
-    channel: "open-external",
+    channel: "app:open-external",
     handler: (url) => shell.openExternal(url),
   });
 
   on({
-    channel: "header-state-changed",
+    channel: "header:notify-state",
     listener: (state) => windowManager.handleHeaderStateChanged(state),
   });
   handle({
-    channel: "get-header-position",
+    channel: "header:get-position",
     handler: () => windowManager.getHeaderPosition(),
   });
   handle({
-    channel: "move-header-to",
+    channel: "header:move-to",
     handler: (newX, newY) => windowManager.moveHeaderTo({ newX, newY }),
   });
   handle({
@@ -93,26 +93,26 @@ export function registerWindowIpc({
   });
 
   handle({
-    channel: "window:set-visibility",
+    channel: "listen:set-window-visibility",
     handler: ({ name, visible }) =>
       windowManager.setWindowVisibility({ name, visible }),
   });
   handle({
-    channel: "window:is-visible",
+    channel: "listen:is-window-visible",
     handler: (name) => windowManager.isWindowVisible(name),
   });
 
   handle({
-    channel: "get-displays",
+    channel: "settings:get-displays",
     handler: () => windowManager.listDisplays(),
   });
   handle({
-    channel: "move-to-display",
+    channel: "settings:move-to-display",
     handler: (displayId) => windowManager.moveToDisplay(displayId),
   });
 
   handle({
-    channel: "header:force-show-permission",
+    channel: "settings:show-permission-onboarding",
     handler: () => windowManager.forceShowPermissionOnboarding(),
   });
 }

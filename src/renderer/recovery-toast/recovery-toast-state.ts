@@ -1,7 +1,7 @@
 import type { EventArgs } from "@/shared/ipc";
 import type { ListenResult } from "@/shared/ipc-types";
 
-type StrandedSession = EventArgs["recovery-toast:show"][0];
+type StrandedSession = EventArgs["recovery:show-toast"][0];
 
 export type ToastState =
   | { kind: "hidden" }

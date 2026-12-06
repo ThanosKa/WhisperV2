@@ -1,7 +1,7 @@
 import type { EventArgs } from "@/shared/ipc";
 import type { ListeningQuota } from "@/shared/plan";
 
-export type SttUpdate = EventArgs["stt-update"][0];
+export type SttUpdate = EventArgs["listen:stt-update"][0];
 
 export type SttMessage = {
   id: number;

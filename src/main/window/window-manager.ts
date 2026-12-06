@@ -66,7 +66,7 @@ function notifyWindowVisibility({
   try {
     sendEvent({
       webContents: header.webContents,
-      channel: "listen-window-visibility",
+      channel: "listen:window-visibility",
       args: [visible],
     });
   } catch (e) {
@@ -261,14 +261,14 @@ const showRecoveryToastIn = ({
   headerBounds,
 }: {
   win: BrowserWindow;
-  sessionInfo: EventArgs["recovery-toast:show"][0];
+  sessionInfo: EventArgs["recovery:show-toast"][0];
   headerBounds: Rectangle | undefined;
 }) => {
   const header = headerBounds ?? registry.get("header")?.getBounds();
   if (header) win.setBounds(layout.recoveryToastBounds({ header }));
   sendEvent({
     webContents: win.webContents,
-    channel: "recovery-toast:show",
+    channel: "recovery:show-toast",
     args: [sessionInfo],
   });
   bringToFront(win);
@@ -278,7 +278,7 @@ const showRecoveryToast = ({
   sessionInfo,
   headerBounds,
 }: {
-  sessionInfo: EventArgs["recovery-toast:show"][0];
+  sessionInfo: EventArgs["recovery:show-toast"][0];
   headerBounds?: Rectangle | undefined;
 }) => {
   const toastWin = registry.get("recoveryToast");
@@ -806,7 +806,7 @@ function forceShowPermissionOnboarding(): Outcome {
     }
     sendEvent({
       webContents: header.webContents,
-      channel: "header:force-show-permission",
+      channel: "settings:show-permission-onboarding",
       args: [],
     });
     return { success: true };

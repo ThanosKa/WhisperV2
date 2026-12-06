@@ -34,96 +34,108 @@ const strandedSessionInfo = StrandedSessionInfoSchema.loose();
 
 const invoke = {
   "settings:get-app-version": { args: none, result: result<string>() },
-  "settings:open-db-path": { args: none, result: result<Outcome>() },
-  "shortcut:toggleAllWindowsVisibility": { args: none, result: result<void>() },
-  "quit-application": { args: none, result: result<void>() },
-  "app:check-for-updates": { args: none, result: result<Outcome>() },
-  "app:install-update": { args: none, result: result<Outcome>() },
+  "settings:open-data-folder": { args: none, result: result<Outcome>() },
+  "shortcuts:toggle-all-windows-visibility": {
+    args: none,
+    result: result<void>(),
+  },
+  "app:quit-application": { args: none, result: result<void>() },
+  "settings:check-for-updates": { args: none, result: result<Outcome>() },
+  "settings:install-update": { args: none, result: result<Outcome>() },
 
-  "check-system-permissions": {
+  "permissions:check": {
     args: none,
     result: result<SystemPermissions>(),
   },
-  "request-microphone-permission": {
+  "permissions:request-microphone": {
     args: none,
     result: result<PermissionResult>(),
   },
-  "open-system-preferences": {
+  "permissions:open-system-preferences": {
     args: z.tuple([z.string()]),
     result: result<PermissionResult>(),
   },
 
-  "get-current-user": { args: none, result: result<UserState>() },
-  "start-webapp-auth": { args: none, result: result<SignInStart>() },
-  "sign-out": { args: none, result: result<{ success: true }>() },
+  "auth:get-current-user": { args: none, result: result<UserState>() },
+  "auth:start-webapp-auth": { args: none, result: result<SignInStart>() },
+  "settings:sign-out": { args: none, result: result<{ success: true }>() },
 
-  "ask:sendQuestionFromAsk": {
+  "ask:send-question": {
     args: z.tuple([z.string(), z.boolean().optional(), z.boolean().optional()]),
     result: result<Outcome>(),
   },
-  "ask:sendQuestionFromSummary": {
+  "listen:send-question-from-summary": {
     args: z.tuple([z.string()]),
     result: result<Outcome>(),
   },
-  "ask:toggleAskButton": { args: none, result: result<void>() },
-  "ask:setUseScreenCapture": {
+  "ask:toggle": { args: none, result: result<void>() },
+  "ask:set-use-screen-capture": {
     args: z.tuple([z.boolean()]),
     result: result<void>(),
   },
-  "ask:closeAskWindow": { args: none, result: result<{ success: true }>() },
-  "ask:interruptStream": { args: none, result: result<void>() },
+  "ask:close": { args: none, result: result<{ success: true }>() },
+  "ask:interrupt-stream": { args: none, result: result<void>() },
 
-  "listen:sendMicAudio": {
+  "audio:send-mic-audio": {
     args: z.tuple([audioContent]),
     result: result<ListenResult>(),
   },
-  "listen:sendSystemAudio": {
+  "audio:send-system-audio": {
     args: z.tuple([audioContent]),
     result: result<{ success: true }>(),
   },
-  "listen:startMacosSystemAudio": {
+  "audio:start-macos-system-audio": {
     args: none,
     result: result<ListenResult>(),
   },
-  "listen:stopMacosSystemAudio": { args: none, result: result<ListenResult>() },
-  "listen:isSessionActive": { args: none, result: result<boolean>() },
-  "listen:changeSession": {
+  "audio:stop-macos-system-audio": {
+    args: none,
+    result: result<ListenResult>(),
+  },
+  "audio:is-session-active": { args: none, result: result<boolean>() },
+  "listen:change-session": {
     args: z.tuple([ListenButtonTextSchema]),
     result: result<Outcome>(),
   },
-  "listen:listAnalysisPresets": {
+  "listen:list-analysis-presets": {
     args: none,
     result: result<ResolvedPreset[]>(),
   },
-  "listen:getAnalysisPreset": {
+  "listen:get-analysis-preset": {
     args: none,
     result: result<{ presetId: string | null }>(),
   },
-  "listen:setAnalysisPreset": {
+  "listen:set-analysis-preset": {
     args: z.tuple([z.object({ presetId: z.string().nullable() })]),
     result: result<Outcome>(),
   },
-  "listen:handleRecoveryAction": {
+  "recovery:handle-action": {
     args: z.tuple([RecoveryActionSchema, SessionIdSchema]),
     result: result<ListenResult>(),
   },
-  "listen:getStrandedSession": {
+  "listen:get-stranded-session": {
     args: none,
     result: result<StrandedSessionInfo | null>(),
   },
 
-  "toggle-content-protection": { args: none, result: result<boolean>() },
-  "get-content-protection-status": { args: none, result: result<boolean>() },
-  "resize-header-window": {
+  "settings:toggle-content-protection": {
+    args: none,
+    result: result<boolean>(),
+  },
+  "settings:get-content-protection-status": {
+    args: none,
+    result: result<boolean>(),
+  },
+  "header:resize": {
     args: z.tuple([z.object({ width: z.number(), height: z.number() })]),
     result: result<void>(),
   },
-  "get-header-position": { args: none, result: result<Rectangle>() },
-  "move-header-to": {
+  "header:get-position": { args: none, result: result<Rectangle>() },
+  "header:move-to": {
     args: z.tuple([z.number(), z.number()]),
     result: result<void>(),
   },
-  "move-window-step": {
+  "settings:move-window-step": {
     args: z.tuple([z.enum(["left", "right", "up", "down"])]),
     result: result<void>(),
   },
@@ -131,29 +143,35 @@ const invoke = {
     args: z.tuple([z.object({ winName: z.string(), height: z.number() })]),
     result: result<void>(),
   },
-  "window:set-visibility": {
+  "listen:set-window-visibility": {
     args: z.tuple([z.object({ name: z.string(), visible: z.boolean() })]),
     result: result<Outcome>(),
   },
-  "window:is-visible": {
+  "listen:is-window-visible": {
     args: z.tuple([z.string()]),
     result: result<boolean>(),
   },
-  "get-displays": { args: none, result: result<DisplayList>() },
-  "move-to-display": { args: z.tuple([z.number()]), result: result<Outcome>() },
-  "header:force-show-permission": { args: none, result: result<Outcome>() },
-  "recovery-toast:show": {
+  "settings:get-displays": { args: none, result: result<DisplayList>() },
+  "settings:move-to-display": {
+    args: z.tuple([z.number()]),
+    result: result<Outcome>(),
+  },
+  "settings:show-permission-onboarding": {
+    args: none,
+    result: result<Outcome>(),
+  },
+  "recovery:show-toast": {
     args: z.tuple([strandedSessionInfo, RectangleSchema.optional()]),
     result: result<{ success: true }>(),
   },
-  "open-personalize-page": { args: none, result: result<void>() },
-  "open-external": { args: z.tuple([z.string()]), result: result<void>() },
+  "settings:open-personalize-page": { args: none, result: result<void>() },
+  "app:open-external": { args: z.tuple([z.string()]), result: result<void>() },
 };
 
 const send = {
-  "show-settings-window": { args: none },
-  "hide-settings-window": { args: none },
-  "show-screenshot-window": {
+  "settings:show": { args: none },
+  "settings:hide": { args: none },
+  "screenshot:show": {
     args: z.tuple([
       z.object({
         base64Data: z.string(),
@@ -161,15 +179,15 @@ const send = {
       }),
     ]),
   },
-  "hide-screenshot-window": { args: none },
-  "cancel-hide-screenshot-window": { args: none },
-  "window:showPlanWindow": {
+  "screenshot:hide": { args: none },
+  "screenshot:cancel-hide": { args: none },
+  "plan:set-visible": {
     args: z.tuple([z.object({ visible: z.boolean() })]),
   },
-  "hide-plan-window": { args: none },
-  "cancel-hide-plan-window": { args: none },
-  "header-state-changed": { args: z.tuple([z.string()]) },
-  "auth-started": { args: none },
+  "plan:hide": { args: none },
+  "plan:cancel-hide": { args: none },
+  "header:notify-state": { args: z.tuple([z.string()]) },
+  "auth:notify-started": { args: none },
 };
 
 const updateInfo = z.object({
@@ -179,12 +197,12 @@ const updateInfo = z.object({
 });
 
 const event = {
-  "user-state-changed": { args: z.tuple([result<UserState>()]) },
-  "auth-failed": { args: z.tuple([z.object({ message: z.string() })]) },
-  "auth-started": { args: none },
-  "header:force-show-permission": { args: none },
+  "auth:user-state-changed": { args: z.tuple([result<UserState>()]) },
+  "auth:failed": { args: z.tuple([z.object({ message: z.string() })]) },
+  "auth:notify-started": { args: none },
+  "settings:show-permission-onboarding": { args: none },
 
-  "listen:changeSessionResult": {
+  "listen:change-session-result": {
     args: z.tuple([
       z.union([
         z.object({ success: z.literal(true), nextStatus: z.string() }),
@@ -196,12 +214,12 @@ const event = {
       ]),
     ]),
   },
-  "listen-window-visibility": { args: z.tuple([z.boolean()]) },
+  "listen:window-visibility": { args: z.tuple([z.boolean()]) },
   "listen:stranded-session-detected": { args: z.tuple([strandedSessionInfo]) },
-  "stt:quotaExceeded": {
+  "stt:quota-exceeded": {
     args: z.tuple([z.object({ resetAt: z.string().nullable() })]),
   },
-  "session-state-changed": {
+  "listen:session-state-changed": {
     args: z.tuple([z.object({ isActive: z.boolean(), mode: z.string() })]),
   },
   "listen:sync-conversation-history": {
@@ -217,7 +235,7 @@ const event = {
       ]),
     ]),
   },
-  "stt-update": {
+  "listen:stt-update": {
     args: z.tuple([
       z.union([
         z.object({
@@ -236,15 +254,17 @@ const event = {
       ]),
     ]),
   },
-  "summary-update": {
+  "listen:insights": {
     args: z.tuple([z.looseObject({ presetId: z.string().nullable() })]),
   },
-  "force-height-recalc": { args: none },
-  "change-listen-capture-state": {
+  "listen:force-height-recalc": { args: none },
+  "listen:change-capture-state": {
     args: z.tuple([z.object({ status: z.enum(["start", "stop"]) })]),
   },
-  "system-audio-data": { args: z.tuple([z.object({ data: z.string() })]) },
-  "presets-updated": {
+  "audio:system-audio-data": {
+    args: z.tuple([z.object({ data: z.string() })]),
+  },
+  "listen:presets-updated": {
     args: z.tuple([
       z.object({
         action: z.string(),
@@ -254,14 +274,14 @@ const event = {
     ]),
   },
 
-  "ask:stateUpdate": { args: z.tuple([result<AskState>()]) },
+  "ask:state-update": { args: z.tuple([result<AskState>()]) },
   "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
   "quota:update": {
     args: z.tuple([MeterSchema]),
   },
   "screenshot:data": { args: z.tuple([z.string()]) },
 
-  "recovery-toast:show": { args: z.tuple([strandedSessionInfo]) },
+  "recovery:show-toast": { args: z.tuple([strandedSessionInfo]) },
 
   "app:update-available": {
     args: z.tuple([updateInfo.extend({ releaseUrl: z.string().optional() })]),

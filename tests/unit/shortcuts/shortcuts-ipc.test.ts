@@ -30,13 +30,13 @@ const invoke = (channel: string, ...args: unknown[]) =>
 describe("registerShortcutsIpc", () => {
   test("registers the shortcuts channel", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "shortcut:toggleAllWindowsVisibility",
+      "shortcuts:toggle-all-windows-visibility",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
 
   test("the Show / Hide button hides every window", async () => {
-    await invoke("shortcut:toggleAllWindowsVisibility");
+    await invoke("shortcuts:toggle-all-windows-visibility");
 
     expect(windows.requests).toEqual([
       { method: "toggleAllVisibility", visible: false },
@@ -45,8 +45,8 @@ describe("registerShortcutsIpc", () => {
 
   test("rejects a payload on a channel that takes none", async () => {
     await expect(
-      invoke("shortcut:toggleAllWindowsVisibility", "extra"),
-    ).rejects.toThrow(/shortcut:toggleAllWindowsVisibility/);
+      invoke("shortcuts:toggle-all-windows-visibility", "extra"),
+    ).rejects.toThrow(/shortcuts:toggle-all-windows-visibility/);
 
     expect(windows.requests).toEqual([]);
   });

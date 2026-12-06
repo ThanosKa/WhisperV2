@@ -53,7 +53,7 @@ export function RecoveryToast() {
   const [ripples, setRipples] = useState<RippleSpot[]>([]);
 
   useIpcEvent({
-    channel: "recovery-toast:show",
+    channel: "recovery:show-toast",
     listener: (session) => dispatch({ kind: "show", session }),
   });
 

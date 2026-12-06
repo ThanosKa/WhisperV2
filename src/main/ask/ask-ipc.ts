@@ -18,7 +18,7 @@ export function registerAskIpc({
   >;
 }) {
   handle({
-    channel: "ask:sendQuestionFromAsk",
+    channel: "ask:send-question",
     handler: async (
       userPrompt,
       useScreenCapture = true,
@@ -26,7 +26,7 @@ export function registerAskIpc({
     ) => {
       log.info(
         {
-          channel: "ask:sendQuestionFromAsk",
+          channel: "ask:send-question",
           clickLen: userPrompt.length,
           useScreenCapture,
           webSearchEnabled,
@@ -41,30 +41,33 @@ export function registerAskIpc({
     },
   });
   handle({
-    channel: "ask:sendQuestionFromSummary",
+    channel: "listen:send-question-from-summary",
     handler: async (userPrompt) => {
       log.info(
-        { channel: "ask:sendQuestionFromSummary", clickLen: userPrompt.length },
+        {
+          channel: "listen:send-question-from-summary",
+          clickLen: userPrompt.length,
+        },
         "Question from Summary",
       );
       return await askService.sendMessage({ userPrompt });
     },
   });
   handle({
-    channel: "ask:toggleAskButton",
+    channel: "ask:toggle",
     handler: async () => await askService.toggleAskButton(),
   });
   handle({
-    channel: "ask:setUseScreenCapture",
+    channel: "ask:set-use-screen-capture",
     handler: (useScreenCapture) =>
       askService.setUseScreenCapture({ useScreenCapture }),
   });
   handle({
-    channel: "ask:closeAskWindow",
+    channel: "ask:close",
     handler: async () => await askService.closeAskWindow(),
   });
   handle({
-    channel: "ask:interruptStream",
+    channel: "ask:interrupt-stream",
     handler: () => askService.interruptStream(),
   });
 }

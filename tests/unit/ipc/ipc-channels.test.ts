@@ -3,80 +3,83 @@ import { ipcChannels } from "@/shared/ipc";
 
 const invokeCallsFromTheUi: [string, unknown[]][] = [
   ["settings:get-app-version", []],
-  ["settings:open-db-path", []],
-  ["shortcut:toggleAllWindowsVisibility", []],
-  ["check-system-permissions", []],
-  ["request-microphone-permission", []],
-  ["open-system-preferences", ["screen-recording"]],
-  ["get-current-user", []],
-  ["start-webapp-auth", []],
-  ["sign-out", []],
-  ["quit-application", []],
-  ["app:check-for-updates", []],
-  ["app:install-update", []],
-  ["ask:sendQuestionFromAsk", ["What did they decide?", true, false]],
-  ["ask:sendQuestionFromSummary", ["Who owns the launch?"]],
-  ["ask:toggleAskButton", []],
-  ["ask:setUseScreenCapture", [true]],
-  ["ask:closeAskWindow", []],
-  ["ask:interruptStream", []],
-  ["listen:sendMicAudio", [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }]],
+  ["settings:open-data-folder", []],
+  ["shortcuts:toggle-all-windows-visibility", []],
+  ["permissions:check", []],
+  ["permissions:request-microphone", []],
+  ["permissions:open-system-preferences", ["screen-recording"]],
+  ["auth:get-current-user", []],
+  ["auth:start-webapp-auth", []],
+  ["settings:sign-out", []],
+  ["app:quit-application", []],
+  ["settings:check-for-updates", []],
+  ["settings:install-update", []],
+  ["ask:send-question", ["What did they decide?", true, false]],
+  ["listen:send-question-from-summary", ["Who owns the launch?"]],
+  ["ask:toggle", []],
+  ["ask:set-use-screen-capture", [true]],
+  ["ask:close", []],
+  ["ask:interrupt-stream", []],
   [
-    "listen:sendSystemAudio",
+    "audio:send-mic-audio",
+    [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
+  ],
+  [
+    "audio:send-system-audio",
     [{ data: "BBBB", mimeType: "audio/pcm;rate=16000" }],
   ],
-  ["listen:startMacosSystemAudio", []],
-  ["listen:stopMacosSystemAudio", []],
-  ["listen:isSessionActive", []],
-  ["listen:changeSession", ["Listen"]],
-  ["listen:changeSession", ["Stop"]],
-  ["listen:changeSession", ["Resume"]],
-  ["listen:changeSession", ["Done"]],
-  ["listen:listAnalysisPresets", []],
-  ["listen:getAnalysisPreset", []],
-  ["listen:setAnalysisPreset", [{ presetId: "meetings" }]],
-  ["listen:setAnalysisPreset", [{ presetId: null }]],
-  ["listen:handleRecoveryAction", ["resume", "session-1"]],
-  ["listen:handleRecoveryAction", ["finalize", "session-1"]],
-  ["listen:getStrandedSession", []],
-  ["toggle-content-protection", []],
-  ["resize-header-window", [{ width: 600, height: 50 }]],
-  ["get-content-protection-status", []],
+  ["audio:start-macos-system-audio", []],
+  ["audio:stop-macos-system-audio", []],
+  ["audio:is-session-active", []],
+  ["listen:change-session", ["Listen"]],
+  ["listen:change-session", ["Stop"]],
+  ["listen:change-session", ["Resume"]],
+  ["listen:change-session", ["Done"]],
+  ["listen:list-analysis-presets", []],
+  ["listen:get-analysis-preset", []],
+  ["listen:set-analysis-preset", [{ presetId: "meetings" }]],
+  ["listen:set-analysis-preset", [{ presetId: null }]],
+  ["recovery:handle-action", ["resume", "session-1"]],
+  ["recovery:handle-action", ["finalize", "session-1"]],
+  ["listen:get-stranded-session", []],
+  ["settings:toggle-content-protection", []],
+  ["header:resize", [{ width: 600, height: 50 }]],
+  ["settings:get-content-protection-status", []],
   [
-    "recovery-toast:show",
+    "recovery:show-toast",
     [
       { id: "session-1", title: "Untitled Session", started_at: 1764300000 },
       { x: 100, y: 20, width: 600, height: 50 },
     ],
   ],
-  ["open-personalize-page", []],
-  ["move-window-step", ["left"]],
-  ["move-window-step", ["right"]],
-  ["open-external", ["https://example.com/source"]],
-  ["get-header-position", []],
-  ["move-header-to", [412, 8]],
+  ["settings:open-personalize-page", []],
+  ["settings:move-window-step", ["left"]],
+  ["settings:move-window-step", ["right"]],
+  ["app:open-external", ["https://example.com/source"]],
+  ["header:get-position", []],
+  ["header:move-to", [412, 8]],
   ["adjust-window-height", [{ winName: "ask", height: 420 }]],
-  ["window:set-visibility", [{ name: "listen", visible: false }]],
-  ["window:is-visible", ["listen"]],
-  ["get-displays", []],
-  ["move-to-display", [2]],
-  ["header:force-show-permission", []],
+  ["listen:set-window-visibility", [{ name: "listen", visible: false }]],
+  ["listen:is-window-visible", ["listen"]],
+  ["settings:get-displays", []],
+  ["settings:move-to-display", [2]],
+  ["settings:show-permission-onboarding", []],
 ];
 
 const sendCallsFromTheUi: [string, unknown[]][] = [
-  ["show-settings-window", []],
-  ["hide-settings-window", []],
+  ["settings:show", []],
+  ["settings:hide", []],
   [
-    "show-screenshot-window",
+    "screenshot:show",
     [{ base64Data: "iVBORw0KGgo=", position: { x: 300, y: 64 } }],
   ],
-  ["hide-screenshot-window", []],
-  ["cancel-hide-screenshot-window", []],
-  ["window:showPlanWindow", [{ visible: true }]],
-  ["hide-plan-window", []],
-  ["cancel-hide-plan-window", []],
-  ["header-state-changed", ["main"]],
-  ["auth-started", []],
+  ["screenshot:hide", []],
+  ["screenshot:cancel-hide", []],
+  ["plan:set-visible", [{ visible: true }]],
+  ["plan:hide", []],
+  ["plan:cancel-hide", []],
+  ["header:notify-state", ["main"]],
+  ["auth:notify-started", []],
 ];
 
 const parsesInvoke = ([channel, args]: [string, unknown[]]) => {
@@ -118,29 +121,27 @@ describe("the IPC list", () => {
   });
 
   test("the Ask defaults stay optional, as the preload fills them", () => {
-    expect(
-      parsesInvoke(["ask:sendQuestionFromAsk", ["What did they decide?"]]),
-    ).toBe(true);
+    expect(parsesInvoke(["ask:send-question", ["What did they decide?"]])).toBe(
+      true,
+    );
   });
 
   test.each<[string, unknown[]]>([
-    ["move-header-to", ["412", 8]],
+    ["header:move-to", ["412", 8]],
     ["adjust-window-height", [{ winName: "ask" }]],
     [
-      "listen:sendMicAudio",
+      "audio:send-mic-audio",
       [{ data: new Uint8Array(4), mimeType: "audio/pcm;rate=16000" }],
     ],
-    ["open-external", [undefined]],
-    ["get-current-user", ["extra"]],
-    ["listen:changeSession", ["Pause"]],
-    ["listen:handleRecoveryAction", ["restart", "session-1"]],
+    ["app:open-external", [undefined]],
+    ["auth:get-current-user", ["extra"]],
+    ["listen:change-session", ["Pause"]],
+    ["recovery:handle-action", ["restart", "session-1"]],
   ])("rejects a malformed payload on %s", (channel, args) => {
     expect(parsesInvoke([channel, args])).toBe(false);
   });
 
   test("rejects a malformed payload on a send channel", () => {
-    expect(parsesSend(["window:showPlanWindow", [{ visible: "yes" }]])).toBe(
-      false,
-    );
+    expect(parsesSend(["plan:set-visible", [{ visible: "yes" }]])).toBe(false);
   });
 });

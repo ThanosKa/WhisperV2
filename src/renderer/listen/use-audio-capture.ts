@@ -23,7 +23,7 @@ export function useAudioCapture(): void {
   });
 
   useIpcEvent({
-    channel: "change-listen-capture-state",
+    channel: "listen:change-capture-state",
     listener: ({ status }) => {
       if (status === "stop") capture.current?.stop();
       else void capture.current?.start();

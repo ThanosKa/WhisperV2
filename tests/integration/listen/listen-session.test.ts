@@ -35,7 +35,8 @@ const sentTo = (window: WindowName, channel: string): unknown[] =>
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-const lastResult = () => sentTo("header", "listen:changeSessionResult").at(-1);
+const lastResult = () =>
+  sentTo("header", "listen:change-session-result").at(-1);
 
 const currentSessionId = (): SessionId => {
   const { sessionId } = w.listenService.getCurrentSessionData();
@@ -66,10 +67,10 @@ describe("Listen button", () => {
     await w.listenService.act({ action: "start" });
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-    expect(sentTo("listen", "change-listen-capture-state")).toContainEqual({
+    expect(sentTo("listen", "listen:change-capture-state")).toContainEqual({
       status: "start",
     });
-    expect(sentTo("listen", "session-state-changed")).toContainEqual({
+    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
       isActive: true,
       mode: "start",
     });
@@ -100,7 +101,7 @@ describe("Listen button", () => {
 
     await w.listenService.act({ action: "pause" });
     expect(lastResult()).toEqual({ success: true, nextStatus: "paused" });
-    expect(sentTo("listen", "session-state-changed")).toContainEqual({
+    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
       isActive: false,
       mode: "pause",
     });
@@ -108,7 +109,7 @@ describe("Listen button", () => {
 
     await w.listenService.act({ action: "resume" });
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-    expect(sentTo("listen", "session-state-changed")).toContainEqual({
+    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
       isActive: true,
       mode: "resume",
     });
@@ -147,7 +148,7 @@ describe("Listen button", () => {
       success: true,
       nextStatus: "beforeSession",
     });
-    expect(sentTo("listen", "session-state-changed")).toContainEqual({
+    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
       isActive: false,
       mode: "end",
     });
@@ -234,7 +235,7 @@ describe("Starting a session", () => {
       success: false,
       nextStatus: "beforeSession",
     });
-    expect(sentTo("listen", "change-listen-capture-state")).not.toContainEqual({
+    expect(sentTo("listen", "listen:change-capture-state")).not.toContainEqual({
       status: "start",
     });
     expect(soniox.connections).toHaveLength(0);
@@ -279,7 +280,7 @@ describe("Restarting fast", () => {
     await vi.waitFor(() => expect(saved()).toHaveLength(1));
     soniox.partial({ stream: "me", text: "And the second one is still" });
     await vi.waitFor(() =>
-      expect(sentTo("listen", "stt-update")).toContainEqual(
+      expect(sentTo("listen", "listen:stt-update")).toContainEqual(
         expect.objectContaining({ text: "And the second one is still" }),
       ),
     );
@@ -392,7 +393,7 @@ describe("Live transcription", () => {
         w.repositories.conversations.of(sessionId).transcripts(),
       ).toHaveLength(1),
     );
-    const updates = sentTo("listen", "stt-update");
+    const updates = sentTo("listen", "listen:stt-update");
     expect(updates).toContainEqual(
       expect.objectContaining({
         speaker: "Them",
@@ -438,7 +439,7 @@ describe("Live transcription", () => {
     expect(
       w.repositories.conversations.of(sessionId).transcripts()[0],
     ).toMatchObject({ speaker: "Them", text: "Sounds good to me" });
-    expect(sentTo("listen", "stt-update")).not.toContainEqual(
+    expect(sentTo("listen", "listen:stt-update")).not.toContainEqual(
       expect.objectContaining({ text: "<noise>" }),
     );
   });
@@ -493,7 +494,7 @@ describe("Live transcription", () => {
         mimeType: undefined,
       }),
     ).rejects.toThrow("Them STT session not active");
-    expect(sentTo("listen", "system-audio-data")).toEqual([]);
+    expect(sentTo("listen", "audio:system-audio-data")).toEqual([]);
 
     await w.listenService.act({ action: "start" });
 
@@ -509,7 +510,9 @@ describe("Live transcription", () => {
         bytes: Buffer.from("BBBB", "base64"),
       }),
     );
-    expect(sentTo("listen", "system-audio-data")).toEqual([{ data: "BBBB" }]);
+    expect(sentTo("listen", "audio:system-audio-data")).toEqual([
+      { data: "BBBB" },
+    ]);
   });
 
   test("a lease refused for the audio quota stops listening and reports it", async () => {
@@ -524,11 +527,11 @@ describe("Live transcription", () => {
     await w.listenService.act({ action: "start" });
 
     await vi.waitFor(() =>
-      expect(sentTo("header", "stt:quotaExceeded")).toEqual([
+      expect(sentTo("header", "stt:quota-exceeded")).toEqual([
         { resetAt: "2026-11-29T00:00:00.000Z" },
       ]),
     );
-    expect(sentTo("header", "listen:changeSessionResult")).toEqual([
+    expect(sentTo("header", "listen:change-session-result")).toEqual([
       {
         success: false,
         nextStatus: "beforeSession",
@@ -551,7 +554,7 @@ describe("Live transcription", () => {
     await vi.waitFor(() =>
       expect(w.listenService.isSessionActive()).toBe(false),
     );
-    expect(sentTo("header", "stt:quotaExceeded")).toEqual([]);
+    expect(sentTo("header", "stt:quota-exceeded")).toEqual([]);
   });
 });
 
@@ -593,9 +596,9 @@ describe("Live insights", () => {
     await sayTurns(sessionId, turns);
 
     await vi.waitFor(() =>
-      expect(sentTo("listen", "summary-update")).toHaveLength(2),
+      expect(sentTo("listen", "listen:insights")).toHaveLength(2),
     );
-    const [initial, analysis] = sentTo("listen", "summary-update");
+    const [initial, analysis] = sentTo("listen", "listen:insights");
     expect(initial).toEqual({
       summary: [],
       actions: [],
@@ -718,7 +721,7 @@ describe("Live insights", () => {
       await sayTurns(currentSessionId(), turns);
 
       await vi.waitFor(() =>
-        expect(sentTo("listen", "summary-update")).toHaveLength(2),
+        expect(sentTo("listen", "listen:insights")).toHaveLength(2),
       );
       expect(fs.readdirSync(appFolder)).toEqual([]);
     } finally {
@@ -734,9 +737,9 @@ describe("Live insights", () => {
     await sayTurns(currentSessionId(), turns);
 
     await vi.waitFor(() =>
-      expect(sentTo("listen", "summary-update")).toHaveLength(2),
+      expect(sentTo("listen", "listen:insights")).toHaveLength(2),
     );
-    expect(sentTo("listen", "summary-update")[1]).toMatchObject({
+    expect(sentTo("listen", "listen:insights")[1]).toMatchObject({
       summary: [],
       actions: ["✨ What should I say next?", "💬 Suggest follow-up questions"],
       followUps: [
@@ -766,7 +769,7 @@ describe("Live insights", () => {
     await sayTurns(currentSessionId(), turns);
 
     await vi.waitFor(() =>
-      expect(sentTo("listen", "summary-update")).toHaveLength(2),
+      expect(sentTo("listen", "listen:insights")).toHaveLength(2),
     );
     expect(w.chat).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -774,7 +777,7 @@ describe("Live insights", () => {
         role: expect.stringContaining("You are a real-time AI sales assistant"),
       }),
     );
-    expect(sentTo("listen", "summary-update")[1]).toMatchObject({
+    expect(sentTo("listen", "listen:insights")[1]).toMatchObject({
       summary: ["Upsell the team plan"],
       actions: [
         "❗❗ Objection: Price is too high",

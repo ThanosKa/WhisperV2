@@ -467,7 +467,7 @@ export function createSummaryService({
     );
     windows.send({
       window: "listen",
-      channel: "summary-update",
+      channel: "listen:insights",
       args: [{ ...data, presetId: selectedPresetId }],
     });
   };
@@ -606,7 +606,7 @@ export function createSummaryService({
         );
         windows.send({
           window: "listen",
-          channel: "summary-update",
+          channel: "listen:insights",
           args: [
             {
               summary: [],

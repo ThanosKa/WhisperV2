@@ -88,7 +88,7 @@ export function PermissionSetup({
 
   const checkUser = async () => {
     try {
-      const userState = await window.api.common.getCurrentUser();
+      const userState = await window.api.auth.getCurrentUser();
       setIsLoggedIn(userState.isLoggedIn);
       if (!userAnswered.current) void resize();
       userAnswered.current = true;
@@ -182,7 +182,7 @@ export function PermissionSetup({
         <button
           className="absolute top-10 right-10 z-10 flex size-8 animate-permission-close-in cursor-pointer items-center justify-center border-none bg-transparent p-0 text-lead leading-none text-white-a70 transition-[transform,color] duration-(--transition-duration-instant) ease-css [-webkit-app-region:no-drag] hover:text-foreground hover:[transform:scale(1.1)] active:[transform:scale(0.9)]"
           onClick={() =>
-            void window.api.common.quitApplication().catch(() => undefined)
+            void window.api.app.quitApplication().catch(() => undefined)
           }
           title="Close application"
           aria-label="Close application"

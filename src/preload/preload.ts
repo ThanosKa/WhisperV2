@@ -67,13 +67,11 @@ const api = {
     API_BASE_URL: readApiBaseUrlArgument(process.argv) ?? "",
   },
 
-  common: {
-    getCurrentUser: () => invoke({ channel: "get-current-user", args: [] }),
-    startWebappAuth: () => invoke({ channel: "start-webapp-auth", args: [] }),
-
-    quitApplication: () => invoke({ channel: "quit-application", args: [] }),
+  app: {
+    quitApplication: () =>
+      invoke({ channel: "app:quit-application", args: [] }),
     openExternal: (url: string) =>
-      invoke({ channel: "open-external", args: [url] }),
+      invoke({ channel: "app:open-external", args: [url] }),
   },
 
   events: { on },
@@ -84,142 +82,152 @@ const api = {
       sessionId,
     }: {
       action: RecoveryAction;
-      sessionId: InvokeArgs["listen:handleRecoveryAction"][1];
+      sessionId: InvokeArgs["recovery:handle-action"][1];
     }) =>
       invoke({
-        channel: "listen:handleRecoveryAction",
+        channel: "recovery:handle-action",
         args: [action, sessionId],
       }),
     showToast: ({
       sessionInfo,
       headerBounds,
     }: {
-      sessionInfo: InvokeArgs["recovery-toast:show"][0];
-      headerBounds: InvokeArgs["recovery-toast:show"][1];
+      sessionInfo: InvokeArgs["recovery:show-toast"][0];
+      headerBounds: InvokeArgs["recovery:show-toast"][1];
     }) =>
       invoke({
-        channel: "recovery-toast:show",
+        channel: "recovery:show-toast",
         args: [sessionInfo, headerBounds],
       }),
   },
 
   plan: {
-    cancelHide: () => send({ channel: "cancel-hide-plan-window", args: [] }),
-    hide: () => send({ channel: "hide-plan-window", args: [] }),
+    cancelHide: () => send({ channel: "plan:cancel-hide", args: [] }),
+    hide: () => send({ channel: "plan:hide", args: [] }),
     setVisible: ({ visible }: { visible: boolean }) =>
-      send({ channel: "window:showPlanWindow", args: [{ visible }] }),
+      send({ channel: "plan:set-visible", args: [{ visible }] }),
   },
 
   settings: {
-    show: () => send({ channel: "show-settings-window", args: [] }),
-    hide: () => send({ channel: "hide-settings-window", args: [] }),
+    show: () => send({ channel: "settings:show", args: [] }),
+    hide: () => send({ channel: "settings:hide", args: [] }),
     getAppVersion: () =>
       invoke({ channel: "settings:get-app-version", args: [] }),
     checkForUpdates: () =>
-      invoke({ channel: "app:check-for-updates", args: [] }),
-    installUpdate: () => invoke({ channel: "app:install-update", args: [] }),
+      invoke({ channel: "settings:check-for-updates", args: [] }),
+    installUpdate: () =>
+      invoke({ channel: "settings:install-update", args: [] }),
     getContentProtectionStatus: () =>
-      invoke({ channel: "get-content-protection-status", args: [] }),
+      invoke({ channel: "settings:get-content-protection-status", args: [] }),
     toggleContentProtection: () =>
-      invoke({ channel: "toggle-content-protection", args: [] }),
-    getDisplays: () => invoke({ channel: "get-displays", args: [] }),
+      invoke({ channel: "settings:toggle-content-protection", args: [] }),
+    getDisplays: () => invoke({ channel: "settings:get-displays", args: [] }),
     moveToDisplay: ({ displayId }: { displayId: number }) =>
-      invoke({ channel: "move-to-display", args: [displayId] }),
+      invoke({ channel: "settings:move-to-display", args: [displayId] }),
     moveWindowStep: ({
       direction,
     }: {
-      direction: InvokeArgs["move-window-step"][0];
-    }) => invoke({ channel: "move-window-step", args: [direction] }),
+      direction: InvokeArgs["settings:move-window-step"][0];
+    }) => invoke({ channel: "settings:move-window-step", args: [direction] }),
     openPersonalizePage: () =>
-      invoke({ channel: "open-personalize-page", args: [] }),
-    openDbPath: () => invoke({ channel: "settings:open-db-path", args: [] }),
+      invoke({ channel: "settings:open-personalize-page", args: [] }),
+    openDataFolder: () =>
+      invoke({ channel: "settings:open-data-folder", args: [] }),
     showPermissionOnboarding: () =>
-      invoke({ channel: "header:force-show-permission", args: [] }),
-    signOut: () => invoke({ channel: "sign-out", args: [] }),
+      invoke({ channel: "settings:show-permission-onboarding", args: [] }),
+    signOut: () => invoke({ channel: "settings:sign-out", args: [] }),
   },
 
   screenshot: {
-    cancelHide: () =>
-      send({ channel: "cancel-hide-screenshot-window", args: [] }),
-    hide: () => send({ channel: "hide-screenshot-window", args: [] }),
-    show: ({ base64Data, position }: SendArgs["show-screenshot-window"][0]) =>
+    cancelHide: () => send({ channel: "screenshot:cancel-hide", args: [] }),
+    hide: () => send({ channel: "screenshot:hide", args: [] }),
+    show: ({ base64Data, position }: SendArgs["screenshot:show"][0]) =>
       send({
-        channel: "show-screenshot-window",
+        channel: "screenshot:show",
         args: [{ base64Data, position }],
       }),
   },
 
   audio: {
-    sendMicAudio: ({ data, mimeType }: InvokeArgs["listen:sendMicAudio"][0]) =>
-      invoke({ channel: "listen:sendMicAudio", args: [{ data, mimeType }] }),
+    sendMicAudio: ({ data, mimeType }: InvokeArgs["audio:send-mic-audio"][0]) =>
+      invoke({ channel: "audio:send-mic-audio", args: [{ data, mimeType }] }),
     sendSystemAudio: ({
       data,
       mimeType,
-    }: InvokeArgs["listen:sendSystemAudio"][0]) =>
-      invoke({ channel: "listen:sendSystemAudio", args: [{ data, mimeType }] }),
+    }: InvokeArgs["audio:send-system-audio"][0]) =>
+      invoke({
+        channel: "audio:send-system-audio",
+        args: [{ data, mimeType }],
+      }),
     startMacosSystemAudio: () =>
-      invoke({ channel: "listen:startMacosSystemAudio", args: [] }),
+      invoke({ channel: "audio:start-macos-system-audio", args: [] }),
     stopMacosSystemAudio: () =>
-      invoke({ channel: "listen:stopMacosSystemAudio", args: [] }),
+      invoke({ channel: "audio:stop-macos-system-audio", args: [] }),
     isSessionActive: () =>
-      invoke({ channel: "listen:isSessionActive", args: [] }),
+      invoke({ channel: "audio:is-session-active", args: [] }),
   },
 
   header: {
-    getPosition: () => invoke({ channel: "get-header-position", args: [] }),
+    getPosition: () => invoke({ channel: "header:get-position", args: [] }),
     moveTo: ({ x, y }: { x: number; y: number }) =>
-      invoke({ channel: "move-header-to", args: [x, y] }),
-    resize: ({ width, height }: InvokeArgs["resize-header-window"][0]) =>
-      invoke({ channel: "resize-header-window", args: [{ width, height }] }),
-    notifyState: ({ state }: { state: SendArgs["header-state-changed"][0] }) =>
-      send({ channel: "header-state-changed", args: [state] }),
+      invoke({ channel: "header:move-to", args: [x, y] }),
+    resize: ({ width, height }: InvokeArgs["header:resize"][0]) =>
+      invoke({ channel: "header:resize", args: [{ width, height }] }),
+    notifyState: ({ state }: { state: SendArgs["header:notify-state"][0] }) =>
+      send({ channel: "header:notify-state", args: [state] }),
   },
 
   auth: {
-    notifyStarted: () => send({ channel: "auth-started", args: [] }),
+    getCurrentUser: () =>
+      invoke({ channel: "auth:get-current-user", args: [] }),
+    startWebappAuth: () =>
+      invoke({ channel: "auth:start-webapp-auth", args: [] }),
+    notifyStarted: () => send({ channel: "auth:notify-started", args: [] }),
   },
 
   permissions: {
-    check: () => invoke({ channel: "check-system-permissions", args: [] }),
+    check: () => invoke({ channel: "permissions:check", args: [] }),
     requestMicrophone: () =>
-      invoke({ channel: "request-microphone-permission", args: [] }),
+      invoke({ channel: "permissions:request-microphone", args: [] }),
     openSystemPreferences: ({
       pane,
     }: {
-      pane: InvokeArgs["open-system-preferences"][0];
-    }) => invoke({ channel: "open-system-preferences", args: [pane] }),
+      pane: InvokeArgs["permissions:open-system-preferences"][0];
+    }) =>
+      invoke({ channel: "permissions:open-system-preferences", args: [pane] }),
   },
 
   listen: {
     changeSession: ({ buttonText }: { buttonText: ListenButtonText }) =>
-      invoke({ channel: "listen:changeSession", args: [buttonText] }),
+      invoke({ channel: "listen:change-session", args: [buttonText] }),
     isWindowVisible: () =>
-      invoke({ channel: "window:is-visible", args: ["listen"] }),
+      invoke({ channel: "listen:is-window-visible", args: ["listen"] }),
     setWindowVisibility: ({ visible }: { visible: boolean }) =>
       invoke({
-        channel: "window:set-visibility",
+        channel: "listen:set-window-visibility",
         args: [{ name: "listen", visible }],
       }),
     getStrandedSession: () =>
-      invoke({ channel: "listen:getStrandedSession", args: [] }),
+      invoke({ channel: "listen:get-stranded-session", args: [] }),
     adjustWindowHeight: ({ height }: { height: number }) =>
       adjustWindowHeight({ winName: "listen", height }),
     listAnalysisPresets: () =>
-      invoke({ channel: "listen:listAnalysisPresets", args: [] }),
+      invoke({ channel: "listen:list-analysis-presets", args: [] }),
     getAnalysisPreset: () =>
-      invoke({ channel: "listen:getAnalysisPreset", args: [] }),
+      invoke({ channel: "listen:get-analysis-preset", args: [] }),
     setAnalysisPreset: ({
       presetId,
     }: {
-      presetId: InvokeArgs["listen:setAnalysisPreset"][0]["presetId"];
-    }) => invoke({ channel: "listen:setAnalysisPreset", args: [{ presetId }] }),
+      presetId: InvokeArgs["listen:set-analysis-preset"][0]["presetId"];
+    }) =>
+      invoke({ channel: "listen:set-analysis-preset", args: [{ presetId }] }),
     sendQuestionFromSummary: ({ text }: { text: string }) =>
-      invoke({ channel: "ask:sendQuestionFromSummary", args: [text] }),
+      invoke({ channel: "listen:send-question-from-summary", args: [text] }),
   },
 
   ask: {
-    toggle: () => invoke({ channel: "ask:toggleAskButton", args: [] }),
-    close: () => invoke({ channel: "ask:closeAskWindow", args: [] }),
+    toggle: () => invoke({ channel: "ask:toggle", args: [] }),
+    close: () => invoke({ channel: "ask:close", args: [] }),
     adjustWindowHeight: ({ height }: { height: number }) =>
       adjustWindowHeight({ winName: "ask", height }),
     sendQuestion: ({
@@ -232,7 +240,7 @@ const api = {
       webSearchEnabled: boolean;
     }) =>
       invoke({
-        channel: "ask:sendQuestionFromAsk",
+        channel: "ask:send-question",
         args: [text, useScreenCapture, webSearchEnabled],
       }),
     setUseScreenCapture: ({
@@ -240,13 +248,17 @@ const api = {
     }: {
       useScreenCapture: boolean;
     }) =>
-      invoke({ channel: "ask:setUseScreenCapture", args: [useScreenCapture] }),
-    interruptStream: () => invoke({ channel: "ask:interruptStream", args: [] }),
+      invoke({
+        channel: "ask:set-use-screen-capture",
+        args: [useScreenCapture],
+      }),
+    interruptStream: () =>
+      invoke({ channel: "ask:interrupt-stream", args: [] }),
   },
 
   shortcuts: {
     toggleAllWindowsVisibility: () =>
-      invoke({ channel: "shortcut:toggleAllWindowsVisibility", args: [] }),
+      invoke({ channel: "shortcuts:toggle-all-windows-visibility", args: [] }),
   },
 };
 

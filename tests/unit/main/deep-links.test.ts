@@ -113,7 +113,7 @@ describe("deepLinks", () => {
     await settle();
 
     expect(
-      windows.argsSentTo({ window: "header", channel: "auth-failed" }),
+      windows.argsSentTo({ window: "header", channel: "auth:failed" }),
     ).toEqual([[{ message: "Session not found" }]]);
   });
 

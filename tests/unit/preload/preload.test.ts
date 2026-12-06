@@ -22,12 +22,7 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
 const expectedShape = {
   platform: ["isLinux", "isMacOS"],
   env: ["API_BASE_URL"],
-  common: [
-    "getCurrentUser",
-    "startWebappAuth",
-    "quitApplication",
-    "openExternal",
-  ],
+  app: ["quitApplication", "openExternal"],
   events: ["on"],
   recovery: ["handleAction", "showToast"],
   plan: ["cancelHide", "hide", "setVisible"],
@@ -43,7 +38,7 @@ const expectedShape = {
     "moveToDisplay",
     "moveWindowStep",
     "openPersonalizePage",
-    "openDbPath",
+    "openDataFolder",
     "showPermissionOnboarding",
     "signOut",
   ],
@@ -56,7 +51,7 @@ const expectedShape = {
     "isSessionActive",
   ],
   header: ["getPosition", "moveTo", "resize", "notifyState"],
-  auth: ["notifyStarted"],
+  auth: ["getCurrentUser", "startWebappAuth", "notifyStarted"],
   permissions: ["check", "requestMicrophone", "openSystemPreferences"],
   listen: [
     "changeSession",
@@ -104,7 +99,7 @@ describe("window.api", () => {
       "ask",
       "sendQuestion",
       [{ text: "Search it", useScreenCapture: false, webSearchEnabled: true }],
-      "ask:sendQuestionFromAsk",
+      "ask:send-question",
       ["Search it", false, true],
     ],
     [
@@ -114,15 +109,15 @@ describe("window.api", () => {
       "adjust-window-height",
       [{ winName: "ask", height: 420 }],
     ],
-    ["ask", "close", [], "ask:closeAskWindow", []],
+    ["ask", "close", [], "ask:close", []],
     [
       "ask",
       "setUseScreenCapture",
       [{ useScreenCapture: false }],
-      "ask:setUseScreenCapture",
+      "ask:set-use-screen-capture",
       [false],
     ],
-    ["ask", "interruptStream", [], "ask:interruptStream", []],
+    ["ask", "interruptStream", [], "ask:interrupt-stream", []],
     [
       "listen",
       "adjustWindowHeight",
@@ -130,68 +125,68 @@ describe("window.api", () => {
       "adjust-window-height",
       [{ winName: "listen", height: 300 }],
     ],
-    ["listen", "listAnalysisPresets", [], "listen:listAnalysisPresets", []],
-    ["listen", "getAnalysisPreset", [], "listen:getAnalysisPreset", []],
+    ["listen", "listAnalysisPresets", [], "listen:list-analysis-presets", []],
+    ["listen", "getAnalysisPreset", [], "listen:get-analysis-preset", []],
     [
       "listen",
       "sendQuestionFromSummary",
       [{ text: "Define X" }],
-      "ask:sendQuestionFromSummary",
+      "listen:send-question-from-summary",
       ["Define X"],
     ],
-    ["header", "getPosition", [], "get-header-position", []],
-    ["header", "moveTo", [{ x: 412, y: 8 }], "move-header-to", [412, 8]],
+    ["header", "getPosition", [], "header:get-position", []],
+    ["header", "moveTo", [{ x: 412, y: 8 }], "header:move-to", [412, 8]],
     [
       "header",
       "resize",
       [{ width: 600, height: 50 }],
-      "resize-header-window",
+      "header:resize",
       [{ width: 600, height: 50 }],
     ],
     [
       "listen",
       "changeSession",
       [{ buttonText: "Stop" }],
-      "listen:changeSession",
+      "listen:change-session",
       ["Stop"],
     ],
     [
       "listen",
       "setWindowVisibility",
       [{ visible: false }],
-      "window:set-visibility",
+      "listen:set-window-visibility",
       [{ name: "listen", visible: false }],
     ],
-    ["listen", "isWindowVisible", [], "window:is-visible", ["listen"]],
-    ["listen", "getStrandedSession", [], "listen:getStrandedSession", []],
-    ["ask", "toggle", [], "ask:toggleAskButton", []],
+    ["listen", "isWindowVisible", [], "listen:is-window-visible", ["listen"]],
+    ["listen", "getStrandedSession", [], "listen:get-stranded-session", []],
+    ["ask", "toggle", [], "ask:toggle", []],
     [
       "shortcuts",
       "toggleAllWindowsVisibility",
       [],
-      "shortcut:toggleAllWindowsVisibility",
+      "shortcuts:toggle-all-windows-visibility",
       [],
     ],
-    ["permissions", "check", [], "check-system-permissions", []],
+    ["permissions", "check", [], "permissions:check", []],
     [
       "permissions",
       "requestMicrophone",
       [],
-      "request-microphone-permission",
+      "permissions:request-microphone",
       [],
     ],
     [
       "permissions",
       "openSystemPreferences",
       [{ pane: "screen-recording" }],
-      "open-system-preferences",
+      "permissions:open-system-preferences",
       ["screen-recording"],
     ],
     [
       "recovery",
       "handleAction",
       [{ action: "resume", sessionId: "session-1" }],
-      "listen:handleRecoveryAction",
+      "recovery:handle-action",
       ["resume", "session-1"],
     ],
     [
@@ -203,7 +198,7 @@ describe("window.api", () => {
           headerBounds: { x: 1, y: 2, width: 600, height: 50 },
         },
       ],
-      "recovery-toast:show",
+      "recovery:show-toast",
       [
         { id: "session-1", title: "Standup", started_at: null },
         { x: 1, y: 2, width: 600, height: 50 },
@@ -213,41 +208,53 @@ describe("window.api", () => {
       "listen",
       "setAnalysisPreset",
       [{ presetId: "meetings" }],
-      "listen:setAnalysisPreset",
+      "listen:set-analysis-preset",
       [{ presetId: "meetings" }],
     ],
     [
       "settings",
       "moveWindowStep",
       [{ direction: "left" }],
-      "move-window-step",
+      "settings:move-window-step",
       ["left"],
     ],
-    ["settings", "moveToDisplay", [{ displayId: 2 }], "move-to-display", [2]],
     [
-      "common",
+      "settings",
+      "moveToDisplay",
+      [{ displayId: 2 }],
+      "settings:move-to-display",
+      [2],
+    ],
+    [
+      "app",
       "openExternal",
       ["https://example.com"],
-      "open-external",
+      "app:open-external",
       ["https://example.com"],
     ],
     [
       "audio",
       "sendMicAudio",
       [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
-      "listen:sendMicAudio",
+      "audio:send-mic-audio",
       [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
     ],
     [
       "audio",
       "sendSystemAudio",
       [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
-      "listen:sendSystemAudio",
+      "audio:send-system-audio",
       [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
     ],
-    ["audio", "startMacosSystemAudio", [], "listen:startMacosSystemAudio", []],
-    ["audio", "stopMacosSystemAudio", [], "listen:stopMacosSystemAudio", []],
-    ["audio", "isSessionActive", [], "listen:isSessionActive", []],
+    [
+      "audio",
+      "startMacosSystemAudio",
+      [],
+      "audio:start-macos-system-audio",
+      [],
+    ],
+    ["audio", "stopMacosSystemAudio", [], "audio:stop-macos-system-audio", []],
+    ["audio", "isSessionActive", [], "audio:is-session-active", []],
   ])(
     "%s.%s invokes its channel with the same arguments as before",
     (namespace, name, args, channel, sent) => {
@@ -276,37 +283,37 @@ describe("window.api", () => {
       "plan",
       "setVisible",
       [{ visible: true }],
-      "window:showPlanWindow",
+      "plan:set-visible",
       [{ visible: true }],
     ],
     [
       "plan",
       "setVisible",
       [{ visible: false }],
-      "window:showPlanWindow",
+      "plan:set-visible",
       [{ visible: false }],
     ],
     [
       "screenshot",
       "show",
       [{ base64Data: "iVBOR", position: { x: 1, y: 2 } }],
-      "show-screenshot-window",
+      "screenshot:show",
       [{ base64Data: "iVBOR", position: { x: 1, y: 2 } }],
     ],
     [
       "header",
       "notifyState",
       [{ state: "main" }],
-      "header-state-changed",
+      "header:notify-state",
       ["main"],
     ],
-    ["auth", "notifyStarted", [], "auth-started", []],
-    ["settings", "show", [], "show-settings-window", []],
-    ["plan", "cancelHide", [], "cancel-hide-plan-window", []],
-    ["plan", "hide", [], "hide-plan-window", []],
-    ["settings", "hide", [], "hide-settings-window", []],
-    ["screenshot", "cancelHide", [], "cancel-hide-screenshot-window", []],
-    ["screenshot", "hide", [], "hide-screenshot-window", []],
+    ["auth", "notifyStarted", [], "auth:notify-started", []],
+    ["settings", "show", [], "settings:show", []],
+    ["plan", "cancelHide", [], "plan:cancel-hide", []],
+    ["plan", "hide", [], "plan:hide", []],
+    ["settings", "hide", [], "settings:hide", []],
+    ["screenshot", "cancelHide", [], "screenshot:cancel-hide", []],
+    ["screenshot", "hide", [], "screenshot:hide", []],
   ])(
     "%s.%s sends its channel with the same arguments as before",
     (namespace, name, args, channel, sent) => {
@@ -332,11 +339,11 @@ describe("window.api", () => {
     test("passes main's payload to the listener, without the IPC event", () => {
       const listener = vi.fn();
       method({ namespace: "events", name: "on" })({
-        channel: "recovery-toast:show",
+        channel: "recovery:show-toast",
         listener,
       });
 
-      Reflect.apply(registeredListener("recovery-toast:show"), undefined, [
+      Reflect.apply(registeredListener("recovery:show-toast"), undefined, [
         { sender: {} },
         { id: "session-1", title: "Standup", started_at: null },
       ]);
@@ -350,17 +357,17 @@ describe("window.api", () => {
 
     test("returns the function that removes that listener, and no other", () => {
       const unsubscribe = method({ namespace: "events", name: "on" })({
-        channel: "auth-started",
+        channel: "auth:notify-started",
         listener: vi.fn(),
       });
       if (typeof unsubscribe !== "function")
         throw new Error("events.on returned no unsubscribe function");
-      const registered = registeredListener("auth-started");
+      const registered = registeredListener("auth:notify-started");
 
       Reflect.apply(unsubscribe, undefined, []);
 
       expect(electronMock.ipcRenderer.removeListener.mock.calls).toEqual([
-        ["auth-started", registered],
+        ["auth:notify-started", registered],
       ]);
       expect(
         electronMock.ipcRenderer.removeAllListeners,

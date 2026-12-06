@@ -40,31 +40,31 @@ describe("registerWindowIpc", () => {
   test("registers the window channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "adjust-window-height",
-      "get-content-protection-status",
-      "get-displays",
-      "get-header-position",
-      "header:force-show-permission",
-      "move-header-to",
-      "move-to-display",
-      "move-window-step",
-      "open-external",
-      "open-personalize-page",
-      "recovery-toast:show",
-      "resize-header-window",
-      "toggle-content-protection",
-      "window:is-visible",
-      "window:set-visibility",
+      "app:open-external",
+      "header:get-position",
+      "header:move-to",
+      "header:resize",
+      "listen:is-window-visible",
+      "listen:set-window-visibility",
+      "recovery:show-toast",
+      "settings:get-content-protection-status",
+      "settings:get-displays",
+      "settings:move-to-display",
+      "settings:move-window-step",
+      "settings:open-personalize-page",
+      "settings:show-permission-onboarding",
+      "settings:toggle-content-protection",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([
-      "cancel-hide-plan-window",
-      "cancel-hide-screenshot-window",
-      "header-state-changed",
-      "hide-plan-window",
-      "hide-screenshot-window",
-      "hide-settings-window",
-      "show-screenshot-window",
-      "show-settings-window",
-      "window:showPlanWindow",
+      "header:notify-state",
+      "plan:cancel-hide",
+      "plan:hide",
+      "plan:set-visible",
+      "screenshot:cancel-hide",
+      "screenshot:hide",
+      "screenshot:show",
+      "settings:hide",
+      "settings:show",
     ]);
   });
 
@@ -84,7 +84,7 @@ describe("registerWindowIpc", () => {
   test("passes a header drag on as the new position", async () => {
     await fromRenderer({
       method: "handle",
-      channel: "move-header-to",
+      channel: "header:move-to",
       args: [412, 8],
     });
 
@@ -100,7 +100,7 @@ describe("registerWindowIpc", () => {
 
     fromRenderer({
       method: "on",
-      channel: "window:showPlanWindow",
+      channel: "plan:set-visible",
       args: [{ visible: true }],
     });
 
@@ -124,7 +124,10 @@ describe("registerWindowIpc", () => {
   });
 
   test("opens the dashboard's personalize page in the browser", async () => {
-    await fromRenderer({ method: "handle", channel: "open-personalize-page" });
+    await fromRenderer({
+      method: "handle",
+      channel: "settings:open-personalize-page",
+    });
 
     expect(electronMock.shell.openExternal).toHaveBeenCalledWith(
       "http://localhost:4321/personalize",

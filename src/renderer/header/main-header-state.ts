@@ -13,7 +13,7 @@ export type ListenStatus = z.infer<typeof ListenStatusSchema>;
 export function listenStatusOf({
   result,
 }: {
-  result: EventArgs["listen:changeSessionResult"][0];
+  result: EventArgs["listen:change-session-result"][0];
 }): ListenStatus {
   if (!result.success) return "beforeSession";
   const status = ListenStatusSchema.safeParse(result.nextStatus);

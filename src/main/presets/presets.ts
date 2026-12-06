@@ -104,7 +104,11 @@ export function createPresets({
       );
       log.info({ windows: targets.length }, "Sending presets-updated");
       for (const window of targets)
-        windows.send({ window, channel: "presets-updated", args: [notice] });
+        windows.send({
+          window,
+          channel: "listen:presets-updated",
+          args: [notice],
+        });
     }, NOTICE_DEBOUNCE_MS);
   }
 

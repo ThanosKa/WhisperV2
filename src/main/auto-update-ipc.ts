@@ -23,7 +23,7 @@ export function registerAutoUpdateIpc({
   isDevelopment,
 }: AutoUpdateIpcDependencies) {
   handle({
-    channel: "app:check-for-updates",
+    channel: "settings:check-for-updates",
     handler: async () => {
       if (isDevelopment) return updatesDisabledInDevelopment;
       try {
@@ -37,7 +37,7 @@ export function registerAutoUpdateIpc({
   });
 
   handle({
-    channel: "app:install-update",
+    channel: "settings:install-update",
     handler: async () => {
       if (isDevelopment) return updatesDisabledInDevelopment;
       try {

@@ -34,15 +34,15 @@ describe("registerAutoUpdateIpc", () => {
     setup();
 
     expect(channelsRegisteredWith("handle")).toEqual([
-      "app:check-for-updates",
-      "app:install-update",
+      "settings:check-for-updates",
+      "settings:install-update",
     ]);
   });
 
   test("checking asks the updater", async () => {
     const { calls } = setup();
 
-    await expect(invoke("app:check-for-updates")).resolves.toEqual({
+    await expect(invoke("settings:check-for-updates")).resolves.toEqual({
       success: true,
     });
     expect(calls).toEqual(["check"]);
@@ -51,7 +51,7 @@ describe("registerAutoUpdateIpc", () => {
   test("a failed check answers its error", async () => {
     setup({ failCheck: true });
 
-    await expect(invoke("app:check-for-updates")).resolves.toEqual({
+    await expect(invoke("settings:check-for-updates")).resolves.toEqual({
       success: false,
       error: "feed unreachable",
     });
@@ -60,7 +60,7 @@ describe("registerAutoUpdateIpc", () => {
   test("installing closes every window first, then quits into the update and runs it", async () => {
     const { calls, windows } = setup();
 
-    await expect(invoke("app:install-update")).resolves.toEqual({
+    await expect(invoke("settings:install-update")).resolves.toEqual({
       success: true,
     });
 
@@ -71,11 +71,11 @@ describe("registerAutoUpdateIpc", () => {
   test("in development, neither checks nor installs", async () => {
     const { calls, windows } = setup({ isDevelopment: true });
 
-    await expect(invoke("app:check-for-updates")).resolves.toEqual({
+    await expect(invoke("settings:check-for-updates")).resolves.toEqual({
       success: false,
       error: "Development mode - updates disabled",
     });
-    await expect(invoke("app:install-update")).resolves.toEqual({
+    await expect(invoke("settings:install-update")).resolves.toEqual({
       success: false,
       error: "Development mode - updates disabled",
     });

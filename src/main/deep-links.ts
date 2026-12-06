@@ -218,7 +218,7 @@ export function setupDeepLinks({
       );
       windows.send({
         window: "header",
-        channel: "auth-failed",
+        channel: "auth:failed",
         args: [{ message: errorMessage(error) }],
       });
     }

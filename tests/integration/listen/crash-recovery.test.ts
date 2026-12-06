@@ -36,7 +36,7 @@ const sentTo = ({
     .map(([, payload]) => payload);
 
 const lastResult = () =>
-  sentTo({ window: "header", channel: "listen:changeSessionResult" }).at(-1);
+  sentTo({ window: "header", channel: "listen:change-session-result" }).at(-1);
 
 const insight = ({
   summary,
@@ -272,7 +272,7 @@ describe("resume", () => {
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
     await vi.waitFor(() =>
       expect(
-        sentTo({ window: "listen", channel: "force-height-recalc" }),
+        sentTo({ window: "listen", channel: "listen:force-height-recalc" }),
       ).toHaveLength(1),
     );
 
@@ -282,13 +282,13 @@ describe("resume", () => {
       {
         method: "send",
         window: "listen",
-        channel: "stt-update",
+        channel: "listen:stt-update",
         args: [{ ...me, isFinal: true, isPartial: false }],
       },
       {
         method: "send",
         window: "listen",
-        channel: "stt-update",
+        channel: "listen:stt-update",
         args: [{ ...them, isFinal: true, isPartial: false }],
       },
       {
@@ -300,7 +300,7 @@ describe("resume", () => {
       {
         method: "send",
         window: "listen",
-        channel: "summary-update",
+        channel: "listen:insights",
         args: [
           {
             summary: ["Hiring plan"],
@@ -314,7 +314,7 @@ describe("resume", () => {
       {
         method: "send",
         window: "listen",
-        channel: "summary-update",
+        channel: "listen:insights",
         args: [
           {
             summary: ["Hiring plan", "Office move"],
@@ -328,26 +328,26 @@ describe("resume", () => {
       {
         method: "send",
         window: "listen",
-        channel: "change-listen-capture-state",
+        channel: "listen:change-capture-state",
         args: [{ status: "start" }],
       },
       {
         method: "send",
         window: "listen",
-        channel: "session-state-changed",
+        channel: "listen:session-state-changed",
         args: [{ isActive: true, mode: "resume" }],
       },
       { method: "setVisibility", window: "listen", visible: true },
       {
         method: "send",
         window: "header",
-        channel: "listen:changeSessionResult",
+        channel: "listen:change-session-result",
         args: [{ success: true, nextStatus: "inSession" }],
       },
       {
         method: "send",
         window: "listen",
-        channel: "force-height-recalc",
+        channel: "listen:force-height-recalc",
         args: [],
       },
     ]);
@@ -412,10 +412,12 @@ describe("resume", () => {
 
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
 
-    expect(sentTo({ window: "listen", channel: "stt-update" })).toEqual(
+    expect(sentTo({ window: "listen", channel: "listen:stt-update" })).toEqual(
       transcripts.map((line) => ({ ...line, isFinal: true, isPartial: false })),
     );
-    expect(sentTo({ window: "listen", channel: "summary-update" })).toEqual([]);
+    expect(sentTo({ window: "listen", channel: "listen:insights" })).toEqual(
+      [],
+    );
   });
 
   test("shows the analysis rounds with the preset in use", async () => {
@@ -426,7 +428,7 @@ describe("resume", () => {
 
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
 
-    expect(sentTo({ window: "listen", channel: "summary-update" })).toEqual([
+    expect(sentTo({ window: "listen", channel: "listen:insights" })).toEqual([
       {
         ...insight({
           summary: ["Hiring plan"],
@@ -469,7 +471,7 @@ describe("resume", () => {
     });
     expect(soniox.connections).toHaveLength(0);
     expect(
-      sentTo({ window: "header", channel: "listen:changeSessionResult" }),
+      sentTo({ window: "header", channel: "listen:change-session-result" }),
     ).toEqual([{ success: false, nextStatus: "beforeSession" }]);
   });
 });
@@ -490,7 +492,7 @@ describe("crashing again", () => {
     await w.listenService.bootstrapRecovery();
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
 
-    expect(sentTo({ window: "listen", channel: "stt-update" })).toEqual([
+    expect(sentTo({ window: "listen", channel: "listen:stt-update" })).toEqual([
       {
         speaker: "Me",
         text: "Before the crash we discussed hiring",
@@ -510,7 +512,7 @@ describe("crashing again", () => {
         isPartial: false,
       },
     ]);
-    expect(sentTo({ window: "listen", channel: "summary-update" })).toEqual([
+    expect(sentTo({ window: "listen", channel: "listen:insights" })).toEqual([
       {
         ...insight({
           summary: ["Hiring plan"],

@@ -24,9 +24,9 @@ const registered = ({
 describe("handle", () => {
   test("runs the handler with the parsed arguments", async () => {
     const handler = vi.fn();
-    handle({ channel: "move-header-to", handler });
+    handle({ channel: "header:move-to", handler });
 
-    await registered({ method: "handle", channel: "move-header-to" })(412, 8);
+    await registered({ method: "handle", channel: "header:move-to" })(412, 8);
 
     expect(handler).toHaveBeenCalledWith(412, 8);
   });
@@ -55,9 +55,9 @@ describe("handle", () => {
 describe("on", () => {
   test("runs the listener with the parsed arguments", () => {
     const listener = vi.fn();
-    on({ channel: "window:showPlanWindow", listener });
+    on({ channel: "plan:set-visible", listener });
 
-    registered({ method: "on", channel: "window:showPlanWindow" })({
+    registered({ method: "on", channel: "plan:set-visible" })({
       visible: true,
     });
 
@@ -66,9 +66,9 @@ describe("on", () => {
 
   test("drops a payload the schema refuses", () => {
     const listener = vi.fn();
-    on({ channel: "window:showPlanWindow", listener });
+    on({ channel: "plan:set-visible", listener });
 
-    registered({ method: "on", channel: "window:showPlanWindow" })({
+    registered({ method: "on", channel: "plan:set-visible" })({
       visible: "yes",
     });
 

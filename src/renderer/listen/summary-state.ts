@@ -67,7 +67,7 @@ const strings = ({ value }: { value: unknown }): string[] =>
 export function insightOf({
   payload,
 }: {
-  payload: EventArgs["summary-update"][0];
+  payload: EventArgs["listen:insights"][0];
 }): Insight {
   return {
     summary: strings({ value: payload["summary"] }),

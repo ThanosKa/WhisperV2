@@ -9,7 +9,7 @@ describe("registerAppIpc", () => {
   test("registers quit", () => {
     registerAppIpc({ quit: () => undefined });
 
-    expect(channelsRegisteredWith("handle")).toEqual(["quit-application"]);
+    expect(channelsRegisteredWith("handle")).toEqual(["app:quit-application"]);
   });
 
   test("the quit button quits the app", async () => {
@@ -20,7 +20,7 @@ describe("registerAppIpc", () => {
       },
     });
 
-    await fromRenderer({ method: "handle", channel: "quit-application" });
+    await fromRenderer({ method: "handle", channel: "app:quit-application" });
 
     expect(quits).toBe(1);
   });

@@ -12,15 +12,15 @@ export function registerPermissionsIpc({
   >;
 }) {
   handle({
-    channel: "check-system-permissions",
+    channel: "permissions:check",
     handler: () => permissionService.checkSystemPermissions(),
   });
   handle({
-    channel: "request-microphone-permission",
+    channel: "permissions:request-microphone",
     handler: () => permissionService.requestMicrophonePermission(),
   });
   handle({
-    channel: "open-system-preferences",
+    channel: "permissions:open-system-preferences",
     handler: (section) => permissionService.openSystemPreferences(section),
   });
 }

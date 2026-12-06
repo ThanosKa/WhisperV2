@@ -1,4 +1,4 @@
-import type { Citation } from "./ask-state";
+import type { Citation } from "@/shared/ask-thread";
 
 export type CopyBlock =
   | { kind: "question"; text: string }
@@ -10,17 +10,7 @@ const sourcesText = ({ sources }: { sources: readonly Citation[] }): string =>
     ? ""
     : `\n\nSources:${sources.map(({ title, url }) => (title.trim() ? `\n- ${title.trim()}: ${url}` : `\n- ${url}`)).join("")}`;
 
-export function conversationText({
-  blocks,
-  currentQuestion,
-  currentResponse,
-  citations,
-}: {
-  blocks: CopyBlock[];
-  currentQuestion: string;
-  currentResponse: string;
-  citations: Citation[];
-}): string {
+export function conversationText({ blocks }: { blocks: CopyBlock[] }): string {
   const lines = blocks.flatMap((block) => {
     switch (block.kind) {
       case "question": {
@@ -40,9 +30,7 @@ export function conversationText({
         return ["Answer: ", ""];
     }
   });
-  const conversation = lines.join("\n").trim();
-  if (conversation !== "") return conversation;
-  return `Question: ${currentQuestion}\n\nAnswer: ${currentResponse}${sourcesText({ sources: citations })}`;
+  return lines.join("\n").trim();
 }
 
 export function messageCopyText({

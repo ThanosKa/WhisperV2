@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
+import type { Citation } from "@/shared/ask-thread";
 import type { ScreenshotData } from "@/shared/ipc-types";
 import { Markdown } from "@/renderer/shared/markdown/markdown";
 import { ResetAfter } from "@/renderer/shared/reset-after";
 import { ThinkingDots } from "./ask-header";
 import { CheckIcon, CopyIcon, GlobeIcon } from "./ask-icons";
-import type { Citation, SearchStatus } from "./ask-state";
+import type { SearchStatus } from "./ask-state";
 import { messageCopyText } from "./ask-text";
 import { ScreenshotIndicator } from "./screenshot-indicator";
 
@@ -20,8 +21,6 @@ const COPY_ICON =
   "pointer-events-none size-3 text-white-a90 transition-[opacity,scale] duration-(--transition-duration-base) ease-css";
 
 const COPIED_FOR_MS = 1500;
-
-const NO_CITATIONS: Citation[] = [];
 
 function MessageCopyButton({
   visible,
@@ -114,13 +113,11 @@ function Sources({ sources }: { sources: Citation[] }) {
                 void open({ url: citation.url });
               }}
             >
-              <picture className="contents">
-                <img
-                  src={`https://www.google.com/s2/favicons?domain=${hostname}&sz=32`}
-                  alt=""
-                  className="size-4 shrink-0 rounded-sm"
-                />
-              </picture>
+              <GlobeIcon
+                className="size-4 shrink-0 text-zinc-400"
+                width={16}
+                height={16}
+              />
               <div className="flex min-w-0 flex-col">
                 <div className="truncate text-caption font-medium text-white-a90">
                   {citation.title}
@@ -149,7 +146,7 @@ export function AnswerMessage({
   text: string;
   done: boolean;
   sources: Citation[] | null;
-  links: Citation[] | null;
+  links: Citation[];
   contentRef: ({
     id,
     element,
@@ -168,7 +165,7 @@ export function AnswerMessage({
         }}
         className={`${CONTENT} box-border`}
       >
-        <Markdown text={text} citations={links ?? NO_CITATIONS} />
+        <Markdown text={text} citations={links} />
       </div>
       <MessageCopyButton
         visible={done}

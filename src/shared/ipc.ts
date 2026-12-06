@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
+import type { AskScreenshot, AskState } from "./ask-thread";
 import {
   RectangleSchema,
   StrandedSessionInfoSchema,
-  type AskState,
   type DisplayList,
   type Keybinds,
   type ListenResult,
@@ -256,9 +256,7 @@ const event = {
   },
 
   "ask:stateUpdate": { args: z.tuple([result<AskState>()]) },
-  "ask-response-stream-error": {
-    args: z.tuple([z.object({ error: z.string() })]),
-  },
+  "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
   "quota:update": {
     args: z.tuple([
       z.object({

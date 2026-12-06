@@ -8,13 +8,23 @@ export type LlmPayload = {
   [field: string]: unknown;
 };
 
-const ChatResponseSchema = z.object({
-  success: z.boolean().optional(),
-  content: z.unknown(),
-  error: z.string().optional(),
+const ChatAnswerSchema = z.object({
+  success: z.literal(true),
+  content: z.string(),
 });
 
-const ChatContentSchema = z.string();
+const ErrorBodySchema = z.object({
+  success: z.literal(false),
+  error: z.string(),
+});
+
+async function errorText(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => null);
+  const parsed = ErrorBodySchema.safeParse(body);
+  return parsed.success
+    ? `${response.status} ${parsed.data.error}`
+    : `${response.status} ${response.statusText}`;
+}
 
 function validatePayload(payload: LlmPayload): void {
   if (!payload || typeof payload !== "object") {
@@ -68,19 +78,16 @@ export function createLlmClient({
       body: JSON.stringify(payload),
     });
 
-    const body: unknown = await res.json().catch(() => ({}));
-    const data = ChatResponseSchema.safeParse(body);
-    if (!res.ok || !data.success || !data.data.success) {
-      const err =
-        (data.success && data.data.error) || `${res.status} ${res.statusText}`;
-      throw new Error(`LLM chat API error: ${err}`);
+    if (!res.ok) {
+      throw new Error(`LLM chat API error: ${await errorText(res)}`);
     }
-
-    const content = ChatContentSchema.safeParse(data.data.content);
-    if (!content.success) {
+    const answer = ChatAnswerSchema.safeParse(
+      await res.json().catch(() => null),
+    );
+    if (!answer.success) {
       throw new Error("LLM chat API error: the answer has no text content");
     }
-    return { content: content.data };
+    return { content: answer.data.content };
   }
 
   async function stream({
@@ -104,9 +111,7 @@ export function createLlmClient({
     });
 
     if (!response.ok) {
-      throw new Error(
-        `LLM stream API error: ${response.status} ${response.statusText}`,
-      );
+      throw new Error(`LLM stream API error: ${await errorText(response)}`);
     }
 
     return response;

@@ -21,6 +21,10 @@
     "tests/mocks/**/*.ts"
   ],
   // The React renderer has its own tsconfig (DOM, JSX): src/renderer/tsconfig.json.
-  // The audio capture tests have their own: tests/unit/renderer/audio/tsconfig.json.
-  "exclude": ["src/renderer", "tests/unit/renderer/audio"]
+  // The audio capture and markdown tests have their own: tests/unit/renderer/{audio,markdown}/tsconfig.json.
+  "exclude": [
+    "src/renderer",
+    "tests/unit/renderer/audio",
+    "tests/unit/renderer/markdown"
+  ]
 }

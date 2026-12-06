@@ -22,9 +22,6 @@ describe("the header copy button", () => {
         { kind: "question", text: "And tomorrow?" },
         { kind: "answer", text: "Rain.", sources: null },
       ],
-      currentQuestion: "And tomorrow?",
-      currentResponse: "Rain.",
-      citations: [],
     });
 
     expect(text).toBe(
@@ -49,25 +46,9 @@ describe("the header copy button", () => {
         { kind: "question", text: "   " },
         { kind: "waiting" },
       ],
-      currentQuestion: "Q",
-      currentResponse: "",
-      citations: [],
     });
 
     expect(text).toBe("Question: Q\nAnswer:");
-  });
-
-  test("with nothing in the thread, copies main’s question and answer with their citations", () => {
-    const text = conversationText({
-      blocks: [],
-      currentQuestion: "Q",
-      currentResponse: "A",
-      citations: SOURCES.slice(0, 1),
-    });
-
-    expect(text).toBe(
-      "Question: Q\n\nAnswer: A\n\nSources:\n- Athens weather: https://weather.example/athens",
-    );
   });
 });
 

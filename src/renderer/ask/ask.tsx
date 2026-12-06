@@ -1,4 +1,4 @@
-import { useEffectEvent, useReducer, useRef, useState } from "react";
+import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { objectKey } from "@/renderer/shared/object-key";
@@ -9,13 +9,14 @@ import { AskInput } from "./ask-input";
 import {
   askHeader,
   askIndicators,
+  askQuestion,
   askReducer,
   closesOnEscape,
   emptyAsk,
   hasResponse,
   interruptsOnEscape,
   isTypingDue,
-  streamErrorText,
+  shownTurn,
   wordsDue,
   type AskAction,
   type AskView,
@@ -50,16 +51,15 @@ const askViewReducer = (state: AskView, action: AskAction) =>
 
 const scrollMarks = ({ state }: { state: AskView }) => {
   const indicators = askIndicators({ state });
+  const answers = state.turns.flatMap((typed) => {
+    const { answer } = shownTurn({ typed });
+    return answer === null ? [] : [answer];
+  });
   return {
-    questions: state.thread.filter((item) => item.kind === "question").length,
-    answers: state.thread.filter((item) => item.kind === "answer").length,
-    sources: state.thread.filter(
-      (item) => item.kind === "answer" && item.sources !== null,
-    ).length,
-    typed: state.thread.reduce(
-      (total, item) => total + (item.kind === "answer" ? item.shown : 0),
-      0,
-    ),
+    questions: state.turns.length,
+    answers: answers.length,
+    sources: answers.filter((answer) => answer.sources !== null).length,
+    typed: state.turns.reduce((total, typed) => total + typed.shown, 0),
     waiting: indicators.waiting,
     searching: indicators.search !== null,
   };
@@ -132,7 +132,6 @@ export function AskWindow() {
     const field = input.current;
     const text = field?.value.trim() || "Assist me";
     if (field) field.value = "";
-    dispatch({ kind: "send", text });
     window.api.ask
       .sendQuestion({ text, useScreenCapture, webSearchEnabled })
       .catch(() => undefined);
@@ -149,21 +148,18 @@ export function AskWindow() {
   useIpcEvent({
     channel: "ask:stateUpdate",
     listener: (main) => {
-      dispatch({ kind: "main-state", state: main });
+      dispatch({
+        kind: "main-state",
+        state: main,
+        apiBaseUrl: window.api.env.API_BASE_URL,
+      });
       if (main.showTextInput) focusInput();
     },
   });
 
   useIpcEvent({
-    channel: "ask-response-stream-error",
-    listener: ({ error }) =>
-      dispatch({
-        kind: "stream-error",
-        text: streamErrorText({
-          error,
-          apiBaseUrl: window.api.env.API_BASE_URL,
-        }),
-      }),
+    channel: "ask:screenshot",
+    listener: (shot) => dispatch({ kind: "screenshot", ...shot }),
   });
 
   const typingDue = isTypingDue({ state });
@@ -235,10 +231,7 @@ export function AskWindow() {
 
   const interrupt = () => {
     dispatch({ kind: "interrupt-requested" });
-    void window.api.ask
-      .interruptStream()
-      .catch(() => undefined)
-      .finally(() => dispatch({ kind: "stop" }));
+    window.api.ask.interruptStream().catch(() => undefined);
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -267,29 +260,23 @@ export function AskWindow() {
 
   const copyConversation = () => {
     if (copied) return;
-    const blocks = state.thread.flatMap((item): CopyBlock[] => {
-      switch (item.kind) {
-        case "question":
-          return [{ kind: "question", text: item.text }];
-        case "answer":
-          return [
-            {
-              kind: "answer",
-              text: answerContents.current.get(item.id)?.textContent ?? "",
-              sources: item.sources,
-            },
-          ];
-        case "interrupted":
-          return [];
-      }
+    const blocks = state.turns.flatMap((typed): CopyBlock[] => {
+      const { id, question, answer } = shownTurn({ typed });
+      return [
+        { kind: "question", text: question },
+        ...(answer === null
+          ? []
+          : [
+              {
+                kind: "answer" as const,
+                text: answerContents.current.get(id)?.textContent ?? "",
+                sources: answer.sources,
+              },
+            ]),
+      ];
     });
     if (indicators.waiting !== null) blocks.push({ kind: "waiting" });
-    const text = conversationText({
-      blocks,
-      currentQuestion: state.currentQuestion,
-      currentResponse: state.currentResponse,
-      citations: state.citations,
-    });
+    const text = conversationText({ blocks });
     void navigator.clipboard.writeText(text).then(
       () => setCopied(true),
       () => undefined,
@@ -299,9 +286,9 @@ export function AskWindow() {
   return (
     <div className="block h-full w-full cursor-default font-system text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
       <RunOnMount key={objectKey({ object: state })} run={runStateEffects} />
-      {state.analyzeRun !== 0 && (
+      {state.analyzing !== null && (
         <ResetAfter
-          key={state.analyzeRun}
+          key={state.analyzing}
           ms={ANALYZE_MS}
           onElapsed={() => dispatch({ kind: "analyze-elapsed" })}
         />
@@ -313,7 +300,7 @@ export function AskWindow() {
         <AskHeader
           visible={showsResponse}
           header={askHeader({ state })}
-          question={state.currentQuestion}
+          question={askQuestion({ state })}
           copied={copied}
           onCopy={copyConversation}
           onClose={close}
@@ -324,31 +311,26 @@ export function AskWindow() {
           className={`${THREAD} ${showsResponse ? "" : "hidden"}`}
           onScroll={trackScroll}
         >
-          {state.thread.map((item) => {
-            switch (item.kind) {
-              case "question":
-                return (
-                  <QuestionMessage
-                    key={item.id}
-                    text={item.text}
-                    screenshot={item.screenshot}
-                  />
-                );
-              case "answer":
-                return (
+          {state.turns.map((typed) => {
+            const { id, question, screenshot, answer, interrupted } = shownTurn(
+              { typed },
+            );
+            return (
+              <Fragment key={id}>
+                <QuestionMessage text={question} screenshot={screenshot} />
+                {answer !== null && (
                   <AnswerMessage
-                    key={item.id}
-                    id={item.id}
-                    text={item.text.slice(0, item.shown)}
-                    done={item.done}
-                    sources={item.sources}
-                    links={item.citationLinks}
+                    id={id}
+                    text={answer.text}
+                    done={answer.done}
+                    sources={answer.sources}
+                    links={answer.links}
                     contentRef={registerAnswer}
                   />
-                );
-              case "interrupted":
-                return <InterruptedLine key={item.id} />;
-            }
+                )}
+                {interrupted && <InterruptedLine />}
+              </Fragment>
+            );
           })}
           {indicators.search !== null && (
             <SearchLine status={indicators.search} />

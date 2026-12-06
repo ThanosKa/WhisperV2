@@ -20,7 +20,9 @@ export type FakeLlm = {
   llm: Llm;
   readonly payloads: LlmPayload[];
   answer(options: { events: string[]; headers?: Record<string, string> }): void;
+  answerChunks(options: { chunks: (string | Uint8Array)[] }): void;
   fail(options: { error: Error }): void;
+  breakOff(options: { events: string[]; error: Error }): void;
   holdOpen(options: { events: string[] }): void;
 };
 
@@ -69,9 +71,35 @@ export function createFakeLlm(): FakeLlm {
       void replies.push(async (signal) =>
         streamed({ events, signal, ...(headers ? { headers } : {}) }),
       ),
+    answerChunks: ({ chunks }) =>
+      void replies.push(async () => {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            chunks.forEach((chunk) =>
+              controller.enqueue(
+                typeof chunk === "string" ? encoder.encode(chunk) : chunk,
+              ),
+            );
+            controller.close();
+          },
+        });
+        return new Response(body, { headers: RATE_LIMIT_HEADERS });
+      }),
     fail: ({ error }) =>
       void replies.push(async () => {
         throw error;
+      }),
+    breakOff: ({ events, error }) =>
+      void replies.push(async () => {
+        const chunks = events.map(line);
+        const body = new ReadableStream<Uint8Array>({
+          pull(controller) {
+            const chunk = chunks.shift();
+            if (chunk) controller.enqueue(chunk);
+            else controller.error(error);
+          },
+        });
+        return new Response(body, { headers: RATE_LIMIT_HEADERS });
       }),
     holdOpen: ({ events }) =>
       void replies.push(async (signal) =>

@@ -4,7 +4,7 @@ import {
   createAskService,
   type AskServiceDependencies,
 } from "@/main/ask/ask-service";
-import type { AskState } from "@/shared/ipc-types";
+import type { AskState, AskTurn } from "@/shared/ask-thread";
 import type { ScreenshotResult } from "@/main/ask/screen-capture";
 import type { CurrentUser } from "@/main/auth/current-user";
 import type { SessionId } from "@/shared/session-id";
@@ -56,7 +56,10 @@ export function createAskSetup({
       roleText: listen.roleText,
     }),
   };
-  const screen: { captures: number; result: ScreenshotResult } = {
+  const screen: {
+    captures: number;
+    result: ScreenshotResult | Promise<ScreenshotResult>;
+  } = {
     captures: 0,
     result: { success: true, base64: SCREENSHOT },
   };
@@ -82,10 +85,19 @@ export function createAskSetup({
     if (!state) throw new Error("the Ask window was sent no state");
     return state;
   };
-  const streamErrors = () =>
-    windows
-      .argsSentTo({ window: "ask", channel: "ask-response-stream-error" })
-      .map(([{ error }]) => error);
+  const lastTurn = (): AskTurn => {
+    const turn = lastState().thread.at(-1);
+    if (!turn) throw new Error("the Ask window was sent no question");
+    return turn;
+  };
+  const answerText = (): string => {
+    const { answer } = lastTurn();
+    return "text" in answer ? answer.text : "";
+  };
+  const failures = (): string[] =>
+    lastState().thread.flatMap(({ answer }) =>
+      answer.kind === "failed" ? [answer.error] : [],
+    );
   const savedSessions = () =>
     repositories.session.getAllByUserId({ userId: "ann" }).map((session) => ({
       ...session,
@@ -103,7 +115,9 @@ export function createAskSetup({
     screen,
     states,
     lastState,
-    streamErrors,
+    lastTurn,
+    answerText,
+    failures,
     savedSessions,
     close: () => db.close(),
   };

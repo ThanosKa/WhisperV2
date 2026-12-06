@@ -51,21 +51,6 @@ export type Keybinds = Record<KeybindAction, string>;
 
 export type ScreenshotData = { base64: string; timestamp: number };
 
-export type AskState = {
-  isLoading: boolean;
-  isStreaming: boolean;
-  currentQuestion: string;
-  currentResponse: string;
-  showTextInput: boolean;
-  interrupted: boolean;
-  screenshotData: ScreenshotData | null;
-  useScreenCapture: boolean;
-  isSearching: boolean;
-  searchCompleted: boolean;
-  searchQuery: string | null;
-  citations: unknown;
-};
-
 export const StrandedSessionInfoSchema = z.object({
   id: SessionIdSchema,
   title: z.string(),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { LlmClient, LlmPayload } from "@/main/llm/llm-client";
+import { sseData } from "@/main/llm/sse-data";
 import type { ListenService } from "@/main/listen/listen-service";
 import type { Windows } from "@/main/window/window-manager";
 import type { Repositories } from "@/main/db/create-repositories";
@@ -7,11 +8,18 @@ import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { SessionId } from "@/shared/session-id";
-import type { AskState, Outcome } from "@/shared/ipc-types";
+import type { Outcome } from "@/shared/ipc-types";
+import {
+  CitationSchema,
+  type AskAnswer,
+  type AskState,
+  type AskTurn,
+  type Citation,
+} from "@/shared/ask-thread";
 import {
   deriveTitleFromPrompt,
-  detectIntentFromPill,
   expandInsightRequest,
+  parsePrompt,
   resolveProfileForIntent,
 } from "./ask-routing";
 import type { ScreenshotResult } from "./screen-capture";
@@ -35,10 +43,10 @@ export type AskServiceDependencies = {
 
 export type AskService = ReturnType<typeof createAskService>;
 
-const StreamChunkSchema = z.object({
+const StreamEventSchema = z.object({
   status: z.string().optional(),
-  query: z.unknown().optional(),
-  citations: z.unknown().optional(),
+  query: z.string().optional().catch(undefined),
+  citations: z.array(z.unknown()).optional(),
   choices: z
     .array(
       z.object({
@@ -47,25 +55,17 @@ const StreamChunkSchema = z.object({
     )
     .optional(),
 });
+type StreamEvent = z.infer<typeof StreamEventSchema>;
+
+const EMPTY_HISTORY_MARKER = "No conversation history available.";
 
 export const initialAskState = ({
   useScreenCapture,
 }: Pick<AskState, "useScreenCapture">): AskState => ({
-  isLoading: false,
-  isStreaming: false,
-  currentQuestion: "",
-  currentResponse: "",
+  thread: [],
   showTextInput: true,
-  interrupted: false,
-  screenshotData: null,
   useScreenCapture,
-  isSearching: false,
-  searchCompleted: false,
-  searchQuery: null,
-  citations: [],
 });
-
-type SendResult = Outcome;
 
 type Question = {
   userPrompt: string;
@@ -74,15 +74,55 @@ type Question = {
   manual: boolean;
 };
 
-function parseChunk(data: string): z.infer<typeof StreamChunkSchema> | null {
+type Request = {
+  profile: string;
+  text: string;
+  context: { transcript: string; previousItems: string[] } | null;
+  forceSearch: boolean;
+  role: string | null;
+};
+
+function buildPayload({
+  request: { profile, text, context, forceSearch, role },
+  screenshotBase64,
+}: {
+  request: Request;
+  screenshotBase64: string | null;
+}): LlmPayload {
+  return {
+    profile,
+    userContent:
+      screenshotBase64 === null
+        ? text
+        : [
+            { type: "text", text },
+            {
+              type: "image_url",
+              image_url: { url: `data:image/jpeg;base64,${screenshotBase64}` },
+            },
+          ],
+    context,
+    ...(forceSearch ? { forceSearch: true } : {}),
+    ...(role === null ? {} : { role }),
+  };
+}
+
+function parseEvent(data: string): StreamEvent | null {
   let raw: unknown;
   try {
     raw = JSON.parse(data);
   } catch {
     return null;
   }
-  const parsed = StreamChunkSchema.safeParse(raw);
+  const parsed = StreamEventSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
+}
+
+function parseCitations(citations: unknown[]): Citation[] {
+  return citations.flatMap((citation) => {
+    const parsed = CitationSchema.safeParse(citation);
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
 function readerOf(response: Response): ReadableStreamDefaultReader<Uint8Array> {
@@ -93,10 +133,40 @@ function readerOf(response: Response): ReadableStreamDefaultReader<Uint8Array> {
 }
 
 function formatConversationForPrompt(conversationTexts: string[]): string {
-  if (conversationTexts.length === 0) {
-    return "No conversation history available.";
+  return conversationTexts.length === 0
+    ? EMPTY_HISTORY_MARKER
+    : conversationTexts.join("\n");
+}
+
+function hasContent({ answer }: { answer: AskAnswer | undefined }): boolean {
+  switch (answer?.kind) {
+    case undefined:
+      return false;
+    case "waiting":
+    case "streaming":
+      return true;
+    case "done":
+    case "interrupted":
+    case "failed":
+      return answer.text !== "";
   }
-  return conversationTexts.join("\n");
+}
+
+function interrupted({ answer }: { answer: AskAnswer }): AskAnswer {
+  switch (answer.kind) {
+    case "waiting":
+      return { kind: "interrupted", text: "", citations: [] };
+    case "streaming":
+      return {
+        kind: "interrupted",
+        text: answer.text,
+        citations: answer.citations,
+      };
+    case "done":
+    case "interrupted":
+    case "failed":
+      return answer;
+  }
 }
 
 export function createAskService({
@@ -108,10 +178,44 @@ export function createAskService({
   captureScreen,
 }: AskServiceDependencies) {
   let state = initialAskState({ useScreenCapture: true });
-  let abortController: AbortController | null = null;
+  let live: { controller: AbortController; turnId: number } | null = null;
+  let nextTurnId = 1;
 
   const broadcastState = () =>
     windows.send({ window: "ask", channel: "ask:stateUpdate", args: [state] });
+
+  const latestAnswer = () => state.thread.at(-1)?.answer;
+
+  const changeTurn = ({
+    id,
+    change,
+  }: {
+    id: number;
+    change: (turn: AskTurn) => AskTurn;
+  }) => {
+    if (!state.thread.some((turn) => turn.id === id)) return;
+    state = {
+      ...state,
+      thread: state.thread.map((turn) =>
+        turn.id === id ? change(turn) : turn,
+      ),
+    };
+    broadcastState();
+  };
+
+  const setAnswer = ({ id, answer }: { id: number; answer: AskAnswer }) =>
+    changeTurn({ id, change: (turn) => ({ ...turn, answer }) });
+
+  const stopLiveTurn = ({ reason }: { reason: string }) => {
+    if (live === null) return;
+    const { controller, turnId } = live;
+    live = null;
+    controller.abort(reason);
+    changeTurn({
+      id: turnId,
+      change: (turn) => ({ ...turn, answer: interrupted(turn) }),
+    });
+  };
 
   function broadcastQuotaUpdateFromResponse(response: Response) {
     try {
@@ -147,26 +251,17 @@ export function createAskService({
   }
 
   function interruptStream() {
-    if (!abortController) return;
+    if (state.thread.length === 0) return;
     log.info("User interrupted the stream");
-    abortController.abort("User interrupted");
-    abortController = null;
-
-    state = {
-      ...state,
-      isLoading: false,
-      isStreaming: false,
-      showTextInput: true,
-      interrupted: true,
-      screenshotData: null,
-    };
+    stopLiveTurn({ reason: "User interrupted" });
+    state = { ...state, showTextInput: true };
     broadcastState();
   }
 
   function setUseScreenCapture({
     useScreenCapture,
   }: Pick<AskState, "useScreenCapture">) {
-    state.useScreenCapture = useScreenCapture;
+    state = { ...state, useScreenCapture };
   }
 
   async function toggleAskButton({
@@ -184,11 +279,8 @@ export function createAskService({
       return;
     }
 
-    const hasContent =
-      state.isLoading || state.isStreaming || state.currentResponse.length > 0;
-
-    if (askVisible && hasContent) {
-      state.showTextInput = !state.showTextInput;
+    if (askVisible && hasContent({ answer: latestAnswer() })) {
+      state = { ...state, showTextInput: !state.showTextInput };
       broadcastState();
       return;
     }
@@ -197,15 +289,15 @@ export function createAskService({
     } else {
       log.info("Showing hidden Ask window");
       windows.setVisibility({ window: "ask", visible: true });
-      state.showTextInput = true;
+      state = { ...state, showTextInput: true };
       broadcastState();
     }
   }
 
   async function closeAskWindow(): Promise<{ success: true }> {
-    if (abortController) {
-      abortController.abort("Window closed by user");
-      abortController = null;
+    if (live !== null) {
+      live.controller.abort("Window closed by user");
+      live = null;
     }
 
     state = initialAskState({ useScreenCapture: state.useScreenCapture });
@@ -217,9 +309,7 @@ export function createAskService({
   }
 
   function closeIfEmpty() {
-    const hasNoContent =
-      !state.currentResponse && !state.isLoading && !state.isStreaming;
-    if (hasNoContent) void closeAskWindow();
+    if (!hasContent({ answer: latestAnswer() })) void closeAskWindow();
   }
 
   async function ask({
@@ -227,50 +317,38 @@ export function createAskService({
     useScreenCapture,
     webSearchEnabled,
     manual,
-  }: Question): Promise<SendResult> {
-    const userPrompt = rawPrompt.trim();
+  }: Question): Promise<Outcome> {
     const conversationHistoryRaw = listenHistory.getConversationHistory();
 
-    const isSuggestedSearch = userPrompt.startsWith("🌐 Search:");
-    let actualPrompt = userPrompt;
-    const searchForce = webSearchEnabled || isSuggestedSearch;
-
-    if (isSuggestedSearch) {
-      const [label = "", query] = userPrompt
-        .replace("🌐 Search:", "")
-        .trim()
-        .split("|");
-      actualPrompt = (query ?? label).trim();
-    }
+    const parsed = parsePrompt({ prompt: rawPrompt });
+    let actualPrompt = parsed.query;
+    const searchForce = webSearchEnabled || parsed.forceSearch;
 
     const originalPrompt = actualPrompt;
     if (!actualPrompt) {
       actualPrompt = "Help me";
     }
 
+    stopLiveTurn({ reason: "New request received." });
+    const turnId = nextTurnId++;
+    const controller = new AbortController();
+    live = { controller, turnId };
+    const { signal } = controller;
+
     windows.setVisibility({ window: "ask", visible: true });
     state = {
       ...state,
-      isLoading: true,
-      isStreaming: false,
-      isSearching: false,
-      searchCompleted: false,
-      searchQuery: null,
-      citations: [],
-      currentQuestion: actualPrompt,
-      currentResponse: "",
       showTextInput: false,
-      interrupted: false,
-      screenshotData: null,
+      thread: [
+        ...state.thread,
+        {
+          id: turnId,
+          question: actualPrompt,
+          answer: { kind: "waiting" },
+        },
+      ],
     };
     broadcastState();
-
-    if (abortController) {
-      abortController.abort("New request received.");
-    }
-    const controller = new AbortController();
-    abortController = controller;
-    const { signal } = controller;
 
     let sessionId: SessionId | null = null;
 
@@ -328,12 +406,25 @@ export function createAskService({
           ? screenshotResult.base64
           : null;
       }
-      const screenshotTaken = Boolean(screenshotBase64);
-
-      state.screenshotData = screenshotBase64
-        ? { base64: screenshotBase64, timestamp: Date.now() }
-        : null;
-      broadcastState();
+      if (screenshotBase64 !== null) {
+        windows.send({
+          window: "ask",
+          channel: "ask:screenshot",
+          args: [
+            {
+              turnId,
+              screenshot: { base64: screenshotBase64, timestamp: Date.now() },
+            },
+          ],
+        });
+        log.info(
+          {
+            b64Len: screenshotBase64.length,
+            head: screenshotBase64.slice(0, 32),
+          },
+          "Screenshot present",
+        );
+      }
 
       const conversationHistory = formatConversationForPrompt(
         conversationHistoryRaw,
@@ -349,8 +440,7 @@ export function createAskService({
       const expansion = expandInsightRequest({ prompt: actualPrompt });
       log.info({ mode: expansion.mode }, "Expanded intent (heuristic)");
 
-      const explicitIntent =
-        detectIntentFromPill({ prompt: userPrompt }) || expansion.mode;
+      const explicitIntent = parsed.intent || expansion.mode;
       const activePreset = analysisContext.selectedPresetId || null;
 
       log.info({ intent: explicitIntent, preset: activePreset }, "Routing");
@@ -360,158 +450,106 @@ export function createAskService({
         presetId: activePreset,
       });
       const { useConversationContext, shouldIncludeRole } = resolved;
-      let profileToUse = resolved.profileToUse;
-
-      if (manual) {
+      const profile = manual ? "whisper" : resolved.profileToUse;
+      if (manual)
         log.info("Manual Ask detected, forcing default profile: whisper");
-        profileToUse = "whisper";
-      }
 
       const roleContext = analysisContext.roleText;
-      log.info({ chars: roleContext.length }, "Role context length");
-
-      const contextForPrompt = useConversationContext
-        ? conversationHistory
-        : "";
-
-      const userContent = screenshotBase64
-        ? [
-            { type: "text", text: actualPrompt.trim() },
-            {
-              type: "image_url",
-              image_url: { url: `data:image/jpeg;base64,${screenshotBase64}` },
-            },
-          ]
-        : actualPrompt.trim();
-
-      if (screenshotBase64) {
-        log.info(
-          {
-            b64Len: screenshotBase64.length,
-            head: screenshotBase64.slice(0, 32),
-          },
-          "Screenshot present",
-        );
-      }
-
-      let context: { transcript: string; previousItems: string[] } | null =
-        null;
-      if (useConversationContext && contextForPrompt) {
-        context = { transcript: contextForPrompt, previousItems: [] };
-        log.info(
-          {
-            transcriptChars: contextForPrompt.length,
-            previousItems: context.previousItems.length,
-          },
-          "Context built",
-        );
-      }
-
       const includeRole =
-        shouldIncludeRole && roleContext && profileToUse !== "whisper";
-      const payload: LlmPayload = {
-        profile: profileToUse,
-        userContent,
-        context,
+        shouldIncludeRole && roleContext !== "" && profile !== "whisper";
+      log.info(
+        {
+          intent: explicitIntent,
+          roleChars: roleContext.length,
+          includeRole,
+          forceSearch: searchForce,
+        },
+        "Request options",
+      );
+
+      const request: Request = {
+        profile,
+        text: actualPrompt.trim(),
+        context: useConversationContext
+          ? { transcript: conversationHistory, previousItems: [] }
+          : null,
+        forceSearch: searchForce,
+        role: includeRole ? roleContext : null,
       };
-
-      if (searchForce) {
-        payload.forceSearch = true;
-        log.info("Web search enabled for this request (forceSearch=true)");
-      }
-
-      if (includeRole) {
-        payload.role = roleContext;
-        log.info({ intent: explicitIntent }, "Including role context");
-      } else if (!shouldIncludeRole) {
-        log.info(
-          { intent: explicitIntent },
-          "Excluding role context (objective/factual)",
-        );
-      } else if (profileToUse === "whisper") {
-        log.info(
-          "Excluding role context for whisper profile (generic chatbot)",
-        );
-      }
 
       log.info(
         {
-          profile: profileToUse,
-          hasImage: Boolean(screenshotBase64),
-          hasContext: !!context,
-          hasRole: !!payload.role,
+          profile,
+          hasImage: screenshotBase64 !== null,
+          hasContext: request.context !== null,
+          hasRole: request.role !== null,
         },
         "Sending request to LLM",
       );
 
       try {
-        const streamed = await streamAnswer({ payload, sessionId, signal });
+        const streamed = await streamAnswer({
+          payload: buildPayload({ request, screenshotBase64 }),
+          turnId,
+          sessionId,
+          signal,
+        });
         if (streamed.kind === "noWindow")
           return { success: false, error: streamed.error };
-        log.info({ screenshotTaken }, "LLM stream finished");
+        log.info(
+          { screenshot: screenshotBase64 !== null },
+          "LLM stream finished",
+        );
         return { success: true };
       } catch (multimodalError) {
-        if (!screenshotBase64) throw multimodalError;
+        if (screenshotBase64 === null || signal.aborted) throw multimodalError;
 
         log.info(
           { reason: errorMessage(multimodalError) },
           "Multimodal request failed, retrying with text-only",
         );
 
-        const textOnlyPayload: LlmPayload = {
-          profile: profileToUse,
-          userContent: `User Request: ${userPrompt.trim()}`,
-          context,
-        };
-        if (includeRole) {
-          textOnlyPayload.role = roleContext;
-        }
         const streamed = await streamAnswer({
-          payload: textOnlyPayload,
+          payload: buildPayload({ request, screenshotBase64: null }),
+          turnId,
           sessionId,
           signal,
         });
         if (streamed.kind === "noWindow")
           return { success: false, error: streamed.error };
-        log.info({ screenshotTaken }, "LLM stream finished (fallback)");
+        log.info("LLM stream finished (fallback)");
         return { success: true };
       }
     } catch (error) {
-      log.error({ err: error, sessionId }, "Error during message processing");
-      state = {
-        ...state,
-        isLoading: false,
-        isStreaming: false,
-        showTextInput: true,
-      };
-      broadcastState();
-
       const message = errorMessage(error);
-      const msg = message.toLowerCase();
-      if (msg.includes("429") || msg.includes("too many requests")) {
-        windows.send({
-          window: "ask",
-          channel: "ask-response-stream-error",
-          args: [{ error: "quota_exceeded" }],
-        });
-      } else {
-        windows.send({
-          window: "ask",
-          channel: "ask-response-stream-error",
-          args: [{ error: message || "Unknown error occurred" }],
-        });
+      if (signal.aborted) {
+        log.info({ reason: signal.reason, sessionId }, "Request was cancelled");
+        return { success: false, error: message };
       }
-
+      log.error({ err: error, sessionId }, "Error during message processing");
+      if (live?.turnId === turnId) live = null;
+      state = { ...state, showTextInput: true };
+      setAnswer({
+        id: turnId,
+        answer: {
+          kind: "failed",
+          text: "",
+          citations: [],
+          error: message || "Unknown error occurred",
+        },
+      });
       return { success: false, error: message };
     }
   }
 
   async function streamAnswer({
     payload,
+    turnId,
     sessionId,
     signal,
   }: {
     payload: LlmPayload;
+    turnId: number;
     sessionId: SessionId | null;
     signal: AbortSignal;
   }): Promise<{ kind: "streamed" } | { kind: "noWindow"; error: string }> {
@@ -536,91 +574,92 @@ export function createAskService({
         );
     });
 
-    await processStream({ reader, sessionId, signal });
+    await processStream({ reader, turnId, sessionId, signal });
     return { kind: "streamed" };
   }
 
   async function processStream({
     reader,
+    turnId,
     sessionId,
     signal,
   }: {
     reader: ReadableStreamDefaultReader<Uint8Array>;
+    turnId: number;
     sessionId: SessionId | null;
     signal: AbortSignal;
   }): Promise<void> {
-    const decoder = new TextDecoder();
-    let fullResponse = "";
+    let answer: Extract<AskAnswer, { kind: "streaming" }> = {
+      kind: "streaming",
+      text: "",
+      citations: [],
+      searching: false,
+      searchQueries: [],
+    };
     let tokenCount = 0;
+    const show = () => {
+      if (!signal.aborted) setAnswer({ id: turnId, answer });
+    };
 
     try {
-      state.isLoading = false;
-      state.isStreaming = true;
-      broadcastState();
-
+      show();
       log.info("Starting to process LLM response stream");
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+      for await (const data of sseData(reader)) {
+        if (data === "[DONE]") {
+          log.info("LLM stream completed with [DONE] signal");
+          break;
+        }
+        const event = parseEvent(data);
+        if (event === null) continue;
 
-        const lines = decoder
-          .decode(value)
-          .split("\n")
-          .filter((line) => line.trim() !== "");
+        if (event.status === "searching") {
+          const query = event.query?.trim() ?? "";
+          answer = {
+            ...answer,
+            searching: true,
+            searchQueries:
+              query === "" || answer.searchQueries.includes(query)
+                ? answer.searchQueries
+                : [...answer.searchQueries, query],
+          };
+          show();
+          continue;
+        }
 
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const data = line.substring(6);
-          if (data === "[DONE]") {
-            log.info("LLM stream completed with [DONE] signal");
-            return;
-          }
-          const json = parseChunk(data);
-          if (!json) continue;
+        if (event.citations) {
+          answer = {
+            ...answer,
+            citations: parseCitations(event.citations),
+            searching: false,
+          };
+          show();
+          continue;
+        }
 
-          if (json.status === "searching") {
-            state.isSearching = true;
-            state.searchCompleted = false;
-            if (json.query && typeof json.query === "string") {
-              state.searchQuery = json.query.trim();
-            } else if (json.query) {
-              log.warn(
-                { type: typeof json.query, value: json.query },
-                "Unexpected query format received",
-              );
-            }
-            broadcastState();
-            continue;
-          }
-
-          if (json.citations) {
-            state.citations = json.citations;
-            state.isSearching = false;
-            state.searchCompleted = true;
-            broadcastState();
-            continue;
-          }
-
-          const token = json.choices?.[0]?.delta?.content || "";
-          if (token) {
-            if (state.isSearching) {
-              state.isSearching = false;
-              state.searchCompleted = true;
-            }
-
-            tokenCount++;
-            fullResponse += token;
-            state.currentResponse = fullResponse;
-            broadcastState();
-          }
+        const token = event.choices?.[0]?.delta?.content || "";
+        if (token) {
+          tokenCount++;
+          answer = { ...answer, text: answer.text + token, searching: false };
+          show();
         }
       }
 
       log.info(
-        { tokenCount, responseChars: fullResponse.length },
+        { tokenCount, responseChars: answer.text.length },
         "Stream processing completed",
       );
+      if (!signal.aborted) {
+        if (live?.turnId === turnId) live = null;
+        setAnswer({
+          id: turnId,
+          answer: {
+            kind: "done",
+            text: answer.text,
+            citations: answer.citations,
+          },
+        });
+      }
     } catch (streamError) {
       if (signal.aborted) {
         log.info(
@@ -632,25 +671,25 @@ export function createAskService({
           { err: streamError, sessionId },
           "Error while processing stream",
         );
-        windows.send({
-          window: "ask",
-          channel: "ask-response-stream-error",
-          args: [{ error: errorMessage(streamError) }],
+        if (live?.turnId === turnId) live = null;
+        state = { ...state, showTextInput: true };
+        setAnswer({
+          id: turnId,
+          answer: {
+            kind: "failed",
+            text: answer.text,
+            citations: answer.citations,
+            error: errorMessage(streamError),
+          },
         });
       }
     } finally {
-      state.isStreaming = false;
-      if (!signal.aborted) {
-        state.currentResponse = fullResponse;
-        broadcastState();
-      }
-
-      if (fullResponse) {
+      if (answer.text) {
         try {
           repositories.ask.addAiMessage({
             sessionId,
             role: "assistant",
-            content: fullResponse,
+            content: answer.text,
           });
           log.info(
             { sessionId },

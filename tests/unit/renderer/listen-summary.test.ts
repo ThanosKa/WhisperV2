@@ -239,6 +239,15 @@ describe("the insights title", () => {
       "Summary Insights",
     );
   });
+
+  test("with no summary, a sales follow-up from the analysis names the sales insights", () => {
+    expect(
+      titleOf({
+        allSummary: [],
+        allActions: ["📈 Sales Follow-Up: Send pricing", SAY_NEXT, FOLLOW_UP],
+      }),
+    ).toBe("Sales Insights");
+  });
 });
 
 describe("the copied summary", () => {

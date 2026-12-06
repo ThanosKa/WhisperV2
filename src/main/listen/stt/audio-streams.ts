@@ -27,7 +27,7 @@ const log = logger.child({ module: "AudioStreams" });
 
 type Refusal = Exclude<LeaseAnswer, { kind: "lease" }>;
 
-export type StartResult = { kind: "started" } | Refusal;
+export type StartResult = { kind: "started" } | { kind: "cancelled" } | Refusal;
 
 export type TranscriptEvent = UtteranceOutput & { stream: AudioStream };
 
@@ -801,7 +801,7 @@ export function createAudioStreams({
       }
       if (started !== generation) {
         closeLive({ live: next, reason: "closed while starting" });
-        return { kind: "failed", reason: "STT start was cancelled by a stop" };
+        return { kind: "cancelled" };
       }
       session = startSession({ current: next });
       forgetSplits();

@@ -11,11 +11,15 @@ import {
   test,
   vi,
 } from "vitest";
+import { z } from "zod";
 import type { WindowName } from "@/main/window/window-manager";
+import { SessionIdSchema } from "@/shared/session-id";
+import { PREFIX } from "@/shared/summary-prompts";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
   closeSoniox,
+  holdAnswers,
   signedIn,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
@@ -59,7 +63,7 @@ afterEach(async () => {
 
 describe("Listen button", () => {
   test("Listen opens Soniox, starts a listen session and tells both windows", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
     expect(sentTo("listen", "change-listen-capture-state")).toContainEqual({
@@ -92,9 +96,9 @@ describe("Listen button", () => {
   });
 
   test("Stop pauses capture and keeps Soniox open; Resume restarts capture", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
-    await w.listenService.handleListenRequest("Stop");
+    await w.listenService.act({ action: "pause" });
     expect(lastResult()).toEqual({ success: true, nextStatus: "paused" });
     expect(sentTo("listen", "session-state-changed")).toContainEqual({
       isActive: false,
@@ -102,7 +106,7 @@ describe("Listen button", () => {
     });
     expect(w.listenService.isSessionActive()).toBe(true);
 
-    await w.listenService.handleListenRequest("Resume");
+    await w.listenService.act({ action: "resume" });
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
     expect(sentTo("listen", "session-state-changed")).toContainEqual({
       isActive: true,
@@ -111,10 +115,10 @@ describe("Listen button", () => {
   });
 
   test("Listen during an active session reopens the window without new Soniox connections", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const sessionId = w.listenService.getCurrentSessionData().sessionId;
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
     expect(soniox.connections).toHaveLength(2);
@@ -126,7 +130,7 @@ describe("Listen button", () => {
       content:
         '```json\n{"title":"Quarterly planning","summary":"We planned Q3.","key_topics":["budget"],"action_items":["Send deck"]}\n```',
     });
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
     soniox.partial({ stream: "me", text: "Let us plan the third quarter" });
     soniox.endTurn({ stream: "me" });
@@ -137,7 +141,7 @@ describe("Listen button", () => {
     );
     const connections = [soniox.latestOf("me"), soniox.latestOf("them")];
 
-    await w.listenService.handleListenRequest("Done");
+    await w.listenService.act({ action: "finish" });
 
     expect(lastResult()).toEqual({
       success: true,
@@ -178,9 +182,9 @@ describe("Listen button", () => {
     });
   });
 
-  test("Done saves a fallback summary when the LLM answer is not JSON", async () => {
-    w.chat.mockResolvedValue({ content: "Sorry, I cannot help with that." });
-    await w.listenService.handleListenRequest("Listen");
+  test("Done saves a placeholder summary before it ends the session when the LLM answer is not JSON, and keeps the title the user gave (B23)", async () => {
+    const answer = holdAnswers(w);
+    await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
     soniox.partial({ stream: "them", text: "Hello there everyone" });
     soniox.endTurn({ stream: "them" });
@@ -189,13 +193,19 @@ describe("Listen button", () => {
         w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
       ).toHaveLength(1),
     );
+    w.repositories.session.updateTitle({
+      id: SessionIdSchema.parse(sessionId),
+      title: "Renamed during the call",
+    });
 
-    await w.listenService.handleListenRequest("Done");
+    await w.listenService.act({ action: "finish" });
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
+    answer("Sorry, I cannot help with that.");
 
     await vi.waitFor(() =>
-      expect(
-        w.repositories.summary.getSummaryBySessionId(sessionId),
-      ).not.toBeNull(),
+      expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
     );
     expect(
       w.repositories.summary.getSummaryBySessionId(sessionId),
@@ -205,13 +215,9 @@ describe("Listen button", () => {
       bullet_json: '["Meeting recorded"]',
       action_json: "[]",
     });
-  });
-
-  test("an unknown button text is rejected and reported to the header", async () => {
-    await expect(w.listenService.handleListenRequest("Pause")).rejects.toThrow(
-      "unknown listenButtonText: Pause",
+    expect(w.repositories.session.getById(sessionId)?.title).toBe(
+      "Renamed during the call",
     );
-    expect(lastResult()).toEqual({ success: false });
   });
 });
 
@@ -220,7 +226,7 @@ describe("Starting a session", () => {
     w.user.current = { kind: "signedOut" };
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     try {
-      const request = w.listenService.handleListenRequest("Listen");
+      const request = w.listenService.act({ action: "start" });
       await vi.runAllTimersAsync();
       await request;
     } finally {
@@ -240,13 +246,117 @@ describe("Starting a session", () => {
 });
 
 describe("Restarting fast", () => {
+  test("quitting while the lease is on its way takes no second lease", async () => {
+    const releaseLeases = w.whisperApp.holdLeases();
+    const starting = w.listenService.act({ action: "start" });
+    await vi.waitFor(() =>
+      expect(w.whisperApp.requests).toContain("POST /api/stt/lease"),
+    );
+
+    const quitting = w.listenService.stopAudioCapture();
+    releaseLeases();
+    await Promise.all([starting, quitting]);
+    await settle();
+
+    expect(
+      w.whisperApp.requests.filter(
+        (request) => request === "POST /api/stt/lease",
+      ),
+    ).toHaveLength(1);
+    expect(w.listenService.isSessionActive()).toBe(false);
+    expect(lastResult()).toEqual({
+      success: false,
+      nextStatus: "beforeSession",
+    });
+  });
+
+  test("quitting while someone speaks saves their words and leaves the session to offer next time", async () => {
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+    const saved = () =>
+      w.repositories.stt
+        .getAllTranscriptsBySessionId(sessionId)
+        .map((row) => row.text);
+    soniox.partial({ stream: "me", text: "The first sentence is done" });
+    soniox.endTurn({ stream: "me" });
+    await vi.waitFor(() => expect(saved()).toHaveLength(1));
+    soniox.partial({ stream: "me", text: "And the second one is still" });
+    await vi.waitFor(() =>
+      expect(sentTo("listen", "stt-update")).toContainEqual(
+        expect.objectContaining({ text: "And the second one is still" }),
+      ),
+    );
+
+    await w.listenService.stopAudioCapture();
+
+    expect(saved()).toEqual([
+      "The first sentence is done",
+      "And the second one is still",
+    ]);
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
+    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.listenService.getCurrentSessionData().sessionId).toBeNull();
+  });
+
+  test("quitting during Done waits for the session to end and its summary to be saved", async () => {
+    w.chat.mockResolvedValue({
+      content: '{"title":"Planning","summary":"We planned."}',
+    });
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+    soniox.partial({ stream: "me", text: "Let us plan the quarter" });
+    soniox.endTurn({ stream: "me" });
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+      ).toHaveLength(1),
+    );
+
+    const finishing = w.listenService.act({ action: "finish" });
+    await w.listenService.stopAudioCapture();
+
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
+      expect.any(Number),
+    );
+    expect(
+      w.repositories.summary.getSummaryBySessionId(sessionId),
+    ).toMatchObject({ tldr: "We planned." });
+    await finishing;
+  });
+
+  test("Listen while the last Done's summary is being written starts a new session, which the summary leaves open", async () => {
+    const answer = holdAnswers(w);
+    await w.listenService.act({ action: "start" });
+    const done = currentSessionId();
+    soniox.partial({ stream: "me", text: "The first meeting" });
+    soniox.endTurn({ stream: "me" });
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.stt.getAllTranscriptsBySessionId(done),
+      ).toHaveLength(1),
+    );
+    await w.listenService.act({ action: "finish" });
+
+    await w.listenService.act({ action: "start" });
+    const next = currentSessionId();
+    answer();
+
+    expect(next).not.toBe(done);
+    await vi.waitFor(() =>
+      expect(w.repositories.session.getById(done)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
+    );
+    expect(w.repositories.session.getById(next)?.ended_at).toBeNull();
+  });
+
   test("a quick Done then Listen keeps the new session when the old socket closes late", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const old = soniox.latestOf("me");
     old.holdIncoming();
 
-    await w.listenService.handleListenRequest("Done");
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "finish" });
+    await w.listenService.act({ action: "start" });
     const fresh = soniox.latestOf("me");
     expect(fresh).not.toBe(old);
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
@@ -273,7 +383,7 @@ describe("Restarting fast", () => {
 
 describe("Live transcription", () => {
   test("partials go to the window, and a completed turn is saved and shown as final", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
 
     soniox.partial({ stream: "them", text: "How is the" });
@@ -313,7 +423,7 @@ describe("Live transcription", () => {
   });
 
   test("noise and very short turns are not saved", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
 
     soniox.partial({ stream: "me", text: "<noise>" });
@@ -337,7 +447,7 @@ describe("Live transcription", () => {
   });
 
   test("Soniox messages that are not JSON, or have nothing to show, are ignored", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
 
     soniox.latestOf("me").sendRaw("not json");
@@ -364,7 +474,7 @@ describe("Live transcription", () => {
       error: "User STT session not active",
     });
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const result = await w.listenService.handleSendMicAudioContent({
       data: "AAAA",
       mimeType: "audio/pcm;rate=24000",
@@ -388,7 +498,7 @@ describe("Live transcription", () => {
     ).rejects.toThrow("Them STT session not active");
     expect(sentTo("listen", "system-audio-data")).toEqual([]);
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     const result = await w.listenService.handleSendSystemAudioContent({
       data: "BBBB",
@@ -414,22 +524,25 @@ describe("Live transcription", () => {
       },
     });
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     await vi.waitFor(() =>
       expect(sentTo("header", "stt:quotaExceeded")).toEqual([
         { resetAt: "2026-11-29T00:00:00.000Z" },
       ]),
     );
-    expect(lastResult()).toEqual({
-      success: false,
-      nextStatus: "beforeSession",
-    });
+    expect(sentTo("header", "listen:changeSessionResult")).toEqual([
+      {
+        success: false,
+        nextStatus: "beforeSession",
+        error: "STT_AUDIO_QUOTA_EXCEEDED",
+      },
+    ]);
     expect(w.listenService.isSessionActive()).toBe(false);
   });
 
   test("Soniox refusing an open stream ends the session without a quota message", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     soniox.latestOf("me").send({
       error_code: 500,
@@ -475,9 +588,9 @@ describe("Live insights", () => {
     "Then let us agree on OKR targets for the team today",
   ];
 
-  test("after enough conversation the LLM analysis is shown in the window and saved for recovery", async () => {
+  test("after enough conversation the LLM analysis is shown in the window and saved for recovery, with no session summary before Done (B10)", async () => {
     w.chat.mockResolvedValue({ content: analysisAnswer });
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
 
     await sayTurns(sessionId, turns);
@@ -540,21 +653,63 @@ describe("Live insights", () => {
         sections: [],
       },
     });
-    expect(
-      w.repositories.summary.getSummaryBySessionId(sessionId),
-    ).toMatchObject({
-      model: "server",
-      tldr: "Budget is tight this quarter",
-      action_json: JSON.stringify([
-        "❓ Who owns the launch?",
-        "📘 Define OKR",
-        "🌐 Search: market size 2026",
-      ]),
-    });
+    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
     expect(w.listenService.getCurrentSessionData()).toMatchObject({
       totalTexts: 3,
       analysisData: { conversationLength: 3 },
     });
+  });
+
+  test("when the meeting summary cannot be made at Done, the latest analysis round is saved in its place before the session ends", async () => {
+    w.chat.mockImplementation(async ({ profile }) => {
+      if (profile === "comprehensive_summary")
+        throw new Error("LLM chat API error: 500 Internal Server Error");
+      return { content: analysisAnswer };
+    });
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+    await sayTurns(sessionId, turns);
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.summary.getAllInsightsBySessionId(sessionId),
+      ).toHaveLength(1),
+    );
+
+    const fail = holdAnswers(w);
+
+    await w.listenService.act({ action: "finish" });
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
+    fail();
+
+    await vi.waitFor(() =>
+      expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
+    );
+    expect(
+      w.repositories.summary.getSummaryBySessionId(sessionId),
+    ).toMatchObject({
+      model: "latest_insights",
+      tldr: "Key points from the last live analysis.",
+      bullet_json: JSON.stringify(["Budget is tight this quarter"]),
+    });
+    const actionItems = z
+      .array(z.string())
+      .parse(
+        JSON.parse(
+          w.repositories.summary.getSummaryBySessionId(sessionId)
+            ?.action_json ?? "null",
+        ),
+      );
+    const pills = Object.values(PREFIX);
+    for (const item of actionItems)
+      expect(
+        pills.some((prefix) => item.startsWith(prefix)),
+        item,
+      ).toBe(false);
+    expect(w.repositories.session.getById(sessionId)?.title).toMatch(
+      /^Session @ /,
+    );
   });
 
   test("an analysis round leaves no file in the folder the app runs from", async () => {
@@ -563,7 +718,7 @@ describe("Live insights", () => {
     process.chdir(appFolder);
     try {
       w.chat.mockResolvedValue({ content: analysisAnswer });
-      await w.listenService.handleListenRequest("Listen");
+      await w.listenService.act({ action: "start" });
 
       await sayTurns(currentSessionId(), turns);
 
@@ -579,7 +734,7 @@ describe("Live insights", () => {
 
   test("a non-JSON analysis answer shows the default actions", async () => {
     w.chat.mockResolvedValue({ content: "I could not analyse this." });
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     await sayTurns(currentSessionId(), turns);
 
@@ -607,7 +762,7 @@ describe("Live insights", () => {
         ],
       }),
     });
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const preset = await w.listenService.setAnalysisPreset({
       presetId: "sales",
     });

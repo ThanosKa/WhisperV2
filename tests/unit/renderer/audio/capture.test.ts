@@ -81,6 +81,8 @@ const world = {
   userMediaRequests: [] as MediaStreamConstraints[],
   displayMediaRequests: [] as (DisplayMediaStreamOptions | undefined)[],
   micGate: null as Deferred<void> | null,
+  sessionGate: null as Deferred<void> | null,
+  macosGate: null as Deferred<void> | null,
   displayTracks: ["video", "audio"] as ("audio" | "video")[],
   sessionActive: true,
   macosStart: { success: true, error: null } as {
@@ -118,9 +120,13 @@ const media: CaptureMedia = {
 
 const api = {
   audio: {
-    isSessionActive: async () => world.sessionActive,
+    isSessionActive: async () => {
+      await world.sessionGate?.promise;
+      return world.sessionActive;
+    },
     startMacosSystemAudio: async () => {
       world.macosStarts += 1;
+      await world.macosGate?.promise;
       return world.macosStart;
     },
     stopMacosSystemAudio: async () => {
@@ -159,6 +165,8 @@ beforeEach(() => {
   world.userMediaRequests = [];
   world.displayMediaRequests = [];
   world.micGate = null;
+  world.sessionGate = null;
+  world.macosGate = null;
   world.displayTracks = ["video", "audio"];
   world.sessionActive = true;
   world.macosStart = { success: true, error: null };
@@ -300,6 +308,63 @@ describe("macOS", () => {
     expect(world.sentSystem).toEqual([]);
   });
 
+  test("Stop while main is asked whether Listen is on starts no SystemAudioDump", async () => {
+    world.sessionGate = deferred<void>();
+    const macos = capture("macos");
+    const starting = macos.start();
+
+    macos.stop();
+    world.sessionGate.resolve();
+    await starting;
+
+    expect(world.macosStarts).toBe(0);
+    expect(world.userMediaRequests).toEqual([]);
+  });
+
+  test("an old Start that finishes after Stop and a new Start does not stop the new SystemAudioDump", async () => {
+    const firstDump = deferred<void>();
+    world.macosGate = firstDump;
+    const macos = capture("macos");
+    const first = macos.start();
+    await vi.waitFor(() => expect(world.macosStarts).toBe(1));
+
+    macos.stop();
+    world.macosGate = null;
+    await macos.start();
+    firstDump.resolve();
+    await first;
+    await settle();
+
+    expect(world.macosStarts).toBe(2);
+    expect(world.macosStops).toBe(0);
+
+    macos.stop();
+    await settle();
+    expect(world.macosStops).toBe(1);
+  });
+
+  test("Stop twice stops SystemAudioDump once", async () => {
+    const macos = capture("macos");
+    await macos.start();
+
+    macos.stop();
+    macos.stop();
+    await settle();
+
+    expect(world.macosStops).toBe(1);
+  });
+
+  test("closing the Listen window releases what a running capture holds", async () => {
+    const macos = capture("macos");
+    await macos.start();
+
+    macos.dispose();
+    await settle();
+
+    expectEverythingReleased();
+    expect(world.macosStops).toBe(1);
+  });
+
   test("when SystemAudioDump does not start, asks main once and opens no microphone", async () => {
     world.macosStart = { success: false, error: "spawn failed" };
 
@@ -380,6 +445,20 @@ describe.each(["macos", "windows", "linux"] as const)("%s", (platform) => {
     await settle();
 
     expect(world.micStreams).toHaveLength(1);
+    expect(world.tracks.filter((track) => !track.stopped)).toEqual([]);
+    expect(world.contexts.map((context) => context.state)).not.toContain(
+      "running",
+    );
+  });
+
+  test("Start twice then Stop releases what both Starts opened", async () => {
+    const running = capture(platform);
+    const first = running.start();
+    const second = running.start();
+    running.stop();
+    await Promise.all([first, second]);
+    await settle();
+
     expect(world.tracks.filter((track) => !track.stopped)).toEqual([]);
     expect(world.contexts.map((context) => context.state)).not.toContain(
       "running",

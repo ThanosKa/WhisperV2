@@ -2,9 +2,24 @@ import { handle } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { Presets } from "@/main/presets/presets";
+import type { ListenButtonText } from "@/shared/ipc";
+import type { ListenAction } from "./listen-session";
 import type { ListenService } from "./listen-service";
 
 const log = logger.child({ module: "ListenIpc" });
+
+export function actionOf(buttonText: ListenButtonText): ListenAction {
+  switch (buttonText) {
+    case "Listen":
+      return "start";
+    case "Stop":
+      return "pause";
+    case "Resume":
+      return "resume";
+    case "Done":
+      return "finish";
+  }
+}
 
 export function registerListenIpc({
   listenService,
@@ -17,7 +32,7 @@ export function registerListenIpc({
     | "handleStartMacosAudio"
     | "handleStopMacosAudio"
     | "isSessionActive"
-    | "handleListenRequest"
+    | "act"
     | "setAnalysisPreset"
     | "handleRecoveryAction"
     | "getStrandedSessionInfo"
@@ -51,7 +66,7 @@ export function registerListenIpc({
     handler: async (listenButtonText) => {
       log.info({ listenButtonText }, "listen:changeSession from main header");
       try {
-        await listenService.handleListenRequest(listenButtonText);
+        await listenService.act({ action: actionOf(listenButtonText) });
         return { success: true };
       } catch (error) {
         log.error(

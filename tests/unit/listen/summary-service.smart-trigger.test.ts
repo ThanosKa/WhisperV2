@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import {
@@ -240,5 +240,54 @@ describe("the analysis preset", () => {
       selectedPresetId: null,
       roleText: "",
     });
+  });
+});
+
+describe("a session resumed after a restart (B26)", () => {
+  const saved = (line: string) => ({
+    summary: [line],
+    actions: [],
+    followUps: [],
+    sections: [],
+  });
+
+  test("numbers its next analysis round after the saved ones, so recovery reads it as the latest", async () => {
+    repositories.summary.saveInsight({
+      sessionId,
+      analysisRound: 1,
+      payload: saved("Round one"),
+    });
+    repositories.summary.saveInsight({
+      sessionId,
+      analysisRound: 2,
+      payload: saved("Round two"),
+    });
+    build();
+
+    await say([short, short, long]);
+
+    await vi.waitFor(() =>
+      expect(
+        repositories.summary.getAllInsightsBySessionId(sessionId),
+      ).toHaveLength(3),
+    );
+    const rounds = repositories.summary.getAllInsightsBySessionId(sessionId);
+    expect(rounds.map((round) => round.analysis_round)).toEqual([1, 2, 3]);
+    expect(rounds.at(-1)?.payload.summary).toEqual([
+      "The team agreed on a plan",
+    ]);
+  });
+
+  test("an analysis round saves no session summary: only Done or finalize writes one (B10)", async () => {
+    build();
+
+    await say([short, short, long]);
+
+    await vi.waitFor(() =>
+      expect(
+        repositories.summary.getAllInsightsBySessionId(sessionId),
+      ).toHaveLength(1),
+    );
+    expect(repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
   });
 });

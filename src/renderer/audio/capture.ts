@@ -220,6 +220,7 @@ export function createAudioCapture({
 
   async function startMacos(held: Held): Promise<void> {
     await requireActiveSession();
+    if (held.stopped) return;
     log.info({ message: "Starting macOS capture with SystemAudioDump" });
     const started = await window.api.audio.startMacosSystemAudio();
     if (!started.success)
@@ -227,6 +228,7 @@ export function createAudioCapture({
     hold({
       held,
       release: () => {
+        if (running !== held && !running.stopped) return;
         window.api.audio.stopMacosSystemAudio().catch((error: unknown) => {
           log.error({
             message: "Error stopping macOS audio",
@@ -334,6 +336,7 @@ export function createAudioCapture({
     },
 
     dispose() {
+      releaseAll(running);
       stopListening();
     },
   };

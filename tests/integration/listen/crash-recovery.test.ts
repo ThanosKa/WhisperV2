@@ -8,6 +8,7 @@ import {
   test,
   vi,
 } from "vitest";
+import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import type { InsightPayload } from "@/main/listen/summary/insights-repository";
 import type { WindowName } from "@/main/window/window-manager";
 import type { SessionId } from "@/shared/session-id";
@@ -15,6 +16,7 @@ import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
   closeSoniox,
+  holdAnswers,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
@@ -136,11 +138,11 @@ describe("finding a session left open", () => {
   });
 
   test("a session the user ended with Done is not offered at the next start", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const { sessionId } = w.listenService.getCurrentSessionData();
     if (!sessionId) throw new Error("No listen session");
     await say({ sessionId, text: "A meeting that ended normally", count: 1 });
-    await w.listenService.handleListenRequest("Done");
+    await w.listenService.act({ action: "finish" });
 
     await restartApp();
     await w.listenService.bootstrapRecovery();
@@ -152,7 +154,7 @@ describe("finding a session left open", () => {
   });
 
   test("a session the app quit during is offered at the next start", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const { sessionId } = w.listenService.getCurrentSessionData();
     if (!sessionId) throw new Error("No listen session");
     await say({
@@ -230,7 +232,7 @@ describe("finding a session left open", () => {
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     expect(lastResult()).toEqual({
       success: false,
@@ -248,7 +250,7 @@ describe("finding a session left open", () => {
 });
 
 describe("resume", () => {
-  test("sends the windows these events, in this order", async () => {
+  test("sends the windows these events, in this order, the analysis rounds oldest first so the latest shows (B05)", async () => {
     const sessionId = leaveSessionOpen({
       insights: [
         insight({ summary: ["Hiring plan"], actions: ["❓ When do we hire?"] }),
@@ -297,9 +299,9 @@ describe("resume", () => {
         channel: "summary-update",
         args: [
           {
-            summary: ["Hiring plan", "Office move"],
-            actions: [],
-            followUps: ["📝 Show summary"],
+            summary: ["Hiring plan"],
+            actions: ["❓ When do we hire?"],
+            followUps: [],
             sections: [],
             presetId: null,
           },
@@ -311,9 +313,9 @@ describe("resume", () => {
         channel: "summary-update",
         args: [
           {
-            summary: ["Hiring plan"],
-            actions: ["❓ When do we hire?"],
-            followUps: [],
+            summary: ["Hiring plan", "Office move"],
+            actions: [],
+            followUps: ["📝 Show summary"],
             sections: [],
             presetId: null,
           },
@@ -447,7 +449,7 @@ describe("resume", () => {
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
   });
 
-  test("when no lease can be had, it reports the failure", async () => {
+  test("when no lease can be had, it reports the failure and leaves the header before the session", async () => {
     w.whisperApp.refuseLeasesWith({ status: 503, body: {} });
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
@@ -464,7 +466,7 @@ describe("resume", () => {
     expect(soniox.connections).toHaveLength(0);
     expect(
       sentTo({ window: "header", channel: "listen:changeSessionResult" }),
-    ).toEqual([]);
+    ).toEqual([{ success: false, nextStatus: "beforeSession" }]);
   });
 });
 
@@ -505,7 +507,6 @@ describe("crashing again", () => {
       },
     ]);
     expect(sentTo({ window: "listen", channel: "summary-update" })).toEqual([
-      { ...insight({ summary: ["After the first crash"] }), presetId: null },
       {
         ...insight({
           summary: ["Hiring plan"],
@@ -513,6 +514,7 @@ describe("crashing again", () => {
         }),
         presetId: null,
       },
+      { ...insight({ summary: ["After the first crash"] }), presetId: null },
     ]);
     expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
   });
@@ -606,12 +608,91 @@ describe("finalize", () => {
       ),
     );
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
     expect(w.listenService.getCurrentSessionData().sessionId).not.toBe(
       sessionId,
     );
+  });
+});
+
+describe("quitting while work is still running", () => {
+  const QUIT_WAIT_MS = productionSttTiming.finishTimeoutMs;
+
+  test("a session whose Done summary is cut off at quit is offered at the next start", async () => {
+    holdAnswers(w);
+    await w.listenService.act({ action: "start" });
+    const { sessionId } = w.listenService.getCurrentSessionData();
+    if (!sessionId) throw new Error("No listen session");
+    await say({ sessionId, text: "We decided before the app quit", count: 1 });
+    await w.listenService.act({ action: "finish" });
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const quitting = w.listenService.stopAudioCapture();
+    await vi.advanceTimersByTimeAsync(QUIT_WAIT_MS);
+    await quitting;
+    vi.useRealTimers();
+    w.windows.reset();
+    w.listenService = w.restart();
+    await w.listenService.bootstrapRecovery();
+
+    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.listenService.getStrandedSessionInfo()).toMatchObject({
+      id: sessionId,
+    });
+  });
+
+  test("quit waits at most 5 s in total for closing streams and a summary together", async () => {
+    const answer = holdAnswers(w);
+    const sessionId = leaveSessionOpen();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({
+      action: "finalize",
+      sessionId,
+    });
+    await w.listenService.act({ action: "start" });
+    const held = [soniox.latestOf("me"), soniox.latestOf("them")];
+    held.forEach((connection) => connection.holdIncoming());
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let quit = false;
+    const quitting = w.listenService.stopAudioCapture().then(() => {
+      quit = true;
+    });
+    await vi.advanceTimersByTimeAsync(QUIT_WAIT_MS - 1);
+    expect(quit).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(quit).toBe(true);
+
+    vi.useRealTimers();
+    held.forEach((connection) => connection.releaseIncoming());
+    answer();
+    await quitting;
+  });
+
+  test("Listen while a stranded session's summary is being written starts a new session", async () => {
+    const answer = holdAnswers(w);
+    const strandedId = leaveSessionOpen();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({
+      action: "finalize",
+      sessionId: strandedId,
+    });
+
+    await w.listenService.act({ action: "start" });
+    const { sessionId } = w.listenService.getCurrentSessionData();
+    answer();
+
+    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(sessionId).not.toBe(strandedId);
+    await vi.waitFor(() =>
+      expect(w.repositories.session.getById(strandedId)?.ended_at).toEqual(
+        expect.any(Number),
+      ),
+    );
+    if (!sessionId) throw new Error("No listen session");
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
   });
 });
 

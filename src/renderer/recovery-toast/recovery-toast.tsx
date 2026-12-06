@@ -1,43 +1,11 @@
 import { useEffectEvent, useReducer, useState, type MouseEvent } from "react";
-import type { EventArgs } from "@/shared/ipc";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { ResetAfter } from "@/renderer/shared/reset-after";
-
-type StrandedSession = EventArgs["recovery-toast:show"][0];
+import { resumeStranded, toastReducer } from "./recovery-toast-state";
 
 const FADE_OUT_MS = 300;
 const RIPPLE_MS = 600;
-
-type ToastState =
-  | { kind: "hidden" }
-  | { kind: "shown"; session: StrandedSession; resuming: boolean }
-  | { kind: "fadingOut"; session: StrandedSession; resuming: boolean };
-
-type ToastEvent =
-  | { kind: "show"; session: StrandedSession }
-  | { kind: "fadeOut" }
-  | { kind: "fadedOut" }
-  | { kind: "resumeStarted" }
-  | { kind: "resumeFailed" }
-  | { kind: "finalized" };
-
-function toastReducer(state: ToastState, event: ToastEvent): ToastState {
-  switch (event.kind) {
-    case "show":
-      return { kind: "shown", session: event.session, resuming: false };
-    case "fadeOut":
-      return state.kind === "hidden" ? state : { ...state, kind: "fadingOut" };
-    case "fadedOut":
-      return state.kind === "fadingOut" ? { kind: "hidden" } : state;
-    case "resumeStarted":
-      return state.kind === "shown" ? { ...state, resuming: true } : state;
-    case "resumeFailed":
-      return state.kind === "hidden" ? state : { ...state, resuming: false };
-    case "finalized":
-      return { kind: "hidden" };
-  }
-}
 
 type RippleSpot = { id: number; x: number; y: number; size: number };
 
@@ -106,11 +74,11 @@ export function RecoveryToast() {
     };
     setRipples((current) => [...current, spot]);
 
-    const result = await window.api.recovery.handleAction({
-      action: "resume",
+    await resumeStranded({
       sessionId: state.session.id,
+      handleAction: window.api.recovery.handleAction,
+      dispatch,
     });
-    dispatch(result.success ? { kind: "fadeOut" } : { kind: "resumeFailed" });
   };
 
   const finalize = () => {

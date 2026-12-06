@@ -11,6 +11,10 @@ import {
   needsResize,
   selectedPresetValue,
   sessionChange,
+  stoppedStopwatch,
+  stopwatchAfter,
+  stopwatchSeconds,
+  type Stopwatch,
   type ViewMode,
 } from "./listen-state";
 import { SttView } from "./stt-view";
@@ -94,6 +98,7 @@ export function ListenWindow() {
   const transcriptContainer = useRef<HTMLDivElement>(null);
   const insightsContainer = useRef<HTMLDivElement>(null);
   const sessionActive = useRef(false);
+  const stopwatch = useRef<Stopwatch>(stoppedStopwatch);
   const transcriptScrollTop = useRef(0);
   const followsTranscript = useRef(false);
   const heightThrottled = useRef(false);
@@ -165,6 +170,11 @@ export function ListenWindow() {
         mode,
       });
       sessionActive.current = isActive;
+      stopwatch.current = stopwatchAfter({
+        watch: stopwatch.current,
+        change,
+        now: Date.now(),
+      });
       switch (change.kind) {
         case "started":
           setHasCompletedRecording(false);
@@ -186,16 +196,17 @@ export function ListenWindow() {
   });
 
   const tickElapsed = () => {
-    const startedAt = Date.now();
-    const timer = setInterval(
-      () =>
-        setElapsed(
-          formatElapsed({
-            seconds: Math.floor((Date.now() - startedAt) / 1000),
+    const show = () =>
+      setElapsed(
+        formatElapsed({
+          seconds: stopwatchSeconds({
+            watch: stopwatch.current,
+            now: Date.now(),
           }),
-        ),
-      1000,
-    );
+        }),
+      );
+    show();
+    const timer = setInterval(show, 1000);
     return () => clearInterval(timer);
   };
 

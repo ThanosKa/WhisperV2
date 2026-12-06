@@ -1,0 +1,167 @@
+import { z } from "zod";
+import type { Repositories } from "@/main/db/create-repositories";
+import type { LlmClient } from "@/main/llm/llm-client";
+import { logger } from "@/main/logger/logger";
+import type { SessionId } from "@/shared/session-id";
+
+const log = logger.child({ module: "SessionSummary" });
+
+const MeetingSummarySchema = z.object({
+  title: z.string().nullish(),
+  summary: z.string().nullish(),
+  key_topics: z.unknown().optional(),
+  action_items: z.unknown().optional(),
+});
+
+type MeetingSummary = z.infer<typeof MeetingSummarySchema>;
+
+type Answer =
+  | { kind: "summary"; summary: MeetingSummary; text: string }
+  | { kind: "unreadable"; text: string }
+  | { kind: "none" };
+
+export type SessionSummaryDependencies = {
+  llm: Pick<LlmClient, "chat">;
+  repositories: {
+    session: Pick<Repositories["session"], "updateTitle">;
+    stt: Pick<Repositories["stt"], "getAllTranscriptsBySessionId">;
+    summary: Pick<
+      Repositories["summary"],
+      "getAllInsightsBySessionId" | "saveSummary"
+    >;
+  };
+};
+
+export type SessionSummary = ReturnType<typeof createSessionSummary>;
+
+function parseAnswer({ text }: { text: string }): Answer {
+  const json = text.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/i)?.[1] ?? text;
+  try {
+    return {
+      kind: "summary",
+      summary: MeetingSummarySchema.parse(JSON.parse(json)),
+      text,
+    };
+  } catch {
+    return { kind: "unreadable", text };
+  }
+}
+
+export function createSessionSummary({
+  llm,
+  repositories,
+}: SessionSummaryDependencies) {
+  async function ask({
+    sessionId,
+    transcript,
+  }: {
+    sessionId: SessionId;
+    transcript: string;
+  }): Promise<Answer> {
+    try {
+      const completion = await llm.chat({
+        profile: "comprehensive_summary",
+        userContent: "",
+        context: { transcript },
+      });
+      const answer = parseAnswer({ text: completion.content.trim() });
+      if (answer.kind === "unreadable")
+        log.warn({ sessionId }, "Meeting summary answer is not JSON");
+      return answer;
+    } catch (err) {
+      log.warn({ err, sessionId }, "Meeting summary could not be made");
+      return { kind: "none" };
+    }
+  }
+
+  async function saveLatestRound({
+    sessionId,
+    text,
+  }: {
+    sessionId: SessionId;
+    text: string;
+  }): Promise<boolean> {
+    const latest = repositories.summary
+      .getAllInsightsBySessionId(sessionId)
+      .at(-1);
+    if (!latest) return false;
+    await repositories.summary.saveSummary({
+      sessionId,
+      tldr: "Key points from the last live analysis.",
+      text,
+      bullet_json: JSON.stringify(latest.payload.summary),
+      action_json: JSON.stringify([]),
+      model: "latest_insights",
+    });
+    log.info(
+      { sessionId, round: latest.analysis_round },
+      "Latest analysis round saved as the session summary",
+    );
+    return true;
+  }
+
+  function rename({
+    sessionId,
+    title,
+  }: {
+    sessionId: SessionId;
+    title: string | null | undefined;
+  }): void {
+    if (!title || title === "Meeting Summary") return;
+    try {
+      repositories.session.updateTitle({ id: sessionId, title });
+      log.info({ sessionId, title }, "Session title updated");
+    } catch (err) {
+      log.warn({ err, sessionId }, "Could not update session title");
+    }
+  }
+
+  return {
+    async write({ sessionId }: { sessionId: SessionId }): Promise<void> {
+      try {
+        const transcripts =
+          repositories.stt.getAllTranscriptsBySessionId(sessionId);
+        const transcript = transcripts
+          .map((t) => `${t.speaker || "Unknown"}: ${t.text || ""}`.trim())
+          .join("\n");
+        if (!transcript.trim()) {
+          log.info({ sessionId }, "No transcript, no session summary");
+          return;
+        }
+
+        const answer = await ask({ sessionId, transcript });
+        switch (answer.kind) {
+          case "summary":
+            await repositories.summary.saveSummary({
+              sessionId,
+              tldr: answer.summary.summary,
+              text: answer.text,
+              bullet_json: JSON.stringify(answer.summary.key_topics || []),
+              action_json: JSON.stringify(answer.summary.action_items || []),
+              model: "comprehensive_summary",
+            });
+            log.info({ sessionId }, "Meeting summary saved");
+            rename({ sessionId, title: answer.summary.title });
+            return;
+          case "unreadable":
+            if (await saveLatestRound({ sessionId, text: answer.text })) return;
+            await repositories.summary.saveSummary({
+              sessionId,
+              tldr: `Meeting transcript analysis completed. ${transcripts.length} conversation turns recorded.`,
+              text: answer.text,
+              bullet_json: JSON.stringify(["Meeting recorded"]),
+              action_json: JSON.stringify([]),
+              model: "comprehensive_summary",
+            });
+            log.info({ sessionId }, "Placeholder session summary saved");
+            return;
+          case "none":
+            await saveLatestRound({ sessionId, text: "" });
+            return;
+        }
+      } catch (err) {
+        log.warn({ err, sessionId }, "Failed to save the session summary");
+      }
+    },
+  };
+}

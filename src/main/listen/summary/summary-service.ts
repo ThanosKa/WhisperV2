@@ -45,7 +45,10 @@ export type AnalysisContext = {
 export type SummaryServiceDependencies = {
   llm: Pick<LlmClient, "chat">;
   sessions: Pick<Repositories["session"], "touch">;
-  summaries: Pick<Repositories["summary"], "saveSummary" | "saveInsight">;
+  summaries: Pick<
+    Repositories["summary"],
+    "saveInsight" | "getAllInsightsBySessionId"
+  >;
   presets: Pick<Presets, "list">;
   windows: Pick<Windows, "send">;
   triggers: Pick<Settings, "analysisStep" | "recapStep" | "smartTrigger">;
@@ -335,21 +338,6 @@ export function createSummaryService({
         "LLM analysis received",
       );
 
-      if (sessionId) {
-        try {
-          await summaries.saveSummary({
-            sessionId,
-            text: responseText,
-            tldr: structuredData.summary.join("\n"),
-            bullet_json: JSON.stringify([]),
-            action_json: JSON.stringify(structuredData.actions),
-            model: "server",
-          });
-        } catch (err) {
-          log.error({ err, sessionId }, "Failed to save summary");
-        }
-      }
-
       previousAnalysisResult = structuredData;
       analysisHistory.push({ data: structuredData });
       if (analysisHistory.length > 10) analysisHistory.shift();
@@ -491,6 +479,14 @@ export function createSummaryService({
   return {
     setSessionId({ sessionId }: { sessionId: SessionId | null }): void {
       currentSessionId = sessionId;
+      analysisRound = sessionId
+        ? Math.max(
+            0,
+            ...summaries
+              .getAllInsightsBySessionId(sessionId)
+              .map((insight) => insight.analysis_round),
+          )
+        : 0;
     },
 
     async setAnalysisPreset({

@@ -113,6 +113,15 @@ describe("deep link logs", () => {
     expect(leakedSecrets()).toEqual([]);
   });
 
+  test("starting and reusing the signed-in user's session logs no uid", () => {
+    const sessions = createSessionRepository({ db });
+    sessions.getOrCreateActive({ userId: ada.uid, requestedType: "ask" });
+    sessions.getOrCreateActive({ userId: ada.uid, requestedType: "listen" });
+
+    expect(lines.length).toBeGreaterThan(0);
+    expect(leakedSecrets()).toEqual([]);
+  });
+
   test("on Windows, a sign-in link in the launch or second-instance arguments logs none of them", async () => {
     const { app, deepLinks } = startDeepLinks({
       platform: "win32",

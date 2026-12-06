@@ -326,6 +326,34 @@ describe("an existing database", () => {
     expect({ shape: shape(db), contents: contents(db) }).toEqual(before);
     expect(backups()).toEqual([]);
   });
+
+  test("loses the rows a deleted conversation left behind, and only those (B09)", () => {
+    const file = restore("seeded-v1.7.0.sql");
+    const db = new Database(file);
+    db.exec(`
+      INSERT INTO session_insights (id, session_id, analysis_round, payload_json, created_at)
+        VALUES ('gone-insight', 'deleted', 1, '{"summary":["what was said"]}', 1);
+      INSERT INTO transcripts (id, session_id, speaker, text) VALUES ('gone-line', 'deleted', 'Me', 'hello');
+    `);
+    db.close();
+    const kept = readOnly(file, (before) =>
+      before
+        .prepare(
+          "SELECT id FROM session_insights WHERE session_id <> 'deleted' UNION ALL SELECT id FROM transcripts WHERE session_id <> 'deleted' ORDER BY id",
+        )
+        .all(),
+    );
+
+    const opened = open(file);
+
+    expect(
+      opened
+        .prepare(
+          "SELECT id FROM session_insights UNION ALL SELECT id FROM transcripts ORDER BY id",
+        )
+        .all(),
+    ).toEqual(kept);
+  });
 });
 
 describe("a database a dev build left at version 1", () => {

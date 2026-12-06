@@ -6,6 +6,7 @@ import { logger } from "@/main/logger/logger";
 import { migrations as releasedMigrations } from "./migrations/migrations";
 import type { Migration } from "./migrations/migrations";
 import { tableColumns } from "./table-columns";
+import { deleteOrphanedRows } from "./conversations";
 
 const log = logger.child({ module: "Database" });
 
@@ -80,6 +81,10 @@ export function openDatabase({
     }
     db.pragma("foreign_keys = ON");
     deleteEmptySessions(db);
+    const orphaned = deleteOrphanedRows(db);
+    if (orphaned > 0) {
+      log.info({ deleted: orphaned }, "Deleted rows of removed conversations");
+    }
   } catch (err) {
     db.close();
     throw err;

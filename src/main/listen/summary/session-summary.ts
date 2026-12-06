@@ -24,11 +24,7 @@ export type SessionSummaryDependencies = {
   llm: Pick<LlmClient, "chat">;
   repositories: {
     session: Pick<Repositories["session"], "updateTitle">;
-    stt: Pick<Repositories["stt"], "getAllTranscriptsBySessionId">;
-    summary: Pick<
-      Repositories["summary"],
-      "getAllInsightsBySessionId" | "saveSummary"
-    >;
+    conversations: Pick<Repositories["conversations"], "record" | "of">;
   };
 };
 
@@ -74,18 +70,16 @@ export function createSessionSummary({
     }
   }
 
-  async function saveLatestRound({
+  function saveLatestRound({
     sessionId,
     text,
   }: {
     sessionId: SessionId;
     text: string;
-  }): Promise<boolean> {
-    const latest = repositories.summary
-      .getAllInsightsBySessionId(sessionId)
-      .at(-1);
+  }): boolean {
+    const latest = repositories.conversations.of(sessionId).insights().at(-1);
     if (!latest) return false;
-    await repositories.summary.saveSummary({
+    repositories.conversations.record.summary({
       sessionId,
       tldr: "Key points from the last live analysis.",
       text,
@@ -119,8 +113,9 @@ export function createSessionSummary({
   return {
     async write({ sessionId }: { sessionId: SessionId }): Promise<void> {
       try {
-        const transcripts =
-          repositories.stt.getAllTranscriptsBySessionId(sessionId);
+        const transcripts = repositories.conversations
+          .of(sessionId)
+          .transcripts();
         const transcript = transcripts
           .map((t) => `${t.speaker || "Unknown"}: ${t.text || ""}`.trim())
           .join("\n");
@@ -132,9 +127,9 @@ export function createSessionSummary({
         const answer = await ask({ sessionId, transcript });
         switch (answer.kind) {
           case "summary":
-            await repositories.summary.saveSummary({
+            repositories.conversations.record.summary({
               sessionId,
-              tldr: answer.summary.summary,
+              tldr: answer.summary.summary ?? null,
               text: answer.text,
               bullet_json: JSON.stringify(answer.summary.key_topics || []),
               action_json: JSON.stringify(answer.summary.action_items || []),
@@ -144,8 +139,8 @@ export function createSessionSummary({
             rename({ sessionId, title: answer.summary.title });
             return;
           case "unreadable":
-            if (await saveLatestRound({ sessionId, text: answer.text })) return;
-            await repositories.summary.saveSummary({
+            if (saveLatestRound({ sessionId, text: answer.text })) return;
+            repositories.conversations.record.summary({
               sessionId,
               tldr: `Meeting transcript analysis completed. ${transcripts.length} conversation turns recorded.`,
               text: answer.text,
@@ -156,7 +151,7 @@ export function createSessionSummary({
             log.info({ sessionId }, "Placeholder session summary saved");
             return;
           case "none":
-            await saveLatestRound({ sessionId, text: "" });
+            saveLatestRound({ sessionId, text: "" });
             return;
         }
       } catch (err) {

@@ -21,8 +21,9 @@ import {
 } from "./listen-session";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
+import type { Speaker } from "@/main/db/conversations";
 import type { SessionRow } from "@/main/db/repositories/session";
-import { speakerOf, type Speaker } from "./stt/stt-repository";
+import type { AudioStream } from "./stt/lease-client";
 import type { LlmClient } from "@/main/llm/llm-client";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
@@ -75,14 +76,7 @@ export type ListenServiceDependencies = {
       | "end"
       | "updateTitle"
     >;
-    stt: Pick<
-      Repositories["stt"],
-      "getAllTranscriptsBySessionId" | "addTranscript"
-    >;
-    summary: Pick<
-      Repositories["summary"],
-      "getAllInsightsBySessionId" | "saveSummary"
-    >;
+    conversations: Pick<Repositories["conversations"], "record" | "of">;
   };
   presets: Pick<Presets, "selected">;
   llm: Pick<LlmClient, "chat">;
@@ -91,6 +85,8 @@ export type ListenServiceDependencies = {
 };
 
 export type ListenService = ReturnType<typeof createListenService>;
+
+const speakerOf: Record<AudioStream, Speaker> = { me: "Me", them: "Them" };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -141,9 +137,7 @@ export function createListenService({
         return null;
       }
 
-      const transcripts = repositories.stt.getAllTranscriptsBySessionId(
-        found.id,
-      );
+      const transcripts = repositories.conversations.of(found.id).transcripts();
       if (transcripts.length === 0) {
         log.info(
           { sessionId: found.id },
@@ -152,7 +146,7 @@ export function createListenService({
         return null;
       }
 
-      const insights = repositories.summary.getAllInsightsBySessionId(found.id);
+      const insights = repositories.conversations.of(found.id).insights();
 
       log.info(
         {
@@ -224,7 +218,7 @@ export function createListenService({
 
     try {
       repositories.session.touch(sessionId);
-      repositories.stt.addTranscript({
+      repositories.conversations.record.transcript({
         sessionId,
         speaker,
         text: transcription.trim(),

@@ -54,3 +54,7 @@ _Avoid_: insight run, summary round
 **Session summary**:
 The one `summaries` row of a finished session, written at Done or finalize (`src/main/listen/summary/session-summary.ts`): the LLM's meeting summary (model `comprehensive_summary`); when that fails, the latest analysis round's points as key points with no action items (model `latest_insights`); with no analysis round either, a placeholder ("Meeting recorded", model `comprehensive_summary`) when the LLM answered but not in JSON, and no row when the LLM gave no answer. Only the LLM's own summary renames the session.
 _Avoid_: comprehensive summary (that is the WhisperAPP profile that writes it)
+
+**Conversation**:
+One Listen or Ask session together with everything it recorded: transcript lines, ask turns (a question or an answer in Ask), the summary and the live insights. `src/main/db/conversations.ts` records and reads them, and removing one removes all of it. The dashboard lists conversations.
+_Avoid_: session data, related data, activity (the dashboard page's name, not the thing)

@@ -7,10 +7,7 @@ import {
   mergeCloudPlan,
 } from "@/main/db/repositories/user";
 import { createPresetRepository } from "@/main/db/repositories/preset";
-import { createAskRepository } from "@/main/ask/ask-repository";
-import { createSttRepository } from "@/main/listen/stt/stt-repository";
-import { createSummaryRepository } from "@/main/listen/summary/summary-repository";
-import { createInsightsRepository } from "@/main/listen/summary/insights-repository";
+import { createRepositories } from "@/main/db/create-repositories";
 
 let db: Database.Database;
 
@@ -106,29 +103,33 @@ describe("session repository", () => {
     ).toBeUndefined();
   });
 
-  test("deleting a session removes its messages and transcripts", () => {
-    const sessions = createSessionRepository({ db });
-    const sessionId = sessions.create({ userId: "ann" });
+  test("deleting a session removes everything it recorded, insights included (B09)", () => {
+    const { session, conversations } = createRepositories({ db });
+    const sessionId = session.create({ userId: "ann", type: "listen" });
     if (!sessionId) throw new Error("no session");
-    createAskRepository({ db }).addAiMessage({
-      sessionId,
-      role: "user",
-      content: "hi",
-    });
-    createSttRepository({ db }).addTranscript({
+    conversations.record.askTurn({ sessionId, role: "user", content: "hi" });
+    conversations.record.transcript({
       sessionId,
       speaker: "Me",
       text: "hello",
     });
-    sessions.deleteWithRelatedData(sessionId);
+    conversations.record.insights({
+      sessionId,
+      analysisRound: 1,
+      payload: {
+        summary: ["what was said"],
+        actions: [],
+        followUps: [],
+        sections: [],
+      },
+    });
+    session.deleteWithRelatedData(sessionId);
 
-    expect(sessions.getById(sessionId)).toBeUndefined();
-    expect(
-      createAskRepository({ db }).getAllAiMessagesBySessionId(sessionId),
-    ).toEqual([]);
-    expect(
-      createSttRepository({ db }).getAllTranscriptsBySessionId(sessionId),
-    ).toEqual([]);
+    const left = conversations.of(sessionId);
+    expect(session.getById(sessionId)).toBeUndefined();
+    expect(left.askTurns()).toEqual([]);
+    expect(left.transcripts()).toEqual([]);
+    expect(left.insights()).toEqual([]);
   });
 });
 
@@ -311,48 +312,5 @@ describe("preset repository", () => {
       "sales",
       "school",
     ]);
-  });
-});
-
-describe("ask, stt, summary and insights repositories", () => {
-  test("they save and read rows by session id", async () => {
-    const sessionId = createSessionRepository({ db }).create({ userId: "ann" });
-    if (!sessionId) throw new Error("no session");
-
-    createAskRepository({ db }).addAiMessage({
-      sessionId,
-      role: "user",
-      content: "question",
-    });
-    createSttRepository({ db }).addTranscript({
-      sessionId,
-      speaker: "Me",
-      text: "words",
-    });
-    await createSummaryRepository({ db }).saveSummary({
-      sessionId,
-      tldr: "short",
-      text: "long",
-      bullet_json: "[]",
-      action_json: "[]",
-    });
-    createInsightsRepository({ db }).saveInsight({
-      sessionId,
-      analysisRound: 1,
-      payload: { summary: ["s"], actions: [], followUps: [], sections: [] },
-    });
-
-    expect(
-      createAskRepository({ db }).getAllAiMessagesBySessionId(sessionId),
-    ).toMatchObject([{ role: "user", content: "question" }]);
-    expect(
-      createSttRepository({ db }).getAllTranscriptsBySessionId(sessionId),
-    ).toMatchObject([{ speaker: "Me", text: "words" }]);
-    expect(
-      createSummaryRepository({ db }).getSummaryBySessionId(sessionId),
-    ).toMatchObject({ tldr: "short", text: "long" });
-    expect(
-      createInsightsRepository({ db }).getAllInsightsBySessionId(sessionId),
-    ).toMatchObject([{ analysis_round: 1, payload: { summary: ["s"] } }]);
   });
 });

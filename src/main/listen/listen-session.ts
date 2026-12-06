@@ -1,8 +1,7 @@
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { EventArgs } from "@/shared/ipc";
 import type { SessionId } from "@/shared/session-id";
-import type { TranscriptRow } from "./stt/stt-repository";
-import type { Insight } from "./summary/insights-repository";
+import type { Insight, TranscriptRow } from "@/main/db/conversations";
 
 export type StrandedSession = {
   session: SessionRow;

@@ -260,7 +260,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
     const summary = createSummaryService({
       llm,
       sessions: repositories.session,
-      summaries: repositories.summary,
+      conversations: repositories.conversations,
       presets: { list: () => [] },
       windows,
       triggers: {
@@ -354,12 +354,12 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
       type: "listen",
     });
     if (!sessionId) throw new Error("No session created");
-    w.repositories.stt.addTranscript({
+    w.repositories.conversations.record.transcript({
       sessionId,
       speaker: "Me",
       text: "We agreed on the budget",
     });
-    w.repositories.stt.addTranscript({
+    w.repositories.conversations.record.transcript({
       sessionId,
       speaker: "Them",
       text: "And the launch date",
@@ -407,9 +407,7 @@ describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
         },
       },
     });
-    expect(
-      w.repositories.summary.getSummaryBySessionId(sessionId),
-    ).toMatchObject({
+    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
       tldr: "Budget agreed.",
       bullet_json: '["budget"]',
       action_json: '["Book the launch"]',

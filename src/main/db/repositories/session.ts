@@ -90,18 +90,6 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     return { changes: result.changes };
   }
 
-  function deleteWithRelatedData(id: SessionId): { success: true } {
-    const transaction = db.transaction(() => {
-      db.prepare("DELETE FROM transcripts WHERE session_id = ?").run(id);
-      db.prepare("DELETE FROM ai_messages WHERE session_id = ?").run(id);
-      db.prepare("DELETE FROM summaries WHERE session_id = ?").run(id);
-      db.prepare("DELETE FROM sessions WHERE id = ?").run(id);
-    });
-
-    transaction();
-    return { success: true };
-  }
-
   function end(id: SessionId): { changes: number } {
     const now = nowSeconds();
     const query = `UPDATE sessions SET ended_at = ?, updated_at = ? WHERE id = ?`;
@@ -216,7 +204,6 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     create,
     getAllByUserId,
     updateTitle,
-    deleteWithRelatedData,
     end,
     updateType,
     touch,

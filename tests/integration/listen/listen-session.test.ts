@@ -11,8 +11,10 @@ import {
   test,
   vi,
 } from "vitest";
+import { z } from "zod";
 import type { WindowName } from "@/main/window/window-manager";
 import { SessionIdSchema } from "@/shared/session-id";
+import { PREFIX } from "@/shared/summary-prompts";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
   buildListen,
@@ -263,6 +265,60 @@ describe("Restarting fast", () => {
       success: false,
       nextStatus: "beforeSession",
     });
+  });
+
+  test("quitting while someone speaks saves their words and leaves the session to offer next time", async () => {
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+    const saved = () =>
+      w.repositories.stt
+        .getAllTranscriptsBySessionId(sessionId)
+        .map((row) => row.text);
+    soniox.partial({ stream: "me", text: "The first sentence is done" });
+    soniox.endTurn({ stream: "me" });
+    await vi.waitFor(() => expect(saved()).toHaveLength(1));
+    soniox.partial({ stream: "me", text: "And the second one is still" });
+    await vi.waitFor(() =>
+      expect(sentTo("listen", "stt-update")).toContainEqual(
+        expect.objectContaining({ text: "And the second one is still" }),
+      ),
+    );
+
+    await w.listenService.stopAudioCapture();
+
+    expect(saved()).toEqual([
+      "The first sentence is done",
+      "And the second one is still",
+    ]);
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
+    expect(w.repositories.summary.getSummaryBySessionId(sessionId)).toBeNull();
+    expect(w.listenService.getCurrentSessionData().sessionId).toBeNull();
+  });
+
+  test("quitting during Done waits for the session to end and its summary to be saved", async () => {
+    w.chat.mockResolvedValue({
+      content: '{"title":"Planning","summary":"We planned."}',
+    });
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+    soniox.partial({ stream: "me", text: "Let us plan the quarter" });
+    soniox.endTurn({ stream: "me" });
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.stt.getAllTranscriptsBySessionId(sessionId),
+      ).toHaveLength(1),
+    );
+
+    const finishing = w.listenService.act({ action: "finish" });
+    await w.listenService.stopAudioCapture();
+
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
+      expect.any(Number),
+    );
+    expect(
+      w.repositories.summary.getSummaryBySessionId(sessionId),
+    ).toMatchObject({ tldr: "We planned." });
+    await finishing;
   });
 
   test("a quick Done then Listen keeps the new session when the old socket closes late", async () => {
@@ -597,15 +653,24 @@ describe("Live insights", () => {
         w.repositories.summary.getSummaryBySessionId(sessionId),
       ).toMatchObject({
         model: "latest_insights",
-        tldr: "Budget is tight this quarter",
-        bullet_json: "[]",
-        action_json: JSON.stringify([
-          "❓ Who owns the launch?",
-          "📘 Define OKR",
-          "🌐 Search: market size 2026",
-        ]),
+        tldr: "Key points from the last live analysis.",
+        bullet_json: JSON.stringify(["Budget is tight this quarter"]),
       }),
     );
+    const actionItems = z
+      .array(z.string())
+      .parse(
+        JSON.parse(
+          w.repositories.summary.getSummaryBySessionId(sessionId)
+            ?.action_json ?? "null",
+        ),
+      );
+    const pills = Object.values(PREFIX);
+    for (const item of actionItems)
+      expect(
+        pills.some((prefix) => item.startsWith(prefix)),
+        item,
+      ).toBe(false);
     expect(w.repositories.session.getById(sessionId)?.title).toMatch(
       /^Session @ /,
     );

@@ -27,7 +27,7 @@ The Electron main process. It owns every window, all state, the database, and ev
 ## Recovery and updates
 
 - Crash recovery: a listen session without an end time is stranded. `listen-service.ts` (`bootstrapRecovery`, run at the end of startup in `index.ts`) finds the latest one with transcripts and shows the `recoveryToast` window; the user's choice comes back through `listen:handleRecoveryAction`. A resume that gets no lease leaves the session stranded, so the toast can try again.
-- Quit: `before-quit` in `index.ts` stops audio capture, which ends capture and the lease (the session stays open, so the next start offers it), then closes the database. New shutdown work belongs in that path.
+- Quit: `before-quit` in `index.ts` stops audio capture, which ends capture and the lease and saves the last words (the session stays open, so the next start offers it); a Done still in progress gets up to 5 seconds to end the session and save its summary; then it closes the database. New shutdown work belongs in that path.
 - Auto-update (`auto-update.ts`, `auto-update-ipc.ts`) checks once at startup and broadcasts what happens. Whisper needs macOS 13; the update feed's `minimumSystemVersion` is Darwin `22.0.0`, so an older Mac is never offered an update (see `docs/agents/release.md`).
 
 ## Permissions
@@ -42,4 +42,4 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 Live transcription (leases, the two Soniox streams, reconnects, timing) is `listen/stt/`. Before changing it, or anything that starts or ends a lease, read `listen/stt/CLAUDE.md`.
 
-The Listen session is a state machine: `listen/listen-session.ts` (`step`) is pure and says, for each event, the next state and the effects; `listen-service.ts` runs those effects and turns their results into the next events. Add a behaviour as a transition there first, and keep `tests/unit/listen/listen-session.test.ts` (which walks every order of events against the chart's rules) green. The session summary has one writer, `listen/summary/session-summary.ts`.
+The Listen session is a state machine: `listen/listen-session.ts` (`step`) is pure and says, for each event, the next state and the effects; `listen-service.ts` runs those effects and turns their results into the next events. Add a behaviour as a transition there first, and keep `tests/unit/listen/listen-session.test.ts` (a depth-9 walk of every event order against the chart's rules) green. The session summary has one writer, `listen/summary/session-summary.ts`.

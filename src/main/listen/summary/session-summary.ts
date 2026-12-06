@@ -87,10 +87,10 @@ export function createSessionSummary({
     if (!latest) return false;
     await repositories.summary.saveSummary({
       sessionId,
-      tldr: latest.payload.summary.join("\n"),
+      tldr: "Key points from the last live analysis.",
       text,
-      bullet_json: JSON.stringify([]),
-      action_json: JSON.stringify(latest.payload.actions),
+      bullet_json: JSON.stringify(latest.payload.summary),
+      action_json: JSON.stringify([]),
       model: "latest_insights",
     });
     log.info(

@@ -40,7 +40,7 @@ One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Su
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
 
 **Listen session**:
-One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`. The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session ends, the session summary is written).
+One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (quit or the audio quota: the lease closes and the last words are saved, and the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session ends, the session summary is written).
 _Avoid_: call, meeting (for the record), recording state
 
 **Stranded session**:
@@ -52,5 +52,5 @@ One LLM analysis of the conversation so far during a Listen session, saved in `s
 _Avoid_: insight run, summary round
 
 **Session summary**:
-The one `summaries` row of a finished session, written at Done or finalize (`src/main/listen/summary/session-summary.ts`): the LLM's meeting summary (model `comprehensive_summary`), or, when that fails, the latest analysis round (model `latest_insights`). Only the LLM's own summary renames the session.
+The one `summaries` row of a finished session, written at Done or finalize (`src/main/listen/summary/session-summary.ts`): the LLM's meeting summary (model `comprehensive_summary`); when that fails, the latest analysis round's points as key points with no action items (model `latest_insights`); with no analysis round either, a placeholder ("Meeting recorded", model `comprehensive_summary`) when the LLM answered but not in JSON, and no row when the LLM gave no answer. Only the LLM's own summary renames the session.
 _Avoid_: comprehensive summary (that is the WhisperAPP profile that writes it)

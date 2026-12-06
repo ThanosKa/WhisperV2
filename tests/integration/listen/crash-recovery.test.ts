@@ -447,7 +447,7 @@ describe("resume", () => {
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
   });
 
-  test("when no lease can be had, it reports the failure", async () => {
+  test("when no lease can be had, it reports the failure and leaves the header before the session", async () => {
     w.whisperApp.refuseLeasesWith({ status: 503, body: {} });
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
@@ -464,7 +464,7 @@ describe("resume", () => {
     expect(soniox.connections).toHaveLength(0);
     expect(
       sentTo({ window: "header", channel: "listen:changeSessionResult" }),
-    ).toEqual([]);
+    ).toEqual([{ success: false, nextStatus: "beforeSession" }]);
   });
 });
 

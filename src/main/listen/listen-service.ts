@@ -9,6 +9,7 @@ import type {
   SummaryService,
 } from "./summary/summary-service";
 import { createSessionSummary } from "./summary/session-summary";
+import { productionSttTiming } from "./stt/stt-timing";
 import {
   sessionIdOf,
   step,
@@ -37,6 +38,7 @@ const log = logger.child({ module: "ListenService" });
 
 const STT_MAX_RETRY = 10;
 const STT_RETRY_DELAY_MS = 300;
+const QUIT_WAIT_MS = productionSttTiming.finishTimeoutMs;
 
 type AudioContent = { data: string; mimeType?: string | undefined };
 
@@ -103,6 +105,13 @@ export function createListenService({
   let session: ListenSession = { kind: "idle" };
   const currentSessionId = () => sessionIdOf(session);
   const sessionSummary = createSessionSummary({ llm, repositories });
+  const inFlight = new Set<Promise<void>>();
+  const track = (work: Promise<void>): Promise<void> => {
+    const forget = () => inFlight.delete(work);
+    inFlight.add(work);
+    work.then(forget, forget);
+    return work;
+  };
 
   const sendToListen = <C extends EventChannel>({
     channel,
@@ -346,6 +355,39 @@ export function createListenService({
     }
   }
 
+  async function closeStreams(): Promise<void> {
+    try {
+      await audioStreams.stop();
+    } catch (err) {
+      log.error(
+        { err, sessionId: currentSessionId() },
+        "Failed to close the Soniox streams",
+      );
+    }
+    await dispatch({ kind: "streamsClosed" });
+  }
+
+  async function settleInFlight(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<"timedOut">((resolve) => {
+      timer = setTimeout(() => resolve("timedOut"), QUIT_WAIT_MS);
+    });
+    while (inFlight.size > 0) {
+      const settled = await Promise.race([
+        Promise.allSettled(inFlight),
+        timedOut,
+      ]);
+      if (settled === "timedOut") {
+        log.warn(
+          { pending: inFlight.size },
+          "Quit did not wait for unfinished Listen work",
+        );
+        break;
+      }
+    }
+    clearTimeout(timer);
+  }
+
   async function run(effect: ListenEffect): Promise<void> {
     switch (effect.kind) {
       case "openSession":
@@ -355,16 +397,7 @@ export function createListenService({
       case "askLease":
         return dispatch(await askLease()).then(() => undefined);
       case "closeLease":
-        try {
-          await audioStreams.stop();
-        } catch (err) {
-          log.error(
-            { err, sessionId: currentSessionId() },
-            "Failed to close the Soniox streams",
-          );
-        }
-        await dispatch({ kind: "streamsClosed" });
-        return;
+        return track(closeStreams());
       case "capture":
         return sendToListen({
           channel: "change-listen-capture-state",
@@ -377,10 +410,10 @@ export function createListenService({
         log.info({ sessionId: effect.sessionId }, "Session ended");
         return;
       case "summarize":
-        void sessionSummary.write({ sessionId: effect.sessionId });
+        void track(sessionSummary.write({ sessionId: effect.sessionId }));
         return;
       case "finalize":
-        void finalize(effect.sessionId);
+        void track(finalize(effect.sessionId));
         return;
       case "showWindow":
         return windows.setVisibility({
@@ -632,6 +665,7 @@ export function createListenService({
 
     async stopAudioCapture(): Promise<void> {
       await dispatch({ kind: "quit" });
+      await settleInFlight();
     },
 
     getCurrentSessionData() {

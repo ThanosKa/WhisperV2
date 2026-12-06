@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  sessionIdOf,
   step,
   type ListenAction,
   type ListenEffect,
@@ -7,7 +8,7 @@ import {
   type ListenSession,
   type StrandedSession,
 } from "@/main/listen/listen-session";
-import { SessionIdSchema } from "@/shared/session-id";
+import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 
 const stranded: StrandedSession = {
   session: {
@@ -33,6 +34,8 @@ type World = {
   opening: boolean;
   closing: boolean;
   quit: boolean;
+  heard: SessionId | null;
+  headerWaiting: boolean;
 };
 
 const start: World = {
@@ -43,6 +46,8 @@ const start: World = {
   opening: false,
   closing: false,
   quit: false,
+  heard: null,
+  headerWaiting: false,
 };
 
 const actions: ListenAction[] = ["start", "pause", "resume", "finish"];
@@ -55,9 +60,12 @@ const fromWindows: ListenEvent[] = [
 ];
 
 function eventsIn(world: World): ListenEvent[] {
+  const fromApp = world.headerWaiting
+    ? fromWindows.filter((event) => event.kind !== "act")
+    : fromWindows;
   const events: ListenEvent[] = world.quit
     ? [{ kind: "quit" }]
-    : [...fromWindows, { kind: "quit" }];
+    : [...fromApp, { kind: "quit" }];
   if (world.opening)
     events.push(
       { kind: "sessionOpened", sessionId: opened },
@@ -88,6 +96,7 @@ function answer({ world, effect }: { world: World; effect: ListenEffect }) {
     };
   if (effect.kind === "capture")
     return { ...world, capture: effect.status === "start" };
+  if (effect.kind === "tellHeader") return { ...world, headerWaiting: false };
   return world;
 }
 
@@ -110,6 +119,13 @@ function apply(world: World, event: ListenEvent) {
         ? "open"
         : world.lease,
     quit: world.quit || event.kind === "quit",
+    heard:
+      event.kind === "leaseStarted" && world.session.kind === "starting"
+        ? world.session.sessionId
+        : event.kind === "streamsClosed"
+          ? null
+          : world.heard,
+    headerWaiting: world.headerWaiting || event.kind === "act",
   };
   if (!next) return { world: answered, effects: [] as ListenEffect[] };
   let after: World = { ...answered, session: next.session };
@@ -159,6 +175,7 @@ describe("the Listen session chart", () => {
 
     expect([...states].sort()).toEqual(
       [
+        "closing",
         "finishing",
         "idle",
         "listening",
@@ -219,22 +236,64 @@ describe("the Listen session chart", () => {
     }
   });
 
-  test("a start or Done the header waits on always ends with an answer to it", () => {
-    const waiting = (session: ListenSession) =>
-      session.kind === "opening" ||
-      session.kind === "finishing" ||
-      (session.kind === "starting" && !session.resuming);
-    for (const { from, event, effects, world } of walk(DEPTH)) {
-      const ended =
-        waiting(from.session) &&
-        !waiting(world.session) &&
-        world.session.kind !== "starting";
-      if (!ended) continue;
-      expect(
-        effects.filter((effect) => effect.kind === "tellHeader"),
-        JSON.stringify({ from: from.session.kind, event }),
-      ).toHaveLength(1);
+  test("the header is not left waiting once Listen is quiet", () => {
+    for (const { from, event, world } of walk(DEPTH)) {
+      const quiet = !world.opening && world.asking === "no" && !world.closing;
+      if (quiet)
+        expect(
+          world.headerWaiting,
+          JSON.stringify({
+            from: from.session.kind,
+            fromHeader: from.headerWaiting,
+            event: event.kind,
+            to: world.session.kind,
+          }),
+        ).toBe(false);
     }
+  });
+
+  test("a header press is answered once, never twice", () => {
+    for (const { effects } of walk(DEPTH))
+      expect(
+        effects.filter((effect) => effect.kind === "tellHeader").length,
+      ).toBeLessThanOrEqual(1);
+  });
+
+  test("words still on their way from the streams always have their session to be saved in", () => {
+    for (const { from, event, world } of walk(DEPTH))
+      if (world.heard)
+        expect(
+          sessionIdOf(world.session),
+          JSON.stringify({ from: from.session.kind, event: event.kind }),
+        ).toBe(world.heard);
+  });
+
+  test("the session ends, with its summary, exactly when the streams of a Done close", () => {
+    for (const { from, event, effects } of walk(DEPTH)) {
+      const kinds = effects.map((effect) => effect.kind);
+      const done =
+        from.session.kind === "finishing" && event.kind === "streamsClosed";
+      expect(
+        kinds.includes("endSession"),
+        JSON.stringify({ from, event }),
+      ).toBe(done);
+      expect(kinds.includes("summarize"), JSON.stringify({ from, event })).toBe(
+        done,
+      );
+    }
+  });
+
+  test("a resume that gets its lease always shows the saved insight rounds again", () => {
+    for (const { from, event, effects } of walk(DEPTH))
+      if (
+        from.session.kind === "starting" &&
+        from.session.resuming &&
+        event.kind === "leaseStarted"
+      )
+        expect(effects).toContainEqual({
+          kind: "replayInsights",
+          insights: stranded.insights,
+        });
   });
 });
 

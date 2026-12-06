@@ -23,7 +23,8 @@ export type ListenSession =
     }
   | { kind: "listening"; sessionId: SessionId }
   | { kind: "paused"; sessionId: SessionId }
-  | { kind: "finishing"; sessionId: SessionId };
+  | { kind: "finishing"; sessionId: SessionId }
+  | { kind: "closing"; sessionId: SessionId };
 
 export type ListenEvent =
   | { kind: "act"; action: ListenAction }
@@ -81,6 +82,7 @@ function stay(session: ListenSession): Step {
   switch (session.kind) {
     case "idle":
     case "stranded":
+    case "closing":
       return { session, effects: [notStarted] };
     case "listening":
       return {
@@ -189,6 +191,7 @@ function act({
     case "opening":
     case "starting":
     case "finishing":
+    case "closing":
       return stay(session);
     case "listening":
       return actListening({ session, action });
@@ -197,15 +200,36 @@ function act({
   }
 }
 
+const release: ListenEffect[] = [
+  { kind: "capture", status: "stop" },
+  { kind: "closeLease" },
+];
+
 const finish = (sessionId: SessionId): Step => ({
   session: { kind: "finishing", sessionId },
-  effects: [{ kind: "capture", status: "stop" }, { kind: "closeLease" }],
+  effects: release,
 });
 
-const startFailed = (session: { resuming: StrandedSession | null }): Step =>
-  session.resuming
-    ? { session: { kind: "stranded", stranded: session.resuming }, effects: [] }
-    : { session: idle, effects: [notStarted] };
+const startFailed = (session: { resuming: StrandedSession | null }): Step => ({
+  session: session.resuming
+    ? { kind: "stranded", stranded: session.resuming }
+    : idle,
+  effects: [notStarted],
+});
+
+function afterRelease(
+  session: In<"starting" | "listening" | "paused">,
+): ListenSession {
+  switch (session.kind) {
+    case "starting":
+      return session.resuming
+        ? { kind: "stranded", stranded: session.resuming }
+        : idle;
+    case "listening":
+    case "paused":
+      return { kind: "closing", sessionId: session.sessionId };
+  }
+}
 
 function leaseStarted(session: In<"starting">) {
   const listening: ListenSession = {
@@ -241,15 +265,10 @@ function quotaExceeded({
   session: In<"starting" | "listening" | "paused">;
   resetAt: string;
 }): Step {
-  const back =
-    session.kind === "starting" && session.resuming
-      ? ({ kind: "stranded", stranded: session.resuming } as const)
-      : idle;
   return {
-    session: back,
+    session: afterRelease(session),
     effects: [
-      { kind: "capture", status: "stop" },
-      { kind: "closeLease" },
+      ...release,
       { kind: "tellQuota", resetAt },
       header({
         success: false,
@@ -262,25 +281,21 @@ function quotaExceeded({
 }
 
 function quit(session: ListenSession): Step {
-  const release: ListenEffect[] = [
-    { kind: "capture", status: "stop" },
-    { kind: "closeLease" },
-  ];
   switch (session.kind) {
     case "idle":
     case "stranded":
       return { session, effects: release };
     case "opening":
-      return { session: idle, effects: [...release, notStarted] };
     case "starting":
-      return {
-        session: idle,
-        effects: session.resuming ? release : [...release, notStarted],
-      };
+      return { session: idle, effects: [...release, notStarted] };
     case "listening":
     case "paused":
-      return { session: idle, effects: release };
+      return {
+        session: { kind: "closing", sessionId: session.sessionId },
+        effects: release,
+      };
     case "finishing":
+    case "closing":
       return { session, effects: [] };
   }
 }
@@ -359,9 +374,11 @@ export function step({
         case "stranded":
         case "opening":
         case "finishing":
+        case "closing":
           return null;
       }
     case "streamsClosed":
+      if (session.kind === "closing") return { session: idle, effects: [] };
       return session.kind === "finishing"
         ? {
             session: idle,
@@ -386,6 +403,7 @@ export function sessionIdOf(session: ListenSession): SessionId | null {
     case "listening":
     case "paused":
     case "finishing":
+    case "closing":
       return session.sessionId;
     case "idle":
     case "stranded":

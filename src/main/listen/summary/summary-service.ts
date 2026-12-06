@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { definePill, PILL_PREFIX } from "@/main/llm/action-pills";
 import type { LlmClient } from "@/main/llm/llm-client";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { Settings } from "@/main/config/config";
@@ -12,16 +11,17 @@ import { logger } from "@/main/logger/logger";
 import { errorMessage } from "@/main/logger/errors";
 import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
+import {
+  DEFAULT_ACTIONS,
+  DEFAULT_FOLLOW_UPS,
+  FIXED_PROMPTS,
+  pill,
+  type PillKind,
+} from "@/shared/summary-prompts";
 
 const log = logger.child({ module: "SummaryService" });
 
 const MAX_TURNS = 30;
-const RECAP_ACTION = "🗒️ Recap meeting so far";
-const DEFAULT_FOLLOW_UPS = [
-  "✉️ Draft a follow-up email",
-  "✅ Generate action items",
-  "📝 Show summary",
-];
 
 export type AnalysisResult = {
   summary: string[];
@@ -67,7 +67,7 @@ const SectionItemsSchema = z.array(z.string());
 
 type SectionRule =
   | { kind: "summary" }
-  | { kind: "action"; prefix: string; keepEmpty?: boolean; strip?: RegExp }
+  | { kind: "action"; pill: PillKind; keepEmpty?: boolean; strip?: RegExp }
   | { kind: "define" };
 
 const SECTION_RULES: Record<string, SectionRule> = {
@@ -76,27 +76,17 @@ const SECTION_RULES: Record<string, SectionRule> = {
   strengths: { kind: "summary" },
   issue_summary: { kind: "summary" },
   key_concepts: { kind: "summary" },
-  questions: { kind: "action", prefix: PILL_PREFIX.question, keepEmpty: true },
-  buyer_questions: { kind: "action", prefix: PILL_PREFIX.question },
-  follow_ups: { kind: "action", prefix: `${PILL_PREFIX.salesFollowUp}: ` },
-  objections: { kind: "action", prefix: `${PILL_PREFIX.objection}: ` },
-  gaps: { kind: "action", prefix: `${PILL_PREFIX.gap}: ` },
-  suggested_questions: {
-    kind: "action",
-    prefix: `${PILL_PREFIX.suggestedQuestion}: `,
-  },
-  root_causes: { kind: "action", prefix: `${PILL_PREFIX.rootCause}: ` },
-  troubleshooting: {
-    kind: "action",
-    prefix: `${PILL_PREFIX.troubleshooting}: `,
-  },
-  unclear_points: { kind: "action", prefix: `${PILL_PREFIX.clarify}: ` },
-  study_questions: { kind: "action", prefix: `${PILL_PREFIX.studyQuestion}: ` },
-  searches: {
-    kind: "action",
-    prefix: `${PILL_PREFIX.search}: `,
-    strip: /^Search:\s*/i,
-  },
+  questions: { kind: "action", pill: "question", keepEmpty: true },
+  buyer_questions: { kind: "action", pill: "question" },
+  follow_ups: { kind: "action", pill: "salesFollowUp" },
+  objections: { kind: "action", pill: "objection" },
+  gaps: { kind: "action", pill: "gap" },
+  suggested_questions: { kind: "action", pill: "suggestedQuestion" },
+  root_causes: { kind: "action", pill: "rootCause" },
+  troubleshooting: { kind: "action", pill: "troubleshooting" },
+  unclear_points: { kind: "action", pill: "clarify" },
+  study_questions: { kind: "action", pill: "studyQuestion" },
+  searches: { kind: "action", pill: "search", strip: /^Search:\s*/i },
   defines: { kind: "define" },
 };
 
@@ -160,7 +150,7 @@ export function parseAnalysisAnswer({
     }
     return {
       summary: [],
-      actions: ["✨ What should I say next?", "💬 Suggest follow-up questions"],
+      actions: [...DEFAULT_ACTIONS],
       followUps: [...DEFAULT_FOLLOW_UPS],
     };
   };
@@ -227,12 +217,12 @@ export function parseAnalysisAnswer({
         case "action": {
           const text = cleanItem({ item, strip: rule.strip });
           if (text || rule.keepEmpty)
-            structuredData.actions.push(`${rule.prefix}${text}`);
+            structuredData.actions.push(pill({ kind: rule.pill, text }));
           break;
         }
         case "define":
           structuredData.actions.push(
-            definePill({ term: definedTerm(cleanItem({ item })) }),
+            pill({ kind: "define", text: definedTerm(cleanItem({ item })) }),
           );
           break;
       }
@@ -481,10 +471,10 @@ export function createSummaryService({
     if (
       conversationHistory.length >= (triggers.recapStep || 15) &&
       !data.actions.some(
-        (action) => action.toLowerCase() === RECAP_ACTION.toLowerCase(),
+        (action) => action.toLowerCase() === FIXED_PROMPTS.recap.toLowerCase(),
       )
     ) {
-      data.actions.unshift(RECAP_ACTION);
+      data.actions.unshift(FIXED_PROMPTS.recap);
     }
 
     log.info(

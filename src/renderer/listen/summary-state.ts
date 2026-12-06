@@ -1,4 +1,10 @@
 import type { EventArgs } from "@/shared/ipc";
+import {
+  DEFAULT_ACTIONS,
+  FIXED_PROMPTS,
+  pillName,
+  type PillKind,
+} from "@/shared/summary-prompts";
 
 export type Insight = {
   summary: string[];
@@ -28,9 +34,11 @@ export type SummaryAction =
 
 export const PLACEHOLDER_DELAY_MS = 2000;
 
-const SAY_NEXT = "✨ What should I say next?";
-const SUGGEST_FOLLOW_UP = "💬 Suggest follow-up questions";
-const DEFAULT_ACTIONS = [SAY_NEXT, SUGGEST_FOLLOW_UP];
+const FIXED_ACTIONS = new Set<string>([
+  FIXED_PROMPTS.sayNext,
+  FIXED_PROMPTS.suggestFollowUps,
+  FIXED_PROMPTS.recap,
+]);
 
 const emptyInsight: Insight = {
   summary: [],
@@ -150,10 +158,7 @@ export function actionLists({ state }: { state: SummaryState }): {
   fixed: string[];
   scrollable: string[];
 } {
-  const isFixed = (action: string) =>
-    action.includes("What should I say next") ||
-    action.includes("Suggest follow-up") ||
-    action.includes("Recap meeting");
+  const isFixed = (action: string) => FIXED_ACTIONS.has(action);
   return {
     fixed: state.allActions.filter(isFixed),
     scrollable: state.allActions.filter((action) => !isFixed(action)),
@@ -173,6 +178,13 @@ const PRESET_TITLES: Record<string, string> = {
   school: "Educational Insights",
 };
 
+const GUESSED_TITLES: [title: string, pills: PillKind[]][] = [
+  ["Sales Insights", ["objection", "salesFollowUp", "search", "define"]],
+  ["Recruiting Insights", ["gap", "suggestedQuestion"]],
+  ["Support Insights", ["rootCause", "troubleshooting"]],
+  ["Educational Insights", ["clarify", "studyQuestion"]],
+];
+
 export function insightsTitle({
   allSummary,
   allActions,
@@ -184,16 +196,10 @@ export function insightsTitle({
 }): string {
   if (allSummary.length > 0)
     return PRESET_TITLES[presetId ?? ""] ?? "Meeting Introduction";
-  const mentions = (...words: string[]) =>
-    allActions.some((action) => words.some((word) => action.includes(word)));
-  if (mentions("Objection", "Sales Follow-up", "Search", "Define"))
-    return "Sales Insights";
-  if (mentions("Gap", "Suggested Question", "Search"))
-    return "Recruiting Insights";
-  if (mentions("Root Cause", "Troubleshooting Step", "Search"))
-    return "Support Insights";
-  if (mentions("Clarify", "Study Question", "Search"))
-    return "Educational Insights";
+  const mentions = (kind: PillKind) =>
+    allActions.some((action) => action.includes(pillName({ kind })));
+  const guessed = GUESSED_TITLES.find(([, pills]) => pills.some(mentions));
+  if (guessed) return guessed[0];
   return "Summary Insights";
 }
 

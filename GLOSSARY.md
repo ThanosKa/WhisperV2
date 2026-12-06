@@ -27,6 +27,10 @@ _Avoid_: frame (the echo canceller's 10 ms unit), buffer
 **Lease**:
 Permission to transcribe a set number of seconds on each audio stream, issued by WhisperAPP. Defined in `../WhisperAPP/GLOSSARY.md`.
 
+**Pill**:
+A suggested question the Listen window shows as a button, which asks Ask when clicked. A summary analysis writes most of them as a prefix and its own words (`❗❗ Objection: Price is too high`); the rest are fixed prompts (`✨ What should I say next?`). Both live in `src/shared/summary-prompts.ts`.
+_Avoid_: action pill, chip, suggestion
+
 **Migration**:
 One numbered step that changes the desktop database's schema, in `src/main/db/migrations/`; the last one applied is the database's version (`PRAGMA user_version`). Not WhisperAPP's SQL migrations.
 _Avoid_: schema sync, schema update

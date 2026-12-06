@@ -1,4 +1,4 @@
-import { PILL_PREFIX } from "@/main/llm/action-pills";
+import { PREFIX } from "@/shared/summary-prompts";
 import { profileOf, type ProfilePreset } from "@/main/presets/default-presets";
 
 export type Intent =
@@ -42,20 +42,19 @@ export function detectIntentFromPill({
   if (/^[\u{1F310}\u{1F30D}\u{1F30E}\u{1F30F}]?\s*Search:/iu.test(raw))
     return "search";
 
-  if (raw.startsWith(PILL_PREFIX.define)) return "define";
-  if (raw.startsWith(PILL_PREFIX.salesFollowUp)) return "followup";
-  if (raw.startsWith(PILL_PREFIX.objection)) return "objection";
-  if (raw.startsWith(PILL_PREFIX.gap)) return "gaps";
-  if (raw.startsWith(PILL_PREFIX.suggestedQuestion))
-    return "suggested_questions";
-  if (raw.startsWith(PILL_PREFIX.rootCause)) return "root_causes";
-  if (raw.startsWith(PILL_PREFIX.troubleshooting)) return "troubleshooting";
-  if (raw.startsWith(PILL_PREFIX.studyQuestion)) return "study_questions";
-  if (raw.startsWith(PILL_PREFIX.clarify)) return "unclear";
+  if (raw.startsWith(PREFIX.define)) return "define";
+  if (raw.startsWith(PREFIX.salesFollowUp)) return "followup";
+  if (raw.startsWith(PREFIX.objection)) return "objection";
+  if (raw.startsWith(PREFIX.gap)) return "gaps";
+  if (raw.startsWith(PREFIX.suggestedQuestion)) return "suggested_questions";
+  if (raw.startsWith(PREFIX.rootCause)) return "root_causes";
+  if (raw.startsWith(PREFIX.troubleshooting)) return "troubleshooting";
+  if (raw.startsWith(PREFIX.studyQuestion)) return "study_questions";
+  if (raw.startsWith(PREFIX.clarify)) return "unclear";
 
-  if (raw.startsWith(PILL_PREFIX.question)) return "question";
+  if (raw.startsWith(PREFIX.question)) return "question";
 
-  if (raw.startsWith(`${PILL_PREFIX.search}:`)) return "search";
+  if (raw.startsWith(`${PREFIX.search}:`)) return "search";
   if (raw.toLowerCase().startsWith("search:")) return "search";
 
   if (lower.includes("what should i say next")) return "next";
@@ -189,11 +188,7 @@ export function expandInsightRequest({
   }
 
   const defineQuoted = normalized.match(/define\s+"([^"]+)"/);
-  if (
-    normalized.startsWith("📘") ||
-    normalized.startsWith("define") ||
-    defineQuoted
-  ) {
+  if (normalized.startsWith("define") || defineQuoted) {
     const raw = (userPromptRaw || "").trim();
     const fromQuotes = raw.match(/"([^"]+)"/);
     let term =
@@ -237,50 +232,33 @@ export function expandInsightRequest({
 
   if (
     normalized.includes("suggest follow-up") ||
-    normalized.includes("follow-up questions") ||
-    normalized.includes("💬")
+    normalized.includes("follow-up questions")
   ) {
     return { mode: "generic_followup" };
   }
-  if (
-    normalized.includes("sales follow-up") ||
-    normalized.includes("💡") ||
-    normalized.includes("📈")
-  ) {
+  if (normalized.includes("sales follow-up")) {
     return { mode: "followup" };
   }
   if (normalized.includes("buyer asks") || normalized.includes("them asks")) {
     return { mode: "buyer_question" };
   }
-  if (normalized.includes("address objection") || normalized.includes("🔄")) {
+  if (normalized.includes("address objection")) {
     return { mode: "objection" };
   }
-  if (normalized.includes("objection") || normalized.includes("‼️")) {
+  if (normalized.includes("objection")) {
     return { mode: "objection" };
   }
-  if (normalized.includes("gap") || normalized.includes("🔍")) {
+  if (normalized.includes("gap")) {
     return { mode: "gaps" };
-  } else if (normalized.includes("root cause") || normalized.includes("🔎")) {
+  } else if (normalized.includes("root cause")) {
     return { mode: "root_causes" };
-  } else if (
-    normalized.includes("clarify") ||
-    normalized.includes("❓ clarify")
-  ) {
+  } else if (normalized.includes("clarify")) {
     return { mode: "unclear" };
-  } else if (
-    normalized.includes("study question") ||
-    normalized.includes("📚")
-  ) {
+  } else if (normalized.includes("study question")) {
     return { mode: "study_questions" };
-  } else if (
-    normalized.includes("troubleshooting") ||
-    normalized.includes("🛠️")
-  ) {
+  } else if (normalized.includes("troubleshooting")) {
     return { mode: "troubleshooting" };
-  } else if (
-    normalized.includes("suggested question") ||
-    normalized.includes("💡 suggested")
-  ) {
+  } else if (normalized.includes("suggested question")) {
     return { mode: "suggested_questions" };
   }
 

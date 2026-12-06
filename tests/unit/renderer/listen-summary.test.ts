@@ -13,6 +13,7 @@ import {
 
 const SAY_NEXT = "✨ What should I say next?";
 const FOLLOW_UP = "💬 Suggest follow-up questions";
+const RECAP = "🗒️ Recap meeting so far";
 
 const insight = ({
   summary = [],
@@ -69,12 +70,12 @@ describe("the insights", () => {
 
   test("the fixed questions are separate from the questions the analysis suggests", () => {
     const state = run({
-      actions: [insight({ actions: ["Define X", "Recap meeting"] })],
+      actions: [insight({ actions: ["📘 Define X", RECAP] })],
     });
 
     expect(actionLists({ state })).toEqual({
-      fixed: [FOLLOW_UP, SAY_NEXT, "Recap meeting"],
-      scrollable: ["Define X"],
+      fixed: [FOLLOW_UP, SAY_NEXT, RECAP],
+      scrollable: ["📘 Define X"],
     });
   });
 
@@ -238,6 +239,15 @@ describe("the insights title", () => {
     expect(titleOf({ allSummary: [], allActions: [] })).toBe(
       "Summary Insights",
     );
+  });
+
+  test("with no summary, a sales follow-up from the analysis names the sales insights", () => {
+    expect(
+      titleOf({
+        allSummary: [],
+        allActions: ["📈 Sales Follow-Up: Send pricing", SAY_NEXT, FOLLOW_UP],
+      }),
+    ).toBe("Sales Insights");
   });
 });
 

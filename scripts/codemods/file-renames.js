@@ -244,6 +244,25 @@ edit({
   to: "Pick<TuningConfig,",
 });
 
+// Leftover path mentions the import rewrite cannot see.
+for (const file of [
+  "scripts/generate-preload.js",
+  "tests/unit/ipc/typed-ipc.test.ts",
+  "tests/unit/preload/channel-api-generated.test.ts",
+]) edit({ file, id: `${file} names ipc-channels.ts`, from: "src/shared/ipc.ts", to: "src/shared/ipc-channels.ts", all: true });
+edit({
+  file: "tests/unit/whisper-app/whisper-app-contracts.test.ts",
+  id: "contracts test title",
+  from: '"summary-service analysis sends',
+  to: '"insights-service analysis sends',
+});
+edit({
+  file: "src/main/CLAUDE.md",
+  id: "src/main/CLAUDE.md updates folder",
+  from: "(`auto-update.ts`, `auto-update-ipc.ts`)",
+  to: "(`updates/auto-update.ts`, `updates/auto-update-ipc.ts`)",
+});
+
 // R34: split header-state.test.ts by the module each describe covers.
 (function splitHeaderTest() {
   const file = "tests/unit/renderer/header-state.test.ts";

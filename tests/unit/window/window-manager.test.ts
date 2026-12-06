@@ -151,7 +151,7 @@ describe("windowManager", () => {
 
   describe("display changes", () => {
     test("opening the windows a second time listens to display changes only once", () => {
-      windowManager.setupIpcHandlers();
+      windowManager.watchDisplays();
       windowManager.createWindows({
         shortcuts: { registerShortcuts: () => undefined },
         ask: { closeIfEmpty: () => undefined },

@@ -133,7 +133,7 @@ describe("window positions, sizes, show order and animation timing", () => {
     });
     useDisplays([PRIMARY]);
     windowManager = await import("@/main/window/window-manager");
-    windowManager.setupIpcHandlers();
+    windowManager.watchDisplays();
     windowManager.createWindows({
       shortcuts: { registerShortcuts: () => undefined },
       ask: { closeIfEmpty: () => undefined },

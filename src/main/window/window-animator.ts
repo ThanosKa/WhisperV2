@@ -1,5 +1,5 @@
 import type { BrowserWindow, Rectangle } from "electron";
-import type { WindowLayout } from "./window-layout-manager";
+import type { WindowLayout } from "./window-layout";
 
 type Position = { x: number; y: number };
 
@@ -16,7 +16,7 @@ type FadeOptions = {
   onComplete?: (() => void) | undefined;
 };
 
-export class SmoothMovementManager {
+export class WindowAnimator {
   private readonly windowPool: Map<string, BrowserWindow>;
   private readonly animationDuration = 300;
   private readonly animations = new Map<

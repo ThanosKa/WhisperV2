@@ -1,11 +1,8 @@
 import { BrowserWindow, screen, app, shell } from "electron";
 import type { Rectangle } from "electron";
-import {
-  WindowLayoutManager,
-  getCurrentDisplay,
-} from "./window-layout-manager";
-import type { Direction, WindowLayout } from "./window-layout-manager";
-import { SmoothMovementManager } from "./smooth-movement-manager";
+import { WindowLayoutManager, getCurrentDisplay } from "./window-layout";
+import type { Direction, WindowLayout } from "./window-layout";
+import { WindowAnimator } from "./window-animator";
 import path from "node:path";
 import { env } from "@/main/config/env";
 import { logger } from "@/main/logger/logger";
@@ -93,7 +90,7 @@ let screenshotHideTimer: Timer | null = null;
 let planHideTimer: Timer | null = null;
 
 let layoutManager: WindowLayoutManager | null = null;
-let movementManager: SmoothMovementManager | null = null;
+let animator: WindowAnimator | null = null;
 
 function visibleFeatureWindows(): Visibility {
   const visibleWindows: Visibility = {};
@@ -109,7 +106,7 @@ function visibleFeatureWindows(): Visibility {
 }
 
 function updateChildWindowLayouts(animated = true) {
-  if (!layoutManager || !movementManager) return;
+  if (!layoutManager || !animator) return;
 
   const visibleWindows = visibleFeatureWindows();
   if (Object.keys(visibleWindows).length === 0) return;
@@ -117,21 +114,19 @@ function updateChildWindowLayouts(animated = true) {
   const newLayout = layoutManager.calculateFeatureWindowLayout({
     visibility: visibleWindows,
   });
-  movementManager.animateLayout({ layout: newLayout, animated });
+  animator.animateLayout({ layout: newLayout, animated });
 }
 
 function managers(): {
   layoutManager: WindowLayoutManager;
-  movementManager: SmoothMovementManager;
+  animator: WindowAnimator;
 } | null {
-  return layoutManager && movementManager
-    ? { layoutManager, movementManager }
-    : null;
+  return layoutManager && animator ? { layoutManager, animator } : null;
 }
 
 function movable({ name }: { name: string }): {
   layoutManager: WindowLayoutManager;
-  movementManager: SmoothMovementManager;
+  animator: WindowAnimator;
   win: BrowserWindow;
 } | null {
   const m = managers();
@@ -417,11 +412,11 @@ const moveWindowStep = (direction: Direction) => {
     headerBoundsOverride: futureHeaderBounds,
   });
 
-  m.movementManager.animateWindowPosition({
+  m.animator.animateWindowPosition({
     win: header,
     targetPosition: newHeaderPosition,
   });
-  m.movementManager.animateLayout({ layout: newChildLayout });
+  m.animator.animateLayout({ layout: newChildLayout });
 };
 
 const moveToEdge = ({ direction }: { direction: Direction }) => {
@@ -432,7 +427,7 @@ const moveToEdge = ({ direction }: { direction: Direction }) => {
     header,
     direction,
   });
-  m.movementManager.animateWindowPosition({
+  m.animator.animateWindowPosition({
     win: header,
     targetPosition: newPosition,
     onComplete: () => updateChildWindowLayouts(true),
@@ -448,7 +443,7 @@ const moveHeaderToDisplay = ({ displayId }: { displayId: number }) => {
     targetDisplayId: displayId,
   });
   if (!newPosition) return;
-  m.movementManager.animateWindowPosition({
+  m.animator.animateWindowPosition({
     win: header,
     targetPosition: newPosition,
     onComplete: () => updateChildWindowLayouts(true),
@@ -463,7 +458,7 @@ const resizeHeaderWindow = ({
   height: number;
 }) => {
   const m = movable({ name: "header" });
-  if (!m || m.movementManager.isAnimating) return;
+  if (!m || m.animator.isAnimating) return;
   const header = m.win;
 
   const newHeaderBounds = m.layoutManager.calculateHeaderResize({
@@ -475,7 +470,7 @@ const resizeHeaderWindow = ({
   const wasResizable = header.isResizable();
   if (!wasResizable) header.setResizable(true);
 
-  m.movementManager.animateWindowBounds({
+  m.animator.animateWindowBounds({
     win: header,
     targetBounds: newHeaderBounds,
     onComplete: () => {
@@ -521,7 +516,7 @@ const adjustWindowHeight = ({
   const wasResizable = senderWindow.isResizable();
   if (!wasResizable) senderWindow.setResizable(true);
 
-  m.movementManager.animateWindowBounds({
+  m.animator.animateWindowBounds({
     win: senderWindow,
     targetBounds: newBounds,
     onComplete: () => {
@@ -603,12 +598,12 @@ function changeAllWindowsVisibility({
 
 function handleWindowVisibilityRequest({
   layoutManager,
-  movementManager,
+  animator,
   name,
   shouldBeVisible,
 }: {
   layoutManager: WindowLayoutManager;
-  movementManager: SmoothMovementManager;
+  animator: WindowAnimator;
   name: WindowName;
   shouldBeVisible: boolean;
 }) {
@@ -712,8 +707,8 @@ function handleWindowVisibilityRequest({
       win.setBounds(startPos);
       win.show();
 
-      movementManager.fade({ win, to: 1 });
-      movementManager.animateLayout({ layout: targetLayout });
+      animator.fade({ win, to: 1 });
+      animator.animateLayout({ layout: targetLayout });
       notifyWindowVisibility({ name, visible: true });
     } else {
       if (!win.isVisible()) {
@@ -726,7 +721,7 @@ function handleWindowVisibilityRequest({
       if (name === "listen") targetPos.x -= ANIM_OFFSET_X;
       else if (name === "ask") targetPos.y -= ANIM_OFFSET_Y;
 
-      movementManager.fade({
+      animator.fade({
         win,
         to: 0,
         onComplete: () => {
@@ -734,11 +729,11 @@ function handleWindowVisibilityRequest({
           notifyWindowVisibility({ name, visible: false });
         },
       });
-      movementManager.animateWindowPosition({ win, targetPosition: targetPos });
+      animator.animateWindowPosition({ win, targetPosition: targetPos });
 
       const otherWindowsLayout: WindowLayout = { ...targetLayout };
       delete otherWindowsLayout[name];
-      movementManager.animateLayout({ layout: otherWindowsLayout });
+      animator.animateLayout({ layout: otherWindowsLayout });
     }
   }
 }
@@ -761,7 +756,11 @@ const toggleContentProtection = () => {
   return newStatus;
 };
 
-const openLoginPage = ({ dashboardUrl }: { dashboardUrl: string | null }) => {
+const openPersonalizePage = ({
+  dashboardUrl,
+}: {
+  dashboardUrl: string | null;
+}) => {
   if (!dashboardUrl) {
     log.warn("Dashboard not started, not opening the personalization page");
     return;
@@ -1071,12 +1070,12 @@ function createWindows(dependencies: WindowsDependencies) {
   loadWindowPage({ win: header, name: "header" });
   windowPool.set("header", header);
   const newLayoutManager = new WindowLayoutManager(windowPool);
-  const newMovementManager = new SmoothMovementManager(windowPool);
+  const newAnimator = new WindowAnimator(windowPool);
   layoutManager = newLayoutManager;
-  movementManager = newMovementManager;
+  animator = newAnimator;
 
   header.on("moved", () => {
-    if (newMovementManager.isAnimating) {
+    if (newAnimator.isAnimating) {
       return;
     }
     updateChildWindowLayouts(false);
@@ -1103,7 +1102,7 @@ function createWindows(dependencies: WindowsDependencies) {
   header.on("resize", () => updateChildWindowLayouts(false));
 }
 
-function setupIpcHandlers() {
+function watchDisplays() {
   screen.on("display-removed", (_event, oldDisplay) => {
     log.info({ displayId: oldDisplay.id }, "Display removed");
     const header = windowPool.get("header");
@@ -1286,7 +1285,7 @@ export {
   windows,
   toggleContentProtection,
   resizeHeaderWindow,
-  setupIpcHandlers,
+  watchDisplays,
   getContentProtectionStatus,
   showSettingsWindow,
   hideSettingsWindow,
@@ -1297,7 +1296,7 @@ export {
   hidePlanWindow,
   cancelHidePlanWindow,
   showRecoveryToast,
-  openLoginPage,
+  openPersonalizePage,
   moveWindowStep,
   handleHeaderStateChanged,
   getHeaderPosition,

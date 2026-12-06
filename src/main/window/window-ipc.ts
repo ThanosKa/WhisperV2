@@ -63,7 +63,7 @@ export function registerWindowIpc({
 
   handle({
     channel: "open-personalize-page",
-    handler: () => windowManager.openLoginPage({ dashboardUrl }),
+    handler: () => windowManager.openPersonalizePage({ dashboardUrl }),
   });
   handle({
     channel: "move-window-step",

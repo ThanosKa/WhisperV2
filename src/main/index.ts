@@ -14,11 +14,7 @@ import Store from "electron-store";
 import { autoUpdater } from "electron-updater";
 import { startAutoUpdate } from "./auto-update";
 import { setupDeepLinks } from "./deep-links";
-import {
-  createWindows,
-  setupIpcHandlers,
-  windows,
-} from "./window/window-manager";
+import { createWindows, watchDisplays, windows } from "./window/window-manager";
 import path from "path";
 import type Database from "better-sqlite3";
 import { BackupError, NewerDatabaseError, openDatabase } from "./db/database";
@@ -193,7 +189,7 @@ void app.whenReady().then(async () => {
       dashboardUrl,
     });
 
-    setupIpcHandlers();
+    watchDisplays();
     createWindows({ shortcuts: shortcutsService, ask: askService });
     app.on("activate", () => {
       if (windows.openWindowNames().length === 0) {

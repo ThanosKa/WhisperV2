@@ -1,15 +1,19 @@
 import { spawn, type ChildProcessByStdio } from "child_process";
 import type { Readable } from "stream";
 import { logger } from "@/main/logger/logger";
+import { PCM_FORMAT } from "@/shared/pcm-format";
 import type { SystemAudioCapture } from "./audio-streams";
 
 const log = logger.child({ module: "SystemAudioDump" });
 
-const SAMPLE_RATE = 16_000;
 const BYTES_PER_SAMPLE = 2;
-const CHANNELS = 2;
-const CHUNK_SECONDS = 0.1;
-const CHUNK_BYTES = SAMPLE_RATE * BYTES_PER_SAMPLE * CHANNELS * CHUNK_SECONDS;
+const DUMP_CHANNELS = 2;
+const CHUNK_BYTES =
+  (PCM_FORMAT.sampleRate *
+    BYTES_PER_SAMPLE *
+    DUMP_CHANNELS *
+    PCM_FORMAT.chunkMs) /
+  1000;
 const KILL_TIMEOUT_MS = 2000;
 
 type SystemAudioProcess = ChildProcessByStdio<null, Readable, Readable>;

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import {
+  capturePlatform,
   createAudioCapture,
   type AudioCapture,
 } from "@/renderer/audio/capture";
@@ -10,7 +11,10 @@ export function useAudioCapture(): void {
   const capture = useRef<AudioCapture | null>(null);
 
   useMountEffect(() => {
-    const created = createAudioCapture();
+    const created = createAudioCapture({
+      platform: capturePlatform(window.api.platform),
+      media: navigator.mediaDevices,
+    });
     capture.current = created;
     return () => {
       created.dispose();

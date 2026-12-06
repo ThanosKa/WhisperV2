@@ -1,13 +1,10 @@
-import createAecModule, {
-  type AecModule,
-} from "@/renderer/listen/audioCore/aec.js";
+import createAecModule, { type AecModule } from "./vendor/aec.js";
+import { PCM_FORMAT } from "@/shared/pcm-format";
 import { log } from "./log";
 import { int16Sample, int16ToFloat32 } from "./pcm";
 
 const FRAME_SIZE = 160;
 const FILTER_LENGTH = 1600;
-const SAMPLE_RATE = 16000;
-const CHANNELS = 1;
 
 export type EchoCanceller = {
   cancel(args: { mic: Float32Array; reference: Float32Array }): Float32Array;
@@ -53,7 +50,7 @@ function createCanceller(module: AecModule): EchoCanceller {
     "number",
     "number",
     "number",
-  ])(FRAME_SIZE, FILTER_LENGTH, SAMPLE_RATE, CHANNELS);
+  ])(FRAME_SIZE, FILTER_LENGTH, PCM_FORMAT.sampleRate, PCM_FORMAT.channels);
 
   return {
     cancel({ mic, reference }) {

@@ -1086,8 +1086,6 @@ function createWindows(dependencies: WindowsDependencies) {
     shortcuts?.registerShortcuts();
   });
 
-  setupIpcHandlers({ layoutManager: newLayoutManager });
-
   if (currentHeaderState === "main") {
     createFeatureWindows({
       header,
@@ -1105,16 +1103,16 @@ function createWindows(dependencies: WindowsDependencies) {
   header.on("resize", () => updateChildWindowLayouts(false));
 }
 
-function setupIpcHandlers({
-  layoutManager,
-}: {
-  layoutManager: WindowLayoutManager;
-}) {
+function setupIpcHandlers() {
   screen.on("display-removed", (_event, oldDisplay) => {
     log.info({ displayId: oldDisplay.id }, "Display removed");
     const header = windowPool.get("header");
 
-    if (header && getCurrentDisplay(header).id === oldDisplay.id) {
+    if (
+      layoutManager &&
+      header &&
+      getCurrentDisplay(header).id === oldDisplay.id
+    ) {
       const primaryDisplay = screen.getPrimaryDisplay();
       const newPosition = layoutManager.calculateNewPositionForDisplay({
         window: header,
@@ -1288,6 +1286,7 @@ export {
   windows,
   toggleContentProtection,
   resizeHeaderWindow,
+  setupIpcHandlers,
   getContentProtectionStatus,
   showSettingsWindow,
   hideSettingsWindow,

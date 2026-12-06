@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SessionIdSchema } from "@/shared/session-id";
+import { electronMock } from "@/tests/setup/electron-mocks";
 import {
   installFakeElectronWindows,
   windowWithView as findWindow,
@@ -145,6 +146,22 @@ describe("windowManager", () => {
         "listen-window-visibility",
         false,
       );
+    });
+  });
+
+  describe("display changes", () => {
+    test("opening the windows a second time listens to display changes only once", () => {
+      windowManager.setupIpcHandlers();
+      windowManager.createWindows({
+        shortcuts: { registerShortcuts: () => undefined },
+        ask: { closeIfEmpty: () => undefined },
+      });
+
+      const events = electronMock.screen.on.mock.calls.map(([event]) => event);
+      expect(events.toSorted()).toEqual([
+        "display-metrics-changed",
+        "display-removed",
+      ]);
     });
   });
 

@@ -38,6 +38,7 @@ export function createWindowsRecorder({
   const openWindows = new Set(initialOpen);
   const visibleWindows = new Set(initialVisible);
   const requests: WindowsRequest[] = [];
+  let hiddenByToggle = new Set<WindowName>();
   const received: {
     window: WindowName;
     channel: EventChannel;
@@ -84,6 +85,7 @@ export function createWindowsRecorder({
       received.length = 0;
       openWindows.clear();
       visibleWindows.clear();
+      hiddenByToggle.clear();
       initialOpen.forEach((window) => openWindows.add(window));
       initialVisible.forEach((window) => visibleWindows.add(window));
     },
@@ -110,11 +112,23 @@ export function createWindowsRecorder({
       if (shouldBeVisible) visibleWindows.add(window);
       else visibleWindows.delete(window);
     },
-    toggleAllVisibility: ({ visible: shouldBeVisible }) =>
-      void requests.push({
+    toggleAllVisibility({ visible: shouldBeVisible }) {
+      requests.push({
         method: "toggleAllVisibility",
         visible: shouldBeVisible,
-      }),
+      });
+      const headerVisible =
+        openWindows.has("header") && visibleWindows.has("header");
+      if (!openWindows.has("header") || headerVisible === shouldBeVisible)
+        return;
+      if (shouldBeVisible) {
+        hiddenByToggle.forEach((window) => visibleWindows.add(window));
+        hiddenByToggle.clear();
+        return;
+      }
+      hiddenByToggle = new Set(visibleWindows);
+      visibleWindows.clear();
+    },
     moveStep: ({ direction }) =>
       void requests.push({ method: "moveStep", direction }),
     moveToEdge: ({ direction }) =>

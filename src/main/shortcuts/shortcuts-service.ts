@@ -48,7 +48,6 @@ export function createShortcutsService({
   ask,
 }: ShortcutsServiceDependencies) {
   let mouseEventsIgnored = false;
-  let allWindowsVisible = true;
 
   const headerVisible = () => windows.isVisible({ window: "header" });
   const moveStep = (direction: Direction) => () => {
@@ -126,9 +125,9 @@ export function createShortcutsService({
   }
 
   function toggleAllWindowsVisibility(): void {
-    allWindowsVisible = !allWindowsVisible;
-    windows.toggleAllVisibility({ visible: allWindowsVisible });
-    if (allWindowsVisible) registerShortcuts();
+    const visible = !headerVisible();
+    windows.toggleAllVisibility({ visible });
+    if (visible) registerShortcuts();
     else registerToggleVisibilityOnly();
   }
 

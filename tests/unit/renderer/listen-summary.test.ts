@@ -236,6 +236,9 @@ describe("the insights title", () => {
     expect(titleOf({ allSummary: [], allActions: [SAY_NEXT] })).toBe(
       "Summary Insights",
     );
+    expect(titleOf({ allSummary: [], allActions: ["❓ Who owns it?"] })).toBe(
+      "Summary Insights",
+    );
     expect(titleOf({ allSummary: [], allActions: [] })).toBe(
       "Summary Insights",
     );

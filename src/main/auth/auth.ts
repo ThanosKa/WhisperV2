@@ -10,6 +10,7 @@ import type { createSessionRepository } from "@/main/db/repositories/session";
 import type { createUserRepository } from "@/main/db/repositories/user";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
+import { shortId } from "@/main/logger/short-id";
 import type { SignInStart } from "@/shared/ipc-types";
 import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
 
@@ -47,8 +48,6 @@ type UserListener = (user: CurrentUser) => void;
 export type Auth = Awaited<ReturnType<typeof startAuth>>;
 
 const signedOut: CurrentUser = { kind: "signedOut" };
-
-const shortId = (sessionUuid: string) => `${sessionUuid.substring(0, 8)}...`;
 
 function whisperAppAuth({
   apiBaseUrl,

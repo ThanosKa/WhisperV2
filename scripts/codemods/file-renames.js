@@ -42,7 +42,9 @@ function resolveSpec({ spec, from }) {
   else if (spec.startsWith("@/scripts/")) base = spec.slice(2);
   else if (spec.startsWith("@/")) base = "src/" + spec.slice(2);
   else if (spec.startsWith("."))
-    base = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
+    base = path.posix.normalize(
+      path.posix.join(path.posix.dirname(from), spec),
+    );
   else return null;
   return base;
 }
@@ -81,7 +83,10 @@ function moveBlock({ from, to, start, end, names, header = "" }) {
     if (file === from || file === to) continue;
     const next = text.replace(importRe, (whole, typeKw, list, q, spec) => {
       if (resolveSpec({ spec, from: file }) !== fromMod) return whole;
-      const items = list.split(",").map((i) => i.trim()).filter(Boolean);
+      const items = list
+        .split(",")
+        .map((i) => i.trim())
+        .filter(Boolean);
       const base = (i) => i.replace(/^type\s+/, "").split(/\s+as\s+/)[0];
       const moved = items.filter((i) => names.includes(base(i)));
       if (moved.length === 0) return whole;
@@ -110,7 +115,9 @@ function moveBlock({ from, to, start, end, names, header = "" }) {
       ? "@/" + noExt(to).replace(/^src\//, "")
       : makeSpec({ original: "./", from, target: noExt(to) });
     const line = `\nimport { ${used
-      .map((n) => (/^[A-Z][a-z]/.test(n) && !/^[A-Z_]+$/.test(n) ? `type ${n}` : n))
+      .map((n) =>
+        /^[A-Z][a-z]/.test(n) && !/^[A-Z_]+$/.test(n) ? `type ${n}` : n,
+      )
       .join(", ")} } from "${spec}";`;
     files.set(from, rest.slice(0, at) + line + rest.slice(at));
   }
@@ -142,7 +149,10 @@ function edit({ file, id, from, to, all = false }) {
   const text = files.get(file);
   if (text === undefined) return note(`already applied: ${id} (${file} gone)`);
   if (!text.includes(from)) return note(`already applied: ${id}`);
-  files.set(file, all ? text.split(from).join(to) : text.replace(from, () => to));
+  files.set(
+    file,
+    all ? text.split(from).join(to) : text.replace(from, () => to),
+  );
   note(`${id}`);
 }
 // R08: delete the Speaker type; Me/Them stay stored and displayed, mapped at the edge.
@@ -252,7 +262,14 @@ for (const file of [
   "scripts/generate-preload.js",
   "tests/unit/ipc/typed-ipc.test.ts",
   "tests/unit/preload/channel-api-generated.test.ts",
-]) edit({ file, id: `${file} names ipc-channels.ts`, from: "src/shared/ipc.ts", to: "src/shared/ipc-channels.ts", all: true });
+])
+  edit({
+    file,
+    id: `${file} names ipc-channels.ts`,
+    from: "src/shared/ipc.ts",
+    to: "src/shared/ipc-channels.ts",
+    all: true,
+  });
 edit({
   file: "tests/unit/whisper-app/whisper-app-contracts.test.ts",
   id: "contracts test title",
@@ -295,18 +312,39 @@ edit({
   const imports = [
     ["vitest", ["describe", "expect", "test"], false],
     ["@/shared/ipc-types", ["SystemPermissions", "UserState"], true],
-    ["@/renderer/header/header-state", ["HEADER_WINDOW_SIZES", "headerKindFor"], false],
     [
-      "@/renderer/header/main-header-state",
-      ["countdownText", "listenButtonText", "listenStatusOf", "planLabel", "planPricingUrl", "planTooltip"],
+      "@/renderer/header/header-state",
+      ["HEADER_WINDOW_SIZES", "headerKindFor"],
       false,
     ],
-    ["@/renderer/header/permission-state", ["allGranted", "primaryButton"], false],
+    [
+      "@/renderer/header/main-header-state",
+      [
+        "countdownText",
+        "listenButtonText",
+        "listenStatusOf",
+        "planLabel",
+        "planPricingUrl",
+        "planTooltip",
+      ],
+      false,
+    ],
+    [
+      "@/renderer/header/permission-state",
+      ["allGranted", "primaryButton"],
+      false,
+    ],
     ["@/shared/plan", ["PLAN_LABELS", "planOf"], false],
     ["@/tests/support/made-up-plan", ["madeUpPlan", "madeUpProfile"], false],
   ];
-  for (const name of ["header-state", "main-header-state", "permission-state"]) {
-    const body = blocks.filter((b) => target(b.title) === name).map((b) => b.body);
+  for (const name of [
+    "header-state",
+    "main-header-state",
+    "permission-state",
+  ]) {
+    const body = blocks
+      .filter((b) => target(b.title) === name)
+      .map((b) => b.body);
     const used = (w) => body.some((b) => hasWord(b, w));
     const helperText = [];
     let chunk = [];
@@ -353,7 +391,8 @@ const symbols = [
   [/\bsendMessageManual\b/g, "askFromAskWindow"],
 ];
 for (const [file, text] of files) {
-  if (!/\.(ts|tsx|js|mjs|md)$/.test(file) || file.startsWith("whisper_web/")) continue;
+  if (!/\.(ts|tsx|js|mjs|md)$/.test(file) || file.startsWith("whisper_web/"))
+    continue;
   let next = text;
   for (const [re, to] of symbols) next = next.replace(re, to);
   if (next !== text) files.set(file, next);
@@ -372,15 +411,27 @@ const moves = [
   ],
   ["src/main/auto-update.ts", "src/main/updates/auto-update.ts"],
   ["src/main/auto-update-ipc.ts", "src/main/updates/auto-update-ipc.ts"],
-  ["tests/unit/main/auto-update.test.ts", "tests/unit/updates/auto-update.test.ts"],
+  [
+    "tests/unit/main/auto-update.test.ts",
+    "tests/unit/updates/auto-update.test.ts",
+  ],
   [
     "tests/unit/main/auto-update-ipc.test.ts",
     "tests/unit/updates/auto-update-ipc.test.ts",
   ],
   ["src/shared/ipc.ts", "src/shared/ipc-channels.ts"],
-  ["src/renderer/header/main-header.tsx", "src/renderer/header/control-bar.tsx"],
-  ["src/renderer/header/auth-header.tsx", "src/renderer/header/sign-in-bar.tsx"],
-  ["src/renderer/header/permission-setup.tsx", "src/renderer/header/onboarding.tsx"],
+  [
+    "src/renderer/header/main-header.tsx",
+    "src/renderer/header/control-bar.tsx",
+  ],
+  [
+    "src/renderer/header/auth-header.tsx",
+    "src/renderer/header/sign-in-bar.tsx",
+  ],
+  [
+    "src/renderer/header/permission-setup.tsx",
+    "src/renderer/header/onboarding.tsx",
+  ],
   [
     "tests/unit/common/preload-arguments.test.ts",
     "tests/unit/shared/preload-arguments.test.ts",
@@ -400,7 +451,9 @@ for (const [file, text] of [...files]) {
       if (target === null) return whole;
       const moved = moveMap.get(target) ?? target;
       if (moved === target && newFile === file) return whole;
-      return q + makeSpec({ original: spec, from: newFile, target: moved }) + ext + q;
+      return (
+        q + makeSpec({ original: spec, from: newFile, target: moved }) + ext + q
+      );
     },
   );
   if (next !== text) files.set(file, next);
@@ -454,4 +507,6 @@ if (formatable.length)
 
 const didSomething = actions.some((a) => !a.startsWith("already applied"));
 for (const a of actions) console.log(a);
-console.log(didSomething ? `done: ${changed.length} files written` : "already applied");
+console.log(
+  didSomething ? `done: ${changed.length} files written` : "already applied",
+);

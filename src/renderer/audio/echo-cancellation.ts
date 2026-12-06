@@ -1,6 +1,4 @@
-import createAecModule, {
-  type AecModule,
-} from "@/renderer/listen/audioCore/aec.js";
+import createAecModule, { type AecModule } from "./vendor/aec.js";
 import { PCM_FORMAT } from "@/shared/pcm-format";
 import { log } from "./log";
 import { int16Sample, int16ToFloat32 } from "./pcm";

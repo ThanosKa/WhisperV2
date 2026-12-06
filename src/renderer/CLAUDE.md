@@ -23,7 +23,7 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 - Capture runs outside React, in `audio/capture.ts` (`createAudioCapture`). The Listen window only wraps it in `listen/use-audio-capture.ts`: one capture for the window's life, started and stopped by main's `change-listen-capture-state` event.
 - Chunks are 100 ms of 16 kHz mono PCM, sent to main with `window.api.audio.sendMicAudio` and `sendSystemAudio` as base64. The two streams, `me` (microphone) and `them` (system audio), stay separate all the way to the speech-to-text service.
 - The branches differ per platform: macOS gets system audio from the native `SystemAudioDump` binary through main (`startMacosSystemAudio`, then `system-audio-data` events), Windows from `getDisplayMedia` loopback, Linux has only the microphone. Check all three branches when you change capture.
-- The microphone passes through the WASM echo canceller (`audio/echo-cancellation.ts`, `listen/audioCore/aec.js`, vendored: excluded from lint) using the latest system audio chunk as the reference. Without the cancel, speaker output returns on `me` and shows up twice in the transcript.
+- The microphone passes through the WASM echo canceller (`audio/echo-cancellation.ts`, `audio/vendor/aec.js`, vendored: excluded from lint) using the latest system audio chunk as the reference. Without the cancel, speaker output returns on `me` and shows up twice in the transcript.
 - `audio/log.ts` is the audio code's logger (`[audio]` prefix). `no-console` is off in `src/renderer`.
 
 ## Components and styling

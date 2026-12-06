@@ -19,11 +19,7 @@
     "node": true
   },
   "rules": {
-    "no-empty": "error",
-    "local/object-arguments": [
-      "error",
-      { "allow": ["int16PtrFromFloat32", "runAecSync"] }
-    ]
+    "no-empty": "error"
   },
   "ignorePatterns": [
     "out/**",
@@ -31,7 +27,7 @@
     "coverage/**",
     "public/**",
     "src/renderer/assets/**",
-    "src/renderer/listen/audioCore/aec.js",
+    "src/renderer/audio/vendor/aec.js",
     ".scratch/**",
     "whisper_web/.next/**",
     "whisper_web/out/**",
@@ -43,12 +39,7 @@
       "rules": { "no-console": "off" }
     },
     {
-      "files": [
-        "*.js",
-        "scripts/**/*.js",
-        "tests/**/*.js",
-        "src/renderer/listen/audioCore/*.js"
-      ],
+      "files": ["*.js", "scripts/**/*.js", "tests/**/*.js"],
       "rules": {
         "typescript/no-require-imports": "off"
       }

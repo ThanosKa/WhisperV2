@@ -5,7 +5,7 @@
   "ignorePatterns": [
     "public/**",
     "src/renderer/assets/**",
-    "src/renderer/listen/audioCore/aec.js",
+    "src/renderer/audio/vendor/aec.js",
     ".scratch/**",
     "pnpm-lock.yaml"
   ]

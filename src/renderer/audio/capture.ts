@@ -193,17 +193,7 @@ export function createAudioCapture({
   async function startMacosSystemAudio(): Promise<void> {
     const started = await window.api.audio.startMacosSystemAudio();
     if (started.success) return;
-    log.warn({
-      message: "macOS system audio did not start",
-      context: { error: started.error },
-    });
-    if (started.error !== "already_running")
-      throw new Error(`Failed to start macOS audio capture: ${started.error}`);
-
-    await window.api.audio.stopMacosSystemAudio();
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const retried = await window.api.audio.startMacosSystemAudio();
-    if (!retried.success) throw new Error(`Retry failed: ${retried.error}`);
+    throw new Error(`Failed to start macOS audio capture: ${started.error}`);
   }
 
   async function startMacos(): Promise<void> {
@@ -227,10 +217,6 @@ export function createAudioCapture({
 
   async function startLinux(): Promise<void> {
     await requireActiveSession();
-    held.displayStream = await media.getDisplayMedia({
-      video: { frameRate: 1, width: { ideal: 1920 }, height: { ideal: 1080 } },
-      audio: false,
-    });
     try {
       const micStream = await media.getUserMedia(MIC_CONSTRAINTS);
       log.info({ message: "Linux microphone capture started" });
@@ -241,7 +227,6 @@ export function createAudioCapture({
         context: { error },
       });
     }
-    log.info({ message: "Linux screen capture started" });
   }
 
   async function startWindows(): Promise<void> {

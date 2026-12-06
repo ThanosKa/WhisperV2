@@ -9,7 +9,7 @@ The local web app (`whisper_web/`) that the desktop shows inside its header wind
 _Avoid_: web app, frontend, website
 
 **Signed-in user**:
-The person the desktop is signed in as, as the dashboard reads it once per page load from `GET /api/me` (`whisper_web/lib/signed-in-user.tsx`). The dashboard keeps no user of its own.
+The person the desktop is signed in as, as the dashboard reads it once per page load from `GET /api/me` (`whisper_web/lib/signed-in-user.tsx`). The dashboard keeps no user of its own. In main it is `auth.currentUser()` (`src/main/auth/current-user.ts`).
 _Avoid_: auth user, session user, profile
 
 **No desktop**:

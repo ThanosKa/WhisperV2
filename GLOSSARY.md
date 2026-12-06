@@ -40,7 +40,7 @@ One of a plan's two daily allowances, counted as used, limit and remaining (a `M
 _Avoid_: credits, usage limit, rate limit
 
 **Pill**:
-A suggested question the Listen window shows as a button, which asks Ask when clicked. A summary analysis writes most of them as a prefix and its own words (`❗❗ Objection: Price is too high`); the rest are fixed prompts (`✨ What should I say next?`). Both live in `src/shared/summary-prompts.ts`.
+A suggested question the Listen window shows as a button, which asks Ask when clicked. A summary analysis writes most of them as a prefix and its own words (`❗❗ Objection: Price is too high`); the rest are fixed prompts (`✨ What should I say next?`). Both live in `src/shared/summary-prompts.ts`. A Pill is this text and its button, not the rounded "pill" shape that `src/renderer/DESIGN.md` names for the header and its buttons (`--radius-pill`, `--radius-capsule`).
 _Avoid_: action pill, chip, suggestion
 
 **Keybind**:

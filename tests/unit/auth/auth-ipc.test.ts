@@ -96,21 +96,26 @@ describe("registerAuthIpc", () => {
         /^https:\/\/whisper-app\.test\/session\/session-1-/,
       ),
     ]);
-    await expect(invoke("get-current-user")).resolves.toMatchObject({
+    const annState = {
       isLoggedIn: true,
-      currentUserId: "ann",
-      currentUser: { uid: "ann", displayName: "Ann", plan: "pro" },
-    });
+      currentUser: {
+        uid: "ann",
+        displayName: "Ann",
+        email: "ann@example.com",
+        plan: "pro",
+        apiQuota: undefined,
+        sttQuota: undefined,
+      },
+    };
+    await expect(invoke("get-current-user")).resolves.toEqual(annState);
     for (const window of ["header", "settings"] as const) {
       expect(
         windows.argsSentTo({ window, channel: "user-state-changed" }),
-      ).toEqual([
-        [expect.objectContaining({ isLoggedIn: true, currentUserId: "ann" })],
-      ]);
+      ).toEqual([[annState]]);
     }
   });
 
-  test("sign-out tells every window, clears the dashboard copy of the user and reloads the window", async () => {
+  test("sign-out tells every window and reloads it, so the dashboard asks who is signed in again", async () => {
     await signIn();
     windows.requests.length = 0;
 
@@ -123,27 +128,11 @@ describe("registerAuthIpc", () => {
       windows
         .argsSentTo({ window: "header", channel: "user-state-changed" })
         .at(-1),
-    ).toEqual([
-      expect.objectContaining({ isLoggedIn: false, currentUserId: null }),
-    ]);
+    ).toEqual([{ isLoggedIn: false, currentUser: null }]);
     expect(
       windows.requests.filter((request) => request.method !== "send"),
     ).toEqual([
-      {
-        method: "executeJavaScript",
-        window: "header",
-        code: expect.stringContaining(
-          "localStorage.removeItem('whisper_user')",
-        ),
-      },
       { method: "reload", window: "header" },
-      {
-        method: "executeJavaScript",
-        window: "settings",
-        code: expect.stringContaining(
-          "localStorage.removeItem('whisper_user')",
-        ),
-      },
       { method: "reload", window: "settings" },
     ]);
   });

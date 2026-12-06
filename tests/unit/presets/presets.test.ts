@@ -7,7 +7,7 @@ import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import { createPresetRepository } from "@/main/db/repositories/preset";
 import { createPresets } from "@/main/presets/presets";
-import type { CurrentUser } from "@/main/db/current-user";
+import type { CurrentUser } from "@/main/auth/current-user";
 import {
   createWindowsRecorder,
   type WindowsRecorder,

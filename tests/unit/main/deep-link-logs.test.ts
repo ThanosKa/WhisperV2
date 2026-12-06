@@ -17,8 +17,7 @@ import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 const { lines } = vi.hoisted(() => ({ lines: [] as string[] }));
 
 vi.mock("@/main/logger/logger", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/main/logger/logger")>();
+  const actual = await importOriginal<typeof import("@/main/logger/logger")>();
   return {
     ...actual,
     logger: actual.createLogger({

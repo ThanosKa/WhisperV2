@@ -1,6 +1,6 @@
 import type Store from "electron-store";
 import { z } from "zod";
-import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
+import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { createPresetRepository } from "@/main/db/repositories/preset";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";

@@ -6,7 +6,7 @@ import {
 } from "@/main/ask/ask-service";
 import type { AskState } from "@/shared/ipc-types";
 import type { ScreenshotResult } from "@/main/ask/screen-capture";
-import type { CurrentUser } from "@/main/db/current-user";
+import type { CurrentUser } from "@/main/auth/current-user";
 import type { SessionId } from "@/shared/session-id";
 import { createFakeLlm } from "@/tests/support/fake-llm";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";

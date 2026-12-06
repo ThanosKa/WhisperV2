@@ -18,9 +18,6 @@ import {
 import { allGranted, primaryButton } from "@/renderer/header/permission-state";
 
 const userState = ({ isLoggedIn }: { isLoggedIn: boolean }): UserState => ({
-  currentUserMode: isLoggedIn ? "webapp" : "unauthenticated",
-  hasCurrentUser: isLoggedIn,
-  currentUserId: isLoggedIn ? "u1" : null,
   isLoggedIn,
   currentUser: isLoggedIn ? { uid: "u1" } : null,
 });

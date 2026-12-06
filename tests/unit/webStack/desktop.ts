@@ -1,5 +1,5 @@
 import { openDatabase } from "@/main/db/database";
-import type { CurrentUser, UserProfile } from "@/main/db/current-user";
+import type { CurrentUser, UserProfile } from "@/main/auth/current-user";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import { createUserRepository } from "@/main/db/repositories/user";
 import { createPresetRepository } from "@/main/db/repositories/preset";

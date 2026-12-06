@@ -146,20 +146,16 @@ export function setupDeepLinks({
 
   async function handle(url: string) {
     if (!ready) {
-      customUrlLog.info(
-        { url },
-        "Not started, keeping the URL for after startup",
-      );
+      customUrlLog.info("Not started, keeping the URL for after startup");
       waiting.push(url);
       return;
     }
     const { auth, dashboardUrl } = ready;
     try {
-      customUrlLog.info({ url }, "Processing URL");
       const parsed = new URL(url);
       const action = parsed.hostname;
       const params = Object.fromEntries(parsed.searchParams);
-      customUrlLog.info({ action, params }, "Custom URL action");
+      customUrlLog.info({ action }, "Custom URL action");
 
       switch (action) {
         case "login":
@@ -173,7 +169,10 @@ export function setupDeepLinks({
           openDashboardPage({ page: action, dashboardUrl });
       }
     } catch (error) {
-      customUrlLog.error({ err: error }, "Error parsing URL");
+      customUrlLog.error(
+        { error: errorMessage(error) },
+        "Error handling the URL",
+      );
     }
   }
 
@@ -185,7 +184,10 @@ export function setupDeepLinks({
     params: Record<string, string>;
   }) {
     const { sessionUuid, uid, email, displayName } = params;
-    authLog.info({ params }, "Deep link callback received");
+    authLog.info(
+      { hasSessionUuid: Boolean(sessionUuid), hasUser: Boolean(uid && email) },
+      "Deep link callback received",
+    );
 
     if (!sessionUuid) {
       authLog.error("Webapp auth callback is missing session UUID");
@@ -205,7 +207,7 @@ export function setupDeepLinks({
           : null;
 
       await auth.completeSignIn({ sessionUuid, deepLinkUser });
-      authLog.info({ sessionUuid }, "Signed in with session UUID");
+      authLog.info("Signed in from the deep link");
 
       if (!windows.focus({ window: "header" }))
         authLog.error("Header window not found after auth callback");
@@ -243,7 +245,7 @@ export function setupDeepLinks({
   }
 
   app.on("second-instance", (_event, commandLine) => {
-    protocolLog.info({ commandLine }, "Second instance command line");
+    protocolLog.info("Second instance started");
     windows.focusApp();
 
     const url = linkIn({ args: commandLine, platform });
@@ -256,22 +258,18 @@ export function setupDeepLinks({
 
   app.on("open-url", (event, url) => {
     event.preventDefault();
-    protocolLog.info({ url }, "Received URL via open-url");
+    protocolLog.info("Received URL via open-url");
     if (!url.startsWith(PREFIX)) {
-      protocolLog.warn({ url }, "Invalid URL format");
+      protocolLog.warn("Ignoring a URL that is not whisper://");
       return;
     }
     void handle(cleanUrl(url));
   });
 
   if (platform === "win32") {
-    protocolLog.info({ argv }, "Initial process.argv");
     const initial = linkIn({ args: argv, platform });
     if (initial) {
-      protocolLog.info(
-        { url: initial },
-        "Found protocol URL in initial arguments",
-      );
+      protocolLog.info("Found protocol URL in initial arguments");
       waiting.push(initial);
     }
   }
@@ -280,7 +278,7 @@ export function setupDeepLinks({
     start(request) {
       ready = request;
       for (const url of waiting.splice(0)) {
-        protocolLog.info({ url }, "Processing pending URL");
+        protocolLog.info("Processing pending URL");
         void handle(url);
       }
     },

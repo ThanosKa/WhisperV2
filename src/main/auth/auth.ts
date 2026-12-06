@@ -5,7 +5,7 @@ import {
   userIdOf,
   type CurrentUser,
   type UserProfile,
-} from "@/main/db/current-user";
+} from "@/main/auth/current-user";
 import type { createSessionRepository } from "@/main/db/repositories/session";
 import type { createUserRepository } from "@/main/db/repositories/user";
 import { errorMessage } from "@/main/logger/errors";
@@ -28,7 +28,10 @@ const SessionStatusDataSchema = z.object({ status: z.string() });
 export type DeepLinkUser = { uid: string; email: string; displayName: string };
 
 export type AuthDependencies = {
-  store: Pick<Store<Record<string, unknown>>, "get" | "set" | "clear">;
+  store: Pick<
+    Store<Record<string, unknown>>,
+    "get" | "set" | "delete" | "clear"
+  >;
   apiBaseUrl: string;
   fetch: Fetch;
   openBrowser: (url: string) => Promise<void>;
@@ -152,10 +155,7 @@ export async function startAuth({
       try {
         listener(next);
       } catch (err) {
-        log.error(
-          { err, uid: userIdOf(next) },
-          "A user change listener failed",
-        );
+        log.error({ err }, "A user change listener failed");
       }
     }
   }
@@ -167,17 +167,13 @@ export async function startAuth({
     profile: UserProfile;
     sessionUuid: string;
   }): void {
-    log.info({ uid: profile.uid }, "User signed in");
+    log.info({ sessionUuid: shortId(sessionUuid) }, "User signed in");
     try {
       users.findOrCreate(profile);
     } catch (err) {
-      log.error(
-        { err, uid: profile.uid },
-        "Failed to sync user to local database",
-      );
+      log.error({ err }, "Failed to sync user to local database");
     }
     store.set("sessionUuid", sessionUuid);
-    store.set("userProfile", profile);
     setCurrent({ kind: "signedIn", profile, sessionUuid });
   }
 
@@ -219,41 +215,29 @@ export async function startAuth({
     signInAs({ profile, sessionUuid });
   }
 
-  function readStoredSession(): {
-    sessionUuid: string;
-    profile: UserProfile;
-  } | null {
-    const sessionUuid = z.string().safeParse(store.get("sessionUuid"));
-    const storedProfile = store.get("userProfile");
-    if (!sessionUuid.success || storedProfile === undefined) return null;
-    const profile = UserProfileSchema.safeParse(storedProfile);
-    if (!profile.success) {
-      log.warn(
-        { issues: z.prettifyError(profile.error) },
-        "Ignoring a stored user profile that does not parse",
-      );
-      return null;
-    }
-    return { sessionUuid: sessionUuid.data, profile: profile.data };
+  function readSessionUuidAndDropOldProfile(): string | null {
+    store.delete("userProfile");
+    const sessionUuid = z.string().min(1).safeParse(store.get("sessionUuid"));
+    return sessionUuid.success ? sessionUuid.data : null;
   }
 
   async function restoreStoredSession(): Promise<void> {
-    const stored = readStoredSession();
-    if (!stored) {
+    const sessionUuid = readSessionUuidAndDropOldProfile();
+    if (!sessionUuid) {
       log.info("No stored session found, remaining unauthenticated");
       store.clear();
       return;
     }
     try {
       log.info(
-        { sessionUuid: shortId(stored.sessionUuid), uid: stored.profile.uid },
+        { sessionUuid: shortId(sessionUuid) },
         "Validating stored session",
       );
       signInAs({
-        profile: await whisperApp.profileOf(stored.sessionUuid),
-        sessionUuid: stored.sessionUuid,
+        profile: await whisperApp.profileOf(sessionUuid),
+        sessionUuid,
       });
-      log.info({ uid: userIdOf(current) }, "Restored session from storage");
+      log.info("Restored session from storage");
     } catch (error) {
       log.info(
         { error: errorMessage(error) },
@@ -266,11 +250,6 @@ export async function startAuth({
   async function signOut(): Promise<void> {
     try {
       sessions.endAllActiveSessions({ userId: userIdOf(current) });
-      if (current.kind === "signedIn")
-        log.info(
-          { uid: current.profile.uid },
-          "Clearing user data for logged-out user",
-        );
       store.clear();
       setCurrent(signedOut);
       log.info("User sign-out completed");

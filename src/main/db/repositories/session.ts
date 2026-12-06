@@ -62,10 +62,10 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
         now,
         now,
       );
-      log.info({ sessionId, uid, type }, "Created session");
+      log.info({ sessionId, type }, "Created session");
       return sessionId;
     } catch (err) {
-      log.error({ err, uid, type }, "Failed to create session");
+      log.error({ err, type }, "Failed to create session");
       throw err;
     }
   }
@@ -167,7 +167,7 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
       touch(activeSession.id);
       return activeSession.id;
     } else {
-      log.info({ uid, type: requestedType }, "No active session, creating one");
+      log.info({ type: requestedType }, "No active session, creating one");
       return create({ userId: uid, type: requestedType });
     }
   }
@@ -185,10 +185,10 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
 
     try {
       const result = db.prepare(query).run(now, now, uid);
-      log.info({ uid, ended: result.changes }, "Ended active sessions");
+      log.info({ ended: result.changes }, "Ended active sessions");
       return { changes: result.changes };
     } catch (err) {
-      log.error({ err, uid }, "Failed to end all active sessions");
+      log.error({ err }, "Failed to end all active sessions");
       throw err;
     }
   }

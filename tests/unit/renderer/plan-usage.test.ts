@@ -19,9 +19,6 @@ const userState = ({
   apiQuota?: Record<string, unknown>;
   sttQuota?: Record<string, unknown>;
 }): UserState => ({
-  currentUserMode: "webapp",
-  hasCurrentUser: true,
-  currentUserId: "u1",
   isLoggedIn: true,
   currentUser: { uid: "u1", plan, apiQuota, sttQuota },
 });
@@ -95,9 +92,6 @@ describe("applyUserState", () => {
 
   test("a signed-out state changes nothing", () => {
     const signedOut: UserState = {
-      currentUserMode: "unauthenticated",
-      hasCurrentUser: false,
-      currentUserId: null,
       isLoggedIn: false,
       currentUser: null,
     };
@@ -118,9 +112,6 @@ describe("applyUserState", () => {
 
 describe("applyCurrentUser", () => {
   const signedOut: UserState = {
-    currentUserMode: "unauthenticated",
-    hasCurrentUser: false,
-    currentUserId: null,
     isLoggedIn: false,
     currentUser: null,
   };

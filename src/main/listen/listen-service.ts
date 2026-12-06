@@ -9,7 +9,7 @@ import type {
   AnalysisContext,
   SummaryService,
 } from "./summary/summary-service";
-import { userIdOf, type ReadCurrentUser } from "@/main/db/current-user";
+import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { SessionRow } from "@/main/db/repositories/session";
 import {

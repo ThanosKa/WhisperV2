@@ -8,7 +8,7 @@ import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import { createUserRepository } from "@/main/db/repositories/user";
 import { startAuth } from "@/main/auth/auth";
-import type { CurrentUser } from "@/main/db/current-user";
+import type { CurrentUser } from "@/main/auth/current-user";
 import {
   createFakeWhisperApp,
   type FakeWhisperApp,
@@ -50,12 +50,17 @@ const bob = {
   plan: "free",
 };
 
+const storeOnDisk = () =>
+  new RealStore<Record<string, unknown>>({
+    name: "auth-session",
+    cwd: storeDir,
+  });
+
+const storedValues = () => ({ ...storeOnDisk().store });
+
 const launch = () =>
   startAuth({
-    store: new RealStore<Record<string, unknown>>({
-      name: "auth-session",
-      cwd: storeDir,
-    }),
+    store: storeOnDisk(),
     apiBaseUrl: whisperApp.baseUrl,
     fetch: whisperApp.fetch,
     openBrowser: async (url) => {
@@ -194,6 +199,32 @@ describe("auth", () => {
       sessionUuid,
       profile: ann,
     });
+  });
+
+  test("the store keeps only the session id; the profile comes from WhisperAPP", async () => {
+    const sessionUuid = await signInThroughBrowser({
+      auth: await launch(),
+      profile: ann,
+    });
+
+    expect(storedValues()).toEqual({ sessionUuid });
+  });
+
+  test("a profile an older release stored is dropped on restart, and the user is restored from WhisperAPP", async () => {
+    whisperApp.signInInBrowser({ sessionUuid: "older-0000", profile: ann });
+    storeOnDisk().set({
+      sessionUuid: "older-0000",
+      userProfile: { ...ann, displayName: "Stale Ann" },
+    });
+
+    const restarted = await launch();
+
+    expect(restarted.currentUser()).toEqual({
+      kind: "signedIn",
+      sessionUuid: "older-0000",
+      profile: ann,
+    });
+    expect(storedValues()).toEqual({ sessionUuid: "older-0000" });
   });
 
   test("a restart signs out, and forgets the stored user, when WhisperAPP no longer accepts the session", async () => {

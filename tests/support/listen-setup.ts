@@ -1,6 +1,6 @@
 import Store from "electron-store";
 import { vi } from "vitest";
-import type { CurrentUser } from "@/main/db/current-user";
+import type { CurrentUser } from "@/main/auth/current-user";
 import { settingsFromUserConfig } from "@/main/config/config";
 import {
   createRepositories,

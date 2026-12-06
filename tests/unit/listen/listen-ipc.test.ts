@@ -52,37 +52,39 @@ afterEach(async () => {
 describe("registerListenIpc", () => {
   test("registers the eleven Listen channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "listen:changeSession",
-      "listen:getAnalysisPreset",
-      "listen:getStrandedSession",
-      "listen:handleRecoveryAction",
-      "listen:isSessionActive",
-      "listen:listAnalysisPresets",
-      "listen:sendMicAudio",
-      "listen:sendSystemAudio",
-      "listen:setAnalysisPreset",
-      "listen:startMacosSystemAudio",
-      "listen:stopMacosSystemAudio",
+      "audio:is-session-active",
+      "audio:send-mic-audio",
+      "audio:send-system-audio",
+      "audio:start-macos-system-audio",
+      "audio:stop-macos-system-audio",
+      "listen:change-session",
+      "listen:get-analysis-preset",
+      "listen:get-stranded-session",
+      "listen:list-analysis-presets",
+      "listen:set-analysis-preset",
+      "recovery:handle-action",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
 
   test("the Listen button starts a session, and the audio reaches Soniox", async () => {
-    await expect(invoke("listen:isSessionActive")).resolves.toBe(false);
+    await expect(invoke("audio:is-session-active")).resolves.toBe(false);
 
-    await expect(invoke("listen:changeSession", "Listen")).resolves.toEqual({
+    await expect(
+      invoke("listen:change-session", { buttonText: "Listen" }),
+    ).resolves.toEqual({
       success: true,
     });
 
-    await expect(invoke("listen:isSessionActive")).resolves.toBe(true);
+    await expect(invoke("audio:is-session-active")).resolves.toBe(true);
     await expect(
-      invoke("listen:sendMicAudio", {
+      invoke("audio:send-mic-audio", {
         data: "AAAA",
         mimeType: "audio/pcm;rate=24000",
       }),
     ).resolves.toEqual({ success: true });
     await expect(
-      invoke("listen:sendSystemAudio", {
+      invoke("audio:send-system-audio", {
         data: "BBBB",
         mimeType: "audio/pcm;rate=24000",
       }),
@@ -98,32 +100,35 @@ describe("registerListenIpc", () => {
       ).toEqual([["AAAA"], ["BBBB"]]),
     );
     expect(
-      w.windows.argsSentTo({ window: "listen", channel: "system-audio-data" }),
+      w.windows.argsSentTo({
+        window: "listen",
+        channel: "audio:system-audio-data",
+      }),
     ).toEqual([[{ data: "BBBB" }]]);
   });
 
   test("a button text the header does not have is rejected before Listen sees it", async () => {
-    await expect(invoke("listen:changeSession", "Pause")).rejects.toThrow(
-      /listen:changeSession/,
-    );
+    await expect(
+      invoke("listen:change-session", { buttonText: "Pause" }),
+    ).rejects.toThrow(/listen:change-session/);
 
     expect(w.windows.eventsTo("header")).toEqual([]);
   });
 
   test("a preset chosen in the Listen window is kept and used by the analysis", async () => {
-    const presets = await invoke("listen:listAnalysisPresets");
+    const presets = await invoke("listen:list-analysis-presets");
     expect(presets).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: "sales" })]),
     );
-    await expect(invoke("listen:getAnalysisPreset")).resolves.toEqual({
+    await expect(invoke("listen:get-analysis-preset")).resolves.toEqual({
       presetId: "meetings",
     });
 
     await expect(
-      invoke("listen:setAnalysisPreset", { presetId: "sales" }),
+      invoke("listen:set-analysis-preset", { presetId: "sales" }),
     ).resolves.toEqual({ success: true });
 
-    await expect(invoke("listen:getAnalysisPreset")).resolves.toEqual({
+    await expect(invoke("listen:get-analysis-preset")).resolves.toEqual({
       presetId: "sales",
     });
     expect(w.listenService.getAnalysisContext()).toMatchObject({
@@ -139,7 +144,7 @@ describe("registerListenIpc", () => {
     });
 
     await expect(
-      invoke("listen:setAnalysisPreset", { presetId: "sales" }),
+      invoke("listen:set-analysis-preset", { presetId: "sales" }),
     ).resolves.toEqual({
       success: false,
       error: "EACCES: permission denied",
@@ -152,7 +157,7 @@ describe("registerListenIpc", () => {
   });
 
   test("the recovery toast reads the stranded session and finalizes it", async () => {
-    await expect(invoke("listen:getStrandedSession")).resolves.toBeNull();
+    await expect(invoke("listen:get-stranded-session")).resolves.toBeNull();
     const sessionId = w.repositories.session.create({
       userId: "user-1",
       type: "listen",
@@ -165,17 +170,17 @@ describe("registerListenIpc", () => {
     });
     await w.listenService.bootstrapRecovery();
 
-    await expect(invoke("listen:getStrandedSession")).resolves.toMatchObject({
+    await expect(invoke("listen:get-stranded-session")).resolves.toMatchObject({
       id: sessionId,
     });
     await expect(
-      invoke("listen:handleRecoveryAction", "dismiss", sessionId),
-    ).rejects.toThrow(/listen:handleRecoveryAction/);
+      invoke("recovery:handle-action", { action: "dismiss", sessionId }),
+    ).rejects.toThrow(/recovery:handle-action/);
     await expect(
-      invoke("listen:handleRecoveryAction", "finalize", sessionId),
+      invoke("recovery:handle-action", { action: "finalize", sessionId }),
     ).resolves.toEqual({ success: true });
 
-    await expect(invoke("listen:getStrandedSession")).resolves.toBeNull();
+    await expect(invoke("listen:get-stranded-session")).resolves.toBeNull();
     await vi.waitFor(() =>
       expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
         expect.any(Number),

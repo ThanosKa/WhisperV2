@@ -1,6 +1,6 @@
 import type { Updater } from "./auto-update";
 import type { Windows } from "./window/window-manager";
-import { handle } from "./ipc/typed-ipc";
+import { registerHandlers, type IpcHandlers } from "./ipc/typed-ipc";
 import { errorMessage } from "./logger/errors";
 import { logger } from "./logger/logger";
 
@@ -22,9 +22,8 @@ export function registerAutoUpdateIpc({
   windows,
   isDevelopment,
 }: AutoUpdateIpcDependencies) {
-  handle({
-    channel: "app:check-for-updates",
-    handler: async () => {
+  return registerHandlers({
+    "settings:check-for-updates": async () => {
       if (isDevelopment) return updatesDisabledInDevelopment;
       try {
         await updater.checkForUpdatesAndNotify();
@@ -34,11 +33,7 @@ export function registerAutoUpdateIpc({
         return { success: false, error: errorMessage(error) };
       }
     },
-  });
-
-  handle({
-    channel: "app:install-update",
-    handler: async () => {
+    "settings:install-update": async () => {
       if (isDevelopment) return updatesDisabledInDevelopment;
       try {
         log.info("Force closing all windows before update install");
@@ -54,5 +49,5 @@ export function registerAutoUpdateIpc({
         return { success: false, error: errorMessage(error) };
       }
     },
-  });
+  } satisfies Partial<IpcHandlers>);
 }

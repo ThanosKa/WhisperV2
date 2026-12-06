@@ -17,7 +17,7 @@ describe("registerSettingsIpc", () => {
   test("registers the two Settings channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "settings:get-app-version",
-      "settings:open-db-path",
+      "settings:open-data-folder",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
@@ -25,7 +25,7 @@ describe("registerSettingsIpc", () => {
   test("answers the app's version and opens the database folder", async () => {
     await expect(invoke("settings:get-app-version")).resolves.toBe("1.7.0");
 
-    await expect(invoke("settings:open-db-path")).resolves.toEqual({
+    await expect(invoke("settings:open-data-folder")).resolves.toEqual({
       success: true,
     });
     expect(electronMock.shell.openPath).toHaveBeenCalledWith(

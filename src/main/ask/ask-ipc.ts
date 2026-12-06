@@ -1,4 +1,4 @@
-import { handle } from "@/main/ipc/typed-ipc";
+import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import { logger } from "@/main/logger/logger";
 import type { AskService } from "./ask-service";
 
@@ -17,54 +17,41 @@ export function registerAskIpc({
     | "interruptStream"
   >;
 }) {
-  handle({
-    channel: "ask:sendQuestionFromAsk",
-    handler: async (
-      userPrompt,
+  return registerHandlers({
+    "ask:send-question": async ({
+      text,
       useScreenCapture = true,
       webSearchEnabled = false,
-    ) => {
+    }) => {
       log.info(
         {
-          channel: "ask:sendQuestionFromAsk",
-          clickLen: userPrompt.length,
+          channel: "ask:send-question",
+          clickLen: text.length,
           useScreenCapture,
           webSearchEnabled,
         },
         "Question from Ask",
       );
       return await askService.sendMessageManual({
-        userPrompt,
+        userPrompt: text,
         useScreenCapture,
         webSearchEnabled,
       });
     },
-  });
-  handle({
-    channel: "ask:sendQuestionFromSummary",
-    handler: async (userPrompt) => {
+    "listen:send-question-from-summary": async ({ text }) => {
       log.info(
-        { channel: "ask:sendQuestionFromSummary", clickLen: userPrompt.length },
+        {
+          channel: "listen:send-question-from-summary",
+          clickLen: text.length,
+        },
         "Question from Summary",
       );
-      return await askService.sendMessage({ userPrompt });
+      return await askService.sendMessage({ userPrompt: text });
     },
-  });
-  handle({
-    channel: "ask:toggleAskButton",
-    handler: async () => await askService.toggleAskButton(),
-  });
-  handle({
-    channel: "ask:setUseScreenCapture",
-    handler: (useScreenCapture) =>
+    "ask:toggle": async () => await askService.toggleAskButton(),
+    "ask:set-use-screen-capture": ({ useScreenCapture }) =>
       askService.setUseScreenCapture({ useScreenCapture }),
-  });
-  handle({
-    channel: "ask:closeAskWindow",
-    handler: async () => await askService.closeAskWindow(),
-  });
-  handle({
-    channel: "ask:interruptStream",
-    handler: () => askService.interruptStream(),
-  });
+    "ask:close": async () => await askService.closeAskWindow(),
+    "ask:interrupt-stream": () => askService.interruptStream(),
+  } satisfies Partial<IpcHandlers>);
 }

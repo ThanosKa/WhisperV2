@@ -91,7 +91,7 @@ export function QuestionMessage({
 
 function Sources({ sources }: { sources: Citation[] }) {
   const open = ({ url }: { url: string }) =>
-    window.api.common.openExternal(url).catch(() => undefined);
+    window.api.app.openExternal(url).catch(() => undefined);
 
   return (
     <div className="mt-4 w-full animate-ask-sources-in border-t border-border pt-3">

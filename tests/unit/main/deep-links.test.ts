@@ -104,7 +104,7 @@ describe("deepLinks", () => {
     });
   });
 
-  test("a refused sign-in sends auth-failed with the reason", async () => {
+  test("a refused sign-in sends auth:failed with the reason", async () => {
     const { deepLinks, auth, failNextWith, windows, openUrl, settle } = setup();
     deepLinks.start({ auth, dashboardUrl: null });
     failNextWith(new Error("Session not found"));
@@ -113,7 +113,7 @@ describe("deepLinks", () => {
     await settle();
 
     expect(
-      windows.argsSentTo({ window: "header", channel: "auth-failed" }),
+      windows.argsSentTo({ window: "header", channel: "auth:failed" }),
     ).toEqual([[{ message: "Session not found" }]]);
   });
 

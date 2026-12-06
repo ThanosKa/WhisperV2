@@ -509,8 +509,8 @@ exports[`window positions, sizes, show order and animation timing > Listen fades
 
 exports[`window positions, sizes, show order and animation timing > Listen fades and slides in, then out 2`] = `
 [
-  "["listen-window-visibility",true]",
-  "["listen-window-visibility",false]",
+  "["listen:window-visibility",true]",
+  "["listen:window-visibility",false]",
 ]
 `;
 
@@ -641,9 +641,9 @@ exports[`window positions, sizes, show order and animation timing > Show / Hide 
 
 exports[`window positions, sizes, show order and animation timing > Show / Hide hides every open window and brings the same ones back 3`] = `
 [
-  "["listen-window-visibility",true]",
-  "["listen-window-visibility",false]",
-  "["listen-window-visibility",true]",
+  "["listen:window-visibility",true]",
+  "["listen:window-visibility",false]",
+  "["listen:window-visibility",true]",
 ]
 `;
 

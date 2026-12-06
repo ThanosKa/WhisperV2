@@ -39,40 +39,41 @@ const header = (): FakeElectronWindow => {
 describe("registerWindowIpc", () => {
   test("registers the window channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "adjust-window-height",
-      "get-content-protection-status",
-      "get-displays",
-      "get-header-position",
-      "header:force-show-permission",
-      "move-header-to",
-      "move-to-display",
-      "move-window-step",
-      "open-external",
-      "open-personalize-page",
-      "recovery-toast:show",
-      "resize-header-window",
-      "toggle-content-protection",
-      "window:is-visible",
-      "window:set-visibility",
+      "app:open-external",
+      "ask:adjust-window-height",
+      "header:get-position",
+      "header:move-to",
+      "header:resize",
+      "listen:adjust-window-height",
+      "listen:is-window-visible",
+      "listen:set-window-visibility",
+      "recovery:show-toast",
+      "settings:get-content-protection-status",
+      "settings:get-displays",
+      "settings:move-to-display",
+      "settings:move-window-step",
+      "settings:open-personalize-page",
+      "settings:show-permission-onboarding",
+      "settings:toggle-content-protection",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([
-      "cancel-hide-plan-window",
-      "cancel-hide-screenshot-window",
-      "header-state-changed",
-      "hide-plan-window",
-      "hide-screenshot-window",
-      "hide-settings-window",
-      "show-screenshot-window",
-      "show-settings-window",
-      "window:showPlanWindow",
+      "header:notify-state",
+      "plan:cancel-hide",
+      "plan:hide",
+      "plan:set-visible",
+      "screenshot:cancel-hide",
+      "screenshot:hide",
+      "screenshot:show",
+      "settings:hide",
+      "settings:show",
     ]);
   });
 
   test("passes the window height the Ask view asks for on to the window layout", async () => {
     await fromRenderer({
       method: "handle",
-      channel: "adjust-window-height",
-      args: [{ winName: "ask", height: 420 }],
+      channel: "ask:adjust-window-height",
+      args: [{ height: 420 }],
     });
     vi.advanceTimersByTime(400);
 
@@ -84,8 +85,8 @@ describe("registerWindowIpc", () => {
   test("passes a header drag on as the new position", async () => {
     await fromRenderer({
       method: "handle",
-      channel: "move-header-to",
-      args: [412, 8],
+      channel: "header:move-to",
+      args: [{ x: 412, y: 8 }],
     });
 
     expect(header().getBounds()).toMatchObject({ x: 412, y: 8 });
@@ -100,7 +101,7 @@ describe("registerWindowIpc", () => {
 
     fromRenderer({
       method: "on",
-      channel: "window:showPlanWindow",
+      channel: "plan:set-visible",
       args: [{ visible: true }],
     });
 
@@ -114,17 +115,20 @@ describe("registerWindowIpc", () => {
     await expect(
       fromRenderer({
         method: "handle",
-        channel: "adjust-window-height",
-        args: [{ winName: "ask", height: "tall" }],
+        channel: "ask:adjust-window-height",
+        args: [{ height: "tall" }],
       }),
-    ).rejects.toThrow(/adjust-window-height/);
+    ).rejects.toThrow(/ask:adjust-window-height/);
     vi.advanceTimersByTime(400);
 
     expect(ask.getBounds()).toEqual(before);
   });
 
   test("opens the dashboard's personalize page in the browser", async () => {
-    await fromRenderer({ method: "handle", channel: "open-personalize-page" });
+    await fromRenderer({
+      method: "handle",
+      channel: "settings:open-personalize-page",
+    });
 
     expect(electronMock.shell.openExternal).toHaveBeenCalledWith(
       "http://localhost:4321/personalize",

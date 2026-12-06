@@ -295,7 +295,9 @@ describe("macOS", () => {
     const mic = world.micStreams[0];
 
     emit({ stream: mic, samples: constant({ length: 1600, value: 0.5 }) });
-    world.listeners.get("system-audio-data")?.({ data: halfScaleChunk() });
+    world.listeners.get("audio:system-audio-data")?.({
+      data: halfScaleChunk(),
+    });
     emit({ stream: mic, samples: constant({ length: 1600, value: 0.5 }) });
     await settle();
 

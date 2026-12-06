@@ -1,0 +1,116 @@
+import type { EventChannel } from "@/shared/ipc";
+import { invoke, invokeWith, send, sendWith } from "./channel-call";
+
+export const channelApi = {
+  settings: {
+    getAppVersion: invoke("settings:get-app-version"),
+    openDataFolder: invoke("settings:open-data-folder"),
+    checkForUpdates: invoke("settings:check-for-updates"),
+    installUpdate: invoke("settings:install-update"),
+    signOut: invoke("settings:sign-out"),
+    toggleContentProtection: invoke("settings:toggle-content-protection"),
+    getContentProtectionStatus: invoke(
+      "settings:get-content-protection-status",
+    ),
+    moveWindowStep: invokeWith("settings:move-window-step"),
+    getDisplays: invoke("settings:get-displays"),
+    moveToDisplay: invokeWith("settings:move-to-display"),
+    showPermissionOnboarding: invoke("settings:show-permission-onboarding"),
+    openPersonalizePage: invoke("settings:open-personalize-page"),
+    show: send("settings:show"),
+    hide: send("settings:hide"),
+  },
+  shortcuts: {
+    toggleAllWindowsVisibility: invoke(
+      "shortcuts:toggle-all-windows-visibility",
+    ),
+  },
+  app: {
+    quitApplication: invoke("app:quit-application"),
+    openExternal: invokeWith("app:open-external"),
+  },
+  permissions: {
+    check: invoke("permissions:check"),
+    requestMicrophone: invoke("permissions:request-microphone"),
+    openSystemPreferences: invokeWith("permissions:open-system-preferences"),
+  },
+  auth: {
+    getCurrentUser: invoke("auth:get-current-user"),
+    startWebappAuth: invoke("auth:start-webapp-auth"),
+    notifyStarted: send("auth:notify-started"),
+  },
+  ask: {
+    sendQuestion: invokeWith("ask:send-question"),
+    toggle: invoke("ask:toggle"),
+    setUseScreenCapture: invokeWith("ask:set-use-screen-capture"),
+    close: invoke("ask:close"),
+    interruptStream: invoke("ask:interrupt-stream"),
+    adjustWindowHeight: invokeWith("ask:adjust-window-height"),
+  },
+  listen: {
+    sendQuestionFromSummary: invokeWith("listen:send-question-from-summary"),
+    changeSession: invokeWith("listen:change-session"),
+    listAnalysisPresets: invoke("listen:list-analysis-presets"),
+    getAnalysisPreset: invoke("listen:get-analysis-preset"),
+    setAnalysisPreset: invokeWith("listen:set-analysis-preset"),
+    getStrandedSession: invoke("listen:get-stranded-session"),
+    adjustWindowHeight: invokeWith("listen:adjust-window-height"),
+    setWindowVisibility: invokeWith("listen:set-window-visibility"),
+    isWindowVisible: invoke("listen:is-window-visible"),
+  },
+  audio: {
+    sendMicAudio: invokeWith("audio:send-mic-audio"),
+    sendSystemAudio: invokeWith("audio:send-system-audio"),
+    startMacosSystemAudio: invoke("audio:start-macos-system-audio"),
+    stopMacosSystemAudio: invoke("audio:stop-macos-system-audio"),
+    isSessionActive: invoke("audio:is-session-active"),
+  },
+  recovery: {
+    handleAction: invokeWith("recovery:handle-action"),
+    showToast: invokeWith("recovery:show-toast"),
+  },
+  header: {
+    resize: invokeWith("header:resize"),
+    getPosition: invoke("header:get-position"),
+    moveTo: invokeWith("header:move-to"),
+    notifyState: sendWith("header:notify-state"),
+  },
+  screenshot: {
+    show: sendWith("screenshot:show"),
+    hide: send("screenshot:hide"),
+    cancelHide: send("screenshot:cancel-hide"),
+  },
+  plan: {
+    setVisible: sendWith("plan:set-visible"),
+    hide: send("plan:hide"),
+    cancelHide: send("plan:cancel-hide"),
+  },
+};
+
+export const eventChannels: readonly EventChannel[] = [
+  "auth:user-state-changed",
+  "auth:failed",
+  "auth:notify-started",
+  "settings:show-permission-onboarding",
+  "listen:change-session-result",
+  "listen:window-visibility",
+  "listen:stranded-session-detected",
+  "stt:quota-exceeded",
+  "listen:session-state-changed",
+  "listen:sync-conversation-history",
+  "listen:stt-update",
+  "listen:insights",
+  "listen:force-height-recalc",
+  "listen:change-capture-state",
+  "audio:system-audio-data",
+  "listen:presets-updated",
+  "ask:state-update",
+  "ask:screenshot",
+  "quota:update",
+  "screenshot:data",
+  "recovery:show-toast",
+  "app:update-available",
+  "app:update-downloaded",
+  "app:update-not-available",
+  "app:update-error",
+];

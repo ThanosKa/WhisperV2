@@ -1,5 +1,5 @@
 import type { Windows } from "@/main/window/window-manager";
-import { handle, on } from "@/main/ipc/typed-ipc";
+import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { Auth } from "./auth";
@@ -16,23 +16,16 @@ type AuthIpcDependencies = {
 export function registerAuthIpc({ auth, windows }: AuthIpcDependencies) {
   auth.subscribe((user) => broadcastUserState({ user, windows }));
 
-  handle({
-    channel: "get-current-user",
-    handler: () => toUserState(auth.currentUser()),
-  });
-  handle({ channel: "start-webapp-auth", handler: () => auth.startSignIn() });
-  handle({
-    channel: "sign-out",
-    handler: async () => {
+  return registerHandlers({
+    "auth:get-current-user": () => toUserState(auth.currentUser()),
+    "auth:start-webapp-auth": () => auth.startSignIn(),
+    "settings:sign-out": async () => {
       await auth.signOut();
       return { success: true };
     },
-  });
-
-  on({
-    channel: "auth-started",
-    listener: () => windows.broadcast({ channel: "auth-started", args: [] }),
-  });
+    "auth:notify-started": () =>
+      windows.broadcast({ channel: "auth:notify-started", args: [] }),
+  } satisfies Partial<IpcHandlers>);
 }
 
 function broadcastUserState({
@@ -49,7 +42,11 @@ function broadcastUserState({
   );
 
   for (const window of windows.openWindowNames()) {
-    windows.send({ window, channel: "user-state-changed", args: [userState] });
+    windows.send({
+      window,
+      channel: "auth:user-state-changed",
+      args: [userState],
+    });
     if (userState.isLoggedIn) continue;
 
     try {

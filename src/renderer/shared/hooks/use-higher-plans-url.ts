@@ -9,10 +9,10 @@ export function useHigherPlansUrl(): string | null {
   const show = (userState: UserState) =>
     setName(userState.currentUser?.plan?.name ?? null);
 
-  useIpcEvent({ channel: "user-state-changed", listener: show });
+  useIpcEvent({ channel: "auth:user-state-changed", listener: show });
   useMountEffect(() => {
     let cancelled = false;
-    window.api.common
+    window.api.auth
       .getCurrentUser()
       .then((userState) => {
         if (!cancelled) show(userState);

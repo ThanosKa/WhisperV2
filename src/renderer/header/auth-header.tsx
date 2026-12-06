@@ -19,7 +19,7 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
     setLoggingIn(true);
     window.api.auth.notifyStarted();
     try {
-      await window.api.common.startWebappAuth();
+      await window.api.auth.startWebappAuth();
     } catch {
       setLoggingIn(false);
     }
@@ -31,7 +31,7 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
   };
 
   useIpcEvent({
-    channel: "user-state-changed",
+    channel: "auth:user-state-changed",
     listener: (userState) => {
       if (!userState.isLoggedIn) return;
       setLoggingIn(false);
@@ -39,14 +39,14 @@ export function AuthHeader({ startLogin }: { startLogin: boolean }) {
     },
   });
   useIpcEvent({
-    channel: "auth-failed",
+    channel: "auth:failed",
     listener: () => {
       setLoggingIn(false);
       setRefreshShown(false);
     },
   });
   useIpcEvent({
-    channel: "auth-started",
+    channel: "auth:notify-started",
     listener: () => setRefreshShown(true),
   });
 

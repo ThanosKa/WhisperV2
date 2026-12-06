@@ -159,12 +159,12 @@ export function ListenWindow() {
   };
 
   useIpcEvent({
-    channel: "force-height-recalc",
+    channel: "listen:force-height-recalc",
     listener: () => adjustHeightThrottled(),
   });
 
   useIpcEvent({
-    channel: "session-state-changed",
+    channel: "listen:session-state-changed",
     listener: ({ isActive, mode }) => {
       const change = sessionChange({
         wasActive: sessionActive.current,
@@ -229,7 +229,7 @@ export function ListenWindow() {
   };
 
   useIpcEvent({
-    channel: "stt-update",
+    channel: "listen:stt-update",
     listener: (update) => {
       const container = transcriptContainer.current;
       followsTranscript.current =
@@ -240,12 +240,12 @@ export function ListenWindow() {
     },
   });
   useIpcEvent({
-    channel: "stt:quotaExceeded",
+    channel: "stt:quota-exceeded",
     listener: ({ resetAt }) =>
       dispatchTranscript({ kind: "quota-exceeded", resetAt }),
   });
   useIpcEvent({
-    channel: "summary-update",
+    channel: "listen:insights",
     listener: (payload) =>
       dispatchSummary({ kind: "insight", payload: insightOf({ payload }) }),
   });
@@ -281,7 +281,7 @@ export function ListenWindow() {
   });
 
   useIpcEvent({
-    channel: "presets-updated",
+    channel: "listen:presets-updated",
     listener: () => void loadPresets(),
   });
 

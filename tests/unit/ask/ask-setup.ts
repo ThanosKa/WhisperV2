@@ -78,7 +78,7 @@ export function createAskSetup({
 
   const states = (): AskState[] =>
     windows
-      .argsSentTo({ window: "ask", channel: "ask:stateUpdate" })
+      .argsSentTo({ window: "ask", channel: "ask:state-update" })
       .map(([state]) => state);
   const lastState = (): AskState => {
     const state = states().at(-1);

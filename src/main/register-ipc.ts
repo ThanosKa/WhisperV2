@@ -1,3 +1,4 @@
+import type { IpcHandlers } from "./ipc/typed-ipc";
 import { registerAppIpc } from "./app-ipc";
 import { registerAskIpc } from "./ask/ask-ipc";
 import { registerAuthIpc } from "./auth/auth-ipc";
@@ -30,13 +31,15 @@ export function registerIpc({
   listenService,
   dashboardUrl,
 }: IpcDependencies) {
-  registerAppIpc({ quit });
-  registerAuthIpc({ auth, windows });
-  registerPermissionsIpc({ permissionService });
-  registerAutoUpdateIpc({ updater, windows, isDevelopment });
-  registerSettingsIpc();
-  registerShortcutsIpc({ shortcutsService });
-  registerAskIpc({ askService });
-  registerListenIpc({ listenService, presets });
-  registerWindowIpc({ dashboardUrl });
+  return {
+    ...registerAppIpc({ quit }),
+    ...registerAuthIpc({ auth, windows }),
+    ...registerPermissionsIpc({ permissionService }),
+    ...registerAutoUpdateIpc({ updater, windows, isDevelopment }),
+    ...registerSettingsIpc(),
+    ...registerShortcutsIpc({ shortcutsService }),
+    ...registerAskIpc({ askService }),
+    ...registerListenIpc({ listenService, presets }),
+    ...registerWindowIpc({ dashboardUrl }),
+  } satisfies IpcHandlers;
 }

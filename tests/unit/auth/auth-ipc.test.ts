@@ -57,7 +57,7 @@ const ann = {
 };
 
 const signIn = async () => {
-  const started = await invoke("start-webapp-auth");
+  const started = await invoke("auth:start-webapp-auth");
   if (
     typeof started !== "object" ||
     started === null ||
@@ -76,15 +76,15 @@ const signIn = async () => {
 describe("registerAuthIpc", () => {
   test("registers the three sign-in channels and the sign-in notice", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "get-current-user",
-      "sign-out",
-      "start-webapp-auth",
+      "auth:get-current-user",
+      "auth:start-webapp-auth",
+      "settings:sign-out",
     ]);
-    expect(channelsRegisteredWith("on")).toEqual(["auth-started"]);
+    expect(channelsRegisteredWith("on")).toEqual(["auth:notify-started"]);
   });
 
   test("sign-in opens the session page, then the windows show the user", async () => {
-    await expect(invoke("get-current-user")).resolves.toMatchObject({
+    await expect(invoke("auth:get-current-user")).resolves.toMatchObject({
       isLoggedIn: false,
       currentUser: null,
     });
@@ -105,10 +105,10 @@ describe("registerAuthIpc", () => {
         plan: { name: "pro", limits: null },
       },
     };
-    await expect(invoke("get-current-user")).resolves.toEqual(annState);
+    await expect(invoke("auth:get-current-user")).resolves.toEqual(annState);
     for (const window of ["header", "settings"] as const) {
       expect(
-        windows.argsSentTo({ window, channel: "user-state-changed" }),
+        windows.argsSentTo({ window, channel: "auth:user-state-changed" }),
       ).toEqual([[annState]]);
     }
   });
@@ -117,14 +117,16 @@ describe("registerAuthIpc", () => {
     await signIn();
     windows.requests.length = 0;
 
-    await expect(invoke("sign-out")).resolves.toEqual({ success: true });
+    await expect(invoke("settings:sign-out")).resolves.toEqual({
+      success: true,
+    });
 
-    await expect(invoke("get-current-user")).resolves.toMatchObject({
+    await expect(invoke("auth:get-current-user")).resolves.toMatchObject({
       isLoggedIn: false,
     });
     expect(
       windows
-        .argsSentTo({ window: "header", channel: "user-state-changed" })
+        .argsSentTo({ window: "header", channel: "auth:user-state-changed" })
         .at(-1),
     ).toEqual([{ isLoggedIn: false, currentUser: null }]);
     expect(
@@ -136,9 +138,9 @@ describe("registerAuthIpc", () => {
   });
 
   test("one window starting sign-in tells every window", () => {
-    fromRenderer({ method: "on", channel: "auth-started" });
+    fromRenderer({ method: "on", channel: "auth:notify-started" });
 
-    expect(windows.eventsTo("header")).toEqual([["auth-started"]]);
-    expect(windows.eventsTo("settings")).toEqual([["auth-started"]]);
+    expect(windows.eventsTo("header")).toEqual([["auth:notify-started"]]);
+    expect(windows.eventsTo("settings")).toEqual([["auth:notify-started"]]);
   });
 });

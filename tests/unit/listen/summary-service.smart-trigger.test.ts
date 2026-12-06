@@ -193,7 +193,7 @@ describe("each turn", () => {
 
     expect(
       windows
-        .argsSentTo({ window: "listen", channel: "summary-update" })
+        .argsSentTo({ window: "listen", channel: "listen:insights" })
         .map(([update]) => update),
     ).toEqual([
       { summary: [], actions: [], followUps: [], presetId: null },
@@ -310,7 +310,7 @@ describe("the recap pill", () => {
 
     expect(
       windows
-        .argsSentTo({ window: "listen", channel: "summary-update" })
+        .argsSentTo({ window: "listen", channel: "listen:insights" })
         .map(([update]) => update.actions)
         .slice(1),
     ).toEqual([

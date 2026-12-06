@@ -313,7 +313,7 @@ export function createListenService({
     if (transcripts.length > 0 && windows.isOpen({ window: "listen" })) {
       transcripts.forEach((t) => {
         sendToListen({
-          channel: "stt-update",
+          channel: "listen:stt-update",
           args: [
             {
               speaker: t.speaker,
@@ -325,7 +325,7 @@ export function createListenService({
         });
       });
       setTimeout(
-        () => sendToListen({ channel: "force-height-recalc", args: [] }),
+        () => sendToListen({ channel: "listen:force-height-recalc", args: [] }),
         200,
       );
     }
@@ -389,7 +389,7 @@ export function createListenService({
         return track(closeStreams());
       case "capture":
         return sendToListen({
-          channel: "change-listen-capture-state",
+          channel: "listen:change-capture-state",
           args: [{ status: effect.status }],
         });
       case "stopSystemAudio":
@@ -416,7 +416,7 @@ export function createListenService({
         if (!windows.isOpen({ window: "listen" })) return;
         effect.insights.forEach((insight) => {
           sendToListen({
-            channel: "summary-update",
+            channel: "listen:insights",
             args: [
               {
                 ...insight.payload,
@@ -428,24 +428,24 @@ export function createListenService({
         return;
       case "tellWindow":
         return sendToListen({
-          channel: "session-state-changed",
+          channel: "listen:session-state-changed",
           args: [effect.state],
         });
       case "tellHeader":
         return windows.send({
           window: "header",
-          channel: "listen:changeSessionResult",
+          channel: "listen:change-session-result",
           args: [effect.result],
         });
       case "tellQuota":
         windows.send({
           window: "header",
-          channel: "stt:quotaExceeded",
+          channel: "stt:quota-exceeded",
           args: [{ resetAt: effect.resetAt }],
         });
         windows.send({
           window: "listen",
-          channel: "stt:quotaExceeded",
+          channel: "stt:quota-exceeded",
           args: [{ resetAt: effect.resetAt }],
         });
         return;
@@ -515,7 +515,7 @@ export function createListenService({
     switch (event.kind) {
       case "partial":
         sendToListen({
-          channel: "stt-update",
+          channel: "listen:stt-update",
           args: [
             {
               speaker,
@@ -531,7 +531,7 @@ export function createListenService({
         void handleTranscriptionComplete({ speaker, text: event.text });
         if (!event.shown) return;
         sendToListen({
-          channel: "stt-update",
+          channel: "listen:stt-update",
           args: [
             {
               speaker,
@@ -549,7 +549,7 @@ export function createListenService({
   const audioStreams = createAudioStreams({
     onTranscript: handleTranscript,
     onSystemAudio: (data) =>
-      sendToListen({ channel: "system-audio-data", args: [{ data }] }),
+      sendToListen({ channel: "audio:system-audio-data", args: [{ data }] }),
     onQuotaExceeded: (resetAt) => {
       log.info(
         { sessionId: currentSessionId(), resetAt },
@@ -612,7 +612,7 @@ export function createListenService({
       data,
     }: AudioContent): Promise<{ success: true }> {
       audioStreams.sendAudio({ stream: "them", data });
-      sendToListen({ channel: "system-audio-data", args: [{ data }] });
+      sendToListen({ channel: "audio:system-audio-data", args: [{ data }] });
       return { success: true };
     },
 

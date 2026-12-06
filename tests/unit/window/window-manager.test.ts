@@ -151,7 +151,7 @@ describe("windowManager", () => {
 
       expect(listen.isVisible()).toBe(false);
       expect(header().webContents.send).toHaveBeenLastCalledWith(
-        "listen-window-visibility",
+        "listen:window-visibility",
         false,
       );
     });
@@ -179,12 +179,12 @@ describe("windowManager", () => {
     test("sends the event to the named window", () => {
       windowManager.windows.send({
         window: "listen",
-        channel: "stt:quotaExceeded",
+        channel: "stt:quota-exceeded",
         args: [{ resetAt: "2026-11-29T00:00:00Z" }],
       });
 
       expect(windowWithView("listen").webContents.send.mock.calls).toEqual([
-        ["stt:quotaExceeded", { resetAt: "2026-11-29T00:00:00Z" }],
+        ["stt:quota-exceeded", { resetAt: "2026-11-29T00:00:00Z" }],
       ]);
     });
 
@@ -195,7 +195,7 @@ describe("windowManager", () => {
       expect(() =>
         windowManager.windows.send({
           window: "listen",
-          channel: "force-height-recalc",
+          channel: "listen:force-height-recalc",
           args: [],
         }),
       ).not.toThrow();
@@ -206,7 +206,7 @@ describe("windowManager", () => {
           level: 20,
           module: "WindowManager",
           window: "listen",
-          channel: "force-height-recalc",
+          channel: "listen:force-height-recalc",
           msg: "Dropped an event for a closed window",
         }),
       );
@@ -234,11 +234,16 @@ describe("windowManager", () => {
       const ask = windowWithView("ask");
       ask.destroy();
 
-      windowManager.windows.broadcast({ channel: "auth-started", args: [] });
+      windowManager.windows.broadcast({
+        channel: "auth:notify-started",
+        args: [],
+      });
 
-      expect(header().webContents.send).toHaveBeenCalledWith("auth-started");
+      expect(header().webContents.send).toHaveBeenCalledWith(
+        "auth:notify-started",
+      );
       expect(windowWithView("listen").webContents.send).toHaveBeenCalledWith(
-        "auth-started",
+        "auth:notify-started",
       );
       expect(ask.webContents.send).not.toHaveBeenCalled();
     });
@@ -326,7 +331,7 @@ describe("windowManager", () => {
       toast().webContents.emit("did-finish-load");
 
       expect(toast().webContents.send.mock.calls).toEqual([
-        ["recovery-toast:show", sessionInfo],
+        ["recovery:show-toast", sessionInfo],
       ]);
       expect(toast().isVisible()).toBe(true);
       expect(toast().getBounds()).toMatchObject({ width: 270, height: 125 });
@@ -340,8 +345,8 @@ describe("windowManager", () => {
       windowManager.showRecoveryToast({ sessionInfo: next });
 
       expect(toast().webContents.send.mock.calls).toEqual([
-        ["recovery-toast:show", sessionInfo],
-        ["recovery-toast:show", next],
+        ["recovery:show-toast", sessionInfo],
+        ["recovery:show-toast", next],
       ]);
     });
   });

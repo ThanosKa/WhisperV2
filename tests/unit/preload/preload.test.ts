@@ -22,12 +22,7 @@ const method = ({ namespace, name }: { namespace: string; name: string }) => {
 const expectedShape = {
   platform: ["isLinux", "isMacOS"],
   env: ["API_BASE_URL"],
-  common: [
-    "getCurrentUser",
-    "startWebappAuth",
-    "quitApplication",
-    "openExternal",
-  ],
+  app: ["quitApplication", "openExternal"],
   events: ["on"],
   recovery: ["handleAction", "showToast"],
   plan: ["cancelHide", "hide", "setVisible"],
@@ -43,7 +38,7 @@ const expectedShape = {
     "moveToDisplay",
     "moveWindowStep",
     "openPersonalizePage",
-    "openDbPath",
+    "openDataFolder",
     "showPermissionOnboarding",
     "signOut",
   ],
@@ -56,7 +51,7 @@ const expectedShape = {
     "isSessionActive",
   ],
   header: ["getPosition", "moveTo", "resize", "notifyState"],
-  auth: ["notifyStarted"],
+  auth: ["getCurrentUser", "startWebappAuth", "notifyStarted"],
   permissions: ["check", "requestMicrophone", "openSystemPreferences"],
   listen: [
     "changeSession",
@@ -82,13 +77,25 @@ const expectedShape = {
 
 describe("window.api", () => {
   test("has the namespaces and methods the windows use", () => {
-    const shape = Object.fromEntries(
-      Object.entries(api).map(([namespace, members]) => [
-        namespace,
-        Object.keys(members),
-      ]),
-    );
-    expect(shape).toEqual(expectedShape);
+    const sorted = (shape: Record<string, string[]>) =>
+      Object.fromEntries(
+        Object.entries(shape)
+          .map(([namespace, members]): [string, string[]] => [
+            namespace,
+            [...members].sort(),
+          ])
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+      );
+    expect(
+      sorted(
+        Object.fromEntries(
+          Object.entries(api).map(([namespace, members]) => [
+            namespace,
+            Object.keys(members),
+          ]),
+        ),
+      ),
+    ).toEqual(sorted(expectedShape));
   });
 
   test("carries platform and the API base URL main passed in", () => {
@@ -99,100 +106,78 @@ describe("window.api", () => {
     expect(api.env).toEqual({ API_BASE_URL: "https://www.app-whisper.com" });
   });
 
-  test.each<[string, string, unknown[], string, unknown[]]>([
+  test.each<[string, string, unknown[], string]>([
     [
       "ask",
       "sendQuestion",
       [{ text: "Search it", useScreenCapture: false, webSearchEnabled: true }],
-      "ask:sendQuestionFromAsk",
-      ["Search it", false, true],
+      "ask:send-question",
     ],
     [
       "ask",
       "adjustWindowHeight",
       [{ height: 420 }],
-      "adjust-window-height",
-      [{ winName: "ask", height: 420 }],
+      "ask:adjust-window-height",
     ],
-    ["ask", "close", [], "ask:closeAskWindow", []],
+    ["ask", "close", [], "ask:close"],
     [
       "ask",
       "setUseScreenCapture",
       [{ useScreenCapture: false }],
-      "ask:setUseScreenCapture",
-      [false],
+      "ask:set-use-screen-capture",
     ],
-    ["ask", "interruptStream", [], "ask:interruptStream", []],
+    ["ask", "interruptStream", [], "ask:interrupt-stream"],
     [
       "listen",
       "adjustWindowHeight",
       [{ height: 300 }],
-      "adjust-window-height",
-      [{ winName: "listen", height: 300 }],
+      "listen:adjust-window-height",
     ],
-    ["listen", "listAnalysisPresets", [], "listen:listAnalysisPresets", []],
-    ["listen", "getAnalysisPreset", [], "listen:getAnalysisPreset", []],
+    ["listen", "listAnalysisPresets", [], "listen:list-analysis-presets"],
+    ["listen", "getAnalysisPreset", [], "listen:get-analysis-preset"],
     [
       "listen",
       "sendQuestionFromSummary",
       [{ text: "Define X" }],
-      "ask:sendQuestionFromSummary",
-      ["Define X"],
+      "listen:send-question-from-summary",
     ],
-    ["header", "getPosition", [], "get-header-position", []],
-    ["header", "moveTo", [{ x: 412, y: 8 }], "move-header-to", [412, 8]],
-    [
-      "header",
-      "resize",
-      [{ width: 600, height: 50 }],
-      "resize-header-window",
-      [{ width: 600, height: 50 }],
-    ],
+    ["header", "getPosition", [], "header:get-position"],
+    ["header", "moveTo", [{ x: 412, y: 8 }], "header:move-to"],
+    ["header", "resize", [{ width: 600, height: 50 }], "header:resize"],
     [
       "listen",
       "changeSession",
       [{ buttonText: "Stop" }],
-      "listen:changeSession",
-      ["Stop"],
+      "listen:change-session",
     ],
     [
       "listen",
       "setWindowVisibility",
       [{ visible: false }],
-      "window:set-visibility",
-      [{ name: "listen", visible: false }],
+      "listen:set-window-visibility",
     ],
-    ["listen", "isWindowVisible", [], "window:is-visible", ["listen"]],
-    ["listen", "getStrandedSession", [], "listen:getStrandedSession", []],
-    ["ask", "toggle", [], "ask:toggleAskButton", []],
+    ["listen", "isWindowVisible", [], "listen:is-window-visible"],
+    ["listen", "getStrandedSession", [], "listen:get-stranded-session"],
+    ["ask", "toggle", [], "ask:toggle"],
     [
       "shortcuts",
       "toggleAllWindowsVisibility",
       [],
-      "shortcut:toggleAllWindowsVisibility",
-      [],
+      "shortcuts:toggle-all-windows-visibility",
     ],
-    ["permissions", "check", [], "check-system-permissions", []],
-    [
-      "permissions",
-      "requestMicrophone",
-      [],
-      "request-microphone-permission",
-      [],
-    ],
+    ["permissions", "check", [], "permissions:check"],
+    ["permissions", "requestMicrophone", [], "permissions:request-microphone"],
     [
       "permissions",
       "openSystemPreferences",
       [{ pane: "screen-recording" }],
-      "open-system-preferences",
-      ["screen-recording"],
+      "permissions:open-system-preferences",
     ],
     [
       "recovery",
       "handleAction",
       [{ action: "resume", sessionId: "session-1" }],
-      "listen:handleRecoveryAction",
-      ["resume", "session-1"],
+      "recovery:handle-action",
     ],
     [
       "recovery",
@@ -203,54 +188,45 @@ describe("window.api", () => {
           headerBounds: { x: 1, y: 2, width: 600, height: 50 },
         },
       ],
-      "recovery-toast:show",
-      [
-        { id: "session-1", title: "Standup", started_at: null },
-        { x: 1, y: 2, width: 600, height: 50 },
-      ],
+      "recovery:show-toast",
     ],
     [
       "listen",
       "setAnalysisPreset",
       [{ presetId: "meetings" }],
-      "listen:setAnalysisPreset",
-      [{ presetId: "meetings" }],
+      "listen:set-analysis-preset",
     ],
     [
       "settings",
       "moveWindowStep",
       [{ direction: "left" }],
-      "move-window-step",
-      ["left"],
+      "settings:move-window-step",
     ],
-    ["settings", "moveToDisplay", [{ displayId: 2 }], "move-to-display", [2]],
     [
-      "common",
-      "openExternal",
-      ["https://example.com"],
-      "open-external",
-      ["https://example.com"],
+      "settings",
+      "moveToDisplay",
+      [{ displayId: 2 }],
+      "settings:move-to-display",
     ],
+    ["app", "openExternal", ["https://example.com"], "app:open-external"],
     [
       "audio",
       "sendMicAudio",
       [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
-      "listen:sendMicAudio",
-      [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
+      "audio:send-mic-audio",
     ],
     [
       "audio",
       "sendSystemAudio",
       [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
-      "listen:sendSystemAudio",
-      [{ data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
+      "audio:send-system-audio",
     ],
-    ["audio", "startMacosSystemAudio", [], "listen:startMacosSystemAudio", []],
-    ["audio", "stopMacosSystemAudio", [], "listen:stopMacosSystemAudio", []],
-    ["audio", "isSessionActive", [], "listen:isSessionActive", []],
+    ["audio", "startMacosSystemAudio", [], "audio:start-macos-system-audio"],
+    ["audio", "stopMacosSystemAudio", [], "audio:stop-macos-system-audio"],
+    ["audio", "isSessionActive", [], "audio:is-session-active"],
   ])(
-    "%s.%s invokes its channel with the same arguments as before",
-    (namespace, name, args, channel, sent) => {
+    "%s.%s invokes its channel with its argument as the payload",
+    (namespace, name, args, channel) => {
       electronMock.ipcRenderer.invoke.mockReturnValue(
         Promise.resolve("answer"),
       );
@@ -258,7 +234,7 @@ describe("window.api", () => {
       expect(method({ namespace, name })(...args)).toBeInstanceOf(Promise);
       expect(electronMock.ipcRenderer.invoke).toHaveBeenCalledWith(
         channel,
-        ...sent,
+        ...args,
       );
     },
   );
@@ -271,53 +247,63 @@ describe("window.api", () => {
     ).resolves.toBe("1.7.0");
   });
 
-  test.each<[string, string, unknown[], string, unknown[]]>([
-    [
-      "plan",
-      "setVisible",
-      [{ visible: true }],
-      "window:showPlanWindow",
-      [{ visible: true }],
-    ],
-    [
-      "plan",
-      "setVisible",
-      [{ visible: false }],
-      "window:showPlanWindow",
-      [{ visible: false }],
-    ],
+  test.each<[string, string, unknown[], string]>([
+    ["plan", "setVisible", [{ visible: true }], "plan:set-visible"],
+    ["plan", "setVisible", [{ visible: false }], "plan:set-visible"],
     [
       "screenshot",
       "show",
       [{ base64Data: "iVBOR", position: { x: 1, y: 2 } }],
-      "show-screenshot-window",
-      [{ base64Data: "iVBOR", position: { x: 1, y: 2 } }],
+      "screenshot:show",
     ],
-    [
-      "header",
-      "notifyState",
-      [{ state: "main" }],
-      "header-state-changed",
-      ["main"],
-    ],
-    ["auth", "notifyStarted", [], "auth-started", []],
-    ["settings", "show", [], "show-settings-window", []],
-    ["plan", "cancelHide", [], "cancel-hide-plan-window", []],
-    ["plan", "hide", [], "hide-plan-window", []],
-    ["settings", "hide", [], "hide-settings-window", []],
-    ["screenshot", "cancelHide", [], "cancel-hide-screenshot-window", []],
-    ["screenshot", "hide", [], "hide-screenshot-window", []],
+    ["header", "notifyState", [{ state: "main" }], "header:notify-state"],
+    ["auth", "notifyStarted", [], "auth:notify-started"],
+    ["settings", "show", [], "settings:show"],
+    ["plan", "cancelHide", [], "plan:cancel-hide"],
+    ["plan", "hide", [], "plan:hide"],
+    ["settings", "hide", [], "settings:hide"],
+    ["screenshot", "cancelHide", [], "screenshot:cancel-hide"],
+    ["screenshot", "hide", [], "screenshot:hide"],
   ])(
-    "%s.%s sends its channel with the same arguments as before",
-    (namespace, name, args, channel, sent) => {
+    "%s.%s sends its channel with its argument as the payload",
+    (namespace, name, args, channel) => {
       method({ namespace, name })(...args);
 
       expect(electronMock.ipcRenderer.send).toHaveBeenCalledWith(
         channel,
-        ...sent,
+        ...args,
       );
     },
   );
+
+  test("a method used as a click handler sends no payload, not the click event", () => {
+    const click = { type: "click", target: {} };
+
+    method({ namespace: "settings", name: "hide" })(click);
+    method({ namespace: "auth", name: "getCurrentUser" })(click);
+
+    expect(electronMock.ipcRenderer.send.mock.calls).toEqual([
+      ["settings:hide"],
+    ]);
+    expect(electronMock.ipcRenderer.invoke.mock.calls).toEqual([
+      ["auth:get-current-user"],
+    ]);
+  });
+
+  test("a method forwards its payload and drops any extra argument", () => {
+    method({ namespace: "header", name: "moveTo" })({ x: 412, y: 8 }, "extra");
+    method({ namespace: "plan", name: "setVisible" })(
+      { visible: true },
+      { type: "mouseenter" },
+    );
+
+    expect(electronMock.ipcRenderer.invoke.mock.calls).toEqual([
+      ["header:move-to", { x: 412, y: 8 }],
+    ]);
+    expect(electronMock.ipcRenderer.send.mock.calls).toEqual([
+      ["plan:set-visible", { visible: true }],
+    ]);
+  });
 
   describe("events.on", () => {
     const registeredListener = (channel: string) => {
@@ -332,11 +318,11 @@ describe("window.api", () => {
     test("passes main's payload to the listener, without the IPC event", () => {
       const listener = vi.fn();
       method({ namespace: "events", name: "on" })({
-        channel: "recovery-toast:show",
+        channel: "recovery:show-toast",
         listener,
       });
 
-      Reflect.apply(registeredListener("recovery-toast:show"), undefined, [
+      Reflect.apply(registeredListener("recovery:show-toast"), undefined, [
         { sender: {} },
         { id: "session-1", title: "Standup", started_at: null },
       ]);
@@ -348,19 +334,29 @@ describe("window.api", () => {
       });
     });
 
+    test("refuses a channel main never sends on", () => {
+      expect(() =>
+        method({ namespace: "events", name: "on" })({
+          channel: "settings:sign-out",
+          listener: vi.fn(),
+        }),
+      ).toThrow(/settings:sign-out is not an event channel/);
+      expect(electronMock.ipcRenderer.on).not.toHaveBeenCalled();
+    });
+
     test("returns the function that removes that listener, and no other", () => {
       const unsubscribe = method({ namespace: "events", name: "on" })({
-        channel: "auth-started",
+        channel: "auth:notify-started",
         listener: vi.fn(),
       });
       if (typeof unsubscribe !== "function")
         throw new Error("events.on returned no unsubscribe function");
-      const registered = registeredListener("auth-started");
+      const registered = registeredListener("auth:notify-started");
 
       Reflect.apply(unsubscribe, undefined, []);
 
       expect(electronMock.ipcRenderer.removeListener.mock.calls).toEqual([
-        ["auth-started", registered],
+        ["auth:notify-started", registered],
       ]);
       expect(
         electronMock.ipcRenderer.removeAllListeners,

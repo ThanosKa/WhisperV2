@@ -87,14 +87,14 @@ export function MainHeader() {
   };
 
   useIpcEvent({
-    channel: "listen:changeSessionResult",
+    channel: "listen:change-session-result",
     listener: (result) => {
       setStatus(listenStatusOf({ result }));
       setToggling(false);
     },
   });
   useIpcEvent({
-    channel: "user-state-changed",
+    channel: "auth:user-state-changed",
     listener: (userState) => {
       if (userState.currentUser) {
         showUser(userState.currentUser);
@@ -109,7 +109,7 @@ export function MainHeader() {
     listener: (sessionInfo) => void offerRecovery(sessionInfo),
   });
   useIpcEvent({
-    channel: "listen-window-visibility",
+    channel: "listen:window-visibility",
     listener: (visible) => setListenWindowVisible(visible),
   });
   useIpcEvent({
@@ -120,12 +120,12 @@ export function MainHeader() {
       ),
   });
   useIpcEvent({
-    channel: "stt:quotaExceeded",
+    channel: "stt:quota-exceeded",
     listener: ({ resetAt }) => updateSttQuota({ kind: "exceeded", resetAt }),
   });
 
   useMountEffect(() => {
-    window.api.common
+    window.api.auth
       .getCurrentUser()
       .then((userState) => showUser(userState.currentUser))
       .catch(() => undefined);
@@ -178,8 +178,7 @@ export function MainHeader() {
       plan,
       apiBaseUrl: window.api.env.API_BASE_URL,
     });
-    if (url !== null)
-      window.api.common.openExternal(url).catch(() => undefined);
+    if (url !== null) window.api.app.openExternal(url).catch(() => undefined);
   };
 
   const listenButtonLayout = iconOnly

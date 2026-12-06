@@ -178,7 +178,7 @@ describe("a preset change notice", () => {
     vi.advanceTimersByTime(300);
 
     const notice = [
-      "presets-updated",
+      "listen:presets-updated",
       { action: "updated", presetId: "school" },
     ];
     expect(windows.eventsTo("settings")).toEqual([notice]);
@@ -213,9 +213,9 @@ describe("a preset change notice", () => {
     vi.advanceTimersByTime(300);
 
     expect(windows.eventsTo("settings")).toEqual([
-      ["presets-updated", { action: "updated", presetId: "sales" }],
+      ["listen:presets-updated", { action: "updated", presetId: "sales" }],
       [
-        "presets-updated",
+        "listen:presets-updated",
         { action: "updated", presetId: "sales", title: "Renamed" },
       ],
     ]);

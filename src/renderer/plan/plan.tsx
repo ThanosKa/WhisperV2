@@ -20,7 +20,7 @@ export function Plan() {
   const [state, setState] = useState<PlanState>(loadingPlanState);
 
   useIpcEvent({
-    channel: "user-state-changed",
+    channel: "auth:user-state-changed",
     listener: (userState) => setState(applyUserState({ userState })),
   });
   useIpcEvent({
@@ -31,7 +31,7 @@ export function Plan() {
 
   useMountEffect(() => {
     let cancelled = false;
-    void window.api.common.getCurrentUser().then((userState) => {
+    void window.api.auth.getCurrentUser().then((userState) => {
       if (cancelled) return;
       setState((current) => applyCurrentUser({ state: current, userState }));
     });

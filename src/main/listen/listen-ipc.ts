@@ -1,4 +1,4 @@
-import { handle } from "@/main/ipc/typed-ipc";
+import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { Presets } from "@/main/presets/presets";
@@ -39,69 +39,43 @@ export function registerListenIpc({
   >;
   presets: Pick<Presets, "list" | "selected" | "select">;
 }) {
-  handle({
-    channel: "listen:sendMicAudio",
-    handler: ({ data, mimeType }) =>
+  return registerHandlers({
+    "audio:send-mic-audio": ({ data, mimeType }) =>
       listenService.handleSendMicAudioContent({ data, mimeType }),
-  });
-  handle({
-    channel: "listen:sendSystemAudio",
-    handler: ({ data, mimeType }) =>
+    "audio:send-system-audio": ({ data, mimeType }) =>
       listenService.handleSendSystemAudioContent({ data, mimeType }),
-  });
-  handle({
-    channel: "listen:startMacosSystemAudio",
-    handler: () => listenService.handleStartMacosAudio(),
-  });
-  handle({
-    channel: "listen:stopMacosSystemAudio",
-    handler: () => listenService.handleStopMacosAudio(),
-  });
-  handle({
-    channel: "listen:isSessionActive",
-    handler: () => listenService.isSessionActive(),
-  });
-  handle({
-    channel: "listen:changeSession",
-    handler: async (listenButtonText) => {
-      log.info({ listenButtonText }, "listen:changeSession from main header");
+    "audio:start-macos-system-audio": () =>
+      listenService.handleStartMacosAudio(),
+    "audio:stop-macos-system-audio": () => listenService.handleStopMacosAudio(),
+    "audio:is-session-active": () => listenService.isSessionActive(),
+    "listen:change-session": async ({ buttonText: listenButtonText }) => {
+      log.info({ listenButtonText }, "listen:change-session from main header");
       try {
         await listenService.act({ action: actionOf(listenButtonText) });
         return { success: true };
       } catch (error) {
         log.error(
           { err: error, listenButtonText },
-          "listen:changeSession failed",
+          "listen:change-session failed",
         );
         return { success: false, error: errorMessage(error) };
       }
     },
-  });
-
-  handle({
-    channel: "listen:listAnalysisPresets",
-    handler: () => presets.list(),
-  });
-  handle({
-    channel: "listen:getAnalysisPreset",
-    handler: () => ({ presetId: presets.selected() }),
-  });
-  handle({
-    channel: "listen:setAnalysisPreset",
-    handler: async ({ presetId }) => {
+    "listen:list-analysis-presets": () => presets.list(),
+    "listen:get-analysis-preset": () => ({ presetId: presets.selected() }),
+    "listen:set-analysis-preset": async ({ presetId }) => {
       try {
         await listenService.setAnalysisPreset({ presetId: presetId || null });
         return presets.select({ presetId: presetId || null });
       } catch (error) {
-        log.error({ err: error, presetId }, "listen:setAnalysisPreset failed");
+        log.error(
+          { err: error, presetId },
+          "listen:set-analysis-preset failed",
+        );
         return { success: false, error: errorMessage(error) };
       }
     },
-  });
-
-  handle({
-    channel: "listen:handleRecoveryAction",
-    handler: async (action, sessionId) => {
+    "recovery:handle-action": async ({ action, sessionId }) => {
       try {
         return await listenService.handleRecoveryAction({ action, sessionId });
       } catch (error) {
@@ -109,16 +83,13 @@ export function registerListenIpc({
         return { success: false, error: errorMessage(error) };
       }
     },
-  });
-  handle({
-    channel: "listen:getStrandedSession",
-    handler: () => {
+    "listen:get-stranded-session": () => {
       try {
         return listenService.getStrandedSessionInfo();
       } catch (error) {
-        log.error({ err: error }, "listen:getStrandedSession failed");
+        log.error({ err: error }, "listen:get-stranded-session failed");
         return null;
       }
     },
-  });
+  } satisfies Partial<IpcHandlers>);
 }

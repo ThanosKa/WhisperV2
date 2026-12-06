@@ -1,4 +1,4 @@
-import { handle } from "@/main/ipc/typed-ipc";
+import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import type { ShortcutsService } from "./shortcuts-service";
 
 export function registerShortcutsIpc({
@@ -6,8 +6,8 @@ export function registerShortcutsIpc({
 }: {
   shortcutsService: Pick<ShortcutsService, "toggleAllWindowsVisibility">;
 }) {
-  handle({
-    channel: "shortcut:toggleAllWindowsVisibility",
-    handler: () => shortcutsService.toggleAllWindowsVisibility(),
-  });
+  return registerHandlers({
+    "shortcuts:toggle-all-windows-visibility": () =>
+      shortcutsService.toggleAllWindowsVisibility(),
+  } satisfies Partial<IpcHandlers>);
 }

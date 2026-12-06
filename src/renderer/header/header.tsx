@@ -34,7 +34,7 @@ export function HeaderWindow() {
 
   const showMain = async () => {
     try {
-      const userState = await window.api.common.getCurrentUser();
+      const userState = await window.api.auth.getCurrentUser();
       if (!userState.isLoggedIn) return;
     } catch {
       return;
@@ -70,16 +70,16 @@ export function HeaderWindow() {
   };
 
   useIpcEvent({
-    channel: "user-state-changed",
+    channel: "auth:user-state-changed",
     listener: (userState) => void showFor(userState),
   });
   useIpcEvent({
-    channel: "header:force-show-permission",
+    channel: "settings:show-permission-onboarding",
     listener: () => void showPermission({ force: true }),
   });
 
   useMountEffect(() => {
-    window.api.common
+    window.api.auth
       .getCurrentUser()
       .then(showFor)
       .catch(() => undefined);

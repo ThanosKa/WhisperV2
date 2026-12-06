@@ -89,7 +89,7 @@ function Link({ href = "", title, className, children }: ComponentProps<"a">) {
     if (!isWebLink(href)) return;
     event.preventDefault();
     event.stopPropagation();
-    window.api.common.openExternal(href).catch(() => undefined);
+    window.api.app.openExternal(href).catch(() => undefined);
   };
   return (
     <a

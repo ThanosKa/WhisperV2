@@ -22,24 +22,28 @@ const invoke = (channel: string, ...args: unknown[]) =>
 describe("registerAskIpc", () => {
   test("registers the six Ask channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
-      "ask:closeAskWindow",
-      "ask:interruptStream",
-      "ask:sendQuestionFromAsk",
-      "ask:sendQuestionFromSummary",
-      "ask:setUseScreenCapture",
-      "ask:toggleAskButton",
+      "ask:close",
+      "ask:interrupt-stream",
+      "ask:send-question",
+      "ask:set-use-screen-capture",
+      "ask:toggle",
+      "listen:send-question-from-summary",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
 
   test("a question from the Ask window goes with a screenshot and without a search, unless the window says otherwise", async () => {
     await expect(
-      invoke("ask:sendQuestionFromAsk", "What is this?"),
+      invoke("ask:send-question", { text: "What is this?" }),
     ).resolves.toEqual({ success: true });
     expect(ask.screen.captures).toBe(1);
     expect(ask.llm.payloads[0]).not.toHaveProperty("forceSearch");
 
-    await invoke("ask:sendQuestionFromAsk", "And now?", false, true);
+    await invoke("ask:send-question", {
+      text: "And now?",
+      useScreenCapture: false,
+      webSearchEnabled: true,
+    });
     expect(ask.screen.captures).toBe(1);
     expect(ask.llm.payloads[1]).toMatchObject({
       userContent: "And now?",
@@ -53,7 +57,9 @@ describe("registerAskIpc", () => {
     ask.llm.answer({ events: [token("Ten euros"), "[DONE]"] });
 
     await expect(
-      invoke("ask:sendQuestionFromSummary", "✨ What should I say next?"),
+      invoke("listen:send-question-from-summary", {
+        text: "✨ What should I say next?",
+      }),
     ).resolves.toEqual({ success: true });
 
     expect(ask.llm.payloads[0]).toMatchObject({
@@ -64,7 +70,7 @@ describe("registerAskIpc", () => {
   });
 
   test("turning screen capture off in the Ask window is what Cmd+Enter then uses", async () => {
-    await invoke("ask:setUseScreenCapture", false);
+    await invoke("ask:set-use-screen-capture", { useScreenCapture: false });
 
     await ask.askService.toggleAskButton({ fromShortcut: true });
 
@@ -72,28 +78,31 @@ describe("registerAskIpc", () => {
   });
 
   test("rejects a screen capture value that is not a boolean, and keeps the setting", async () => {
-    await expect(invoke("ask:setUseScreenCapture", "no")).rejects.toThrow(
-      /ask:setUseScreenCapture/,
-    );
+    await expect(
+      invoke("ask:set-use-screen-capture", { useScreenCapture: "no" }),
+    ).rejects.toThrow(/ask:set-use-screen-capture/);
 
     expect(ask.askService.getState().useScreenCapture).toBe(true);
   });
 
   test("the Ask button hides the window, and closing it answers success", async () => {
-    await invoke("ask:toggleAskButton");
+    await invoke("ask:toggle");
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
-    await expect(invoke("ask:closeAskWindow")).resolves.toEqual({
+    await expect(invoke("ask:close")).resolves.toEqual({
       success: true,
     });
   });
 
   test("interrupting stops the answer being streamed", async () => {
     ask.llm.holdOpen({ events: [token("Once upon")] });
-    const sending = invoke("ask:sendQuestionFromAsk", "A story", false);
+    const sending = invoke("ask:send-question", {
+      text: "A story",
+      useScreenCapture: false,
+    });
     await expect.poll(() => ask.answerText()).toBe("Once upon");
 
-    await invoke("ask:interruptStream");
+    await invoke("ask:interrupt-stream");
 
     await expect(sending).resolves.toEqual({ success: true });
     expect(ask.lastTurn().answer).toEqual({

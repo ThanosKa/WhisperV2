@@ -183,7 +183,7 @@ export function createAskService({
   let nextTurnId = 1;
 
   const broadcastState = () =>
-    windows.send({ window: "ask", channel: "ask:stateUpdate", args: [state] });
+    windows.send({ window: "ask", channel: "ask:state-update", args: [state] });
 
   const latestAnswer = () => state.thread.at(-1)?.answer;
 

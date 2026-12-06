@@ -191,16 +191,13 @@ describe("start", () => {
     expect(soniox.connections).toHaveLength(0);
   });
 
-  test("a stop while the lease is asked for ends with failed and no session", async () => {
+  test("a stop while the lease is asked for ends the start as cancelled, with no session", async () => {
     build();
 
     const starting = streams.start();
     await streams.stop();
 
-    expect(await starting).toEqual({
-      kind: "failed",
-      reason: "STT start was cancelled by a stop",
-    });
+    expect(await starting).toEqual({ kind: "cancelled" });
     expect(streams.isListening()).toBe(false);
   });
 
@@ -525,6 +522,35 @@ describe("macOS system audio capture", () => {
 
     await expect(capture).resolves.toBe(false);
     expect(spawned).toEqual(["pkill"]);
+  });
+
+  test("the old SystemAudioDump closing late does not let Stop miss the new one", async () => {
+    const killed: number[] = [];
+    const dumps: EventEmitter[] = [];
+    childProcesses.fake = (command) => {
+      if (command === "pkill") {
+        const pkill = new EventEmitter();
+        setImmediate(() => pkill.emit("close", 1));
+        return pkill;
+      }
+      const pid = 5000 + dumps.length;
+      const dump = Object.assign(new EventEmitter(), {
+        pid,
+        stdout: new EventEmitter(),
+        stderr: new EventEmitter(),
+        kill: () => killed.push(pid) > 0,
+      });
+      dumps.push(dump);
+      return dump;
+    };
+    await build().start();
+    expect(await streams.startSystemAudio()).toBe(true);
+    expect(await streams.startSystemAudio()).toBe(true);
+
+    dumps[0]?.emit("close", 0);
+    streams.stopSystemAudio();
+
+    expect(killed).toEqual([5001]);
   });
 
   test("system audio is sent as 100 ms mono chunks to the them stream and to onSystemAudio", async () => {

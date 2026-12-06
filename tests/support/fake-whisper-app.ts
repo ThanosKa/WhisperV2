@@ -55,6 +55,7 @@ export type FakeWhisperApp = {
     body: unknown;
   }) => void;
   streamOnceWith: ({ chunks }: { chunks: StreamChunk[] }) => void;
+  holdLeases: () => () => void;
   refuseLeasesWith: ({
     status,
     body,
@@ -119,6 +120,7 @@ export function createFakeWhisperApp({
   let created = 0;
   let leases = 0;
   let leaseRefusal: { status: number; body: unknown } | null = null;
+  let leaseGate: Promise<void> | null = null;
 
   const answer = ({
     method,
@@ -221,6 +223,7 @@ export function createFakeWhisperApp({
       });
       if (url.origin !== baseUrl)
         throw new TypeError(`fetch failed: ${url.origin} is not WhisperAPP`);
+      if (url.pathname === "/api/stt/lease" && leaseGate) await leaseGate;
       return answer({ method, path: url.pathname });
     },
     signInInBrowser: ({ sessionUuid, profile }) => {
@@ -235,6 +238,16 @@ export function createFakeWhisperApp({
     },
     streamOnceWith: ({ chunks }) => {
       streams.push(chunks);
+    },
+    holdLeases: () => {
+      let release = () => {};
+      leaseGate = new Promise((resolve) => {
+        release = () => {
+          leaseGate = null;
+          resolve();
+        };
+      });
+      return release;
     },
     refuseLeasesWith: (refusal) => {
       leaseRefusal = refusal;

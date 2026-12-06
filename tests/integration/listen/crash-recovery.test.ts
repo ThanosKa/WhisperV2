@@ -136,11 +136,11 @@ describe("finding a session left open", () => {
   });
 
   test("a session the user ended with Done is not offered at the next start", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const { sessionId } = w.listenService.getCurrentSessionData();
     if (!sessionId) throw new Error("No listen session");
     await say({ sessionId, text: "A meeting that ended normally", count: 1 });
-    await w.listenService.handleListenRequest("Done");
+    await w.listenService.act({ action: "finish" });
 
     await restartApp();
     await w.listenService.bootstrapRecovery();
@@ -152,7 +152,7 @@ describe("finding a session left open", () => {
   });
 
   test("a session the app quit during is offered at the next start", async () => {
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
     const { sessionId } = w.listenService.getCurrentSessionData();
     if (!sessionId) throw new Error("No listen session");
     await say({
@@ -230,7 +230,7 @@ describe("finding a session left open", () => {
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     expect(lastResult()).toEqual({
       success: false,
@@ -248,7 +248,7 @@ describe("finding a session left open", () => {
 });
 
 describe("resume", () => {
-  test("sends the windows these events, in this order", async () => {
+  test("sends the windows these events, in this order, the analysis rounds oldest first so the latest shows (B05)", async () => {
     const sessionId = leaveSessionOpen({
       insights: [
         insight({ summary: ["Hiring plan"], actions: ["❓ When do we hire?"] }),
@@ -297,9 +297,9 @@ describe("resume", () => {
         channel: "summary-update",
         args: [
           {
-            summary: ["Hiring plan", "Office move"],
-            actions: [],
-            followUps: ["📝 Show summary"],
+            summary: ["Hiring plan"],
+            actions: ["❓ When do we hire?"],
+            followUps: [],
             sections: [],
             presetId: null,
           },
@@ -311,9 +311,9 @@ describe("resume", () => {
         channel: "summary-update",
         args: [
           {
-            summary: ["Hiring plan"],
-            actions: ["❓ When do we hire?"],
-            followUps: [],
+            summary: ["Hiring plan", "Office move"],
+            actions: [],
+            followUps: ["📝 Show summary"],
             sections: [],
             presetId: null,
           },
@@ -505,7 +505,6 @@ describe("crashing again", () => {
       },
     ]);
     expect(sentTo({ window: "listen", channel: "summary-update" })).toEqual([
-      { ...insight({ summary: ["After the first crash"] }), presetId: null },
       {
         ...insight({
           summary: ["Hiring plan"],
@@ -513,6 +512,7 @@ describe("crashing again", () => {
         }),
         presetId: null,
       },
+      { ...insight({ summary: ["After the first crash"] }), presetId: null },
     ]);
     expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
   });
@@ -606,7 +606,7 @@ describe("finalize", () => {
       ),
     );
 
-    await w.listenService.handleListenRequest("Listen");
+    await w.listenService.act({ action: "start" });
 
     expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
     expect(w.listenService.getCurrentSessionData().sessionId).not.toBe(

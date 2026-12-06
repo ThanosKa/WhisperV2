@@ -21,7 +21,7 @@ One of the two live audio feeds the desktop transcribes: the microphone (`me`) o
 _Avoid_: channel, track, source
 
 **PCM chunk**:
-100 ms of one audio stream as 16 kHz mono signed 16-bit PCM (`PCM_FORMAT`, `src/shared/pcm-format.ts`), base64 on its way from the renderer to main and raw from main to Soniox.
+100 ms of one audio stream as 16 kHz mono signed 16-bit PCM (`PCM_FORMAT`, `src/shared/pcm-format.ts`), base64 on its way from the renderer to main and raw from main to Soniox. On macOS the system audio skips the renderer: `SystemAudioDump` hands main raw stereo, which main cuts into mono chunks itself.
 _Avoid_: frame (the echo canceller's 10 ms unit), buffer
 
 **Lease**:
@@ -38,3 +38,19 @@ _Avoid_: schema sync, schema update
 **Preset**:
 One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks for a Listen session; it picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append text to one, stored per user. There are no custom presets.
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
+
+**Listen session**:
+One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`. The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session ends, the session summary is written).
+_Avoid_: call, meeting (for the record), recording state
+
+**Stranded session**:
+A Listen session with transcripts that never ended, because the app quit or crashed during it. At the next start the recovery toast offers to resume it (same session, a new lease) or finalize it (end it and write its session summary).
+_Avoid_: orphan session, crashed session
+
+**Analysis round**:
+One LLM analysis of the conversation so far during a Listen session, saved in `session_insights` with its round number. Rounds go on from the last saved one when a stranded session is resumed.
+_Avoid_: insight run, summary round
+
+**Session summary**:
+The one `summaries` row of a finished session, written at Done or finalize (`src/main/listen/summary/session-summary.ts`): the LLM's meeting summary (model `comprehensive_summary`), or, when that fails, the latest analysis round (model `latest_insights`). Only the LLM's own summary renames the session.
+_Avoid_: comprehensive summary (that is the WhisperAPP profile that writes it)

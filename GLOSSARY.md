@@ -35,8 +35,12 @@ Permission to transcribe a set number of seconds on each audio stream, issued by
 The signed-in user's WhisperAPP plan (Free, Pro, Pro Plus or Ultra) with its two daily quotas and the time they reset, as `src/shared/plan.ts` parses it from WhisperAPP's profile (`planOf`). Every plan has a daily limit on both quotas; none is unlimited. The limits live in `../WhisperAPP/src/lib/plans.ts`; the desktop only shows what the profile and the answers report, and never guesses one. The name is read on its own: a profile whose plan name it cannot read gives no plan (`null`, a neutral "Your plan" label with no pricing link), and quotas it cannot read keep the name with `limits: null`, shown as "not available", so a paid plan never shows the upgrade.
 _Avoid_: tier, subscription, unlimited
 
+**Credit**:
+The one unit the signed-in user pays in for every AI answer and every second of listening time, from one balance that WhisperAPP keeps; 1 Credit is €0.01. A **Plan** brings Credits each month (Free: once, at sign-up), and one-time packs add more. The desktop shows the balance and what each answer cost as WhisperAPP reports them, and never prices a call itself.
+_Avoid_: quota, tokens, usage limit, allowance
+
 **Quota**:
-One of a plan's two daily allowances, counted as used, limit and remaining (a `Meter`): responses (LLM answers; the profile's `apiQuota`, then each answer's `X-RateLimit-*` headers) and listening time (seconds of transcription; the profile's `sttQuota`, charged per lease). Both reset at the same `resetsAt`, the start of WhisperAPP's usage day. Not the per-minute rate limit.
+The daily allowance that **Credits** replace: responses and listening time, each counted as used, limit and remaining (a `Meter`, from the profile's `apiQuota` and `sttQuota` and each answer's `X-RateLimit-*` headers), reset at `resetsAt`. WhisperAPP enforces it until the Credits launch, so the code that reads it stays until then. Not the per-minute rate limit.
 _Avoid_: credits, usage limit, rate limit
 
 **Pill**:

@@ -3,6 +3,10 @@ import type { ReadCurrentUser } from "@/main/auth/current-user";
 import { errorMessage } from "@/main/logger/errors";
 import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
 import type { AudioStream } from "@/shared/audio-stream";
+import {
+  type TranscriptionStop,
+  TranscriptionStopSchema,
+} from "@/shared/ipc-channels";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -24,13 +28,16 @@ const LeaseSchema = z.object({
 export type Lease = z.infer<typeof LeaseSchema>;
 
 const RefusalSchema = z.discriminatedUnion("code", [
-  z.object({ code: z.literal("STT_AUDIO_QUOTA_EXCEEDED") }),
+  z.object({
+    code: z.literal("STT_AUDIO_QUOTA_EXCEEDED"),
+    reason: TranscriptionStopSchema.catch("daily_limit"),
+  }),
   z.object({ code: z.literal("STT_LEASE_LIMIT") }),
 ]);
 
 export type LeaseAnswer =
   | { kind: "lease"; lease: Lease }
-  | { kind: "outOfCredits" }
+  | { kind: "quotaExceeded"; reason: TranscriptionStop }
   | { kind: "leaseLimit" }
   | { kind: "signedOut" }
   | { kind: "failed"; reason: string };
@@ -69,7 +76,7 @@ function leaseAnswerOf({
     if (refusal.success) {
       switch (refusal.data.code) {
         case "STT_AUDIO_QUOTA_EXCEEDED":
-          return { kind: "outOfCredits" };
+          return { kind: "quotaExceeded", reason: refusal.data.reason };
         case "STT_LEASE_LIMIT":
           return { kind: "leaseLimit" };
       }

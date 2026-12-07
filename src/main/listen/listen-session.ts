@@ -1,5 +1,5 @@
 import type { SessionRow } from "@/main/db/repositories/session";
-import type { EventArgs } from "@/shared/ipc-channels";
+import type { EventArgs, TranscriptionStop } from "@/shared/ipc-channels";
 import type { SessionId } from "@/shared/session-id";
 import type { Insight, TranscriptRow } from "@/main/db/conversations";
 
@@ -35,7 +35,7 @@ export type ListenEvent =
   | { kind: "leaseStarted" }
   | { kind: "leaseRefused" }
   | { kind: "cancelled" }
-  | { kind: "outOfCredits" }
+  | { kind: "quotaExceeded"; reason: TranscriptionStop }
   | { kind: "streamsClosed" }
   | { kind: "quit" };
 
@@ -55,7 +55,7 @@ export type ListenEffect =
   | { kind: "replayInsights"; insights: Insight[] }
   | { kind: "tellWindow"; state: WindowState }
   | { kind: "tellHeader"; result: HeaderResult }
-  | { kind: "tellOutOfCredits" }
+  | { kind: "tellTranscriptionStopped"; reason: TranscriptionStop }
   | { kind: "offerStranded"; stranded: StrandedSession }
   | { kind: "resetConversation" };
 
@@ -255,18 +255,20 @@ function leaseStarted(session: In<"starting">) {
   } satisfies Step;
 }
 
-function outOfCredits(session: In<"starting" | "listening" | "paused">): Step {
+function quotaExceeded({
+  session,
+  reason,
+}: {
+  session: In<"starting" | "listening" | "paused">;
+  reason: TranscriptionStop;
+}): Step {
   return {
     session: afterRelease(session),
     effects: [
       ...release,
-      { kind: "tellOutOfCredits" },
-      header({
-        success: false,
-        nextStatus: "beforeSession",
-        error: "out_of_credits",
-      }),
-      tellWindow({ isActive: false, mode: "outOfCredits" }),
+      { kind: "tellTranscriptionStopped", reason },
+      header({ success: false, nextStatus: "beforeSession", error: reason }),
+      tellWindow({ isActive: false, mode: "transcriptionStopped" }),
     ],
   };
 }
@@ -355,12 +357,12 @@ export function step({
     case "leaseRefused":
     case "cancelled":
       return session.kind === "starting" ? startFailed(session) : null;
-    case "outOfCredits":
+    case "quotaExceeded":
       switch (session.kind) {
         case "starting":
         case "listening":
         case "paused":
-          return outOfCredits(session);
+          return quotaExceeded({ session, reason: event.reason });
         case "idle":
         case "stranded":
         case "opening":

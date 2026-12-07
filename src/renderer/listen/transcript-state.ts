@@ -1,4 +1,4 @@
-import type { EventArgs } from "@/shared/ipc-channels";
+import type { EventArgs, TranscriptionStop } from "@/shared/ipc-channels";
 
 export type SttUpdate = EventArgs["listen:stt-update"][0];
 
@@ -13,20 +13,20 @@ export type SttMessage = {
 export type TranscriptState = {
   messages: SttMessage[];
   nextId: number;
-  outOfCredits: boolean;
+  stopped: TranscriptionStop | null;
   updates: number;
 };
 
 export const emptyTranscript: TranscriptState = {
   messages: [],
   nextId: 0,
-  outOfCredits: false,
+  stopped: null,
   updates: 0,
 };
 
 export type TranscriptAction =
   | { kind: "update"; update: SttUpdate }
-  | { kind: "out-of-credits" }
+  | { kind: "stopped"; reason: TranscriptionStop }
   | { kind: "reset" };
 
 const FALLBACK_SPEAKER = "Them";
@@ -89,10 +89,10 @@ export function transcriptReducer({
   switch (action.kind) {
     case "update":
       return addUpdate({ state, update: action.update });
-    case "out-of-credits":
-      return { ...state, outOfCredits: true };
+    case "stopped":
+      return { ...state, stopped: action.reason };
     case "reset":
-      return { ...state, messages: [], outOfCredits: false };
+      return { ...state, messages: [], stopped: null };
   }
 }
 

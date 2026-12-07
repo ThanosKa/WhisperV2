@@ -32,7 +32,7 @@ _Avoid_: frame (the echo canceller's 10 ms unit), buffer
 Permission to transcribe a set number of seconds on each audio stream, issued by WhisperAPP. Defined in `../WhisperAPP/GLOSSARY.md`.
 
 **Plan**:
-The signed-in user's WhisperAPP plan (Free, Pro, Pro Plus or Ultra), as `src/shared/plan.ts` parses it from WhisperAPP's profile (`planOf`). A plan sets which models the user may pick (`allowedModels`) and how many **Credits** it brings; the desktop shows the Credits balance, never a daily limit, and none is unlimited. A profile whose plan name it cannot read gives no plan (`null`, a neutral "Your plan" label with no pricing link), so a paid plan never shows the upgrade.
+The signed-in user's WhisperAPP plan (Free, Pro, Pro Plus or Ultra), as `src/shared/plan.ts` parses it from WhisperAPP's profile (`planOf`). A plan sets which models the user may pick (`allowedModels`) and how many **Credits** it brings; the desktop shows the Credits balance, never a daily-limit count (only a notice when WhisperAPP stops transcription for the day), and none is unlimited. A profile whose plan name it cannot read gives no plan (`null`, a neutral "Your plan" label with no pricing link), so a paid plan never shows the upgrade.
 _Avoid_: tier, subscription, unlimited
 
 **Credit**:
@@ -60,7 +60,7 @@ One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Su
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
 
 **Listen session**:
-One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (after quit or running out of Credits, until the streams close and the last words are saved; the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session summary is written, then the session ends).
+One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (after quit or a transcription stop, out of Credits or today's limit, until the streams close and the last words are saved; the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session summary is written, then the session ends).
 _Avoid_: call, meeting (for the record), recording state
 
 **Stranded session**:

@@ -24,6 +24,7 @@ import { captureScreenshot } from "./ask/screen-capture";
 import { createAgentClient } from "./agent/agent-client";
 import { createAiSettings } from "./agent/ai-settings";
 import { createCredits } from "./credits/credits";
+import { createAccountRefresh } from "./credits/account-refresh";
 import { createListenAgent } from "./agent/listen-agent";
 import { startAuth } from "./auth/auth";
 import { createPermissionService } from "./permissions/permission-service";
@@ -110,16 +111,15 @@ void app.whenReady().then(async () => {
       currentUser: auth.currentUser,
     };
     const credits = createCredits({ ...whisperApp, windows });
+    const aiSettings = createAiSettings({ ...whisperApp, windows });
+    const account = createAccountRefresh({ credits, aiSettings });
     const agent = createAgentClient({
       ...whisperApp,
       onCredits: credits.afterCall,
+      onFailure: account.afterFailure,
     });
-    const aiSettings = createAiSettings(whisperApp);
-    auth.subscribe((user) => {
-      if (user.kind === "signedIn") void aiSettings.refresh();
-      void credits.refresh();
-    });
-    void credits.refresh();
+    account.refresh();
+    app.on("browser-window-focus", () => account.onWindowFocus());
     const listenAgent = createListenAgent({
       client: agent,
       settings: aiSettings,
@@ -175,6 +175,10 @@ void app.whenReady().then(async () => {
       currentUser: auth.currentUser,
       listenHistory: listen,
       captureScreen: () => captureScreenshot({ windows }),
+    });
+    auth.subscribe(() => {
+      askService.newChat();
+      account.refresh();
     });
     const shortcutsService = createShortcutsService({
       globalShortcut,

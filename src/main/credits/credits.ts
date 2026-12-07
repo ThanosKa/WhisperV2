@@ -26,6 +26,7 @@ export function createCredits({
   windows: Pick<Windows, "broadcast">;
 }) {
   let current: Credits | null = null;
+  let readFor: string | null = null;
   let latestRead = 0;
 
   const publish = (next: Credits | null) => {
@@ -61,8 +62,13 @@ export function createCredits({
     const thisRead = ++latestRead;
     const session = sessionOf(currentUser);
     if (session.kind === "signedOut") {
+      readFor = null;
       publish(null);
       return;
+    }
+    if (session.sessionUuid !== readFor) {
+      readFor = session.sessionUuid;
+      if (current !== null) publish(null);
     }
     const credits = await read(session.sessionUuid);
     if (credits !== null && thisRead === latestRead) publish(credits);

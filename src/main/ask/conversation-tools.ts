@@ -9,7 +9,7 @@ export const READ_PAGE_CHARS = 24_000;
 
 export const searchConversationsTool = {
   name: "search_conversations",
-  description: `Search the user's past conversations on this computer: Listen sessions (recorded calls and meetings, with transcript and summary) and earlier Ask chats. Matches keywords in titles, summaries, transcript lines and Ask questions and answers, ignoring case and accents. Returns up to ${SEARCH_HIT_LIMIT} conversations, the ones matching the most keywords first, then the newest; each with its id, title, start date (UTC), type (listen or ask) and a snippet around a match. The conversation of this chat is never returned, as it is already in context. Pass an id to read_conversation to read one.`,
+  description: `Search the user's past conversations on this computer: Listen sessions (recorded calls and meetings, with transcript and summary) and earlier Ask chats. Matches keywords in titles, summaries, transcript lines and Ask questions and answers, ignoring case and accents. Returns up to ${SEARCH_HIT_LIMIT} conversations, the ones matching the most keywords first, then the newest; each with its id, title, start date (UTC), type (listen or ask) and a snippet around a match. An Ask conversation holding only this chat is never returned, as it is already in context; the Listen session this chat was asked in can be. Pass an id to read_conversation to read one.`,
   input_schema: {
     type: "object",
     properties: {
@@ -129,10 +129,17 @@ export function createConversationTools({
       SessionId,
       { terms: Set<string>; units: number; best: string; bestTerms: number }
     >();
-    const excludeSessionId =
+    const sessions = mine.list();
+    const chatSessionId =
       currentChatId === null
         ? null
         : (askChats.get(currentChatId)?.sessionId ?? null);
+    const excludeSessionId =
+      sessions.find(
+        (session) =>
+          session.id === chatSessionId &&
+          typeOf(session.session_type) === "ask",
+      )?.id ?? null;
     for (const unit of mine.textUnits({ excludeSessionId })) {
       if (!unit.text) continue;
       const folded = foldCaseAndAccents(unit.text);
@@ -152,8 +159,7 @@ export function createConversationTools({
       }
       scores.set(unit.session_id, score);
     }
-    return mine
-      .list()
+    return sessions
       .flatMap((session, newest) => {
         const score = scores.get(session.id);
         return score ? [{ session, score, newest }] : [];

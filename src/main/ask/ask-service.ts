@@ -83,6 +83,11 @@ const CANCELLED: Outcome = {
   error: "The answer was stopped.",
 };
 
+const PAUSED_WITHOUT_PROGRESS: AgentFailure = {
+  code: "bad_response",
+  message: "The answer paused without going on.",
+};
+
 const dateLine = (): string =>
   `Current Date: ${new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -92,6 +97,7 @@ const dateLine = (): string =>
   })}`;
 
 type OpenChat = {
+  uid: string;
   chat: AskChat;
   ai: AiChoice;
   presetId: string;
@@ -341,6 +347,7 @@ export function createAskService({
     return {
       kind: "opened",
       chat: {
+        uid,
         chat,
         ai,
         presetId,
@@ -406,6 +413,10 @@ export function createAskService({
     let activity: AskActivity | null = null;
 
     const fail = (failure: AgentFailure): Outcome => {
+      if (failure.code === "model_not_allowed" && open !== null) {
+        log.info({ chatId: open.chat.id }, "Ask chat ended: model not allowed");
+        open = null;
+      }
       if (!isLive()) return CANCELLED;
       live = null;
       log.warn({ chatId: open?.chat.id, code: failure.code }, "Ask failed");
@@ -430,6 +441,10 @@ export function createAskService({
       presetId: context.selectedPresetId || null,
     });
 
+    if (open !== null && open.uid !== userIdOf(currentUser())) {
+      log.info({ chatId: open.chat.id }, "Ask chat ended: another user");
+      open = null;
+    }
     let chat = open;
     if (chat === null) {
       const presetId = manual ? "whisper" : routed.profileToUse;
@@ -736,6 +751,10 @@ export function createAskService({
               message: { role: "assistant", content: result.assistantContent },
             });
           if (result.stopReason === "pause_turn") {
+            if (result.assistantContent.length === 0) {
+              saveAnswer();
+              return fail(PAUSED_WITHOUT_PROGRESS);
+            }
             show();
             break;
           }

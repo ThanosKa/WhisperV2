@@ -118,32 +118,32 @@ describe("the transcript", () => {
     ]);
   });
 
-  test("a reset clears the out-of-Credits stop, and the ids keep counting", () => {
+  test("a reset clears the transcription stop, and the ids keep counting", () => {
     const state = run({
       actions: [
         utterance({ speaker: "Me", text: "One", kind: "final" }),
-        { kind: "out-of-credits" },
+        { kind: "stopped", reason: "out_of_credits" },
         { kind: "reset" },
         utterance({ speaker: "Me", text: "Two", kind: "final" }),
       ],
     });
 
-    expect(state.outOfCredits).toBe(false);
+    expect(state.stopped).toBeNull();
     expect(state.messages).toEqual([
       { id: 1, speaker: "Me", text: "Two", isPartial: false, isFinal: true },
     ]);
   });
 
-  test("running out of Credits keeps the transcript, and the stop stays until a reset", () => {
+  test("a transcription stop keeps the transcript and its reason until a reset", () => {
     const state = run({
       actions: [
         utterance({ speaker: "Me", text: "One", kind: "final" }),
-        { kind: "out-of-credits" },
+        { kind: "stopped", reason: "daily_limit" },
         utterance({ speaker: "Them", text: "Late line", kind: "final" }),
       ],
     });
 
-    expect(state.outOfCredits).toBe(true);
+    expect(state.stopped).toBe("daily_limit");
     expect(state.messages.map((m) => m.text)).toEqual(["One", "Late line"]);
   });
 

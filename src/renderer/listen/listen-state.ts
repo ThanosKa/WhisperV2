@@ -1,10 +1,10 @@
 import {
-  TRANSCRIPTION_STOPPED,
   listenFailureNotice,
+  transcriptionStoppedNotice,
   type FailureNotice,
 } from "@/renderer/shared/agent-failure";
 import type { AgentFailureCode } from "@/shared/agent-contract";
-import type { ListenMode } from "@/shared/ipc-channels";
+import type { ListenMode, TranscriptionStop } from "@/shared/ipc-channels";
 
 export type ViewMode = "insights" | "transcript";
 
@@ -132,12 +132,12 @@ export function needsResize({
 }
 
 export function listenNotice({
-  outOfCredits,
+  stopped,
   failure,
 }: {
-  outOfCredits: boolean;
+  stopped: TranscriptionStop | null;
   failure: AgentFailureCode | null;
 }): FailureNotice | null {
-  if (outOfCredits) return TRANSCRIPTION_STOPPED;
+  if (stopped !== null) return transcriptionStoppedNotice(stopped);
   return failure === null ? null : listenFailureNotice(failure);
 }

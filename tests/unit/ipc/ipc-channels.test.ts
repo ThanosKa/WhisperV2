@@ -177,7 +177,7 @@ describe("the IPC list", () => {
         { isActive: true, mode },
       ]).success;
     expect(
-      ["start", "pause", "resume", "end", "outOfCredits", "stop"].map(
+      ["start", "pause", "resume", "end", "transcriptionStopped", "stop"].map(
         parsesMode,
       ),
     ).toEqual([true, true, true, true, true, false]);

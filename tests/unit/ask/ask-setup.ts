@@ -10,6 +10,8 @@ import type { CurrentUser } from "@/main/auth/current-user";
 import type { SessionId } from "@/shared/session-id";
 import { createAgentClient } from "@/main/agent/agent-client";
 import { createAiSettings } from "@/main/agent/ai-settings";
+import { createAccountRefresh } from "@/main/credits/account-refresh";
+import { createCredits } from "@/main/credits/credits";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import type { AgentRequest } from "@/shared/agent-contract";
 import {
@@ -38,7 +40,11 @@ export function createAskSetup() {
     fetch: whisperAppFetch({ fetch: server.fetch, versions: CLIENT_VERSIONS }),
     currentUser,
   };
-  const aiSettings = createAiSettings(whisperApp);
+  const aiSettings = createAiSettings({ ...whisperApp, windows });
+  const account = createAccountRefresh({
+    credits: createCredits({ ...whisperApp, windows }),
+    aiSettings,
+  });
 
   const listen: {
     history: string[];
@@ -78,7 +84,10 @@ export function createAskSetup() {
 
   const askService = createAskService({
     repositories,
-    agent: createAgentClient(whisperApp),
+    agent: createAgentClient({
+      ...whisperApp,
+      onFailure: account.afterFailure,
+    }),
     aiSettings,
     windows,
     currentUser,

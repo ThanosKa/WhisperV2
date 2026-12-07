@@ -240,8 +240,8 @@ export function ListenWindow() {
     },
   });
   useIpcEvent({
-    channel: "listen:out-of-credits",
-    listener: () => dispatchTranscript({ kind: "out-of-credits" }),
+    channel: "listen:transcription-stopped",
+    listener: (reason) => dispatchTranscript({ kind: "stopped", reason }),
   });
   useIpcEvent({
     channel: "listen:analysis-failed",
@@ -318,7 +318,7 @@ export function ListenWindow() {
   };
 
   const notice = listenNotice({
-    outOfCredits: transcript.outOfCredits,
+    stopped: transcript.stopped,
     failure: summary.failure,
   });
 

@@ -122,8 +122,8 @@ describe("search_conversations", () => {
     expect(searchFor("συναντηση").map((hit) => hit.id)).toEqual(["call"]);
   });
 
-  test("never returns the conversation of the current chat", () => {
-    const current = seed({ id: "current" });
+  test("never returns the Ask conversation of the current chat", () => {
+    const current = seed({ id: "current", type: "ask" });
     const past = seed({ id: "past", startedAt: 1 });
     say(current, "The launch date moved.");
     say(past, "The launch date is in March.");
@@ -142,6 +142,32 @@ describe("search_conversations", () => {
 
     expect(HitsSchema.parse(JSON.parse(outcome.content))).toEqual([
       expect.objectContaining({ id: "past" }),
+    ]);
+  });
+
+  test("still finds the Listen session the current chat was asked in", () => {
+    const call = seed({ id: "call" });
+    conversations.record.askTurn({
+      sessionId: call,
+      role: "user",
+      content: "What did they say about the budget?",
+      model: "m",
+    });
+    const chat = askChats.start({
+      sessionId: call,
+      model: "m",
+      effort: "low",
+      promptVersion: "ask-v1",
+    });
+
+    const outcome = tools.run({
+      name: "search_conversations",
+      input: { query: "budget" },
+      currentChatId: chat.id,
+    });
+
+    expect(HitsSchema.parse(JSON.parse(outcome.content))).toEqual([
+      expect.objectContaining({ id: "call", type: "listen" }),
     ]);
   });
 

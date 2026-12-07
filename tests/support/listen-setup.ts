@@ -95,7 +95,7 @@ export function buildListen({
     answerThrough === "whisperApp"
       ? createListenAgent({
           client: createAgentClient(whisperAppClient),
-          settings: createAiSettings(whisperAppClient),
+          settings: createAiSettings({ ...whisperAppClient, windows }),
         })
       : { answer };
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { LlmClient } from "@/main/llm/llm-client";
+import type { ListenAgent } from "@/main/agent/listen-agent";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { TuningConfig } from "@/main/config/config";
 import { profileOf } from "@/main/presets/default-presets";
@@ -43,7 +43,7 @@ export type AnalysisContext = {
 };
 
 export type InsightsServiceDependencies = {
-  llm: Pick<LlmClient, "chat">;
+  listenAgent: Pick<ListenAgent, "answer">;
   sessions: Pick<Repositories["session"], "touch">;
   conversations: Pick<Repositories["conversations"], "record" | "of">;
   presets: Pick<Presets, "list">;
@@ -262,7 +262,7 @@ function trimToWordLimit({
 const roughTokenCount = (text: string): number => Math.ceil(text.length / 4);
 
 export function createInsightsService({
-  llm,
+  listenAgent,
   sessions,
   conversations,
   presets,
@@ -297,7 +297,7 @@ export function createInsightsService({
       "data" in entry ? entry.data.actions : [],
     );
     log.info(
-      { sessionId, round: analysisRound, previousItems },
+      { sessionId, round: analysisRound, previousItems: previousItems.length },
       "Analysis round started",
     );
 
@@ -305,22 +305,26 @@ export function createInsightsService({
     try {
       if (sessionId) sessions.touch(sessionId);
 
-      const payload = {
-        profile,
-        role: selectedRoleText,
-        userContent: "",
-        context: {
-          previousItems,
-          transcript: conversationTexts.slice(-MAX_TURNS).join("\n"),
-        },
-      };
       log.info(
-        { sessionId, profile, roleLength: payload.role.length },
+        { sessionId, profile, roleLength: selectedRoleText.length },
         "Sending analysis request to AI",
       );
 
-      const completion = await llm.chat(payload);
-      const responseText = completion.content.trim();
+      const answer = await listenAgent.answer({
+        kind: "listen_analysis",
+        presetId: profile,
+        role: selectedRoleText,
+        previousItems,
+        transcript: conversationTexts.slice(-MAX_TURNS).join("\n"),
+      });
+      if (answer.kind === "failed") {
+        log.warn(
+          { sessionId, code: answer.failure.code },
+          "Analysis request failed",
+        );
+        return previousAnalysisResult;
+      }
+      const responseText = answer.text.trim();
       const structuredData = parseAnalysisAnswer({
         responseText,
         previousResult: previousAnalysisResult,

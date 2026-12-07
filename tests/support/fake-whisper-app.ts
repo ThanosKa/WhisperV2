@@ -1,5 +1,11 @@
 import type { ClientVersions } from "@/main/whisper-app/whisper-app-fetch";
 import {
+  AiSettingsSchema,
+  type AgentRequest,
+  type AiSettings,
+} from "@/shared/agent-contract";
+import { doneEvent } from "@/tests/support/agent-events";
+import {
   invalidSessionAnswer,
   leaseAnswer,
   leaseEndedAnswer,
@@ -54,7 +60,15 @@ export type FakeWhisperApp = {
     status?: number;
     body: unknown;
   }) => void;
-  streamOnceWith: ({ chunks }: { chunks: StreamChunk[] }) => void;
+  answerAgentWith: ({
+    chunks,
+    end,
+  }: {
+    chunks: StreamChunk[];
+    end?: "close" | "hold" | "break";
+  }) => void;
+  agentRequests: () => AgentRequest[];
+  aiSettings: AiSettings;
   holdLeases: () => () => void;
   refuseLeasesWith: ({
     status,
@@ -72,7 +86,16 @@ export const CLIENT_VERSIONS: ClientVersions = {
   osVersion: "14.5.0",
 };
 
-export const STREAM_QUOTA = { limit: 40, used: 4, remaining: 36 } as const;
+export const DEFAULT_AI_SETTINGS: AiSettings = {
+  ask: { model: "claude-opus-5-5", effort: "medium" },
+  listen: { model: "claude-haiku-5-5", effort: "medium" },
+  allowedModels: [
+    "claude-fable-5-2",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5",
+  ],
+};
 
 const json = ({ status, body }: { status: number; body: unknown }) =>
   new Response(JSON.stringify(body), {
@@ -82,28 +105,49 @@ const json = ({ status, body }: { status: number; body: unknown }) =>
 
 const encoder = new TextEncoder();
 
-const eventStream = ({ chunks }: { chunks: StreamChunk[] }) =>
-  new Response(
+type AgentReply = { chunks: StreamChunk[]; end: "close" | "hold" | "break" };
+
+const EMPTY_ANSWER: AgentReply = {
+  chunks: [doneEvent({ assistantContent: [] })],
+  end: "close",
+};
+
+const eventStream = ({
+  reply: { chunks, end },
+  signal,
+}: {
+  reply: AgentReply;
+  signal: AbortSignal | null | undefined;
+}) => {
+  const queued = chunks.map((chunk) =>
+    typeof chunk === "string" ? encoder.encode(chunk) : chunk,
+  );
+  return new Response(
     new ReadableStream<Uint8Array>({
-      start(controller) {
-        chunks.forEach((chunk) =>
-          controller.enqueue(
-            typeof chunk === "string" ? encoder.encode(chunk) : chunk,
-          ),
-        );
-        controller.close();
+      pull(controller) {
+        const chunk = queued.shift();
+        if (chunk !== undefined) return controller.enqueue(chunk);
+        if (end === "close") return controller.close();
+        if (end === "break")
+          return controller.error(new TypeError("terminated"));
+        return new Promise<void>((resolve) => {
+          const stop = () => {
+            controller.error(signal?.reason);
+            resolve();
+          };
+          if (signal?.aborted) stop();
+          else signal?.addEventListener("abort", stop, { once: true });
+        });
       },
     }),
     {
       headers: {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
-        "X-RateLimit-Limit": String(STREAM_QUOTA.limit),
-        "X-RateLimit-Used": String(STREAM_QUOTA.used),
-        "X-RateLimit-Remaining": String(STREAM_QUOTA.remaining),
       },
     },
   );
+};
 
 const bodyOf = (body: RequestInit["body"]): unknown =>
   typeof body === "string" ? JSON.parse(body) : body;
@@ -114,7 +158,8 @@ export function createFakeWhisperApp({
   const baseUrl = "https://whisper-app.test";
   const sessions = new Map<string, FakeSession>();
   const overrides = new Map<string, { status: number; body: unknown }[]>();
-  const streams: StreamChunk[][] = [];
+  const agentReplies: AgentReply[] = [];
+  const settings = { current: structuredClone(DEFAULT_AI_SETTINGS) };
   const requests: string[] = [];
   const received: ReceivedRequest[] = [];
   let created = 0;
@@ -125,9 +170,15 @@ export function createFakeWhisperApp({
   const answer = ({
     method,
     path,
+    headers,
+    body,
+    signal,
   }: {
     method: string;
     path: string;
+    headers: Headers;
+    body: unknown;
+    signal: AbortSignal | null | undefined;
   }): Response => {
     const override = overrides.get(path)?.shift();
     if (override !== undefined) return json(override);
@@ -169,23 +220,43 @@ export function createFakeWhisperApp({
       return json(profileAnswer(session.profile));
     }
 
-    if (method === "POST" && path === "/api/llm/chat") {
-      return json({
-        status: 200,
-        body: {
-          success: true,
-          content: "",
-          usageMetadata: {
-            totalTokens: 0,
-            promptTokens: 0,
-            completionTokens: 0,
-          },
-        },
+    const desktopSession = headers.get("X-Session-UUID");
+    const signedOut = json({
+      status: 401,
+      body: { success: false, error: "Unauthorized", code: 401 },
+    });
+
+    if (method === "POST" && path === "/api/agent") {
+      if (!desktopSession) return signedOut;
+      return eventStream({
+        reply: agentReplies.shift() ?? EMPTY_ANSWER,
+        signal,
       });
     }
 
-    if (method === "POST" && path === "/api/llm/stream") {
-      return eventStream({ chunks: streams.shift() ?? ["data: [DONE]\n\n"] });
+    if (path === "/api/settings/ai" && (method === "GET" || method === "PUT")) {
+      if (!desktopSession) return signedOut;
+      if (method === "PUT") {
+        const change = AiSettingsSchema.pick({ ask: true, listen: true })
+          .strict()
+          .safeParse(body);
+        if (!change.success)
+          return json({
+            status: 400,
+            body: { success: false, error: "Invalid settings" },
+          });
+        const allowed = settings.current.allowedModels;
+        if (
+          !allowed.includes(change.data.ask.model) ||
+          !allowed.includes(change.data.listen.model)
+        )
+          return json({ status: 403, body: { error: "model_not_allowed" } });
+        settings.current = { ...settings.current, ...change.data };
+      }
+      return json({
+        status: 200,
+        body: { success: true, data: settings.current },
+      });
     }
 
     if (method === "POST" && path === "/api/stt/lease") {
@@ -224,7 +295,14 @@ export function createFakeWhisperApp({
       if (url.origin !== baseUrl)
         throw new TypeError(`fetch failed: ${url.origin} is not WhisperAPP`);
       if (url.pathname === "/api/stt/lease" && leaseGate) await leaseGate;
-      return answer({ method, path: url.pathname });
+      init?.signal?.throwIfAborted();
+      return answer({
+        method,
+        path: url.pathname,
+        headers: new Headers(init?.headers),
+        body: bodyOf(init?.body),
+        signal: init?.signal,
+      });
     },
     signInInBrowser: ({ sessionUuid, profile }) => {
       sessions.set(sessionUuid, { status: "authenticated", profile });
@@ -236,8 +314,20 @@ export function createFakeWhisperApp({
     answerOnceWith: ({ path, status = 200, body }) => {
       overrides.set(path, [...(overrides.get(path) ?? []), { status, body }]);
     },
-    streamOnceWith: ({ chunks }) => {
-      streams.push(chunks);
+    answerAgentWith: ({ chunks, end = "close" }) => {
+      agentReplies.push({ chunks, end });
+    },
+    agentRequests: () =>
+      received.flatMap(({ method, path, body }) =>
+        method === "POST" && path === "/api/agent"
+          ? [body as AgentRequest]
+          : [],
+      ),
+    get aiSettings() {
+      return settings.current;
+    },
+    set aiSettings(next) {
+      settings.current = next;
     },
     holdLeases: () => {
       let release = () => {};

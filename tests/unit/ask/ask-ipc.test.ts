@@ -4,8 +4,8 @@ import {
   channelsRegisteredWith,
   fromRenderer,
 } from "@/tests/support/from-renderer";
-import { token } from "@/tests/support/fake-llm";
-import { createAskSetup } from "./ask-setup";
+import { answer, textEvent } from "@/tests/support/agent-events";
+import { createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
@@ -20,10 +20,11 @@ const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerAskIpc", () => {
-  test("registers the six Ask channels", () => {
+  test("registers the seven Ask channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "ask:close",
       "ask:interrupt-stream",
+      "ask:new-chat",
       "ask:send-question",
       "ask:set-use-screen-capture",
       "ask:toggle",
@@ -32,12 +33,11 @@ describe("registerAskIpc", () => {
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
 
-  test("a question from the Ask window goes with a screenshot and without a search, unless the window says otherwise", async () => {
+  test("a question from the Ask window goes with a screenshot unless the window says otherwise; its web search switch is ignored", async () => {
     await expect(
       invoke("ask:send-question", { text: "What is this?" }),
     ).resolves.toEqual({ success: true });
     expect(ask.screen.captures).toBe(1);
-    expect(ask.llm.payloads[0]).not.toHaveProperty("forceSearch");
 
     await invoke("ask:send-question", {
       text: "And now?",
@@ -45,16 +45,27 @@ describe("registerAskIpc", () => {
       webSearchEnabled: true,
     });
     expect(ask.screen.captures).toBe(1);
-    expect(ask.llm.payloads[1]).toMatchObject({
-      userContent: "And now?",
-      forceSearch: true,
+    expect(lastQuestion(ask.lastSent())).toEqual({
+      text: "And now?",
+      images: 0,
     });
+  });
+
+  test("a new chat empties the thread, and the next question starts a new conversation", async () => {
+    await invoke("ask:send-question", { text: "One", useScreenCapture: false });
+
+    await expect(invoke("ask:new-chat")).resolves.toBeUndefined();
+    expect(ask.lastState().thread).toEqual([]);
+
+    await invoke("ask:send-question", { text: "Two", useScreenCapture: false });
+    const [first, second] = ask.sent();
+    expect(second?.conversationId).not.toBe(first?.conversationId);
   });
 
   test("a question from the summary is routed by the Listen preset, with the transcript", async () => {
     ask.listen.presetId = "sales";
     ask.listen.history = ["them: what does it cost?"];
-    ask.llm.answer({ events: [token("Ten euros"), "[DONE]"] });
+    ask.answerWith(answer("Ten euros"));
 
     await expect(
       invoke("listen:send-question-from-summary", {
@@ -62,10 +73,10 @@ describe("registerAskIpc", () => {
       }),
     ).resolves.toEqual({ success: true });
 
-    expect(ask.llm.payloads[0]).toMatchObject({
-      profile: "sales_next",
-      context: { transcript: "them: what does it cost?" },
-    });
+    expect(ask.firstSent().presetId).toBe("sales_next");
+    expect(lastQuestion(ask.firstSent()).text).toContain(
+      "them: what does it cost?",
+    );
     expect(ask.answerText()).toBe("Ten euros");
   });
 
@@ -95,7 +106,10 @@ describe("registerAskIpc", () => {
   });
 
   test("interrupting stops the answer being streamed", async () => {
-    ask.llm.holdOpen({ events: [token("Once upon")] });
+    ask.server.answerAgentWith({
+      chunks: [textEvent("Once upon")],
+      end: "hold",
+    });
     const sending = invoke("ask:send-question", {
       text: "A story",
       useScreenCapture: false,

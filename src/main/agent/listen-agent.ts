@@ -1,0 +1,103 @@
+import { randomUUID } from "crypto";
+import type { AgentFailure } from "@/shared/agent-contract";
+import { PROMPT_VERSION_OF } from "@/shared/agent-contract";
+import type { AgentClient } from "./agent-client";
+import type { AiSettingsStore } from "./ai-settings";
+
+export type ListenAsk =
+  | {
+      kind: "listen_analysis";
+      presetId: string;
+      role: string;
+      previousItems: string[];
+      transcript: string;
+    }
+  | { kind: "summary"; presetId: string; transcript: string };
+
+export type ListenAnswer =
+  | { kind: "answered"; text: string }
+  | { kind: "failed"; failure: AgentFailure };
+
+const transcription = (transcript: string): string =>
+  `<transcription>\n${transcript}\n</transcription>`;
+
+function userContent(ask: ListenAsk): string {
+  switch (ask.kind) {
+    case "listen_analysis": {
+      const previous =
+        ask.previousItems.length > 0 ? ask.previousItems.join("\n") : "(none)";
+      return `<previous>\n${previous}\n</previous>\n\n${transcription(ask.transcript)}`;
+    }
+    case "summary":
+      return transcription(ask.transcript);
+    default: {
+      const _exhaustive: never = ask;
+      return _exhaustive;
+    }
+  }
+}
+
+export type ListenAgent = ReturnType<typeof createListenAgent>;
+
+export function createListenAgent({
+  client,
+  settings,
+}: {
+  client: Pick<AgentClient, "call">;
+  settings: Pick<AiSettingsStore, "get">;
+}) {
+  return {
+    answer: async (ask: ListenAsk): Promise<ListenAnswer> => {
+      const loaded = await settings.get();
+      if (loaded.kind === "failed") return loaded;
+      const { model, effort } = loaded.settings.listen;
+      const result = await client.call({
+        request: {
+          conversationId: randomUUID(),
+          kind: ask.kind,
+          presetId: ask.presetId,
+          role:
+            ask.kind === "listen_analysis" && ask.role !== "" ? ask.role : null,
+          model,
+          effort,
+          promptVersion: PROMPT_VERSION_OF[ask.kind],
+          messages: [{ role: "user", content: userContent(ask) }],
+        },
+        signal: new AbortController().signal,
+      });
+      switch (result.kind) {
+        case "done":
+          return {
+            kind: "answered",
+            text: result.assistantContent
+              .flatMap((block) =>
+                block.type === "text" && typeof block.text === "string"
+                  ? [block.text]
+                  : [],
+              )
+              .join(""),
+          };
+        case "failed":
+          return result;
+        case "tool_call":
+          return {
+            kind: "failed",
+            failure: {
+              code: "bad_response",
+              message:
+                "The server asked Listen to run a tool it does not have.",
+            },
+          };
+        case "aborted":
+          return {
+            kind: "failed",
+            failure: { code: "network", message: "The request was cancelled." },
+          };
+        default: {
+          const _exhaustive: never = result;
+          return _exhaustive;
+        }
+      }
+    },
+  };
+}

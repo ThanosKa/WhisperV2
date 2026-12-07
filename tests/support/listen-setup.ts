@@ -16,7 +16,13 @@ import { createAudioStreams } from "@/main/listen/stt/audio-streams";
 import { createSystemAudioDump } from "@/main/listen/stt/system-audio-dump";
 import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import { createInsightsService } from "@/main/listen/summary/insights-service";
-import { createLlmClient, type LlmClient } from "@/main/llm/llm-client";
+import { createAgentClient } from "@/main/agent/agent-client";
+import { createAiSettings } from "@/main/agent/ai-settings";
+import {
+  createListenAgent,
+  type ListenAgent,
+  type ListenAnswer,
+} from "@/main/agent/listen-agent";
 import { createPresets, type Presets } from "@/main/presets/presets";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import type { FakeSoniox } from "./fake-soniox";
@@ -37,7 +43,7 @@ export type ListenWorld = {
   repositories: Repositories;
   presets: Presets;
   windows: WindowsRecorder;
-  chat: ReturnType<typeof vi.fn<LlmClient["chat"]>>;
+  answer: ReturnType<typeof vi.fn<ListenAgent["answer"]>>;
   user: { current: CurrentUser };
   whisperApp: ReturnType<typeof createFakeWhisperApp>;
   restart: () => ListenService;
@@ -54,15 +60,18 @@ export function openListenDatabase(): {
 
 export function buildListen({
   sonioxUrl,
-  chatThrough = "mock",
+  answerThrough = "mock",
 }: {
   sonioxUrl: string;
-  chatThrough?: "mock" | "whisperApp";
+  answerThrough?: "mock" | "whisperApp";
 }): ListenWorld {
   const db = openDatabase({ path: ":memory:" });
   const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ open: ["header", "listen"] });
-  const chat = vi.fn<LlmClient["chat"]>(async () => ({ content: "{}" }));
+  const answer = vi.fn<ListenAgent["answer"]>(async () => ({
+    kind: "answered",
+    text: "{}",
+  }));
   const user = { current: signedIn };
   const currentUser = () => user.current;
   const presets = createPresets({
@@ -77,10 +86,18 @@ export function buildListen({
     fetch: whisperApp.fetch,
     versions: CLIENT_VERSIONS,
   });
-  const llm =
-    chatThrough === "whisperApp"
-      ? createLlmClient({ apiBaseUrl: whisperApp.baseUrl, fetch, currentUser })
-      : { chat };
+  const whisperAppClient = {
+    apiBaseUrl: whisperApp.baseUrl,
+    fetch,
+    currentUser,
+  };
+  const listenAgent =
+    answerThrough === "whisperApp"
+      ? createListenAgent({
+          client: createAgentClient(whisperAppClient),
+          settings: createAiSettings(whisperAppClient),
+        })
+      : { answer };
 
   const build = () =>
     createListenService({
@@ -100,7 +117,7 @@ export function buildListen({
           events,
         }),
       insightsService: createInsightsService({
-        llm,
+        listenAgent,
         sessions: repositories.session,
         conversations: repositories.conversations,
         presets,
@@ -109,7 +126,7 @@ export function buildListen({
       }),
       repositories,
       presets,
-      llm,
+      listenAgent,
       windows,
       currentUser,
     });
@@ -119,7 +136,7 @@ export function buildListen({
     repositories,
     presets,
     windows,
-    chat,
+    answer,
     user,
     whisperApp,
     restart: build,
@@ -142,20 +159,23 @@ export async function closeSoniox({
 }
 
 export function holdAnswers({
-  chat,
-}: Pick<ListenWorld, "chat">): (answer?: string) => void {
-  const pending: PromiseWithResolvers<{ content: string }>[] = [];
-  chat.mockImplementation(() => {
-    const held = Promise.withResolvers<{ content: string }>();
+  answer,
+}: Pick<ListenWorld, "answer">): (text?: string) => void {
+  const pending: PromiseWithResolvers<ListenAnswer>[] = [];
+  answer.mockImplementation(() => {
+    const held = Promise.withResolvers<ListenAnswer>();
     pending.push(held);
     return held.promise;
   });
-  return (answer) =>
-    pending
-      .splice(0)
-      .forEach((held) =>
-        answer === undefined
-          ? held.reject(new Error("No answer"))
-          : held.resolve({ content: answer }),
-      );
+  return (text) =>
+    pending.splice(0).forEach((held) =>
+      held.resolve(
+        text === undefined
+          ? {
+              kind: "failed",
+              failure: { code: "upstream", message: "No answer" },
+            }
+          : { kind: "answered", text },
+      ),
+    );
 }

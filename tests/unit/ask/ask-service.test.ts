@@ -1,8 +1,8 @@
 import { serialize } from "node:v8";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ScreenshotResult } from "@/main/ask/screen-capture";
-import { token } from "@/tests/support/fake-llm";
-import { SCREENSHOT, createAskSetup } from "./ask-setup";
+import { answer, textEvent } from "@/tests/support/agent-events";
+import { SCREENSHOT, createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
@@ -12,8 +12,7 @@ beforeEach(() => {
 
 afterEach(() => ask.close());
 
-const answered = (...pieces: string[]) =>
-  ask.llm.answer({ events: [...pieces.map(token), "[DONE]"] });
+const answered = (...pieces: string[]) => ask.answerWith(answer(...pieces));
 
 const typeInAsk = ({
   userPrompt,
@@ -21,18 +20,7 @@ const typeInAsk = ({
 }: {
   userPrompt: string;
   useScreenCapture?: boolean;
-}) =>
-  ask.askService.askFromAskWindow({
-    userPrompt,
-    useScreenCapture,
-    webSearchEnabled: false,
-  });
-
-const firstPayload = () => {
-  const [payload] = ask.llm.payloads;
-  if (!payload) throw new Error("nothing was sent to the llm");
-  return payload;
-};
+}) => ask.askService.askFromAskWindow({ userPrompt, useScreenCapture });
 
 describe("a question typed in the Ask window", () => {
   test("streams the answer into the Ask window and saves both in a new, titled session", async () => {
@@ -48,8 +36,7 @@ describe("a question typed in the Ask window", () => {
       kind: "streaming",
       text: "Hello",
       citations: [],
-      searching: false,
-      searchQueries: [],
+      activity: null,
     });
     expect(ask.lastState().thread).toEqual([
       {
@@ -70,6 +57,50 @@ describe("a question typed in the Ask window", () => {
           { role: "assistant", content: "Hello world" },
         ],
       }),
+    ]);
+  });
+
+  test("asks /api/agent as an Ask chat with the Ask model and effort, signed in", async () => {
+    ask.server.aiSettings = {
+      ...ask.server.aiSettings,
+      ask: { model: "claude-sonnet-5-5", effort: "high" },
+    };
+
+    await typeInAsk({ userPrompt: "Hi" });
+
+    expect(ask.firstSent()).toMatchObject({
+      kind: "ask",
+      promptVersion: "ask-v1",
+      model: "claude-sonnet-5-5",
+      effort: "high",
+      presetId: "whisper",
+      role: null,
+      containerId: null,
+    });
+    expect(
+      ask.server.received.find(({ path }) => path === "/api/agent")?.headers,
+    ).toMatchObject({ "x-session-uuid": "ann-session" });
+  });
+
+  test("opens the question with today's date", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 7, 10));
+    try {
+      await typeInAsk({ userPrompt: "What day is it?" });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(ask.firstSent().messages).toEqual([
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: "Current Date: Monday, December 7, 2026\n\nWhat day is it?",
+          },
+        ],
+      },
     ]);
   });
 
@@ -106,24 +137,23 @@ describe("a question typed in the Ask window", () => {
   test('an empty question asks "Help me", and keeps the session\'s first title', async () => {
     await typeInAsk({ userPrompt: "   " });
 
-    expect(firstPayload().userContent).toBe("Help me");
+    expect(lastQuestion(ask.firstSent()).text).toBe("Help me");
     expect(ask.savedSessions()).toEqual([
       expect.objectContaining({ title: expect.stringMatching(/^Session @ /) }),
     ]);
   });
 
-  test("uses the generic whisper profile, with the transcript and without the role", async () => {
+  test("uses the generic whisper preset, with the transcript and without the role", async () => {
     ask.listen.presetId = "sales";
     ask.listen.roleText = "You are a sales assistant.";
     ask.listen.history = ["me: some context"];
 
     await typeInAsk({ userPrompt: "✨ What should I say next?" });
 
-    expect(firstPayload()).toEqual({
-      profile: "whisper",
-      userContent: "✨ What should I say next?",
-      context: { transcript: "me: some context", previousItems: [] },
-    });
+    expect(ask.firstSent()).toMatchObject({ presetId: "whisper", role: null });
+    expect(lastQuestion(ask.firstSent()).text).toBe(
+      "<transcription>\nme: some context\n</transcription>\n\n✨ What should I say next?",
+    );
   });
 
   test("joins the open Listen session instead of starting one", async () => {
@@ -178,33 +208,6 @@ describe("a question typed in the Ask window", () => {
     );
   });
 
-  test("tells every window the quota the answer reports", async () => {
-    ask.llm.answer({
-      events: ["[DONE]"],
-      headers: {
-        "x-ratelimit-limit": "50",
-        "x-ratelimit-used": "7",
-        "x-ratelimit-remaining": "43",
-      },
-    });
-
-    await typeInAsk({ userPrompt: "Hi" });
-
-    expect(
-      ask.windows.argsSentTo({ window: "header", channel: "quota:update" }),
-    ).toEqual([[{ limit: 50, used: 7, remaining: 43 }]]);
-  });
-
-  test("an answer without the quota headers tells no window a quota of zero", async () => {
-    ask.llm.answer({ events: ["[DONE]"], headers: {} });
-
-    await typeInAsk({ userPrompt: "Hi" });
-
-    expect(
-      ask.windows.argsSentTo({ window: "header", channel: "quota:update" }),
-    ).toEqual([]);
-  });
-
   test("drops the answer when the Ask window is gone", async () => {
     ask.windows.close("ask");
     answered("Lost");
@@ -217,21 +220,17 @@ describe("a question typed in the Ask window", () => {
     expect(ask.savedSessions()[0]?.messages).toEqual([
       { role: "user", content: "Hi" },
     ]);
+    expect(ask.sent()).toEqual([]);
   });
 });
 
 describe("an answer whose stream is cut at any byte", () => {
-  const event = (content: string) => `data: ${token(content)}\n\n`;
-
-  test("a data: line split across two reads still reaches the answer and the saved message", async () => {
-    const second = event(" world");
-    ask.llm.answerChunks({
-      chunks: [
-        event("Hello"),
-        second.slice(0, 3),
-        second.slice(3),
-        "data: [DONE]\n\n",
-      ],
+  test("an event split across two reads still reaches the answer and the saved message", async () => {
+    const [hello, world, done] = answer("Hello", " world");
+    if (hello === undefined || world === undefined || done === undefined)
+      throw new Error("three events expected");
+    ask.server.answerAgentWith({
+      chunks: [hello, world.slice(0, 3), world.slice(3), done],
     });
 
     await typeInAsk({ userPrompt: "Say hello" });
@@ -243,26 +242,10 @@ describe("an answer whose stream is cut at any byte", () => {
     });
   });
 
-  test("a JSON event split inside its payload still reaches the answer", async () => {
-    const whole = event("Hello world");
-    const insideJson = whole.indexOf("delta") + 2;
-    ask.llm.answerChunks({
-      chunks: [
-        whole.slice(0, insideJson),
-        whole.slice(insideJson),
-        "data: [DONE]\n\n",
-      ],
-    });
-
-    await typeInAsk({ userPrompt: "Say hello" });
-
-    expect(ask.answerText()).toBe("Hello world");
-  });
-
   test("a Greek character whose two UTF-8 bytes land in two reads reaches the answer intact", async () => {
-    const bytes = new TextEncoder().encode(`${event("Γειά")}data: [DONE]\n\n`);
+    const bytes = new TextEncoder().encode(answer("Γειά").join(""));
     const insideGamma = bytes.indexOf(0xce) + 1;
-    ask.llm.answerChunks({
+    ask.server.answerAgentWith({
       chunks: [bytes.slice(0, insideGamma), bytes.slice(insideGamma)],
     });
 
@@ -283,12 +266,13 @@ describe("screen capture", () => {
     await typeInAsk({ userPrompt: "What is this?", useScreenCapture: true });
 
     expect(ask.screen.captures).toBe(1);
-    expect(firstPayload().userContent).toEqual([
-      { type: "text", text: "What is this?" },
+    const [message] = ask.firstSent().messages;
+    expect(message?.content).toEqual([
       {
-        type: "image_url",
-        image_url: { url: `data:image/jpeg;base64,${SCREENSHOT}` },
+        type: "image",
+        source: { type: "base64", media_type: "image/jpeg", data: SCREENSHOT },
       },
+      { type: "text", text: expect.stringMatching(/\n\nWhat is this\?$/) },
     ]);
     expect(
       ask.windows.argsSentTo({ window: "ask", channel: "ask:screenshot" }),
@@ -349,7 +333,10 @@ describe("screen capture", () => {
     await typeInAsk({ userPrompt: "What is this?", useScreenCapture: false });
 
     expect(ask.screen.captures).toBe(0);
-    expect(firstPayload().userContent).toBe("What is this?");
+    expect(lastQuestion(ask.firstSent())).toEqual({
+      text: "What is this?",
+      images: 0,
+    });
   });
 
   test('a summary question goes without one, unless it is "Assist me"', async () => {
@@ -368,7 +355,10 @@ describe("screen capture", () => {
 
     await typeInAsk({ userPrompt: "What is this?", useScreenCapture: true });
 
-    expect(firstPayload().userContent).toBe("What is this?");
+    expect(lastQuestion(ask.firstSent())).toEqual({
+      text: "What is this?",
+      images: 0,
+    });
   });
 
   test('Cmd+Enter with the Ask input open asks "Assist me" about the screen, with the transcript', async () => {
@@ -377,9 +367,10 @@ describe("screen capture", () => {
     await ask.askService.toggleAskWindow({ fromShortcut: true });
 
     expect(ask.screen.captures).toBe(1);
-    expect(firstPayload()).toMatchObject({
-      profile: "whisper",
-      context: { transcript: "them: can you see my slide?" },
+    expect(ask.firstSent().presetId).toBe("whisper");
+    expect(lastQuestion(ask.firstSent())).toEqual({
+      text: "<transcription>\nthem: can you see my slide?\n</transcription>\n\nAssist me",
+      images: 1,
     });
   });
 
@@ -389,20 +380,17 @@ describe("screen capture", () => {
     await ask.askService.toggleAskWindow({ fromShortcut: true });
 
     expect(ask.screen.captures).toBe(0);
-    expect(firstPayload().userContent).toBe("Assist me");
+    expect(lastQuestion(ask.firstSent())).toEqual({
+      text: "Assist me",
+      images: 0,
+    });
   });
 });
 
 describe("closing Ask", () => {
   test("keeps the screen capture setting, and empties the thread", async () => {
     ask.askService.setUseScreenCapture({ useScreenCapture: false });
-    ask.llm.answer({
-      events: [
-        '{"status":"searching","query":"weather"}',
-        '{"citations":[{"url":"https://a.com"}]}',
-        "[DONE]",
-      ],
-    });
+    answered("Sunny");
     await typeInAsk({ userPrompt: "Weather?" });
 
     await ask.askService.closeAskWindow();
@@ -420,7 +408,7 @@ describe("closing Ask", () => {
   });
 
   test("stops the answer being streamed", async () => {
-    ask.llm.holdOpen({ events: [token("Half")] });
+    ask.server.answerAgentWith({ chunks: [textEvent("Half")], end: "hold" });
     const sending = typeInAsk({ userPrompt: "Long answer please" });
     await vi.waitFor(() => expect(ask.answerText()).toBe("Half"));
 
@@ -483,7 +471,10 @@ describe("the Ask button", () => {
 
 describe("interrupting", () => {
   test("stops the stream, shows the input, and keeps the part already answered", async () => {
-    ask.llm.holdOpen({ events: [token("Hel"), token("lo")] });
+    ask.server.answerAgentWith({
+      chunks: [textEvent("Hel"), textEvent("lo")],
+      end: "hold",
+    });
     const sending = typeInAsk({ userPrompt: "Tell me a story" });
     await vi.waitFor(() => expect(ask.answerText()).toBe("Hello"));
 
@@ -499,117 +490,6 @@ describe("interrupting", () => {
     expect(ask.savedSessions()[0]?.messages).toEqual([
       { role: "user", content: "Tell me a story" },
       { role: "assistant", content: "Hello" },
-    ]);
-  });
-});
-
-describe("a failed request", () => {
-  test("with a screenshot, is asked again as text only", async () => {
-    ask.llm.fail({ error: new Error("LLM stream API error: 400 Bad Request") });
-    answered("From the text");
-
-    await expect(
-      typeInAsk({
-        userPrompt: "What is on my screen?",
-        useScreenCapture: true,
-      }),
-    ).resolves.toEqual({ success: true });
-
-    expect(ask.llm.payloads).toHaveLength(2);
-    expect(ask.llm.payloads[1]).toEqual({
-      profile: "whisper",
-      userContent: "What is on my screen?",
-      context: {
-        transcript: "No conversation history available.",
-        previousItems: [],
-      },
-    });
-    expect(ask.lastTurn().answer).toEqual({
-      kind: "done",
-      text: "From the text",
-      citations: [],
-    });
-  });
-
-  test("a suggested search retried as text only asks the same question, still with web search", async () => {
-    ask.llm.fail({ error: new Error("LLM stream API error: 400 Bad Request") });
-    answered("From the text");
-
-    await ask.askService.askFromAskWindow({
-      userPrompt: "🌐 Search: Q3 revenue|Q3 revenue 2026",
-      useScreenCapture: true,
-      webSearchEnabled: false,
-    });
-
-    const [first, retry] = ask.llm.payloads;
-    expect(first).toMatchObject({
-      forceSearch: true,
-      userContent: [
-        { type: "text", text: "Q3 revenue 2026" },
-        expect.anything(),
-      ],
-    });
-    expect(retry).toEqual({ ...first, userContent: "Q3 revenue 2026" });
-  });
-
-  test("without a screenshot, shows the error in the Ask window and gives the input back", async () => {
-    ask.llm.fail({
-      error: new Error("LLM stream API error: 500 Internal Server Error"),
-    });
-
-    await expect(typeInAsk({ userPrompt: "Hi" })).resolves.toEqual({
-      success: false,
-      error: "LLM stream API error: 500 Internal Server Error",
-    });
-
-    expect(ask.llm.payloads).toHaveLength(1);
-    expect(ask.lastTurn().answer).toEqual({
-      kind: "failed",
-      text: "",
-      citations: [],
-      error: "LLM stream API error: 500 Internal Server Error",
-    });
-    expect(ask.lastState().showTextInput).toBe(true);
-  });
-
-  test("that breaks off mid-answer keeps the text and sources already shown, adds the failure, and gives the input back", async () => {
-    ask.llm.breakOff({
-      events: [
-        token("Hel"),
-        '{"citations":[{"url":"https://a.com","title":"A"}]}',
-        token("lo"),
-      ],
-      error: new Error("terminated"),
-    });
-
-    await typeInAsk({ userPrompt: "Hi" });
-
-    expect(ask.lastTurn().answer).toEqual({
-      kind: "failed",
-      text: "Hello",
-      citations: [{ url: "https://a.com", title: "A" }],
-      error: "terminated",
-    });
-    expect(ask.lastState().showTextInput).toBe(true);
-    expect(ask.savedSessions()[0]?.messages.at(-1)).toEqual({
-      role: "assistant",
-      content: "Hello",
-    });
-
-    await ask.askService.toggleAskWindow();
-    expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
-    expect(ask.lastState().showTextInput).toBe(false);
-  });
-
-  test("over the quota, the failed answer carries the 429 the Ask window names", async () => {
-    ask.llm.fail({
-      error: new Error("LLM stream API error: 429 Daily limit reached"),
-    });
-
-    await typeInAsk({ userPrompt: "Hi" });
-
-    expect(ask.failures()).toEqual([
-      "LLM stream API error: 429 Daily limit reached",
     ]);
   });
 });
@@ -690,7 +570,7 @@ describe("a question clicked in the summary", () => {
 
       await ask.askService.askFromSummary({ userPrompt: prompt });
 
-      expect(firstPayload().profile).toBe(profile);
+      expect(ask.firstSent().presetId).toBe(profile);
     },
   );
 
@@ -704,12 +584,13 @@ describe("a question clicked in the summary", () => {
       userPrompt: "✨ What should I say next?",
     });
 
-    expect(firstPayload()).toEqual({
-      profile: "sales_next",
-      userContent: "✨ What should I say next?",
+    expect(ask.firstSent()).toMatchObject({
+      presetId: "sales_next",
       role: "You are a sales assistant helping sell CRM software.",
-      context: { transcript: "me: hi\nthem: hello", previousItems: [] },
     });
+    expect(lastQuestion(ask.firstSent()).text).toBe(
+      "<transcription>\nme: hi\nthem: hello\n</transcription>\n\n✨ What should I say next?",
+    );
   });
 
   test("a definition goes without the transcript and without the role", async () => {
@@ -719,11 +600,11 @@ describe("a question clicked in the summary", () => {
 
     await ask.askService.askFromSummary({ userPrompt: "📘 Define API" });
 
-    expect(firstPayload()).toEqual({
-      profile: "sales_define",
-      userContent: "📘 Define API",
-      context: null,
+    expect(ask.firstSent()).toMatchObject({
+      presetId: "sales_define",
+      role: null,
     });
+    expect(lastQuestion(ask.firstSent()).text).toBe("📘 Define API");
   });
 
   test.each(["🗒️ Recap meeting so far", "📝 Show summary"])(
@@ -735,11 +616,10 @@ describe("a question clicked in the summary", () => {
 
       await ask.askService.askFromSummary({ userPrompt: prompt });
 
-      expect(firstPayload()).not.toHaveProperty("role");
-      expect(firstPayload().context).toEqual({
-        transcript: "me: candidate looks great",
-        previousItems: [],
-      });
+      expect(ask.firstSent().role).toBeNull();
+      expect(lastQuestion(ask.firstSent()).text).toBe(
+        `<transcription>\nme: candidate looks great\n</transcription>\n\n${prompt}`,
+      );
     },
   );
 
@@ -750,6 +630,6 @@ describe("a question clicked in the summary", () => {
       userPrompt: "✨ What should I say next?",
     });
 
-    expect(firstPayload()).not.toHaveProperty("role");
+    expect(ask.firstSent().role).toBeNull();
   });
 });

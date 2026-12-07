@@ -8,7 +8,14 @@ import type { AskState, AskTurn } from "@/shared/ask-thread";
 import type { ScreenshotResult } from "@/main/ask/screen-capture";
 import type { CurrentUser } from "@/main/auth/current-user";
 import type { SessionId } from "@/shared/session-id";
-import { createFakeLlm } from "@/tests/support/fake-llm";
+import { createAgentClient } from "@/main/agent/agent-client";
+import { createAiSettings } from "@/main/agent/ai-settings";
+import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
+import type { AgentRequest } from "@/shared/agent-contract";
+import {
+  CLIENT_VERSIONS,
+  createFakeWhisperApp,
+} from "@/tests/support/fake-whisper-app";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 export const ann: CurrentUser = {
@@ -19,13 +26,19 @@ export const ann: CurrentUser = {
 
 export const SCREENSHOT = "c2NyZWVuc2hvdA==";
 
-export function createAskSetup({
-  llm: client,
-}: { llm?: AskServiceDependencies["llm"] } = {}) {
+export function createAskSetup() {
   const db = openDatabase({ path: ":memory:" });
   const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ visible: ["ask", "header"] });
-  const llm = createFakeLlm();
+  const server = createFakeWhisperApp();
+  const user: { current: CurrentUser } = { current: ann };
+  const currentUser = () => user.current;
+  const whisperApp = {
+    apiBaseUrl: server.baseUrl,
+    fetch: whisperAppFetch({ fetch: server.fetch, versions: CLIENT_VERSIONS }),
+    currentUser,
+  };
+  const aiSettings = createAiSettings(whisperApp);
 
   const listen: {
     history: string[];
@@ -39,7 +52,6 @@ export function createAskSetup({
     roleText: "",
   };
   const listenHistory: AskServiceDependencies["listenHistory"] = {
-    getConversationHistory: () => listen.history,
     getCurrentSessionData: () => ({
       sessionId: listen.sessionId,
       conversationHistory: listen.history,
@@ -66,9 +78,10 @@ export function createAskSetup({
 
   const askService = createAskService({
     repositories,
-    llm: client ?? llm.llm,
+    agent: createAgentClient(whisperApp),
+    aiSettings,
     windows,
-    currentUser: () => ann,
+    currentUser,
     listenHistory,
     captureScreen: async () => {
       screen.captures++;
@@ -94,6 +107,18 @@ export function createAskSetup({
     const { answer } = lastTurn();
     return "text" in answer ? answer.text : "";
   };
+  const sent = (): AgentRequest[] => server.agentRequests();
+  const firstSent = (): AgentRequest => {
+    const [request] = sent();
+    if (!request) throw new Error("nothing was sent to /api/agent");
+    return request;
+  };
+  const lastSent = (): AgentRequest => {
+    const request = sent().at(-1);
+    if (!request) throw new Error("nothing was sent to /api/agent");
+    return request;
+  };
+  const answerWith = (chunks: string[]) => server.answerAgentWith({ chunks });
   const failures = (): string[] =>
     lastState().thread.flatMap(({ answer }) =>
       answer.kind === "failed" ? [answer.error] : [],
@@ -111,7 +136,13 @@ export function createAskSetup({
     askService,
     repositories,
     windows,
-    llm,
+    server,
+    user,
+    aiSettings,
+    sent,
+    firstSent,
+    lastSent,
+    answerWith,
     listen,
     screen,
     states,
@@ -121,5 +152,32 @@ export function createAskSetup({
     failures,
     savedSessions,
     close: () => db.close(),
+  };
+}
+
+const DATE_LINE = /^Current Date: [^\n]+\n\n/;
+
+export function lastQuestion(request: AgentRequest): {
+  text: string;
+  images: number;
+} {
+  const message = request.messages.findLast(({ role }) => role === "user");
+  if (!message) throw new Error("the request has no user message");
+  const blocks =
+    typeof message.content === "string"
+      ? [{ type: "text", text: message.content }]
+      : message.content;
+  const text = blocks
+    .flatMap((block) =>
+      block.type === "text" && typeof block.text === "string"
+        ? [block.text]
+        : [],
+    )
+    .join("");
+  if (!DATE_LINE.test(text))
+    throw new Error("the question does not open with the date");
+  return {
+    text: text.replace(DATE_LINE, ""),
+    images: blocks.filter(({ type }) => type === "image").length,
   };
 }

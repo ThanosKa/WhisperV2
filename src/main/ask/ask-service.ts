@@ -1,22 +1,34 @@
 import { z } from "zod";
-import type { LlmClient, LlmPayload } from "@/main/llm/llm-client";
-import { sseData } from "@/main/llm/sse-data";
-import type { ListenService } from "@/main/listen/listen-service";
-import type { Windows } from "@/main/window/window-manager";
-import type { Repositories } from "@/main/db/create-repositories";
+import type { AgentClient, AgentProgress } from "@/main/agent/agent-client";
+import type { AiSettingsStore } from "@/main/agent/ai-settings";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
-import { errorMessage } from "@/main/logger/errors";
+import type { AskChat } from "@/main/db/ask-chats";
+import type { Repositories } from "@/main/db/create-repositories";
+import type { ListenService } from "@/main/listen/listen-service";
 import { logger } from "@/main/logger/logger";
-import { responseQuotaOf } from "@/shared/plan";
-import type { SessionId } from "@/shared/session-id";
-import type { Outcome } from "@/shared/ipc-types";
+import type { Windows } from "@/main/window/window-manager";
+import {
+  PROMPT_VERSION_OF,
+  type AgentContentBlock,
+  type AgentFailure,
+  type AgentMessage,
+  type AgentRequest,
+  type AiChoice,
+} from "@/shared/agent-contract";
 import {
   CitationSchema,
+  type AskActivity,
   type AskAnswer,
   type AskState,
   type AskTurn,
   type Citation,
 } from "@/shared/ask-thread";
+import type { Outcome } from "@/shared/ipc-types";
+import type { SessionId } from "@/shared/session-id";
+import {
+  createConversationTools,
+  type ConversationTools,
+} from "./conversation-tools";
 import {
   deriveTitleFromPrompt,
   intentFromText,
@@ -28,37 +40,35 @@ import type { ScreenshotResult } from "./screen-capture";
 const log = logger.child({ module: "AskService" });
 
 export type AskServiceDependencies = {
-  repositories: Pick<Repositories, "session" | "conversations">;
-  llm: Pick<LlmClient, "stream">;
-  windows: Pick<
-    Windows,
-    "send" | "broadcast" | "isOpen" | "isVisible" | "setVisibility"
-  >;
+  repositories: Pick<Repositories, "session" | "conversations" | "askChats">;
+  agent: Pick<AgentClient, "call">;
+  aiSettings: Pick<AiSettingsStore, "get">;
+  windows: Pick<Windows, "send" | "isOpen" | "isVisible" | "setVisibility">;
   currentUser: ReadCurrentUser;
   listenHistory: Pick<
     ListenService,
-    "getConversationHistory" | "getCurrentSessionData" | "getAnalysisContext"
+    "getCurrentSessionData" | "getAnalysisContext"
   >;
   captureScreen: () => Promise<ScreenshotResult>;
 };
 
 export type AskService = ReturnType<typeof createAskService>;
 
-const StreamEventSchema = z.object({
-  status: z.string().optional(),
-  query: z.string().optional().catch(undefined),
-  citations: z.array(z.unknown()).optional(),
-  choices: z
-    .array(
-      z.object({
-        delta: z.object({ content: z.string().nullish() }).nullish(),
-      }),
-    )
-    .optional(),
-});
-type StreamEvent = z.infer<typeof StreamEventSchema>;
+export const COMPACT_AT_TOKENS = 150_000;
+export const COMPACT_AT_TOKENS_HAIKU = 95_000;
+const IMAGE_TOKENS = 1_600;
 
-const EMPTY_HISTORY_MARKER = "No conversation history available.";
+const compactAt = ({ model }: AiChoice): number =>
+  model === "claude-haiku-5-5" ? COMPACT_AT_TOKENS_HAIKU : COMPACT_AT_TOKENS;
+
+export function estimateTokens(messages: AgentMessage[]): number {
+  let images = 0;
+  const json = JSON.stringify(messages, (key, value: unknown) => {
+    if (key === "type" && value === "image") images += 1;
+    return key === "data" || key === "signature" ? undefined : value;
+  });
+  return Math.ceil(json.length / 4) + images * IMAGE_TOKENS;
+}
 
 export const initialAskState = ({
   useScreenCapture,
@@ -68,76 +78,34 @@ export const initialAskState = ({
   useScreenCapture,
 });
 
+const CANCELLED: Outcome = {
+  success: false,
+  error: "The answer was stopped.",
+};
+
+const dateLine = (): string =>
+  `Current Date: ${new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  })}`;
+
+type OpenChat = {
+  chat: AskChat;
+  ai: AiChoice;
+  presetId: string;
+  role: string | null;
+  containerId: string | null;
+  heard: { listenSessionId: SessionId | null; lines: number };
+  tools: ConversationTools;
+};
+
 type Question = {
   userPrompt: string;
   useScreenCapture: boolean;
-  webSearchEnabled: boolean;
   manual: boolean;
 };
-
-type Request = {
-  profile: string;
-  text: string;
-  context: { transcript: string; previousItems: string[] } | null;
-  forceSearch: boolean;
-  role: string | null;
-};
-
-function buildPayload({
-  request: { profile, text, context, forceSearch, role },
-  screenshotBase64,
-}: {
-  request: Request;
-  screenshotBase64: string | null;
-}): LlmPayload {
-  return {
-    profile,
-    userContent:
-      screenshotBase64 === null
-        ? text
-        : [
-            { type: "text", text },
-            {
-              type: "image_url",
-              image_url: { url: `data:image/jpeg;base64,${screenshotBase64}` },
-            },
-          ],
-    context,
-    ...(forceSearch ? { forceSearch: true } : {}),
-    ...(role === null ? {} : { role }),
-  };
-}
-
-function parseEvent(data: string): StreamEvent | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(data);
-  } catch {
-    return null;
-  }
-  const parsed = StreamEventSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
-}
-
-function parseCitations(citations: unknown[]): Citation[] {
-  return citations.flatMap((citation) => {
-    const parsed = CitationSchema.safeParse(citation);
-    return parsed.success ? [parsed.data] : [];
-  });
-}
-
-function readerOf(response: Response): ReadableStreamDefaultReader<Uint8Array> {
-  if (!response.body) {
-    throw new Error("LLM response has no body");
-  }
-  return response.body.getReader();
-}
-
-function formatConversationForPrompt(conversationTexts: string[]): string {
-  return conversationTexts.length === 0
-    ? EMPTY_HISTORY_MARKER
-    : conversationTexts.join("\n");
-}
 
 function hasContent({ answer }: { answer: AskAnswer | undefined }): boolean {
   switch (answer?.kind) {
@@ -170,9 +138,43 @@ function interrupted({ answer }: { answer: AskAnswer }): AskAnswer {
   }
 }
 
+const WebCitationSchema = z.object({
+  url: CitationSchema.shape.url,
+  title: z.string().nullish(),
+});
+
+function citationsOf(content: AgentContentBlock[]): Citation[] {
+  return content.flatMap((block) =>
+    block.type === "text" && Array.isArray(block.citations)
+      ? block.citations.flatMap((raw: unknown) => {
+          const parsed = WebCitationSchema.safeParse(raw);
+          if (!parsed.success) return [];
+          const { url, title } = parsed.data;
+          return [{ url, title: title || new URL(url).hostname }];
+        })
+      : [],
+  );
+}
+
+const withCitations = ({
+  citations,
+  content,
+}: {
+  citations: Citation[];
+  content: AgentContentBlock[];
+}): Citation[] => {
+  const added = citationsOf(content).filter(
+    (citation, index, all) =>
+      !citations.some(({ url }) => url === citation.url) &&
+      all.findIndex(({ url }) => url === citation.url) === index,
+  );
+  return added.length === 0 ? citations : [...citations, ...added];
+};
+
 export function createAskService({
   repositories,
-  llm,
+  agent,
+  aiSettings,
   windows,
   currentUser,
   listenHistory,
@@ -180,6 +182,7 @@ export function createAskService({
 }: AskServiceDependencies) {
   let state = initialAskState({ useScreenCapture: true });
   let live: { controller: AbortController; turnId: number } | null = null;
+  let open: OpenChat | null = null;
   let nextTurnId = 1;
 
   const broadcastState = () =>
@@ -218,12 +221,6 @@ export function createAskService({
     });
   };
 
-  function broadcastQuotaUpdateFromResponse(response: Response) {
-    const quota = responseQuotaOf({ headers: response.headers });
-    if (quota === null) return;
-    windows.broadcast({ channel: "quota:update", args: [quota] });
-  }
-
   function interruptStream() {
     if (state.thread.length === 0) return;
     log.info("User interrupted the stream");
@@ -238,6 +235,17 @@ export function createAskService({
     state = { ...state, useScreenCapture };
   }
 
+  function newChat() {
+    if (live !== null) {
+      live.controller.abort("New chat");
+      live = null;
+    }
+    if (open !== null) log.info({ chatId: open.chat.id }, "Ask chat ended");
+    open = null;
+    state = initialAskState({ useScreenCapture: state.useScreenCapture });
+    broadcastState();
+  }
+
   async function toggleAskWindow({
     fromShortcut = false,
   }: { fromShortcut?: boolean } = {}): Promise<void> {
@@ -247,7 +255,6 @@ export function createAskService({
       await ask({
         userPrompt: "Assist me",
         useScreenCapture: state.useScreenCapture,
-        webSearchEnabled: false,
         manual: false,
       });
       return;
@@ -269,16 +276,8 @@ export function createAskService({
   }
 
   async function closeAskWindow(): Promise<{ success: true }> {
-    if (live !== null) {
-      live.controller.abort("Window closed by user");
-      live = null;
-    }
-
-    state = initialAskState({ useScreenCapture: state.useScreenCapture });
-    broadcastState();
-
+    newChat();
     windows.setVisibility({ window: "ask", visible: false });
-
     return { success: true };
   }
 
@@ -286,28 +285,110 @@ export function createAskService({
     if (!hasContent({ answer: latestAnswer() })) void closeAskWindow();
   }
 
+  async function openChat({
+    title,
+    presetId,
+    role,
+  }: {
+    title: string;
+    presetId: string;
+    role: string | null;
+  }): Promise<
+    | { kind: "opened"; chat: OpenChat }
+    | { kind: "failed"; failure: AgentFailure }
+  > {
+    const loaded = await aiSettings.get();
+    if (loaded.kind === "failed") return loaded;
+    const uid = userIdOf(currentUser());
+    if (uid === null) {
+      return {
+        kind: "failed",
+        failure: { code: "signed_out", message: "Sign in to use Whisper." },
+      };
+    }
+    const ai = loaded.settings.ask;
+    const meetingSessionId = listenHistory.getCurrentSessionData().sessionId;
+    const sessionId =
+      meetingSessionId ??
+      repositories.session.create({ userId: uid, type: "ask" });
+    if (sessionId === null) {
+      return {
+        kind: "failed",
+        failure: {
+          code: "rejected",
+          message: "Whisper could not save this question.",
+        },
+      };
+    }
+    if (meetingSessionId === null && title !== "")
+      repositories.session.updateTitle({ id: sessionId, title });
+    const chat = repositories.askChats.start({
+      sessionId,
+      model: ai.model,
+      effort: ai.effort,
+      promptVersion: PROMPT_VERSION_OF.ask,
+    });
+    log.info(
+      {
+        chatId: chat.id,
+        sessionId,
+        model: ai.model,
+        effort: ai.effort,
+        presetId,
+      },
+      "Ask chat started",
+    );
+    return {
+      kind: "opened",
+      chat: {
+        chat,
+        ai,
+        presetId,
+        role,
+        containerId: null,
+        heard: { listenSessionId: null, lines: 0 },
+        tools: createConversationTools({
+          conversations: repositories.conversations,
+          askChats: repositories.askChats,
+          uid,
+        }),
+      },
+    };
+  }
+
+  function unheardLines(chat: OpenChat): {
+    listenSessionId: SessionId | null;
+    lines: string[];
+    total: number;
+  } {
+    const { sessionId, conversationHistory } =
+      listenHistory.getCurrentSessionData();
+    const from =
+      sessionId === chat.heard.listenSessionId &&
+      conversationHistory.length >= chat.heard.lines
+        ? chat.heard.lines
+        : 0;
+    return {
+      listenSessionId: sessionId,
+      lines: conversationHistory.slice(from),
+      total: conversationHistory.length,
+    };
+  }
+
   async function ask({
-    userPrompt: rawPrompt,
+    userPrompt,
     useScreenCapture,
-    webSearchEnabled,
     manual,
   }: Question): Promise<Outcome> {
-    const conversationHistoryRaw = listenHistory.getConversationHistory();
-
-    const parsed = parsePrompt({ prompt: rawPrompt });
-    let actualPrompt = parsed.query;
-    const searchForce = webSearchEnabled || parsed.forceSearch;
-
-    const originalPrompt = actualPrompt;
-    if (!actualPrompt) {
-      actualPrompt = "Help me";
-    }
+    const parsed = parsePrompt({ prompt: userPrompt });
+    const question = parsed.query || "Help me";
 
     stopLiveTurn({ reason: "New request received." });
     const turnId = nextTurnId++;
     const controller = new AbortController();
     live = { controller, turnId };
     const { signal } = controller;
+    const isLive = () => live?.turnId === turnId;
 
     windows.setVisibility({ window: "ask", visible: true });
     state = {
@@ -315,361 +396,328 @@ export function createAskService({
       showTextInput: false,
       thread: [
         ...state.thread,
-        {
-          id: turnId,
-          question: actualPrompt,
-          answer: { kind: "waiting" },
-        },
+        { id: turnId, question, answer: { kind: "waiting" } },
       ],
     };
     broadcastState();
 
-    let sessionId: SessionId | null = null;
+    let text = "";
+    let citations: Citation[] = [];
+    let activity: AskActivity | null = null;
 
-    try {
-      log.info(
-        {
-          promptPreview: actualPrompt.substring(0, 50),
-          historyItems: conversationHistoryRaw.length,
-        },
-        "Processing message",
-      );
-
-      const meetingSessionId = listenHistory.getCurrentSessionData().sessionId;
-      const analysisContext = listenHistory.getAnalysisContext();
-      const userId = userIdOf(currentUser());
-
-      if (meetingSessionId) {
-        sessionId = meetingSessionId;
-        log.info({ sessionId }, "Using meeting session for ask question");
-      } else {
-        sessionId = repositories.session.create({ userId, type: "ask" });
-        log.info({ sessionId }, "Created new question session");
-        const derived = deriveTitleFromPrompt({ prompt: originalPrompt });
-        if (derived && sessionId) {
-          try {
-            repositories.session.updateTitle({ id: sessionId, title: derived });
-            log.info({ sessionId, title: derived }, "Titled question session");
-          } catch (e) {
-            log.warn(
-              { err: e, sessionId },
-              "Failed to update session title for ask session",
-            );
-          }
-        }
-      }
-      if (!sessionId) throw new Error("No session to save the question in");
-      repositories.conversations.record.askTurn({
-        sessionId,
-        role: "user",
-        content: actualPrompt.trim(),
-      });
-      log.info({ sessionId }, "Saved user prompt");
-
-      const isAssistMe = actualPrompt.trim().toLowerCase() === "assist me";
-      const shouldCaptureScreenshot =
-        useScreenCapture && (manual || isAssistMe);
-      let screenshotBase64: string | null = null;
-      if (shouldCaptureScreenshot) {
-        const screenshotResult = await captureScreen();
-        screenshotBase64 = screenshotResult.success
-          ? screenshotResult.base64
-          : null;
-      }
-      if (screenshotBase64 !== null) {
-        windows.send({
-          window: "ask",
-          channel: "ask:screenshot",
-          args: [
-            {
-              turnId,
-              screenshot: { base64: screenshotBase64, timestamp: Date.now() },
-            },
-          ],
-        });
-        log.info(
-          {
-            b64Len: screenshotBase64.length,
-            head: screenshotBase64.slice(0, 32),
-          },
-          "Screenshot present",
-        );
-      }
-
-      const conversationHistory = formatConversationForPrompt(
-        conversationHistoryRaw,
-      );
-      log.info(
-        {
-          clickLen: actualPrompt.trim().length,
-          historyChars: conversationHistory.length,
-          screenshot: screenshotBase64 ? 1 : 0,
-        },
-        "What the LLM sees",
-      );
-      const expansion = intentFromText({ prompt: actualPrompt });
-      log.info({ mode: expansion.mode }, "Expanded intent (heuristic)");
-
-      const explicitIntent = parsed.intent || expansion.mode;
-      const activePreset = analysisContext.selectedPresetId || null;
-
-      log.info({ intent: explicitIntent, preset: activePreset }, "Routing");
-
-      const resolved = resolveProfileForIntent({
-        intent: explicitIntent,
-        presetId: activePreset,
-      });
-      const { useConversationContext, shouldIncludeRole } = resolved;
-      const profile = manual ? "whisper" : resolved.profileToUse;
-      if (manual)
-        log.info("Manual Ask detected, forcing default profile: whisper");
-
-      const roleContext = analysisContext.roleText;
-      const includeRole =
-        shouldIncludeRole && roleContext !== "" && profile !== "whisper";
-      log.info(
-        {
-          intent: explicitIntent,
-          roleChars: roleContext.length,
-          includeRole,
-          forceSearch: searchForce,
-        },
-        "Request options",
-      );
-
-      const request: Request = {
-        profile,
-        text: actualPrompt.trim(),
-        context: useConversationContext
-          ? { transcript: conversationHistory, previousItems: [] }
-          : null,
-        forceSearch: searchForce,
-        role: includeRole ? roleContext : null,
-      };
-
-      log.info(
-        {
-          profile,
-          hasImage: screenshotBase64 !== null,
-          hasContext: request.context !== null,
-          hasRole: request.role !== null,
-        },
-        "Sending request to LLM",
-      );
-
-      try {
-        const streamed = await streamAnswer({
-          payload: buildPayload({ request, screenshotBase64 }),
-          turnId,
-          sessionId,
-          signal,
-        });
-        if (streamed.kind === "noWindow")
-          return { success: false, error: streamed.error };
-        log.info(
-          { screenshot: screenshotBase64 !== null },
-          "LLM stream finished",
-        );
-        return { success: true };
-      } catch (multimodalError) {
-        if (screenshotBase64 === null || signal.aborted) throw multimodalError;
-
-        log.info(
-          { reason: errorMessage(multimodalError) },
-          "Multimodal request failed, retrying with text-only",
-        );
-
-        const streamed = await streamAnswer({
-          payload: buildPayload({ request, screenshotBase64: null }),
-          turnId,
-          sessionId,
-          signal,
-        });
-        if (streamed.kind === "noWindow")
-          return { success: false, error: streamed.error };
-        log.info("LLM stream finished (fallback)");
-        return { success: true };
-      }
-    } catch (error) {
-      const message = errorMessage(error);
-      if (signal.aborted) {
-        log.info({ reason: signal.reason, sessionId }, "Request was cancelled");
-        return { success: false, error: message };
-      }
-      log.error({ err: error, sessionId }, "Error during message processing");
-      if (live?.turnId === turnId) live = null;
+    const fail = (failure: AgentFailure): Outcome => {
+      if (!isLive()) return CANCELLED;
+      live = null;
+      log.warn({ chatId: open?.chat.id, code: failure.code }, "Ask failed");
       state = { ...state, showTextInput: true };
       setAnswer({
         id: turnId,
         answer: {
           kind: "failed",
-          text: "",
-          citations: [],
-          error: message || "Unknown error occurred",
+          text,
+          citations,
+          code: failure.code,
+          error: failure.message,
         },
       });
-      return { success: false, error: message };
-    }
-  }
+      return { success: false, error: failure.message };
+    };
 
-  async function streamAnswer({
-    payload,
-    turnId,
-    sessionId,
-    signal,
-  }: {
-    payload: LlmPayload;
-    turnId: number;
-    sessionId: SessionId | null;
-    signal: AbortSignal;
-  }): Promise<{ kind: "streamed" } | { kind: "noWindow"; error: string }> {
-    const response = await llm.stream({ payload, signal });
-
-    broadcastQuotaUpdateFromResponse(response);
-    log.info("LLM responded, starting to process stream");
-
-    if (!windows.isOpen({ window: "ask" })) {
-      log.error("Ask window is not available to send stream to");
-      void response.body?.getReader().cancel();
-      return { kind: "noWindow", error: "Ask window is not available." };
-    }
-
-    const reader = readerOf(response);
-    signal.addEventListener("abort", () => {
-      log.info({ reason: signal.reason }, "Aborting stream reader");
-      reader
-        .cancel(signal.reason)
-        .catch((err) =>
-          log.debug({ err }, "Stream reader was already cancelled"),
-        );
+    const intent = parsed.intent || intentFromText({ prompt: question }).mode;
+    const context = listenHistory.getAnalysisContext();
+    const routed = resolveProfileForIntent({
+      intent,
+      presetId: context.selectedPresetId || null,
     });
 
-    await processStream({ reader, turnId, sessionId, signal });
-    return { kind: "streamed" };
-  }
+    let chat = open;
+    if (chat === null) {
+      const presetId = manual ? "whisper" : routed.profileToUse;
+      const opened = await openChat({
+        title: deriveTitleFromPrompt({ prompt: parsed.query }),
+        presetId,
+        role:
+          routed.shouldIncludeRole &&
+          context.roleText !== "" &&
+          presetId !== "whisper"
+            ? context.roleText
+            : null,
+      });
+      if (opened.kind === "failed") return fail(opened.failure);
+      if (!isLive()) return CANCELLED;
+      chat = opened.chat;
+      open = chat;
+    }
+    const { id: chatId, sessionId } = chat.chat;
 
-  async function processStream({
-    reader,
-    turnId,
-    sessionId,
-    signal,
-  }: {
-    reader: ReadableStreamDefaultReader<Uint8Array>;
-    turnId: number;
-    sessionId: SessionId | null;
-    signal: AbortSignal;
-  }): Promise<void> {
-    let answer: Extract<AskAnswer, { kind: "streaming" }> = {
-      kind: "streaming",
-      text: "",
-      citations: [],
-      searching: false,
-      searchQueries: [],
-    };
-    let tokenCount = 0;
+    repositories.conversations.record.askTurn({
+      sessionId,
+      role: "user",
+      content: question.trim(),
+    });
+
+    const isAssistMe = question.trim().toLowerCase() === "assist me";
+    let screenshot: string | null = null;
+    if (useScreenCapture && (manual || isAssistMe)) {
+      const captured = await captureScreen();
+      screenshot = captured.success ? captured.base64 : null;
+      if (!isLive()) return CANCELLED;
+    }
+    if (screenshot !== null) {
+      windows.send({
+        window: "ask",
+        channel: "ask:screenshot",
+        args: [
+          { turnId, screenshot: { base64: screenshot, timestamp: Date.now() } },
+        ],
+      });
+    }
+
+    if (!windows.isOpen({ window: "ask" })) {
+      log.error({ chatId }, "Ask window is not available for the answer");
+      if (isLive()) live = null;
+      return { success: false, error: "Ask window is not available." };
+    }
+
+    const requestOf = ({
+      messages,
+      compact,
+    }: {
+      messages: AgentMessage[];
+      compact: boolean;
+    }): AgentRequest => ({
+      conversationId: chatId,
+      kind: "ask",
+      presetId: chat.presetId,
+      role: chat.role,
+      model: chat.ai.model,
+      effort: chat.ai.effort,
+      promptVersion: PROMPT_VERSION_OF.ask,
+      messages,
+      containerId: chat.containerId,
+      ...(compact ? { compact: true } : {}),
+    });
+
+    const history = repositories.askChats.toSend(chatId);
+    if (history.length > 0 && estimateTokens(history) > compactAt(chat.ai)) {
+      log.info({ chatId, messages: history.length }, "Compacting Ask chat");
+      const compacted = await agent.call({
+        request: requestOf({ messages: history, compact: true }),
+        signal,
+      });
+      switch (compacted.kind) {
+        case "aborted":
+          return CANCELLED;
+        case "failed":
+          return fail(compacted.failure);
+        case "tool_call":
+        case "done":
+          chat.containerId = compacted.containerId;
+          if (
+            compacted.assistantContent.some(({ type }) => type === "compaction")
+          ) {
+            repositories.askChats.append({
+              chatId,
+              message: {
+                role: "assistant",
+                content: compacted.assistantContent,
+              },
+            });
+          } else {
+            log.warn({ chatId }, "Compaction returned no summary");
+          }
+          break;
+        default: {
+          const _exhaustive: never = compacted;
+          return _exhaustive;
+        }
+      }
+    }
+
+    const unheard = routed.useConversationContext ? unheardLines(chat) : null;
+    const transcript =
+      unheard !== null && unheard.lines.length > 0
+        ? `<transcription>\n${unheard.lines.join("\n")}\n</transcription>`
+        : null;
+    if (unheard !== null && transcript !== null)
+      chat.heard = {
+        listenSessionId: unheard.listenSessionId,
+        lines: unheard.total,
+      };
+    repositories.askChats.append({
+      chatId,
+      message: {
+        role: "user",
+        content: [
+          ...(screenshot === null
+            ? []
+            : [
+                {
+                  type: "image",
+                  source: {
+                    type: "base64",
+                    media_type: "image/jpeg",
+                    data: screenshot,
+                  },
+                },
+              ]),
+          {
+            type: "text",
+            text: [dateLine(), transcript, question.trim()]
+              .filter((part) => part !== null)
+              .join("\n\n"),
+          },
+        ],
+      },
+    });
+    log.info(
+      {
+        chatId,
+        screenshot: screenshot !== null,
+        transcriptLines: transcript === null ? 0 : (unheard?.lines.length ?? 0),
+      },
+      "Ask question sent",
+    );
+
     const show = () => {
-      if (!signal.aborted) setAnswer({ id: turnId, answer });
+      if (isLive())
+        setAnswer({
+          id: turnId,
+          answer: { kind: "streaming", text, citations, activity },
+        });
+    };
+    let roundText = "";
+    const onEvent = (event: AgentProgress) => {
+      switch (event.event) {
+        case "text":
+          if (roundText === "" && text !== "") text += "\n\n";
+          roundText += event.data.delta;
+          text += event.data.delta;
+          activity = null;
+          break;
+        case "thinking":
+          activity = { kind: "thinking" };
+          break;
+        case "server_tool":
+          activity = { kind: event.data.name };
+          break;
+        default: {
+          const _exhaustive: never = event;
+          return _exhaustive;
+        }
+      }
+      show();
     };
 
-    try {
-      show();
-      log.info("Starting to process LLM response stream");
+    const keepPartialRound = () => {
+      if (roundText !== "")
+        repositories.askChats.append({
+          chatId,
+          message: {
+            role: "assistant",
+            content: [{ type: "text", text: roundText }],
+          },
+        });
+    };
+    const saveAnswer = () => {
+      if (text !== "")
+        repositories.conversations.record.askTurn({
+          sessionId,
+          role: "assistant",
+          content: text,
+        });
+    };
 
-      for await (const data of sseData(reader)) {
-        if (data === "[DONE]") {
-          log.info("LLM stream completed with [DONE] signal");
+    show();
+    while (true) {
+      roundText = "";
+      const result = await agent.call({
+        request: requestOf({
+          messages: repositories.askChats.toSend(chatId),
+          compact: false,
+        }),
+        signal,
+        onEvent,
+      });
+      switch (result.kind) {
+        case "aborted":
+          saveAnswer();
+          log.info({ chatId }, "Ask answer stopped");
+          return { success: true };
+        case "failed":
+          if (isLive()) keepPartialRound();
+          saveAnswer();
+          return fail(result.failure);
+        case "tool_call": {
+          chat.containerId = result.containerId;
+          citations = withCitations({
+            citations,
+            content: result.assistantContent,
+          });
+          const results = result.calls.map((call) => {
+            const outcome = chat.tools.run({
+              name: call.name,
+              input: call.input,
+              currentChatId: chatId,
+            });
+            return {
+              type: "tool_result",
+              tool_use_id: call.id,
+              content: outcome.content,
+              is_error: outcome.isError,
+            };
+          });
+          repositories.askChats.append({
+            chatId,
+            message: { role: "assistant", content: result.assistantContent },
+          });
+          repositories.askChats.append({
+            chatId,
+            message: { role: "user", content: results },
+          });
+          const last = result.calls.at(-1);
+          activity =
+            last?.name === "read_conversation"
+              ? {
+                  kind: "reading_conversation",
+                  title: chat.tools.titleOf(last.input),
+                }
+              : { kind: "searching_conversations" };
+          log.info(
+            { chatId, tools: result.calls.map(({ name }) => name) },
+            "Ask tools ran",
+          );
+          show();
           break;
         }
-        const event = parseEvent(data);
-        if (event === null) continue;
-
-        if (event.status === "searching") {
-          const query = event.query?.trim() ?? "";
-          answer = {
-            ...answer,
-            searching: true,
-            searchQueries:
-              query === "" || answer.searchQueries.includes(query)
-                ? answer.searchQueries
-                : [...answer.searchQueries, query],
-          };
-          show();
-          continue;
-        }
-
-        if (event.citations) {
-          answer = {
-            ...answer,
-            citations: parseCitations(event.citations),
-            searching: false,
-          };
-          show();
-          continue;
-        }
-
-        const token = event.choices?.[0]?.delta?.content || "";
-        if (token) {
-          tokenCount++;
-          answer = { ...answer, text: answer.text + token, searching: false };
-          show();
-        }
-      }
-
-      log.info(
-        { tokenCount, responseChars: answer.text.length },
-        "Stream processing completed",
-      );
-      if (!signal.aborted) {
-        if (live?.turnId === turnId) live = null;
-        setAnswer({
-          id: turnId,
-          answer: {
-            kind: "done",
-            text: answer.text,
-            citations: answer.citations,
-          },
-        });
-      }
-    } catch (streamError) {
-      if (signal.aborted) {
-        log.info(
-          { reason: signal.reason },
-          "Stream reading was intentionally cancelled",
-        );
-      } else {
-        log.error(
-          { err: streamError, sessionId },
-          "Error while processing stream",
-        );
-        if (live?.turnId === turnId) live = null;
-        state = { ...state, showTextInput: true };
-        setAnswer({
-          id: turnId,
-          answer: {
-            kind: "failed",
-            text: answer.text,
-            citations: answer.citations,
-            error: errorMessage(streamError),
-          },
-        });
-      }
-    } finally {
-      if (answer.text && sessionId) {
-        try {
-          repositories.conversations.record.askTurn({
-            sessionId,
-            role: "assistant",
-            content: answer.text,
+        case "done":
+          chat.containerId = result.containerId;
+          citations = withCitations({
+            citations,
+            content: result.assistantContent,
           });
-          log.info(
-            { sessionId },
-            "Saved partial or full assistant response after stream ended",
-          );
-        } catch (dbError) {
-          log.error(
-            { err: dbError, sessionId },
-            "Failed to save assistant response after stream ended",
-          );
+          if (result.assistantContent.length > 0)
+            repositories.askChats.append({
+              chatId,
+              message: { role: "assistant", content: result.assistantContent },
+            });
+          if (result.stopReason === "pause_turn") {
+            show();
+            break;
+          }
+          saveAnswer();
+          if (isLive()) {
+            live = null;
+            setAnswer({
+              id: turnId,
+              answer: { kind: "done", text, citations },
+            });
+          }
+          log.info({ chatId, stopReason: result.stopReason }, "Ask answered");
+          return { success: true };
+        default: {
+          const _exhaustive: never = result;
+          return _exhaustive;
         }
       }
     }
@@ -682,23 +730,17 @@ export function createAskService({
     closeAskWindow,
     closeIfEmpty,
     interruptStream,
+    newChat,
 
     askFromAskWindow: ({
       userPrompt,
       useScreenCapture,
-      webSearchEnabled,
     }: {
       userPrompt: string;
       useScreenCapture: boolean;
-      webSearchEnabled: boolean;
-    }) => ask({ userPrompt, useScreenCapture, webSearchEnabled, manual: true }),
+    }) => ask({ userPrompt, useScreenCapture, manual: true }),
 
     askFromSummary: ({ userPrompt }: { userPrompt: string }) =>
-      ask({
-        userPrompt,
-        useScreenCapture: true,
-        webSearchEnabled: false,
-        manual: false,
-      }),
+      ask({ userPrompt, useScreenCapture: true, manual: false }),
   };
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { createAskSetup } from "./ask-setup";
+import { createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
@@ -25,7 +25,6 @@ type Row = {
   profiles: readonly [string, string, string, string, string];
   transcript?: boolean;
   role?: boolean;
-  search?: boolean;
 };
 
 const each = (suffix: string) =>
@@ -99,7 +98,6 @@ const ROWS: Row[] = [
     pill: "🌐 Search: Market size | market size 2026",
     sent: "market size 2026",
     profiles: each("search"),
-    search: true,
   },
   {
     pill: "📘 Define OKR",
@@ -136,7 +134,7 @@ const cases = ROWS.flatMap((row) =>
   })),
 );
 
-describe("what a clicked summary question sends to /api/llm", () => {
+describe("what a clicked summary question sends to /api/agent", () => {
   test.each(cases)(
     '"$pill" under the $preset preset',
     async ({
@@ -146,25 +144,21 @@ describe("what a clicked summary question sends to /api/llm", () => {
       profile,
       transcript = true,
       role = true,
-      search = false,
     }) => {
       ask.listen.presetId = preset;
 
       await ask.askService.askFromSummary({ userPrompt: pill });
 
-      expect(ask.llm.payloads).toEqual([
-        {
-          profile,
-          userContent: sent,
-          context: transcript
-            ? { transcript: "me: hi\nthem: hello", previousItems: [] }
-            : null,
-          ...(search ? { forceSearch: true } : {}),
-          ...(role && profile !== "whisper"
-            ? { role: "You are an assistant." }
-            : {}),
-        },
-      ]);
+      expect(ask.sent()).toHaveLength(1);
+      expect(ask.firstSent()).toMatchObject({
+        presetId: profile,
+        role: role && profile !== "whisper" ? "You are an assistant." : null,
+      });
+      expect(lastQuestion(ask.firstSent()).text).toBe(
+        transcript
+          ? `<transcription>\nme: hi\nthem: hello\n</transcription>\n\n${sent}`
+          : sent,
+      );
     },
   );
 });

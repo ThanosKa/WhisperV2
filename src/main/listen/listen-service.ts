@@ -24,7 +24,7 @@ import type { Repositories } from "@/main/db/create-repositories";
 import { speakerOf } from "@/main/db/conversations";
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { AudioStream } from "@/shared/audio-stream";
-import type { LlmClient } from "@/main/llm/llm-client";
+import type { ListenAgent } from "@/main/agent/listen-agent";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import { logger } from "@/main/logger/logger";
@@ -83,7 +83,7 @@ export type ListenServiceDependencies = {
     conversations: Pick<Repositories["conversations"], "record" | "of">;
   };
   presets: Pick<Presets, "selected">;
-  llm: Pick<LlmClient, "chat">;
+  listenAgent: Pick<ListenAgent, "answer">;
   windows: Pick<Windows, "send" | "setVisibility" | "isOpen">;
   currentUser: ReadCurrentUser;
 };
@@ -97,13 +97,13 @@ export function createListenService({
   insightsService,
   repositories,
   presets,
-  llm,
+  listenAgent,
   windows,
   currentUser,
 }: ListenServiceDependencies) {
   let session: ListenSession = { kind: "idle" };
   const currentSessionId = () => sessionIdOf(session);
-  const sessionSummary = createSessionSummary({ llm, repositories });
+  const sessionSummary = createSessionSummary({ listenAgent, repositories });
   const inFlight = new Set<Promise<void>>();
   const finalizing = new Set<SessionId>();
   const track = (work: Promise<void>): Promise<void> => {

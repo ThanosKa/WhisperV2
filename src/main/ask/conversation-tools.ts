@@ -247,6 +247,12 @@ export function createConversationTools({
   return {
     search,
     read,
+    titleOf: (input: unknown): string => {
+      const parsed = ReadInputSchema.safeParse(input);
+      if (!parsed.success) return "Untitled";
+      const session = mine.list().find(({ id }) => id === parsed.data.id);
+      return session?.title ?? "Untitled";
+    },
     run: ({
       name,
       input,

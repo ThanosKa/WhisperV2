@@ -21,7 +21,9 @@ import { BackupError, NewerDatabaseError, openDatabase } from "./db/database";
 import { createRepositories } from "./db/create-repositories";
 import { createAskService } from "./ask/ask-service";
 import { captureScreenshot } from "./ask/screen-capture";
-import { createLlmClient } from "./llm/llm-client";
+import { createAgentClient } from "./agent/agent-client";
+import { createAiSettings } from "./agent/ai-settings";
+import { createListenAgent } from "./agent/listen-agent";
 import { startAuth } from "./auth/auth";
 import { createPermissionService } from "./permissions/permission-service";
 import { createPresets } from "./presets/presets";
@@ -101,10 +103,19 @@ void app.whenReady().then(async () => {
       users: repositories.user,
       sessions: repositories.session,
     });
-    const llm = createLlmClient({
+    const whisperApp = {
       apiBaseUrl: env.API_BASE_URL,
       fetch: fetchWhisperApp,
       currentUser: auth.currentUser,
+    };
+    const agent = createAgentClient(whisperApp);
+    const aiSettings = createAiSettings(whisperApp);
+    auth.subscribe((user) => {
+      if (user.kind === "signedIn") void aiSettings.refresh();
+    });
+    const listenAgent = createListenAgent({
+      client: agent,
+      settings: aiSettings,
     });
 
     const presets = createPresets({
@@ -131,7 +142,7 @@ void app.whenReady().then(async () => {
           events,
         }),
       insightsService: createInsightsService({
-        llm,
+        listenAgent,
         sessions: repositories.session,
         conversations: repositories.conversations,
         presets,
@@ -144,14 +155,15 @@ void app.whenReady().then(async () => {
       }),
       repositories,
       presets,
-      llm,
+      listenAgent,
       windows,
       currentUser: auth.currentUser,
     });
     listenService = listen;
     const askService = createAskService({
       repositories,
-      llm,
+      agent,
+      aiSettings,
       windows,
       currentUser: auth.currentUser,
       listenHistory: listen,
@@ -184,6 +196,7 @@ void app.whenReady().then(async () => {
       isDevelopment,
       presets,
       shortcutsService,
+      aiSettings,
       askService,
       listenService: listen,
       dashboardUrl,

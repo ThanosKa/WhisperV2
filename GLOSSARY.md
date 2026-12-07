@@ -40,7 +40,7 @@ The one unit the signed-in user pays in for every AI answer and every second of 
 _Avoid_: quota, tokens, usage limit, allowance
 
 **Quota**:
-The daily allowance that **Credits** replace: responses and listening time, each counted as used, limit and remaining (a `Meter`, from the profile's `apiQuota` and `sttQuota` and each answer's `X-RateLimit-*` headers), reset at `resetsAt`. WhisperAPP enforces it until the Credits launch, so the code that reads it stays until then. Not the per-minute rate limit.
+The daily allowance that **Credits** replace: responses and listening time, each counted as used, limit and remaining (a `Meter`, from the profile's `apiQuota` and `sttQuota`), reset at `resetsAt`. WhisperAPP enforces it until the Credits launch, so the code that reads it stays until then. Not the per-minute rate limit.
 _Avoid_: credits, usage limit, rate limit
 
 **Pill**:

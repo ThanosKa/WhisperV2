@@ -236,7 +236,9 @@ export function askQuestion({ state }: { state: AskView }): string {
 }
 
 const isSearching = (answer: AskAnswer | undefined): boolean =>
-  answer?.kind === "streaming" && answer.searching;
+  answer?.kind === "streaming" &&
+  (answer.activity?.kind === "web_search" ||
+    answer.activity?.kind === "web_fetch");
 
 const waitsForText = (answer: AskAnswer | undefined): boolean =>
   answer?.kind === "waiting" ||
@@ -279,18 +281,11 @@ export type SearchStatus = {
   shiny: "label" | "query";
 };
 
-function searchStatus({ queries }: { queries: string[] }): SearchStatus {
-  if (queries.length === 0)
-    return { label: "Searching the web...", query: "", shiny: "label" };
-  return {
-    label:
-      queries.length > 1
-        ? "Searching the web for multiple queries"
-        : "Searching the web for",
-    query: ` ${queries.join(", ")}`,
-    shiny: "query",
-  };
-}
+const SEARCHING_THE_WEB: SearchStatus = {
+  label: "Searching the web...",
+  query: "",
+  shiny: "label",
+};
 
 export function askIndicators({ state }: { state: AskView }): {
   search: SearchStatus | null;
@@ -299,10 +294,6 @@ export function askIndicators({ state }: { state: AskView }): {
   const answer = latestAnswer({ state });
   if (answer?.kind === "waiting") return { search: null, waiting: "loading" };
   if (answer?.kind !== "streaming") return { search: null, waiting: null };
-  if (answer.searching)
-    return {
-      search: searchStatus({ queries: answer.searchQueries }),
-      waiting: null,
-    };
+  if (isSearching(answer)) return { search: SEARCHING_THE_WEB, waiting: null };
   return { search: null, waiting: answer.text === "" ? "streaming" : null };
 }

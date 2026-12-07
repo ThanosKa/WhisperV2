@@ -10,7 +10,7 @@ import {
   type InsightsService,
   type InsightsServiceDependencies,
 } from "@/main/listen/summary/insights-service";
-import type { LlmPayload } from "@/main/llm/llm-client";
+import type { ListenAsk } from "@/main/agent/listen-agent";
 import type { SessionId } from "@/shared/session-id";
 import {
   createWindowsRecorder,
@@ -24,7 +24,7 @@ let answer: string;
 
 let repositories: Repositories;
 let windows: WindowsRecorder;
-let requests: LlmPayload[];
+let requests: ListenAsk[];
 let sessionId: SessionId;
 let insights: InsightsService;
 
@@ -46,10 +46,10 @@ const build = (
   },
 ) => {
   insights = createInsightsService({
-    llm: {
-      chat: async (payload) => {
-        requests.push(payload);
-        return { content: answer };
+    listenAgent: {
+      answer: async (ask) => {
+        requests.push(ask);
+        return { kind: "answered", text: answer };
       },
     },
     sessions: repositories.session,
@@ -150,10 +150,8 @@ describe("with the smart trigger", () => {
 
     expect(requests).toHaveLength(2);
     expect(requests[1]).toMatchObject({
-      context: {
-        transcript: `me: second batch one\nthem: second batch two\nme: ${long}`,
-        previousItems: [],
-      },
+      transcript: `me: second batch one\nthem: second batch two\nme: ${long}`,
+      previousItems: [],
     });
   });
 });
@@ -236,7 +234,9 @@ describe("the analysis preset", () => {
     ).toEqual({ success: false, error: "preset_not_found" });
     await say([short, short, long]);
 
-    expect(requests).toMatchObject([{ profile: "meeting_analysis", role: "" }]);
+    expect(requests).toMatchObject([
+      { presetId: "meeting_analysis", role: "" },
+    ]);
     expect(insights.getCurrentContext()).toEqual({
       analysisProfile: "meeting_analysis",
       selectedPresetId: null,

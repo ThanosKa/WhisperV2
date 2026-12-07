@@ -225,6 +225,14 @@
   --ease-power1-in: var(--ease-power1-in);
 }
 
+/* `focus-ring`: the one keyboard focus ring for buttons, drawn outside the border */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--system-blue-a80);
+    outline-offset: 2px;
+  }
+}
+
 /*
  * `plain-button`: a <button> that draws as the <div> or link it replaced (clickable divs became
  * buttons for the a11y lint rules). The browser's button look, border, padding, font and centred

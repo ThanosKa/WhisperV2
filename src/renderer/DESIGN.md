@@ -353,7 +353,6 @@ Depth comes from glass, not from layers of gray: each window is translucent dark
 | `--shadow-glow`        | `0 0 20px rgba(74, 158, 255, 0.3)`                                                                     | Ask's "use screen" button when on                                         |
 | `--shadow-glow-strong` | `0 0 25px rgba(74, 158, 255, 0.4)`                                                                     | the same button on hover                                                  |
 | `--shadow-text-glow`   | `0 0 20px rgba(59, 130, 246, 0.15)`                                                                    | the permission setup's title glow (text-shadow)                           |
-| `--shadow-drop-glow`   | `drop-shadow(0 0 8px rgba(59, 130, 246, 0.5))`                                                         | Ask's web-search button when on (a filter, not a box-shadow)              |
 
 ## Shapes
 

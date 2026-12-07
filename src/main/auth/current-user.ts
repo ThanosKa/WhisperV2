@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-const QuotaSchema = z.record(z.string(), z.unknown());
-
 export const UserProfileSchema = z.object({
   uid: z
     .string()
@@ -12,8 +10,6 @@ export const UserProfileSchema = z.object({
   email: z.string().nullish(),
   displayName: z.string().nullish(),
   plan: z.string().nullish(),
-  apiQuota: QuotaSchema.nullish(),
-  sttQuota: QuotaSchema.nullish(),
 });
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;

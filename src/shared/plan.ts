@@ -12,88 +12,20 @@ export const PLAN_LABELS = {
   ultra: "Ultra",
 } as const satisfies Record<PlanName, string>;
 
-export const MeterSchema = z.object({
-  used: z.number(),
-  limit: z.number(),
-  remaining: z.number(),
-});
-export type Meter = z.infer<typeof MeterSchema>;
-
-export type PlanLimits = {
-  responses: Meter;
-  listening: Meter;
-  resetsAt: string;
-};
-
-export type Plan = {
-  name: PlanName;
-  limits: PlanLimits | null;
-};
+export type Plan = { name: PlanName };
 
 const ProfilePlanNameSchema = z.object({ plan: z.enum(PLAN_NAMES) });
 
-const ProfileLimitsSchema = z
-  .object({
-    apiQuota: z.object({
-      daily: z.number(),
-      used: z.number(),
-      remaining: z.number(),
-    }),
-    sttQuota: z.object({
-      audioSecondsUsed: z.number(),
-      audioSecondsLimit: z.number(),
-      audioSecondsRemaining: z.number(),
-      resetAt: z.iso.datetime({ offset: true }),
-    }),
-  })
-  .transform(({ apiQuota, sttQuota }): PlanLimits => ({
-    responses: {
-      used: apiQuota.used,
-      limit: apiQuota.daily,
-      remaining: apiQuota.remaining,
-    },
-    listening: {
-      used: sttQuota.audioSecondsUsed,
-      limit: sttQuota.audioSecondsLimit,
-      remaining: sttQuota.audioSecondsRemaining,
-    },
-    resetsAt: sttQuota.resetAt,
-  }));
-
 export function planOf({ profile }: { profile: unknown }): Plan | null {
   const named = ProfilePlanNameSchema.safeParse(profile);
-  if (!named.success) return null;
-  const limits = ProfileLimitsSchema.safeParse(profile);
-  return { name: named.data.plan, limits: limits.success ? limits.data : null };
+  return named.success ? { name: named.data.plan } : null;
 }
 
-export const withResponseQuota = ({
-  plan,
-  quota,
-}: {
-  plan: Plan;
-  quota: Meter;
-}): Plan =>
-  plan.limits === null
-    ? plan
-    : { ...plan, limits: { ...plan.limits, responses: quota } };
-
-export type ListeningQuota =
-  | { kind: "available" }
-  | { kind: "exceeded"; resetAt: string | null };
-
-export const listeningQuotaOf = ({ plan }: { plan: Plan }): ListeningQuota =>
-  plan.limits === null || plan.limits.listening.remaining > 0
-    ? { kind: "available" }
-    : { kind: "exceeded", resetAt: plan.limits.resetsAt };
+const siteUrl = ({ apiBaseUrl }: { apiBaseUrl: string }): string =>
+  (apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "");
 
 export const pricingUrl = ({ apiBaseUrl }: { apiBaseUrl: string }): string =>
-  `${(apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/$/, "")}/pricing`;
+  `${siteUrl({ apiBaseUrl })}/pricing`;
 
-export const higherPlansUrl = ({
-  name,
-  apiBaseUrl,
-}: {
-  name: PlanName | null;
-  apiBaseUrl: string;
-}): string | null => (name === "ultra" ? null : pricingUrl({ apiBaseUrl }));
+export const buyCreditsUrl = ({ apiBaseUrl }: { apiBaseUrl: string }): string =>
+  `${siteUrl({ apiBaseUrl })}/settings`;

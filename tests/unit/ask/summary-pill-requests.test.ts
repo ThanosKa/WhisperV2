@@ -21,7 +21,6 @@ const PRESETS = [
 
 type Row = {
   pill: string;
-  sent?: string;
   profiles: readonly [string, string, string, string, string];
   transcript?: boolean;
   role?: boolean;
@@ -95,11 +94,6 @@ const ROWS: Row[] = [
     profiles: ["whisper", "whisper", "whisper", "whisper", "school_followup"],
   },
   {
-    pill: "🌐 Search: Market size | market size 2026",
-    sent: "market size 2026",
-    profiles: each("search"),
-  },
-  {
     pill: "📘 Define OKR",
     profiles: each("define"),
     transcript: false,
@@ -137,14 +131,7 @@ const cases = ROWS.flatMap((row) =>
 describe("what a clicked summary question sends to /api/agent", () => {
   test.each(cases)(
     '"$pill" under the $preset preset',
-    async ({
-      pill,
-      sent = pill,
-      preset,
-      profile,
-      transcript = true,
-      role = true,
-    }) => {
+    async ({ pill, preset, profile, transcript = true, role = true }) => {
       ask.listen.presetId = preset;
 
       await ask.askService.askFromSummary({ userPrompt: pill });
@@ -156,8 +143,8 @@ describe("what a clicked summary question sends to /api/agent", () => {
       });
       expect(lastQuestion(ask.firstSent()).text).toBe(
         transcript
-          ? `<transcription>\nme: hi\nthem: hello\n</transcription>\n\n${sent}`
-          : sent,
+          ? `<transcription>\nme: hi\nthem: hello\n</transcription>\n\n${pill}`
+          : pill,
       );
     },
   );

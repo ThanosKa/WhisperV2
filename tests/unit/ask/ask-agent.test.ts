@@ -640,20 +640,6 @@ describe("the web tools and the sources", () => {
       { kind: "done", text: "Second answer", citations: [] },
     ]);
   });
-
-  test("a suggested search from the summary asks its query, with the search preset", async () => {
-    ask.listen.presetId = "sales";
-
-    await ask.askService.askFromSummary({
-      userPrompt:
-        "🌐 Search: Latest Stock Price | AAPL stock price December 2025",
-    });
-
-    expect(ask.firstSent().presetId).toBe("sales_search");
-    expect(lastQuestion(ask.firstSent()).text).toMatch(
-      /AAPL stock price December 2025$/,
-    );
-  });
 });
 
 describe("the AI settings", () => {

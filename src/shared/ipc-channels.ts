@@ -1,9 +1,13 @@
 import { z } from "zod";
-import { MeterSchema } from "./plan";
 import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
 import type { AskScreenshot, AskState } from "./ask-thread";
-import { AiChoiceSchema, type AiSettingsResult } from "./agent-contract";
+import {
+  AiChoiceSchema,
+  type AgentFailureCode,
+  type AiSettingsResult,
+} from "./agent-contract";
+import type { Credits } from "./credits";
 import {
   RectangleSchema,
   StrandedSessionInfoSchema,
@@ -36,7 +40,7 @@ export const ListenModeSchema = z.enum([
   "pause",
   "resume",
   "end",
-  "quotaExceeded",
+  "outOfCredits",
 ]);
 export type ListenMode = z.infer<typeof ListenModeSchema>;
 export const RecoveryActionSchema = z.enum(["resume", "finalize"]);
@@ -77,7 +81,6 @@ const invoke = {
     payload: z.object({
       text: z.string(),
       useScreenCapture: z.boolean().optional(),
-      webSearchEnabled: z.boolean().optional(),
     }),
     result: result<Outcome>(),
   },
@@ -98,6 +101,7 @@ const invoke = {
     payload: z.object({ ask: AiChoiceSchema, listen: AiChoiceSchema }),
     result: result<AiSettingsResult>(),
   },
+  "settings:get-credits": { payload: none, result: result<Credits | null>() },
 
   "audio:send-mic-audio": {
     payload: audioContent,
@@ -244,9 +248,8 @@ const event = {
   },
   "listen:window-visibility": { args: z.tuple([z.boolean()]) },
   "listen:stranded-session-detected": { args: z.tuple([strandedSessionInfo]) },
-  "stt:quota-exceeded": {
-    args: z.tuple([z.object({ resetAt: z.string().nullable() })]),
-  },
+  "listen:out-of-credits": { args: noArgs },
+  "listen:analysis-failed": { args: z.tuple([result<AgentFailureCode>()]) },
   "listen:session-state-changed": {
     args: z.tuple([
       z.object({ isActive: z.boolean(), mode: ListenModeSchema }),
@@ -306,9 +309,7 @@ const event = {
 
   "ask:state-update": { args: z.tuple([result<AskState>()]) },
   "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
-  "quota:update": {
-    args: z.tuple([MeterSchema]),
-  },
+  "credits:changed": { args: z.tuple([result<Credits | null>()]) },
   "screenshot:data": { args: z.tuple([z.string()]) },
 
   "recovery:show-toast": { args: z.tuple([strandedSessionInfo]) },

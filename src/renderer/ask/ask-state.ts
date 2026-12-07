@@ -1,4 +1,6 @@
+import type { AgentFailureCode } from "@/shared/agent-contract";
 import type {
+  AskActivity,
   AskAnswer,
   AskScreenshot,
   AskState,
@@ -22,7 +24,7 @@ export type AskView = {
 };
 
 export type AskAction =
-  | { kind: "main-state"; state: AskState; plansUrl: string | null }
+  | { kind: "main-state"; state: AskState }
   | ({ kind: "screenshot" } & AskScreenshot)
   | { kind: "type-next"; words: number }
   | { kind: "analyze-elapsed" }
@@ -41,39 +43,8 @@ export function wordsDue({ elapsedMs }: { elapsedMs: number }): number {
   return Math.max(1, Math.floor(elapsedMs / TYPING_INTERVAL_MS));
 }
 
-export function streamErrorText({
-  error,
-  plansUrl,
-}: {
-  error: string;
-  plansUrl: string | null;
-}): string {
-  if (!/429|too many requests/i.test(error)) return "Something went wrong.";
-  const limitReached =
-    "**Daily limit reached**\n\nYou've used all your responses for today.";
-  if (plansUrl === null) return limitReached;
-  return `${limitReached}\n\n[See plans](${plansUrl}) for a higher daily limit.`;
-}
-
-function answerText({
-  answer,
-  plansUrl,
-}: {
-  answer: AskAnswer;
-  plansUrl: string | null;
-}): string {
-  switch (answer.kind) {
-    case "waiting":
-      return "";
-    case "streaming":
-    case "done":
-    case "interrupted":
-      return answer.text;
-    case "failed": {
-      const failure = streamErrorText({ error: answer.error, plansUrl });
-      return answer.text === "" ? failure : `${answer.text}\n\n${failure}`;
-    }
-  }
+function answerText({ answer }: { answer: AskAnswer }): string {
+  return answer.kind === "waiting" ? "" : answer.text;
 }
 
 const isTyping = ({ shown, text, stopped }: TypedTurn): boolean =>
@@ -94,11 +65,9 @@ function typeNextWord(typed: TypedTurn): TypedTurn {
 function applyMainState({
   state,
   main,
-  plansUrl,
 }: {
   state: AskView;
   main: AskState;
-  plansUrl: string | null;
 }): AskView {
   const typed = new Map(state.turns.map((turn) => [turn.turn.id, turn]));
   const turns = main.thread.map((turn): TypedTurn => {
@@ -106,7 +75,7 @@ function applyMainState({
     return {
       turn,
       screenshot: before?.screenshot ?? null,
-      text: answerText({ answer: turn.answer, plansUrl }),
+      text: answerText({ answer: turn.answer }),
       shown: before?.shown ?? 0,
       stopped: before?.stopped ?? false,
     };
@@ -129,11 +98,7 @@ export function askReducer({
 }): AskView {
   switch (action.kind) {
     case "main-state":
-      return applyMainState({
-        state,
-        main: action.state,
-        plansUrl: action.plansUrl,
-      });
+      return applyMainState({ state, main: action.state });
     case "screenshot":
       return {
         ...state,
@@ -179,6 +144,7 @@ export type ShownTurn = {
   screenshot: ScreenshotData | null;
   answer: ShownAnswer | null;
   interrupted: boolean;
+  failure: AgentFailureCode | null;
 };
 
 const NO_CITATIONS: Citation[] = [];
@@ -207,6 +173,7 @@ export function shownTurn({ typed }: { typed: TypedTurn }): ShownTurn {
             links: done ? citations : NO_CITATIONS,
           },
     interrupted: done && (stopped || answer.kind === "interrupted"),
+    failure: answer.kind === "failed" && done ? answer.code : null,
   };
 }
 
@@ -235,65 +202,56 @@ export function askQuestion({ state }: { state: AskView }): string {
   return state.turns.at(-1)?.turn.question ?? "";
 }
 
-const isSearching = (answer: AskAnswer | undefined): boolean =>
-  answer?.kind === "streaming" &&
-  (answer.activity?.kind === "web_search" ||
-    answer.activity?.kind === "web_fetch");
-
 const waitsForText = (answer: AskAnswer | undefined): boolean =>
   answer?.kind === "waiting" ||
   (answer?.kind === "streaming" && answer.text === "");
 
 export type AskHeader = {
-  label: "Searching" | "Analyze" | "Thinking" | "AI Response";
-  icon: "globe" | "brain" | "sparkles";
+  label: "Analyze" | "Thinking" | "AI Response";
+  icon: "brain" | "sparkles";
   pulsing: boolean;
   dots: boolean;
 };
 
 export function askHeader({ state }: { state: AskView }): AskHeader {
-  const answer = latestAnswer({ state });
-  const searching = isSearching(answer);
-  const analyzing = state.analyzing !== null;
-  const waitingForText = waitsForText(answer);
-  const label = searching
-    ? "Searching"
-    : analyzing
+  const label =
+    state.analyzing !== null
       ? "Analyze"
-      : waitingForText
+      : waitsForText(latestAnswer({ state }))
         ? "Thinking"
         : "AI Response";
   return {
     label,
-    icon: searching
-      ? "globe"
-      : analyzing || waitingForText
-        ? "brain"
-        : "sparkles",
+    icon: label === "AI Response" ? "sparkles" : "brain",
     pulsing: label !== "AI Response",
-    dots: analyzing || waitingForText || searching,
+    dots: label !== "AI Response",
   };
 }
 
-export type SearchStatus = {
-  label: string;
-  query: string;
-  shiny: "label" | "query";
-};
-
-const SEARCHING_THE_WEB: SearchStatus = {
-  label: "Searching the web...",
-  query: "",
-  shiny: "label",
-};
-
-export function askIndicators({ state }: { state: AskView }): {
-  search: SearchStatus | null;
-  waiting: "loading" | "streaming" | null;
-} {
-  const answer = latestAnswer({ state });
-  if (answer?.kind === "waiting") return { search: null, waiting: "loading" };
-  if (answer?.kind !== "streaming") return { search: null, waiting: null };
-  if (isSearching(answer)) return { search: SEARCHING_THE_WEB, waiting: null };
-  return { search: null, waiting: answer.text === "" ? "streaming" : null };
+export function activityText({ activity }: { activity: AskActivity }): string {
+  switch (activity.kind) {
+    case "thinking":
+      return "Thinking…";
+    case "web_search":
+      return "Searching the web…";
+    case "web_fetch":
+      return "Reading a page…";
+    case "searching_conversations":
+      return "Searching your conversations…";
+    case "reading_conversation":
+      return `Reading ${activity.title}…`;
+  }
 }
+
+const THINKING: AskActivity = { kind: "thinking" };
+
+export function askStatus({ state }: { state: AskView }): string | null {
+  const answer = latestAnswer({ state });
+  if (answer?.kind === "waiting") return activityText({ activity: THINKING });
+  if (answer?.kind !== "streaming") return null;
+  const activity = answer.activity ?? (answer.text === "" ? THINKING : null);
+  return activity === null ? null : activityText({ activity });
+}
+
+export const choiceLocked = ({ state }: { state: AskView }): boolean =>
+  state.turns.length > 0;

@@ -10,6 +10,7 @@ import {
 import { createInsightsService } from "@/main/listen/summary/insights-service";
 import { createAgentClient } from "@/main/agent/agent-client";
 import { createAiSettings } from "@/main/agent/ai-settings";
+import { createCredits } from "@/main/credits/credits";
 import { createListenAgent } from "@/main/agent/listen-agent";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import { SCREENSHOT, createAskSetup } from "@/tests/unit/ask/ask-setup";
@@ -17,6 +18,7 @@ import {
   CLIENT_VERSIONS,
   FAKE_LEASE_KEYS,
   DEFAULT_AI_SETTINGS,
+  DEFAULT_CREDITS,
   createFakeWhisperApp,
   type FakeWhisperApp,
   type ReceivedRequest,
@@ -227,7 +229,7 @@ describe("auth, WhisperAPP src/app/api/auth", () => {
       });
     });
 
-    test("plan, apiQuota { daily, used, remaining } and sttQuota { audioSeconds*, resetAt } become the windows' Plan", async () => {
+    test("plan becomes the windows' Plan", async () => {
       const auth = await launch();
       whisperApp.signInInBrowser({
         sessionUuid: SESSION_UUID,
@@ -685,6 +687,37 @@ describe("/api/settings/ai, WhisperAPP src/app/api/settings/ai/route.ts", () => 
   });
 });
 
+describe("GET /api/credits, WhisperAPP src/app/api/credits/route.ts", () => {
+  test("sends the session header and reads the whole balance with one line per live grant", async () => {
+    const windows = createWindowsRecorder();
+    const credits = createCredits({
+      apiBaseUrl: whisperApp.baseUrl,
+      fetch: desktopFetch(),
+      currentUser: () => signedIn,
+      windows,
+    });
+
+    await credits.refresh();
+
+    expect(onlyRequestTo("/api/credits")).toEqual({
+      method: "GET",
+      path: "/api/credits",
+      headers: { ...versionHeaders, "x-session-uuid": SESSION_UUID },
+      body: undefined,
+    });
+    expect(credits.get()).toEqual({
+      balance: DEFAULT_CREDITS.balance,
+      grants: DEFAULT_CREDITS.grants.map(
+        ({ source, remaining, expiresAt }) => ({
+          source,
+          remaining,
+          expiresAt,
+        }),
+      ),
+    });
+  });
+});
+
 describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
   const leaseClient = () =>
     createLeaseClient({
@@ -728,10 +761,7 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
             audioSecondsRemaining: 0,
           },
         },
-        answer: {
-          kind: "quotaExceeded",
-          resetAt: "2026-12-06T00:00:00.000Z",
-        },
+        answer: { kind: "outOfCredits" },
       },
       {
         refusal: {

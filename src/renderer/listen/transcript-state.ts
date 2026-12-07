@@ -1,5 +1,4 @@
 import type { EventArgs } from "@/shared/ipc-channels";
-import type { ListeningQuota } from "@/shared/plan";
 
 export type SttUpdate = EventArgs["listen:stt-update"][0];
 
@@ -14,20 +13,20 @@ export type SttMessage = {
 export type TranscriptState = {
   messages: SttMessage[];
   nextId: number;
-  quota: ListeningQuota;
+  outOfCredits: boolean;
   updates: number;
 };
 
 export const emptyTranscript: TranscriptState = {
   messages: [],
   nextId: 0,
-  quota: { kind: "available" },
+  outOfCredits: false,
   updates: 0,
 };
 
 export type TranscriptAction =
   | { kind: "update"; update: SttUpdate }
-  | { kind: "quota-exceeded"; resetAt: string | null }
+  | { kind: "out-of-credits" }
   | { kind: "reset" };
 
 const FALLBACK_SPEAKER = "Them";
@@ -90,13 +89,10 @@ export function transcriptReducer({
   switch (action.kind) {
     case "update":
       return addUpdate({ state, update: action.update });
-    case "quota-exceeded":
-      return {
-        ...state,
-        quota: { kind: "exceeded", resetAt: action.resetAt },
-      };
+    case "out-of-credits":
+      return { ...state, outOfCredits: true };
     case "reset":
-      return { ...state, messages: [], quota: { kind: "available" } };
+      return { ...state, messages: [], outOfCredits: false };
   }
 }
 
@@ -113,24 +109,4 @@ export function transcriptText({
 
 export function speakerSide({ speaker }: { speaker: string }): "me" | "them" {
   return speaker.toLowerCase() === "me" ? "me" : "them";
-}
-
-const USED_UP = "You've used your daily listening time.";
-
-export function quotaNoticeText({
-  resetAt,
-  locale,
-  timeZone,
-}: {
-  resetAt: string | null;
-  locale?: string;
-  timeZone?: string;
-}): string {
-  if (resetAt === null) return USED_UP;
-  const time = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone,
-  }).format(new Date(resetAt));
-  return `${USED_UP} It resets at ${time}.`;
 }

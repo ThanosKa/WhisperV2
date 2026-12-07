@@ -48,7 +48,6 @@ describe("the questions an analysis offers", () => {
         "🔍 Troubleshooting Step: Clear the cache",
         "❓ Clarify: The deadline",
         "📚 Study Question: What is entropy?",
-        "🌐 Search: Market size | market size 2026",
         "📘 Define OKR",
       ],
       followUps: FOLLOW_UPS,

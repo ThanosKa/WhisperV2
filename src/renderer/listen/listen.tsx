@@ -1,6 +1,6 @@
 import { useReducer, useRef, useState } from "react";
 import type { ResolvedPreset } from "@/shared/preset";
-import { useHigherPlansUrl } from "@/renderer/shared/hooks/use-higher-plans-url";
+import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { ResetAfter } from "@/renderer/shared/reset-after";
@@ -9,6 +9,7 @@ import {
   barTitle,
   formatElapsed,
   idealWindowHeight,
+  listenNotice,
   needsResize,
   selectedPresetValue,
   sessionChange,
@@ -92,7 +93,6 @@ export function ListenWindow() {
     listenSummaryReducer,
     emptySummary,
   );
-  const plansUrl = useHigherPlansUrl();
 
   const panel = useRef<HTMLDivElement>(null);
   const topBar = useRef<HTMLDivElement>(null);
@@ -240,9 +240,12 @@ export function ListenWindow() {
     },
   });
   useIpcEvent({
-    channel: "stt:quota-exceeded",
-    listener: ({ resetAt }) =>
-      dispatchTranscript({ kind: "quota-exceeded", resetAt }),
+    channel: "listen:out-of-credits",
+    listener: () => dispatchTranscript({ kind: "out-of-credits" }),
+  });
+  useIpcEvent({
+    channel: "listen:analysis-failed",
+    listener: (code) => dispatchSummary({ kind: "analysis-failed", code }),
   });
   useIpcEvent({
     channel: "listen:insights",
@@ -313,6 +316,11 @@ export function ListenWindow() {
       () => undefined,
     );
   };
+
+  const notice = listenNotice({
+    outOfCredits: transcript.outOfCredits,
+    failure: summary.failure,
+  });
 
   const showListeningDots =
     !isHovering && viewMode === "transcript" && isSessionActive;
@@ -441,11 +449,12 @@ export function ListenWindow() {
         </div>
 
         <div ref={shownView} className="block w-full">
+          {notice !== null && (
+            <FailureNoticeView notice={notice} className="mx-3 mt-3" />
+          )}
           {viewMode === "transcript" ? (
             <TranscriptView
               messages={transcript.messages}
-              quota={transcript.quota}
-              plansUrl={plansUrl}
               containerRef={transcriptContainer}
             />
           ) : (

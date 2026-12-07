@@ -52,16 +52,12 @@ export function createDesktop() {
     uid,
     name,
     plan,
-    apiQuota,
-  }: { uid: string; name: string } & Pick<
-    UserProfile,
-    "plan" | "apiQuota"
-  >) => {
+  }: { uid: string; name: string } & Pick<UserProfile, "plan">) => {
     const email = `${uid}@example.com`;
     repositories.user.findOrCreate({ uid, displayName: name, email });
     user = {
       kind: "signedIn",
-      profile: { uid, displayName: name, email, plan, apiQuota },
+      profile: { uid, displayName: name, email, plan },
       sessionUuid: `session-${uid}`,
     };
   };

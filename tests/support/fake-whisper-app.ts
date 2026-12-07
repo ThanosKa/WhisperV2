@@ -20,8 +20,6 @@ export type FakeProfile = {
   email?: string;
   displayName?: string;
   plan?: string;
-  apiQuota?: Record<string, unknown>;
-  sttQuota?: Record<string, unknown>;
 };
 
 type FakeSession = {
@@ -69,6 +67,7 @@ export type FakeWhisperApp = {
   }) => void;
   agentRequests: () => AgentRequest[];
   aiSettings: AiSettings;
+  credits: WireCredits;
   holdLeases: () => () => void;
   refuseLeasesWith: ({
     status,
@@ -94,6 +93,35 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
     "claude-opus-5-5",
     "claude-sonnet-5-5",
     "claude-haiku-5-5",
+  ],
+};
+
+type WireCredits = {
+  balance: number;
+  balanceMc: number;
+  heldMc: number;
+  plan: string;
+  grants: {
+    source: "plan" | "pack" | "free" | "gift";
+    remaining: number;
+    remainingMc: number;
+    expiresAt: string | null;
+  }[];
+};
+
+export const DEFAULT_CREDITS: WireCredits = {
+  balance: 1240,
+  balanceMc: 1_240_400,
+  heldMc: 0,
+  plan: "pro",
+  grants: [
+    {
+      source: "plan",
+      remaining: 840,
+      remainingMc: 840_400,
+      expiresAt: "2027-01-01T00:00:00.000Z",
+    },
+    { source: "pack", remaining: 400, remainingMc: 400_000, expiresAt: null },
   ],
 };
 
@@ -160,6 +188,7 @@ export function createFakeWhisperApp({
   const overrides = new Map<string, { status: number; body: unknown }[]>();
   const agentReplies: AgentReply[] = [];
   const settings = { current: structuredClone(DEFAULT_AI_SETTINGS) };
+  let credits = structuredClone(DEFAULT_CREDITS);
   const requests: string[] = [];
   const received: ReceivedRequest[] = [];
   let created = 0;
@@ -259,6 +288,11 @@ export function createFakeWhisperApp({
       });
     }
 
+    if (method === "GET" && path === "/api/credits") {
+      if (!desktopSession) return signedOut;
+      return json({ status: 200, body: { success: true, data: credits } });
+    }
+
     if (method === "POST" && path === "/api/stt/lease") {
       if (leaseRefusal) return json(leaseRefusal);
       leases += 1;
@@ -328,6 +362,12 @@ export function createFakeWhisperApp({
     },
     set aiSettings(next) {
       settings.current = next;
+    },
+    get credits() {
+      return credits;
+    },
+    set credits(next) {
+      credits = next;
     },
     holdLeases: () => {
       let release = () => {};

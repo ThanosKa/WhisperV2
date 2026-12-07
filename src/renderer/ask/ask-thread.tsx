@@ -3,20 +3,18 @@ import type { Citation } from "@/shared/ask-thread";
 import type { ScreenshotData } from "@/shared/ipc-types";
 import { Markdown } from "@/renderer/shared/markdown/markdown";
 import { ResetAfter } from "@/renderer/shared/reset-after";
-import { ThinkingDots } from "./ask-header";
 import { CheckIcon, CopyIcon, GlobeIcon } from "./ask-icons";
-import type { SearchStatus } from "./ask-state";
 import { messageCopyText } from "./ask-text";
 import { ScreenshotIndicator } from "./screenshot-indicator";
 
 const MESSAGE =
-  "group relative mb-2.5 flex animate-ask-message-in items-start gap-2 pb-7";
+  "group relative mb-2.5 flex motion-safe:animate-ask-message-in items-start gap-2 pb-7";
 const QUESTION = `${MESSAGE} justify-end`;
 const ANSWER = `${MESSAGE} flex-col justify-start`;
 const CONTENT = "msg-content my-1.5 overflow-visible";
 
 const COPY_BUTTON =
-  "pointer-events-none absolute bottom-0 left-0 z-10 size-6 cursor-pointer items-center justify-center rounded-sm border border-white-a30 bg-black-a80 p-1 opacity-0 [transition:opacity_var(--transition-duration-base)_var(--ease-css),background-color_var(--transition-duration-fast)_var(--ease-css)] group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-black-a90";
+  "pointer-events-none absolute bottom-0 left-0 z-10 size-6 cursor-pointer items-center justify-center rounded-sm border border-white-a30 bg-black-a80 p-1 opacity-0 [transition:opacity_var(--transition-duration-base)_var(--ease-css),background-color_var(--transition-duration-fast)_var(--ease-css)] group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 hover:bg-black-a90";
 const COPY_ICON =
   "pointer-events-none size-3 text-white-a90 transition-[opacity,scale] duration-(--transition-duration-base) ease-css";
 
@@ -50,6 +48,7 @@ function MessageCopyButton({
       <button
         type="button"
         className={`${COPY_BUTTON} ${visible ? "flex" : "hidden"}`}
+        aria-label="Copy message"
         onClick={copy}
       >
         <CopyIcon
@@ -177,50 +176,14 @@ export function AnswerMessage({
   );
 }
 
-export function SearchLine({ status }: { status: SearchStatus }) {
-  const shiny = "ask-shiny animate-ask-shiny";
+export function StatusLine({ text }: { text: string }) {
   return (
-    <div className={ANSWER}>
+    <div className={ANSWER} aria-hidden="true">
       <div
-        className={`${CONTENT} box-border flex w-full max-w-full animate-ask-search-in flex-col items-start gap-0`}
+        key={text}
+        className={`${CONTENT} box-border w-full max-w-full animate-ask-status-in truncate text-reading text-zinc-400`}
       >
-        <div className="flex w-full flex-col gap-1 text-reading font-normal text-zinc-400">
-          <div className="block w-full leading-[1.5]">
-            <div className="-mt-0.5 mr-2 inline-flex animate-ask-globe-pulse items-center justify-center align-middle text-zinc-400">
-              <GlobeIcon className="size-4" width={16} height={16} />
-            </div>
-            <span
-              className={`inline text-reading text-zinc-400 ${status.shiny === "label" ? shiny : ""}`}
-            >
-              {status.label}
-            </span>
-            <span
-              className={`inline text-reading font-medium text-foreground ${status.shiny === "query" ? shiny : ""}`}
-            >
-              {status.query}
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function WaitingMessage({
-  waiting,
-}: {
-  waiting: "loading" | "streaming";
-}) {
-  return (
-    <div className={ANSWER}>
-      <div className={`${CONTENT} box-border flex items-center py-2`}>
-        {waiting === "loading" ? (
-          <div className="ml-2 inline-flex items-center justify-center">
-            <div className="size-2 animate-ask-dot-pulse rounded-circle bg-foreground" />
-          </div>
-        ) : (
-          <ThinkingDots className="ml-2" />
-        )}
+        <span className="ask-shiny motion-safe:animate-ask-shiny">{text}</span>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import type { AgentFailureCode } from "@/shared/agent-contract";
 import type { EventArgs } from "@/shared/ipc-channels";
 import {
   DEFAULT_ACTIONS,
@@ -23,10 +24,12 @@ export type SummaryState = {
   presetId: string | null;
   awaiting: number;
   waits: number;
+  failure: AgentFailureCode | null;
 };
 
 export type SummaryAction =
   | { kind: "insight"; payload: Insight }
+  | { kind: "analysis-failed"; code: AgentFailureCode }
   | { kind: "history-synced"; length: number }
   | { kind: "reset" }
   | { kind: "await-placeholder" }
@@ -57,6 +60,7 @@ export const emptySummary: SummaryState = {
   presetId: null,
   awaiting: 0,
   waits: 0,
+  failure: null,
 };
 
 const strings = ({ value }: { value: unknown }): string[] =>
@@ -113,9 +117,12 @@ export function summaryReducer({
         hasReceivedFirstText: true,
         presetId: action.payload.presetId,
         awaiting: 0,
+        failure: null,
         ...flatten({ history, hasReceivedFirstText: true }),
       };
     }
+    case "analysis-failed":
+      return { ...state, failure: action.code };
     case "history-synced": {
       if (action.length === 0) return state;
       const missing = DEFAULT_ACTIONS.filter(
@@ -165,12 +172,6 @@ export function actionLists({ state }: { state: SummaryState }): {
   };
 }
 
-export function displayAction({ action }: { action: string }): string {
-  return action.includes("Search:") && action.includes("|")
-    ? (action.split("|")[0] ?? action).trim()
-    : action;
-}
-
 const PRESET_TITLES: Record<string, string> = {
   sales: "Sales Insights",
   recruiting: "Recruiting Insights",
@@ -179,7 +180,7 @@ const PRESET_TITLES: Record<string, string> = {
 };
 
 const GUESSED_TITLES: [title: string, pills: NamedPillKind[]][] = [
-  ["Sales Insights", ["objection", "salesFollowUp", "search", "define"]],
+  ["Sales Insights", ["objection", "salesFollowUp", "define"]],
   ["Recruiting Insights", ["gap", "suggestedQuestion"]],
   ["Support Insights", ["rootCause", "troubleshooting"]],
   ["Educational Insights", ["clarify", "studyQuestion"]],

@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import type { EventArgs } from "@/shared/ipc-channels";
 import {
   emptyTranscript,
-  quotaNoticeText,
   speakerSide,
   transcriptReducer,
   transcriptText,
@@ -30,8 +29,6 @@ const utterance = ({
     timestamp: 1,
   },
 });
-
-const RESET_AT = "2026-12-07T00:00:00.000Z";
 
 const run = ({ actions }: { actions: TranscriptAction[] }): TranscriptState =>
   actions.reduce(
@@ -121,55 +118,33 @@ describe("the transcript", () => {
     ]);
   });
 
-  test("a reset empties the lines and the quota notice, and the ids keep counting", () => {
+  test("a reset clears the out-of-Credits stop, and the ids keep counting", () => {
     const state = run({
       actions: [
         utterance({ speaker: "Me", text: "One", kind: "final" }),
-        { kind: "quota-exceeded", resetAt: RESET_AT },
+        { kind: "out-of-credits" },
         { kind: "reset" },
         utterance({ speaker: "Me", text: "Two", kind: "final" }),
       ],
     });
 
-    expect(state.quota).toEqual({ kind: "available" });
+    expect(state.outOfCredits).toBe(false);
     expect(state.messages).toEqual([
       { id: 1, speaker: "Me", text: "Two", isPartial: false, isFinal: true },
     ]);
   });
 
-  test("the quota notice stays until a reset", () => {
+  test("running out of Credits keeps the transcript, and the stop stays until a reset", () => {
     const state = run({
       actions: [
-        { kind: "quota-exceeded", resetAt: RESET_AT },
         utterance({ speaker: "Me", text: "One", kind: "final" }),
+        { kind: "out-of-credits" },
+        utterance({ speaker: "Them", text: "Late line", kind: "final" }),
       ],
     });
 
-    expect(state.quota).toEqual({ kind: "exceeded", resetAt: RESET_AT });
-  });
-
-  test("the quota notice says when listening time comes back", () => {
-    const state = run({
-      actions: [{ kind: "quota-exceeded", resetAt: RESET_AT }],
-    });
-
-    expect(state.quota).toEqual({ kind: "exceeded", resetAt: RESET_AT });
-    expect(
-      quotaNoticeText({ resetAt: RESET_AT, locale: "en-US", timeZone: "UTC" }),
-    ).toBe("You've used your daily listening time. It resets at 12:00 AM.");
-    expect(
-      quotaNoticeText({
-        resetAt: RESET_AT,
-        locale: "en-GB",
-        timeZone: "Europe/Athens",
-      }),
-    ).toBe("You've used your daily listening time. It resets at 2:00.");
-  });
-
-  test("without a reset time the quota notice gives no time", () => {
-    expect(quotaNoticeText({ resetAt: null })).toBe(
-      "You've used your daily listening time.",
-    );
+    expect(state.outOfCredits).toBe(true);
+    expect(state.messages.map((m) => m.text)).toEqual(["One", "Late line"]);
   });
 
   test('the copied transcript is one "Speaker: text" line per message', () => {

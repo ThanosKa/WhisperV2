@@ -1,6 +1,12 @@
 import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
+import { askFailureNotice } from "@/renderer/shared/agent-failure";
+import {
+  AiChoiceButton,
+  AiChoicePanel,
+  useAiPicker,
+} from "@/renderer/shared/ai-picker";
+import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
-import { useHigherPlansUrl } from "@/renderer/shared/hooks/use-higher-plans-url";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { objectKey } from "@/renderer/shared/object-key";
 import { ResetAfter } from "@/renderer/shared/reset-after";
@@ -9,9 +15,10 @@ import { AskHeader } from "./ask-header";
 import { AskInput } from "./ask-input";
 import {
   askHeader,
-  askIndicators,
   askQuestion,
   askReducer,
+  askStatus,
+  choiceLocked,
   closesOnEscape,
   emptyAsk,
   hasResponse,
@@ -32,8 +39,7 @@ import {
   AnswerMessage,
   InterruptedLine,
   QuestionMessage,
-  SearchLine,
-  WaitingMessage,
+  StatusLine,
 } from "./ask-thread";
 
 const PANEL =
@@ -51,7 +57,6 @@ const askViewReducer = (state: AskView, action: AskAction) =>
   askReducer({ state, action });
 
 const scrollMarks = ({ state }: { state: AskView }) => {
-  const indicators = askIndicators({ state });
   const answers = state.turns.flatMap((typed) => {
     const { answer } = shownTurn({ typed });
     return answer === null ? [] : [answer];
@@ -61,16 +66,17 @@ const scrollMarks = ({ state }: { state: AskView }) => {
     answers: answers.length,
     sources: answers.filter((answer) => answer.sources !== null).length,
     typed: state.turns.reduce((total, typed) => total + typed.shown, 0),
-    waiting: indicators.waiting,
-    searching: indicators.search !== null,
+    status: askStatus({ state }),
+    failures: state.turns.filter((typed) => shownTurn({ typed }).failure)
+      .length,
   };
 };
 
 export function AskWindow() {
   const [state, dispatch] = useReducer(askViewReducer, emptyAsk);
-  const plansUrl = useHigherPlansUrl();
   const [useScreenCapture, setUseScreenCapture] = useState(true);
-  const [webSearchEnabled, setWebSearchEnabled] = useState(false);
+  const picker = useAiPicker({ use: "ask" });
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const panel = useRef<HTMLDivElement>(null);
@@ -83,7 +89,8 @@ export function AskWindow() {
   const lastTick = useRef(0);
   const typingIdle = useRef(true);
 
-  const indicators = askIndicators({ state });
+  const status = askStatus({ state });
+  const locked = choiceLocked({ state });
   const showsResponse = hasResponse({ state });
 
   const adjustHeight = () => {
@@ -134,9 +141,20 @@ export function AskWindow() {
     const field = input.current;
     const text = field?.value.trim() || "Assist me";
     if (field) field.value = "";
+    setPickerOpen(false);
     window.api.ask
-      .sendQuestion({ text, useScreenCapture, webSearchEnabled })
+      .sendQuestion({ text, useScreenCapture })
       .catch(() => undefined);
+  };
+
+  const togglePicker = () => {
+    setPickerOpen((open) => !open);
+    requestAnimationFrame(adjustHeight);
+  };
+
+  const newChat = () => {
+    window.api.ask.newChat().catch(() => undefined);
+    focusInput();
   };
 
   const toggleScreenCapture = () => {
@@ -150,11 +168,7 @@ export function AskWindow() {
   useIpcEvent({
     channel: "ask:state-update",
     listener: (main) => {
-      dispatch({
-        kind: "main-state",
-        state: main,
-        plansUrl,
-      });
+      dispatch({ kind: "main-state", state: main });
       if (main.showTextInput) focusInput();
     },
   });
@@ -203,16 +217,12 @@ export function AskWindow() {
     const marks = scrollMarks({ state });
     const last = lastMarks.current;
     lastMarks.current = marks;
-    if (
-      marks.answers > last.answers ||
-      marks.waiting !== null ||
-      marks.searching
-    )
+    if (marks.answers > last.answers || marks.status !== null)
       followsThread.current = true;
     const added =
       marks.questions > last.questions ||
-      (marks.waiting !== null && marks.waiting !== last.waiting) ||
-      (marks.searching && !last.searching) ||
+      (marks.status !== null && marks.status !== last.status) ||
+      marks.failures > last.failures ||
       marks.sources > last.sources;
     if (added || (marks.typed > last.typed && followsThread.current))
       scrollToEnd();
@@ -277,7 +287,7 @@ export function AskWindow() {
             ]),
       ];
     });
-    if (indicators.waiting !== null) blocks.push({ kind: "waiting" });
+    if (status !== null) blocks.push({ kind: "waiting" });
     const text = conversationText({ blocks });
     void navigator.clipboard.writeText(text).then(
       () => setCopied(true),
@@ -305,6 +315,7 @@ export function AskWindow() {
           question={askQuestion({ state })}
           copied={copied}
           onCopy={copyConversation}
+          onNewChat={newChat}
           onClose={close}
         />
 
@@ -314,9 +325,8 @@ export function AskWindow() {
           onScroll={trackScroll}
         >
           {state.turns.map((typed) => {
-            const { id, question, screenshot, answer, interrupted } = shownTurn(
-              { typed },
-            );
+            const { id, question, screenshot, answer, interrupted, failure } =
+              shownTurn({ typed });
             return (
               <Fragment key={id}>
                 <QuestionMessage text={question} screenshot={screenshot} />
@@ -331,27 +341,42 @@ export function AskWindow() {
                   />
                 )}
                 {interrupted && <InterruptedLine />}
+                {failure !== null && (
+                  <FailureNoticeView
+                    className="mb-2.5"
+                    notice={askFailureNotice(failure)}
+                    onNewChat={newChat}
+                  />
+                )}
               </Fragment>
             );
           })}
-          {indicators.search !== null && (
-            <SearchLine status={indicators.search} />
-          )}
-          {indicators.waiting !== null && (
-            <WaitingMessage waiting={indicators.waiting} />
-          )}
+          {status !== null && <StatusLine text={status} />}
+          <output className="sr-only">{status ?? ""}</output>
         </div>
 
         <AskInput
           inputRef={input}
           visible={state.showTextInput}
           hasResponse={showsResponse}
-          webSearchEnabled={webSearchEnabled}
           useScreenCapture={useScreenCapture}
+          picker={
+            <AiChoiceButton
+              picker={picker}
+              use="ask"
+              open={pickerOpen && !locked}
+              locked={locked}
+              onToggle={togglePicker}
+            />
+          }
           onSend={send}
-          onToggleWebSearch={() => setWebSearchEnabled((enabled) => !enabled)}
           onToggleScreenCapture={toggleScreenCapture}
         />
+        {pickerOpen && !locked && state.showTextInput && (
+          <div className="border-t border-white-a15 px-5 py-3">
+            <AiChoicePanel picker={picker} use="ask" columns={2} />
+          </div>
+        )}
       </div>
     </div>
   );

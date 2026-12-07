@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   actionLists,
-  displayAction,
   emptySummary,
   hasAnyContent,
   insightsTitle,
@@ -85,16 +84,6 @@ describe("the insights", () => {
     });
 
     expect(state.allActions).toEqual([FOLLOW_UP, "Define X", SAY_NEXT]);
-  });
-
-  test("a search question shows only the part before the pipe, and is sent whole", () => {
-    expect(
-      displayAction({ action: "Search: pricing 🔍 | pricing page of ACME" }),
-    ).toBe("Search: pricing 🔍");
-    expect(displayAction({ action: "Search: pricing" })).toBe(
-      "Search: pricing",
-    );
-    expect(displayAction({ action: "Define | X" })).toBe("Define | X");
   });
 
   test("the stored conversation of a resumed session counts as first text and adds the fixed questions in order", () => {
@@ -229,9 +218,6 @@ describe("the insights title", () => {
     );
     expect(titleOf({ allSummary: [], allActions: ["Study Question 1"] })).toBe(
       "Educational Insights",
-    );
-    expect(titleOf({ allSummary: [], allActions: ["Search: anything"] })).toBe(
-      "Sales Insights",
     );
     expect(titleOf({ allSummary: [], allActions: [SAY_NEXT] })).toBe(
       "Summary Insights",

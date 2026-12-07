@@ -55,6 +55,7 @@ beforeEach(async () => {
     }),
     askService,
     aiSettings,
+    credits: { get: () => null },
     listenService,
     dashboardUrl: null,
   });

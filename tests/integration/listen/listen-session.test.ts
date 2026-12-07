@@ -546,11 +546,13 @@ describe("Live transcription", () => {
     ]);
   });
 
-  test("a lease refused for the audio quota stops listening and reports it", async () => {
+  test("a lease refused for Credits stops listening and tells the Listen window", async () => {
     w.whisperApp.refuseLeasesWith({
       status: 429,
       body: {
+        ok: false,
         code: "STT_AUDIO_QUOTA_EXCEEDED",
+        message: "Out of Credits",
         resetAt: "2026-11-29T00:00:00.000Z",
       },
     });
@@ -558,21 +560,19 @@ describe("Live transcription", () => {
     await w.listenService.act({ action: "start" });
 
     await vi.waitFor(() =>
-      expect(sentTo("header", "stt:quota-exceeded")).toEqual([
-        { resetAt: "2026-11-29T00:00:00.000Z" },
-      ]),
+      expect(sentTo("listen", "listen:out-of-credits")).toHaveLength(1),
     );
     expect(sentTo("header", "listen:change-session-result")).toEqual([
       {
         success: false,
         nextStatus: "beforeSession",
-        error: "STT_AUDIO_QUOTA_EXCEEDED",
+        error: "out_of_credits",
       },
     ]);
     expect(w.listenService.isListening()).toBe(false);
   });
 
-  test("Soniox refusing an open stream ends the session without a quota message", async () => {
+  test("Soniox refusing an open stream ends the session without an out-of-Credits message", async () => {
     await w.listenService.act({ action: "start" });
 
     soniox.latestOf("me").send({
@@ -583,7 +583,7 @@ describe("Live transcription", () => {
     soniox.latestOf("me").close({ code: 1011, reason: "restart" });
 
     await vi.waitFor(() => expect(w.listenService.isListening()).toBe(false));
-    expect(sentTo("header", "stt:quota-exceeded")).toEqual([]);
+    expect(sentTo("listen", "listen:out-of-credits")).toEqual([]);
   });
 });
 
@@ -639,11 +639,7 @@ describe("Live insights", () => {
     });
     expect(analysis).toMatchObject({
       summary: ["Budget is tight this quarter"],
-      actions: [
-        "❓ Who owns the launch?",
-        "📘 Define OKR",
-        "🌐 Search: market size 2026",
-      ],
+      actions: ["❓ Who owns the launch?", "📘 Define OKR"],
       followUps: [
         "✉️ Draft a follow-up email",
         "✅ Generate action items",
@@ -675,11 +671,7 @@ describe("Live insights", () => {
       session_id: sessionId,
       payload: {
         summary: ["Budget is tight this quarter"],
-        actions: [
-          "❓ Who owns the launch?",
-          "📘 Define OKR",
-          "🌐 Search: market size 2026",
-        ],
+        actions: ["❓ Who owns the launch?", "📘 Define OKR"],
         sections: [],
       },
     });

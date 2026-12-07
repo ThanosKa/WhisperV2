@@ -27,7 +27,6 @@ export type CloudPlan = {
   displayName?: string | null | undefined;
   email?: string | null | undefined;
   plan?: string | null | undefined;
-  apiQuota?: unknown;
 };
 
 export function mergeCloudPlan<Row extends UserRow>({
@@ -38,14 +37,12 @@ export function mergeCloudPlan<Row extends UserRow>({
   cloud: CloudPlan | null | undefined;
 }) {
   if (!cloud || !cloud.plan) return row;
-  if (row)
-    return { ...row, plan: cloud.plan, apiQuota: cloud.apiQuota || null };
+  if (row) return { ...row, plan: cloud.plan };
   return {
     uid: cloud.uid,
     display_name: cloud.displayName || "",
     email: cloud.email || "",
     plan: cloud.plan,
-    apiQuota: cloud.apiQuota || null,
   };
 }
 

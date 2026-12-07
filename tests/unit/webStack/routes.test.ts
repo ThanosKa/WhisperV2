@@ -755,7 +755,6 @@ describe("routes on SQLite only", () => {
       uid: "ann",
       name: "Ann",
       plan: "pro",
-      apiQuota: { daily: 100 },
     });
 
     expect((await call("/api/me")).body).toEqual({

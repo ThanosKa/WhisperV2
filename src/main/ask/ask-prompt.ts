@@ -12,7 +12,6 @@ export type Intent =
   | "actions"
   | "summary"
   | "recap"
-  | "search"
   | "define"
   | "question"
   | "buyer_question"
@@ -27,16 +26,11 @@ export type Intent =
 
 type ProfileTable = Partial<Record<Intent, string>>;
 
-const SEARCH_PILL = `${PREFIX.search}:`;
-
 export type ParsedPrompt = { intent: Intent | null; query: string };
 
 export function parsePrompt({ prompt }: { prompt: string }): ParsedPrompt {
   const raw = prompt.trim();
-  const intent = intentOf({ raw });
-  if (!raw.startsWith(SEARCH_PILL)) return { intent, query: raw };
-  const [label = "", query] = raw.slice(SEARCH_PILL.length).trim().split("|");
-  return { intent, query: (query ?? label).trim() };
+  return { intent: intentOf({ raw }), query: raw };
 }
 
 const FIXED_INTENTS = new Map<string, Intent>([
@@ -48,9 +42,7 @@ const FIXED_INTENTS = new Map<string, Intent>([
   [FIXED_PROMPTS.recap, "recap"],
 ]);
 
-const SEARCH = /^[\u{1F310}\u{1F30D}\u{1F30E}\u{1F30F}]?\s*Search:/iu;
-
-const PILL_INTENTS: [kind: Exclude<PillKind, "search">, intent: Intent][] = [
+const PILL_INTENTS: [kind: PillKind, intent: Intent][] = [
   ["define", "define"],
   ["salesFollowUp", "followup"],
   ["objection", "objection"],
@@ -66,7 +58,6 @@ const PILL_INTENTS: [kind: Exclude<PillKind, "search">, intent: Intent][] = [
 function intentOf({ raw }: { raw: string }): Intent | null {
   const fixed = FIXED_INTENTS.get(raw);
   if (fixed !== undefined) return fixed;
-  if (SEARCH.test(raw)) return "search";
   const pill = PILL_INTENTS.find(([kind]) => raw.startsWith(PREFIX[kind]));
   if (pill !== undefined) return pill[1];
 
@@ -101,7 +92,6 @@ export function resolveProfileForIntent({
       summary: "meeting_summary",
       recap: "meeting_recap",
       email: "meeting_email",
-      search: "meeting_search",
     },
     sales: {
       next: "sales_next",
@@ -115,7 +105,6 @@ export function resolveProfileForIntent({
       summary: "sales_summary",
       recap: "sales_recap",
       email: "sales_email",
-      search: "sales_search",
     },
     recruiting: {
       next: "recruiting_should_say_next",
@@ -129,7 +118,6 @@ export function resolveProfileForIntent({
       summary: "recruiting_summary",
       recap: "recruiting_recap",
       email: "recruiting_email",
-      search: "recruiting_search",
     },
     customer_support: {
       next: "customer_support_next",
@@ -143,7 +131,6 @@ export function resolveProfileForIntent({
       summary: "customer_support_summary",
       recap: "customer_support_recap",
       email: "customer_support_email",
-      search: "customer_support_search",
     },
     school: {
       next: "school_next",
@@ -157,7 +144,6 @@ export function resolveProfileForIntent({
       summary: "school_summary",
       recap: "school_recap",
       email: "school_email",
-      search: "school_search",
     },
   };
 

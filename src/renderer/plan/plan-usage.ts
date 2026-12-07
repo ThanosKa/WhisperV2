@@ -1,12 +1,15 @@
-import type { EventArgs } from "@/shared/ipc-channels";
+import {
+  creditLines,
+  creditsText,
+  type CreditLine,
+} from "@/renderer/shared/credits-text";
+import type { Credits } from "@/shared/credits";
 import type { UserState } from "@/shared/ipc-types";
-import { PLAN_LABELS, withResponseQuota, type Plan } from "@/shared/plan";
+import { PLAN_LABELS, type Plan } from "@/shared/plan";
 
 export type PlanState =
   | { kind: "loading" }
   | { kind: "loaded"; plan: Plan | null };
-
-export type QuotaUpdate = EventArgs["quota:update"][0];
 
 export const loadingPlanState: PlanState = { kind: "loading" };
 
@@ -28,58 +31,33 @@ export const applyCurrentUser = ({
 }): PlanState =>
   state.kind === "loaded" ? state : applyUserState({ userState });
 
-export function applyQuotaUpdate({
-  state,
-  update,
-}: {
-  state: PlanState;
-  update: QuotaUpdate;
-}): PlanState {
-  if (state.kind === "loading" || state.plan === null) return state;
-  return {
-    kind: "loaded",
-    plan: withResponseQuota({ plan: state.plan, quota: update }),
-  };
-}
-
 export type PlanTexts =
   | { kind: "loading" }
   | {
       kind: "shown";
-      primary: string;
-      secondary: string | null;
-      meeting: string | null;
+      balance: string;
+      lines: CreditLine[];
+      plan: string | null;
+      upgrade: boolean;
     };
 
-function meetingText({ seconds }: { seconds: number }): string {
-  const minutes = Math.floor(seconds / 60);
-  if (minutes >= 60)
-    return `Meeting Time: ${Math.floor(minutes / 60)}h ${minutes % 60}m remaining`;
-  return `Meeting Time: ${minutes}m remaining`;
-}
-
-export function planTexts({ state }: { state: PlanState }): PlanTexts {
+export function planTexts({
+  state,
+  credits,
+}: {
+  state: PlanState;
+  credits: Credits | null;
+}): PlanTexts {
   if (state.kind === "loading") return { kind: "loading" };
   const { plan } = state;
-  if (plan === null)
-    return {
-      kind: "shown",
-      primary: "Plan details are not available right now.",
-      secondary: null,
-      meeting: null,
-    };
-  const { name, limits } = plan;
-  if (limits === null)
-    return {
-      kind: "shown",
-      primary: `The ${PLAN_LABELS[name]} plan's limits are not available right now.`,
-      secondary: null,
-      meeting: null,
-    };
   return {
     kind: "shown",
-    primary: `You have ${limits.responses.remaining} responses left.`,
-    secondary: `The ${PLAN_LABELS[name]} plan is limited to ${limits.responses.limit} responses per day.`,
-    meeting: meetingText({ seconds: limits.listening.remaining }),
+    balance:
+      credits === null
+        ? "Your Credits balance is not available right now."
+        : creditsText(credits.balance),
+    lines: credits === null ? [] : creditLines({ credits }),
+    plan: plan === null ? null : `${PLAN_LABELS[plan.name]} plan`,
+    upgrade: plan?.name === "free",
   };
 }

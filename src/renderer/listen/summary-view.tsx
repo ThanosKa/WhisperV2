@@ -1,7 +1,6 @@
 import type { RefObject } from "react";
 import {
   actionLists,
-  displayAction,
   hasAnyContent,
   insightsTitle,
   type SummaryState,
@@ -82,7 +81,7 @@ export function SummaryView({
               className={SUGGESTED}
               onClick={() => onAsk({ text: action })}
             >
-              {displayAction({ action })}
+              {action}
             </button>
           ))}
         </div>

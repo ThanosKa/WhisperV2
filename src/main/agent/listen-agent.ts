@@ -37,14 +37,18 @@ function userContent(ask: ListenAsk): string {
   }
 }
 
+export const LISTEN_AGENT_TIMEOUT_MS = 180_000;
+
 export type ListenAgent = ReturnType<typeof createListenAgent>;
 
 export function createListenAgent({
   client,
   settings,
+  timeoutMs = LISTEN_AGENT_TIMEOUT_MS,
 }: {
   client: Pick<AgentClient, "call">;
   settings: Pick<AiSettingsStore, "get">;
+  timeoutMs?: number;
 }) {
   return {
     answer: async (ask: ListenAsk): Promise<ListenAnswer> => {
@@ -63,7 +67,7 @@ export function createListenAgent({
           promptVersion: PROMPT_VERSION_OF[ask.kind],
           messages: [{ role: "user", content: userContent(ask) }],
         },
-        signal: new AbortController().signal,
+        signal: AbortSignal.timeout(timeoutMs),
       });
       switch (result.kind) {
         case "done":
@@ -91,7 +95,10 @@ export function createListenAgent({
         case "aborted":
           return {
             kind: "failed",
-            failure: { code: "network", message: "The request was cancelled." },
+            failure: {
+              code: "network",
+              message: "The server did not answer in time.",
+            },
           };
         default: {
           const _exhaustive: never = result;

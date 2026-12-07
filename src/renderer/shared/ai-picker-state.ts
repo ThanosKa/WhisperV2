@@ -101,3 +101,15 @@ export const applyLoaded = ({
   result.kind === "loaded"
     ? { kind: "loaded", settings: result.settings, saveFailed: false }
     : { kind: "failed", code: result.failure.code };
+
+export const applyChanged = ({
+  state,
+  settings,
+}: {
+  state: PickerState;
+  settings: AiSettings;
+}): PickerState => ({
+  kind: "loaded",
+  settings,
+  saveFailed: state.kind === "loaded" && state.saveFailed,
+});

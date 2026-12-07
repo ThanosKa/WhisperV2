@@ -20,6 +20,7 @@ const channels = [
   ["get-current-user", "auth:get-current-user"],
   ["start-webapp-auth", "auth:start-webapp-auth"],
   ["sign-out", "settings:sign-out"],
+  ["listen:out-of-credits", "listen:transcription-stopped"],
   ["ask:sendQuestionFromAsk", "ask:send-question"],
   ["ask:sendQuestionFromSummary", "listen:send-question-from-summary"],
   ["ask:toggleAskButton", "ask:toggle"],

@@ -6,6 +6,7 @@ import {
   type TranscriptEvent,
 } from "@/main/listen/stt/audio-streams";
 import type { CurrentUser } from "@/main/auth/current-user";
+import type { TranscriptionStop } from "@/shared/ipc-channels";
 import { createLeaseClient } from "@/main/listen/stt/lease-client";
 import { createSystemAudioDump } from "@/main/listen/stt/system-audio-dump";
 import {
@@ -51,6 +52,7 @@ const outOfCreditsRefusal = {
   body: {
     ok: false,
     code: "STT_AUDIO_QUOTA_EXCEEDED",
+    reason: "out_of_credits",
     message: "Out of Credits",
     resetAt: "2026-12-07T00:00:00.000Z",
   },
@@ -78,7 +80,7 @@ let soniox: FakeSoniox;
 let whisperApp: FakeWhisperApp;
 let streams: AudioStreams;
 let transcripts: TranscriptEvent[];
-let outOfCreditsReports: number;
+let quotaReports: TranscriptionStop[];
 let systemAudio: string[];
 
 const build = ({
@@ -106,7 +108,7 @@ const build = ({
     events: {
       onTranscript: (event) => transcripts.push(event),
       onSystemAudio: (data) => systemAudio.push(data),
-      onOutOfCredits: () => (outOfCreditsReports += 1),
+      onQuotaExceeded: (reason) => quotaReports.push(reason),
     },
   });
   return streams;
@@ -151,7 +153,7 @@ const untilTrueWithoutMovingFakeTimers = async (done: () => boolean) => {
 beforeEach(async () => {
   soniox = await startFakeSoniox();
   transcripts = [];
-  outOfCreditsReports = 0;
+  quotaReports = [];
   systemAudio = [];
 });
 
@@ -181,12 +183,29 @@ describe("start", () => {
     expect(streams.isListening()).toBe(false);
   });
 
-  test("a lease refused for Credits is answered, not reported through onOutOfCredits", async () => {
+  test("a lease refused for Credits is answered, not reported through onQuotaExceeded", async () => {
     build();
     whisperApp.refuseLeasesWith(outOfCreditsRefusal);
 
-    expect(await streams.start()).toEqual({ kind: "outOfCredits" });
-    expect(outOfCreditsReports).toBe(0);
+    expect(await streams.start()).toEqual({
+      kind: "quotaExceeded",
+      reason: "out_of_credits",
+    });
+    expect(quotaReports).toEqual([]);
+    expect(soniox.connections).toHaveLength(0);
+  });
+
+  test("a lease refused with no reason is read as today's limit", async () => {
+    build();
+    whisperApp.refuseLeasesWith({
+      status: 429,
+      body: { ok: false, code: "STT_AUDIO_QUOTA_EXCEEDED", message: "Limit" },
+    });
+
+    expect(await streams.start()).toEqual({
+      kind: "quotaExceeded",
+      reason: "daily_limit",
+    });
     expect(soniox.connections).toHaveLength(0);
   });
 
@@ -431,7 +450,7 @@ describe("lease switch", () => {
 
     soniox.expireLease({ stream: "me" });
 
-    await vi.waitFor(() => expect(outOfCreditsReports).toBe(1));
+    await vi.waitFor(() => expect(quotaReports).toEqual(["out_of_credits"]));
     expect(streams.isListening()).toBe(false);
     expect(soniox.connections).toHaveLength(2);
   });

@@ -75,10 +75,11 @@ function eventsIn(world: World): ListenEvent[] {
     events.push(
       { kind: "leaseStarted" },
       { kind: "leaseRefused" },
-      { kind: "outOfCredits" },
+      { kind: "quotaExceeded", reason: "out_of_credits" },
     );
   if (world.asking === "cancelled") events.push({ kind: "cancelled" });
-  if (world.lease === "open") events.push({ kind: "outOfCredits" });
+  if (world.lease === "open")
+    events.push({ kind: "quotaExceeded", reason: "daily_limit" });
   if (world.closing) events.push({ kind: "streamsClosed" });
   return events;
 }
@@ -109,7 +110,7 @@ function apply(world: World, event: ListenEvent) {
         : world.opening,
     asking:
       ["leaseStarted", "leaseRefused", "cancelled"].includes(event.kind) ||
-      (event.kind === "outOfCredits" && world.asking === "yes")
+      (event.kind === "quotaExceeded" && world.asking === "yes")
         ? "no"
         : world.asking,
     closing: event.kind === "streamsClosed" ? false : world.closing,

@@ -286,7 +286,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
       const insights = createInsightsService({
         listenAgent: createListenAgent({
           client: createAgentClient(whisperAppClient),
-          settings: createAiSettings(whisperAppClient),
+          settings: createAiSettings({ ...whisperAppClient, windows }),
         }),
         sessions: repositories.session,
         conversations: repositories.conversations,
@@ -622,6 +622,7 @@ describe("/api/settings/ai, WhisperAPP src/app/api/settings/ai/route.ts", () => 
       apiBaseUrl: whisperApp.baseUrl,
       fetch: desktopFetch(),
       currentUser: () => signedIn,
+      windows: createWindowsRecorder(),
     });
 
   test("GET sends the session header and reads { success: true, data: { ask, listen, allowedModels } }", async () => {
@@ -761,7 +762,45 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
             audioSecondsRemaining: 0,
           },
         },
-        answer: { kind: "outOfCredits" },
+        answer: { kind: "quotaExceeded", reason: "daily_limit" },
+      },
+      {
+        refusal: {
+          status: 429,
+          body: {
+            ok: false,
+            code: "STT_AUDIO_QUOTA_EXCEEDED",
+            reason: "out_of_credits",
+            message: "Transcription stopped",
+            resetAt: "2026-12-06T00:00:00.000Z",
+          },
+        },
+        answer: { kind: "quotaExceeded", reason: "out_of_credits" },
+      },
+      {
+        refusal: {
+          status: 429,
+          body: {
+            ok: false,
+            code: "STT_AUDIO_QUOTA_EXCEEDED",
+            reason: "daily_limit",
+            message: "Transcription stopped",
+            resetAt: "2026-12-06T00:00:00.000Z",
+          },
+        },
+        answer: { kind: "quotaExceeded", reason: "daily_limit" },
+      },
+      {
+        refusal: {
+          status: 429,
+          body: {
+            ok: false,
+            code: "STT_AUDIO_QUOTA_EXCEEDED",
+            reason: "some_new_reason",
+            message: "Transcription stopped",
+          },
+        },
+        answer: { kind: "quotaExceeded", reason: "daily_limit" },
       },
       {
         refusal: {

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ReadCurrentUser } from "@/main/auth/current-user";
 import { errorMessage } from "@/main/logger/errors";
 import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
+import type { Windows } from "@/main/window/window-manager";
 import {
   AiSettingsSchema,
   type AiSettings,
@@ -21,12 +22,15 @@ export function createAiSettings({
   apiBaseUrl,
   fetch,
   currentUser,
+  windows,
 }: {
   apiBaseUrl: string;
   fetch: Fetch;
   currentUser: ReadCurrentUser;
+  windows: Pick<Windows, "broadcast">;
 }) {
   let cached: { sessionUuid: string; settings: AiSettings } | null = null;
+  let queue: Promise<unknown> = Promise.resolve();
 
   async function exchange({
     sessionUuid,
@@ -79,10 +83,14 @@ export function createAiSettings({
       };
     }
     cached = { sessionUuid, settings: reply.data.data };
+    windows.broadcast({
+      channel: "settings:ai-changed",
+      args: [cached.settings],
+    });
     return { kind: "loaded", settings: reply.data.data };
   }
 
-  async function load({
+  async function loadNow({
     change,
     fresh,
   }: {
@@ -103,9 +111,25 @@ export function createAiSettings({
     return exchange({ sessionUuid: session.sessionUuid, change });
   }
 
+  function loadInOrder(request: {
+    change: AiSettingsChange | null;
+    fresh: boolean;
+  }): Promise<AiSettingsResult> {
+    const result = queue.then(() => loadNow(request));
+    queue = result.catch(() => undefined);
+    return result;
+  }
+
+  const refresh = () => loadInOrder({ change: null, fresh: true });
+
   return {
-    get: () => load({ change: null, fresh: false }),
-    refresh: () => load({ change: null, fresh: true }),
-    set: (change: AiSettingsChange) => load({ change, fresh: true }),
+    get: () => loadInOrder({ change: null, fresh: false }),
+    refresh,
+    set: async (change: AiSettingsChange): Promise<AiSettingsResult> => {
+      const saved = await loadInOrder({ change, fresh: true });
+      if (saved.kind === "failed" && saved.failure.code === "model_not_allowed")
+        void refresh();
+      return saved;
+    },
   };
 }

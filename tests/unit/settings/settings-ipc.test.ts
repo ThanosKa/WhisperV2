@@ -32,8 +32,12 @@ beforeEach(() => {
         profile: { uid: "ann" },
       }) as const,
   };
-  credits = createCredits({ ...whisperApp, windows: createWindowsRecorder() });
-  registerSettingsIpc({ aiSettings: createAiSettings(whisperApp), credits });
+  const windows = createWindowsRecorder();
+  credits = createCredits({ ...whisperApp, windows });
+  registerSettingsIpc({
+    aiSettings: createAiSettings({ ...whisperApp, windows }),
+    credits,
+  });
 });
 
 const invoke = (channel: string, ...args: unknown[]) =>

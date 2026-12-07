@@ -115,17 +115,26 @@ describe("a failed Listen insight", () => {
 });
 
 describe("the Listen window's notice", () => {
-  test("out of Credits for transcription wins over a failed insight", () => {
-    expect(listenNotice({ outOfCredits: true, failure: "upstream" })).toEqual({
+  test("out of Credits for transcription wins over a failed insight, with Buy Credits", () => {
+    expect(
+      listenNotice({ stopped: "out_of_credits", failure: "upstream" }),
+    ).toEqual({
       text: "Transcription stopped: out of Credits",
       action: "buy_credits",
     });
   });
 
+  test("today's transcription limit says so, with no Buy Credits", () => {
+    expect(listenNotice({ stopped: "daily_limit", failure: null })).toEqual({
+      text: "Transcription stopped: you reached today's transcription limit. It resets tomorrow.",
+      action: null,
+    });
+  });
+
   test("shows a failed insight, or nothing when all is well", () => {
-    expect(listenNotice({ outOfCredits: false, failure: "network" })).toEqual(
+    expect(listenNotice({ stopped: null, failure: "network" })).toEqual(
       listenFailureNotice("network"),
     );
-    expect(listenNotice({ outOfCredits: false, failure: null })).toBeNull();
+    expect(listenNotice({ stopped: null, failure: null })).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import type { AgentFailureCode } from "@/shared/agent-contract";
+import type { TranscriptionStop } from "@/shared/ipc-channels";
 
 export type FailureAction = "buy_credits" | "upgrade" | "new_chat" | "sign_in";
 
@@ -74,7 +75,17 @@ const LISTEN_NOTICES = {
 export const listenFailureNotice = (code: AgentFailureCode): FailureNotice =>
   LISTEN_NOTICES[code];
 
-export const TRANSCRIPTION_STOPPED: FailureNotice = {
-  text: "Transcription stopped: out of Credits",
-  action: "buy_credits",
-};
+const TRANSCRIPTION_STOPPED = {
+  out_of_credits: {
+    text: "Transcription stopped: out of Credits",
+    action: "buy_credits",
+  },
+  daily_limit: {
+    text: "Transcription stopped: you reached today's transcription limit. It resets tomorrow.",
+    action: null,
+  },
+} as const satisfies Record<TranscriptionStop, FailureNotice>;
+
+export const transcriptionStoppedNotice = (
+  reason: TranscriptionStop,
+): FailureNotice => TRANSCRIPTION_STOPPED[reason];

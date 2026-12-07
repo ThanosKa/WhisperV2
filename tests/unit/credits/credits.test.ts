@@ -39,6 +39,29 @@ const setup = () => {
 const planGrant = DEFAULT_CREDITS.grants[0];
 
 describe("Credits", () => {
+  test("another account's balance is cleared before the new one is read, and signing out clears it", async () => {
+    const { credits, shown } = setup();
+    await credits.refresh();
+
+    user = {
+      kind: "signedIn",
+      sessionUuid: "session-2",
+      profile: { uid: "bob" },
+    };
+    const reading = credits.refresh();
+    expect(credits.get()).toBeNull();
+    await reading;
+    user = { kind: "signedOut" };
+    await credits.refresh();
+
+    expect(shown().map(([credits]) => credits?.balance ?? null)).toEqual([
+      DEFAULT_CREDITS.balance,
+      null,
+      DEFAULT_CREDITS.balance,
+      null,
+    ]);
+  });
+
   test("a refresh tells every window the balance and its grants", async () => {
     const { credits, shown } = setup();
 

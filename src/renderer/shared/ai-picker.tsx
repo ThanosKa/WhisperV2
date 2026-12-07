@@ -6,6 +6,7 @@ import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { AiChoice } from "@/shared/agent-contract";
 import {
   EFFORT_OPTIONS,
+  applyChanged,
   applyLoaded,
   applySaved,
   choiceLabel,
@@ -34,6 +35,11 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
   useIpcEvent({
     channel: "auth:user-state-changed",
     listener: () => void load(),
+  });
+  useIpcEvent({
+    channel: "settings:ai-changed",
+    listener: (settings) =>
+      setState((state) => applyChanged({ state, settings })),
   });
 
   const choose = (choice: Partial<AiChoice>) => {

@@ -29,7 +29,7 @@ describe("the session", () => {
       sessionChange({
         wasActive: true,
         isActive: false,
-        mode: "outOfCredits",
+        mode: "transcriptionStopped",
       }),
     ).toEqual({ kind: "ended" });
   });

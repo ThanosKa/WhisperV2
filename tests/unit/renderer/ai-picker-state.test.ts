@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { AiSettings } from "@/shared/agent-contract";
 import {
   EFFORT_OPTIONS,
+  applyChanged,
   applyLoaded,
   applySaved,
   choiceLabel,
@@ -131,5 +132,34 @@ describe("the saved and loaded choice", () => {
         },
       }),
     ).toEqual({ kind: "failed", code: "signed_out" });
+  });
+});
+
+describe("settings that main reads again", () => {
+  const pro: AiSettings = {
+    ...free,
+    ask: { model: "claude-opus-5-5", effort: "high" },
+    allowedModels: ["claude-opus-5-5", ...free.allowedModels],
+  };
+
+  test("replace what a loading or loaded picker shows", () => {
+    expect(applyChanged({ state: { kind: "loading" }, settings: pro })).toEqual(
+      { kind: "loaded", settings: pro, saveFailed: false },
+    );
+    expect(
+      applyChanged({
+        state: { kind: "loaded", settings: free, saveFailed: false },
+        settings: pro,
+      }),
+    ).toEqual({ kind: "loaded", settings: pro, saveFailed: false });
+  });
+
+  test("keep a failed save's message, so the refused choice is still explained", () => {
+    expect(
+      applyChanged({
+        state: { kind: "loaded", settings: free, saveFailed: true },
+        settings: free,
+      }),
+    ).toEqual({ kind: "loaded", settings: free, saveFailed: true });
   });
 });

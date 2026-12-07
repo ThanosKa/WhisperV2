@@ -546,33 +546,39 @@ describe("Live transcription", () => {
     ]);
   });
 
-  test("a lease refused for Credits stops listening and tells the Listen window", async () => {
-    w.whisperApp.refuseLeasesWith({
-      status: 429,
-      body: {
-        ok: false,
-        code: "STT_AUDIO_QUOTA_EXCEEDED",
-        message: "Out of Credits",
-        resetAt: "2026-11-29T00:00:00.000Z",
-      },
-    });
+  test.each([
+    { reason: "out_of_credits", told: "out_of_credits" },
+    { reason: "daily_limit", told: "daily_limit" },
+    { reason: undefined, told: "daily_limit" },
+  ])(
+    "a lease refused with reason $reason stops listening and tells the Listen window $told",
+    async ({ reason, told }) => {
+      w.whisperApp.refuseLeasesWith({
+        status: 429,
+        body: {
+          ok: false,
+          code: "STT_AUDIO_QUOTA_EXCEEDED",
+          reason,
+          message: "Transcription stopped",
+          resetAt: "2026-11-29T00:00:00.000Z",
+        },
+      });
 
-    await w.listenService.act({ action: "start" });
+      await w.listenService.act({ action: "start" });
 
-    await vi.waitFor(() =>
-      expect(sentTo("listen", "listen:out-of-credits")).toHaveLength(1),
-    );
-    expect(sentTo("header", "listen:change-session-result")).toEqual([
-      {
-        success: false,
-        nextStatus: "beforeSession",
-        error: "out_of_credits",
-      },
-    ]);
-    expect(w.listenService.isListening()).toBe(false);
-  });
+      await vi.waitFor(() =>
+        expect(sentTo("listen", "listen:transcription-stopped")).toEqual([
+          told,
+        ]),
+      );
+      expect(sentTo("header", "listen:change-session-result")).toEqual([
+        { success: false, nextStatus: "beforeSession", error: told },
+      ]);
+      expect(w.listenService.isListening()).toBe(false);
+    },
+  );
 
-  test("Soniox refusing an open stream ends the session without an out-of-Credits message", async () => {
+  test("Soniox refusing an open stream ends the session without a transcription-stopped message", async () => {
     await w.listenService.act({ action: "start" });
 
     soniox.latestOf("me").send({
@@ -583,7 +589,7 @@ describe("Live transcription", () => {
     soniox.latestOf("me").close({ code: 1011, reason: "restart" });
 
     await vi.waitFor(() => expect(w.listenService.isListening()).toBe(false));
-    expect(sentTo("listen", "listen:out-of-credits")).toEqual([]);
+    expect(sentTo("listen", "listen:transcription-stopped")).toEqual([]);
   });
 });
 

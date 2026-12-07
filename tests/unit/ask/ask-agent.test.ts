@@ -14,7 +14,8 @@ import {
   thinkingEvent,
   toolCallEvent,
 } from "@/tests/support/agent-events";
-import { createAskSetup, lastQuestion } from "./ask-setup";
+import type { CurrentUser } from "@/main/auth/current-user";
+import { ann, createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
@@ -145,6 +146,23 @@ describe("an Ask chat", () => {
       text: "Part one.\n\nPart two.",
       citations: [],
     });
+  });
+});
+
+test("a paused answer with nothing in it stops instead of asking again", async () => {
+  ask.answerWith([
+    doneEvent({ assistantContent: [], stopReason: "pause_turn" }),
+  ]);
+  ask.answerWith(answer("Never asked for."));
+
+  await expect(typeInAsk("A long search")).resolves.toMatchObject({
+    success: false,
+  });
+
+  expect(ask.sent()).toHaveLength(1);
+  expect(ask.lastTurn().answer).toMatchObject({
+    kind: "failed",
+    code: "bad_response",
   });
 });
 
@@ -389,6 +407,13 @@ describe("compaction", () => {
       full?.messages.at(-1),
     ]);
     expect(lastQuestion(retry ?? ask.lastSent()).text).toBe("One more?");
+    expect(
+      ask
+        .savedSessions()
+        .flatMap(({ messages }) => messages)
+        .filter(({ role }) => role === "user")
+        .map(({ content }) => content),
+    ).toEqual(["Earlier question", "One more?"]);
     expect(storedChat().slice(-3)).toEqual([
       { role: "assistant", content: [COMPACTION_BLOCK] },
       full?.messages.at(-1),
@@ -759,6 +784,81 @@ describe("the AI settings", () => {
       kind: "failed",
       code: "rejected",
       error: "Server error",
+    });
+  });
+});
+
+describe("a change of account or plan", () => {
+  const bob: CurrentUser = {
+    kind: "signedIn",
+    sessionUuid: "bob-session",
+    profile: { uid: "bob" },
+  };
+
+  test("signing in as someone else ends the chat, so nothing of it is sent for them", async () => {
+    ask.answerWith(answer("Ann's answer."));
+    await typeInAsk("Ann's question");
+
+    ask.user.current = bob;
+    await typeInAsk("Bob's question");
+
+    const [first, second] = ask.sent();
+    expect(second?.conversationId).not.toBe(first?.conversationId);
+    expect(second?.messages).toHaveLength(1);
+    expect(lastQuestion(ask.lastSent()).text).toBe("Bob's question");
+  });
+
+  test("signing out ends the chat, even when the same person signs back in", async () => {
+    await typeInAsk("Before");
+
+    ask.user.current = { kind: "signedOut" };
+    await typeInAsk("While signed out");
+    ask.user.current = ann;
+    await typeInAsk("After");
+
+    expect(ask.sent()).toHaveLength(2);
+    expect(ask.lastSent().messages).toHaveLength(1);
+  });
+
+  test("model_not_allowed reloads the settings and Credits, ends the chat, and the next question uses the server's model", async () => {
+    await typeInAsk("One");
+    ask.server.aiSettings = {
+      ...ask.server.aiSettings,
+      ask: { model: "claude-haiku-5-5", effort: "low" },
+      allowedModels: ["claude-haiku-5-5"],
+    };
+    ask.answerWith([errorEvent("model_not_allowed")]);
+    await typeInAsk("Two");
+
+    await typeInAsk("Three");
+
+    expect(ask.sent().map(({ model }) => model)).toEqual([
+      "claude-opus-5-5",
+      "claude-opus-5-5",
+      "claude-haiku-5-5",
+    ]);
+    expect(ask.lastSent().messages).toHaveLength(1);
+    expect(ask.server.requests).toContain("GET /api/credits");
+    expect(
+      ask.windows
+        .argsSentTo({ window: "settings", channel: "settings:ai-changed" })
+        .at(-1),
+    ).toEqual([ask.server.aiSettings]);
+  });
+
+  test("a question asked while a model choice is still saving waits for the save", async () => {
+    await ask.aiSettings.get();
+    const saving = ask.aiSettings.set({
+      ask: { model: "claude-sonnet-5-5", effort: "high" },
+      listen: { model: "claude-haiku-5-5", effort: "low" },
+    });
+
+    await typeInAsk("Hi");
+
+    await expect(saving).resolves.toMatchObject({ kind: "loaded" });
+    expect(ask.firstSent()).toMatchObject({
+      model: "claude-sonnet-5-5",
+      effort: "high",
     });
   });
 });

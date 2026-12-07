@@ -49,15 +49,15 @@ type AudioContent = { data: string; mimeType?: string | undefined };
 
 type LeaseOutcome = Extract<
   ListenEvent,
-  { kind: "leaseStarted" | "leaseRefused" | "cancelled" | "outOfCredits" }
+  { kind: "leaseStarted" | "leaseRefused" | "cancelled" | "quotaExceeded" }
 >;
 
 const startRefusal = (
   result: Exclude<StartResult, { kind: "started" | "cancelled" }>,
 ) => {
   switch (result.kind) {
-    case "outOfCredits":
-      return "STT lease refused: out of Credits";
+    case "quotaExceeded":
+      return `STT lease refused: ${result.reason}`;
     case "leaseLimit":
       return "STT lease refused: too many open leases";
     case "signedOut":
@@ -240,9 +240,12 @@ export function createListenService({
           return { kind: "leaseStarted" };
         case "cancelled":
           return { kind: "cancelled" };
-        case "outOfCredits":
-          log.info({ sessionId: currentSessionId() }, "STT out of Credits");
-          return { kind: "outOfCredits" };
+        case "quotaExceeded":
+          log.info(
+            { sessionId: currentSessionId(), reason: result.reason },
+            "STT lease refused",
+          );
+          return { kind: "quotaExceeded", reason: result.reason };
         case "leaseLimit":
         case "signedOut":
         case "failed":
@@ -436,11 +439,11 @@ export function createListenService({
           channel: "listen:change-session-result",
           args: [effect.result],
         });
-      case "tellOutOfCredits":
+      case "tellTranscriptionStopped":
         return windows.send({
           window: "listen",
-          channel: "listen:out-of-credits",
-          args: [],
+          channel: "listen:transcription-stopped",
+          args: [effect.reason],
         });
       case "offerStranded":
         return notifyHeaderOfStrandedSession(effect.stranded.session);
@@ -546,9 +549,9 @@ export function createListenService({
     onTranscript: handleTranscript,
     onSystemAudio: (data) =>
       sendToListen({ channel: "audio:system-audio-data", args: [{ data }] }),
-    onOutOfCredits: () => {
-      log.info({ sessionId: currentSessionId() }, "STT out of Credits");
-      void dispatch({ kind: "outOfCredits" });
+    onQuotaExceeded: (reason) => {
+      log.info({ sessionId: currentSessionId(), reason }, "STT stopped");
+      void dispatch({ kind: "quotaExceeded", reason });
     },
   });
   log.info("Service created");

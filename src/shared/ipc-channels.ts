@@ -5,6 +5,7 @@ import type { AskScreenshot, AskState } from "./ask-thread";
 import {
   AiChoiceSchema,
   type AgentFailureCode,
+  type AiSettings,
   type AiSettingsResult,
 } from "./agent-contract";
 import type { Credits } from "./credits";
@@ -40,9 +41,14 @@ export const ListenModeSchema = z.enum([
   "pause",
   "resume",
   "end",
-  "outOfCredits",
+  "transcriptionStopped",
 ]);
 export type ListenMode = z.infer<typeof ListenModeSchema>;
+export const TranscriptionStopSchema = z.enum([
+  "out_of_credits",
+  "daily_limit",
+]);
+export type TranscriptionStop = z.infer<typeof TranscriptionStopSchema>;
 export const RecoveryActionSchema = z.enum(["resume", "finalize"]);
 export type RecoveryAction = z.infer<typeof RecoveryActionSchema>;
 const audioContent = z.object({ data: z.string(), mimeType: z.string() });
@@ -248,7 +254,9 @@ const event = {
   },
   "listen:window-visibility": { args: z.tuple([z.boolean()]) },
   "listen:stranded-session-detected": { args: z.tuple([strandedSessionInfo]) },
-  "listen:out-of-credits": { args: noArgs },
+  "listen:transcription-stopped": {
+    args: z.tuple([TranscriptionStopSchema]),
+  },
   "listen:analysis-failed": { args: z.tuple([result<AgentFailureCode>()]) },
   "listen:session-state-changed": {
     args: z.tuple([
@@ -310,6 +318,7 @@ const event = {
   "ask:state-update": { args: z.tuple([result<AskState>()]) },
   "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
   "credits:changed": { args: z.tuple([result<Credits | null>()]) },
+  "settings:ai-changed": { args: z.tuple([result<AiSettings>()]) },
   "screenshot:data": { args: z.tuple([z.string()]) },
 
   "recovery:show-toast": { args: z.tuple([strandedSessionInfo]) },

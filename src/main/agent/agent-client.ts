@@ -112,11 +112,13 @@ export function createAgentClient({
   fetch,
   currentUser,
   onCredits = () => {},
+  onFailure = () => {},
 }: {
   apiBaseUrl: string;
   fetch: Fetch;
   currentUser: ReadCurrentUser;
   onCredits?: (credits: CreditsAfterCall) => void;
+  onFailure?: (failure: AgentFailure) => void;
 }) {
   async function readStream({
     body,
@@ -189,6 +191,46 @@ export function createAgentClient({
     });
   }
 
+  async function send({
+    request,
+    signal,
+    onEvent,
+  }: {
+    request: AgentRequest;
+    signal: AbortSignal;
+    onEvent: (event: AgentProgress) => void;
+  }): Promise<AgentCallResult> {
+    const session = sessionOf(currentUser);
+    if (session.kind === "signedOut") return failed(SIGNED_OUT);
+    let response: Response;
+    try {
+      response = await fetch(`${apiBaseUrl}/api/agent`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+          "X-Session-UUID": session.sessionUuid,
+        },
+        body: JSON.stringify(request),
+        signal,
+      });
+    } catch (error) {
+      if (signal.aborted) return { kind: "aborted" };
+      return failed({
+        code: "network",
+        message: `Whisper could not reach the server: ${errorMessage(error)}`,
+      });
+    }
+    if (!response.ok) return failed(await failureOfResponse(response));
+    if (!response.body) {
+      return failed({
+        code: "bad_response",
+        message: "The server answered without a body.",
+      });
+    }
+    return readStream({ body: response.body, signal, onEvent });
+  }
+
   return {
     call: async ({
       request,
@@ -199,35 +241,9 @@ export function createAgentClient({
       signal: AbortSignal;
       onEvent?: (event: AgentProgress) => void;
     }): Promise<AgentCallResult> => {
-      const session = sessionOf(currentUser);
-      if (session.kind === "signedOut") return failed(SIGNED_OUT);
-      let response: Response;
-      try {
-        response = await fetch(`${apiBaseUrl}/api/agent`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "text/event-stream",
-            "X-Session-UUID": session.sessionUuid,
-          },
-          body: JSON.stringify(request),
-          signal,
-        });
-      } catch (error) {
-        if (signal.aborted) return { kind: "aborted" };
-        return failed({
-          code: "network",
-          message: `Whisper could not reach the server: ${errorMessage(error)}`,
-        });
-      }
-      if (!response.ok) return failed(await failureOfResponse(response));
-      if (!response.body) {
-        return failed({
-          code: "bad_response",
-          message: "The server answered without a body.",
-        });
-      }
-      return readStream({ body: response.body, signal, onEvent });
+      const result = await send({ request, signal, onEvent });
+      if (result.kind === "failed") onFailure(result.failure);
+      return result;
     },
   };
 }

@@ -67,7 +67,7 @@ export function estimateTokens(messages: AgentMessage[]): number {
     if (key === "type" && value === "image") images += 1;
     return key === "data" || key === "signature" ? undefined : value;
   });
-  return Math.ceil(json.length / 4) + images * IMAGE_TOKENS;
+  return Math.ceil(Buffer.byteLength(json, "utf8") / 3) + images * IMAGE_TOKENS;
 }
 
 export const initialAskState = ({
@@ -498,8 +498,13 @@ export function createAskService({
       ...(compact ? { compact: true } : {}),
     });
 
-    const history = repositories.askChats.toSend(chatId);
-    if (history.length > 0 && estimateTokens(history) > compactAt(chat.ai)) {
+    const compactChat = async (): Promise<
+      | { kind: "compacted" }
+      | { kind: "no_summary" }
+      | { kind: "failed"; failure: AgentFailure }
+      | { kind: "aborted" }
+    > => {
+      const history = repositories.askChats.toSend(chatId);
       log.info({ chatId, messages: history.length }, "Compacting Ask chat");
       const compacted = await agent.call({
         request: requestOf({ messages: history, compact: true }),
@@ -507,31 +512,36 @@ export function createAskService({
       });
       switch (compacted.kind) {
         case "aborted":
-          return CANCELLED;
         case "failed":
-          return fail(compacted.failure);
+          return compacted;
         case "tool_call":
         case "done":
           chat.containerId = compacted.containerId;
           if (
-            compacted.assistantContent.some(({ type }) => type === "compaction")
+            !compacted.assistantContent.some(
+              ({ type }) => type === "compaction",
+            )
           ) {
-            repositories.askChats.append({
-              chatId,
-              message: {
-                role: "assistant",
-                content: compacted.assistantContent,
-              },
-            });
-          } else {
             log.warn({ chatId }, "Compaction returned no summary");
+            return { kind: "no_summary" };
           }
-          break;
+          repositories.askChats.append({
+            chatId,
+            message: { role: "assistant", content: compacted.assistantContent },
+          });
+          return { kind: "compacted" };
         default: {
           const _exhaustive: never = compacted;
           return _exhaustive;
         }
       }
+    };
+
+    const history = repositories.askChats.toSend(chatId);
+    if (history.length > 0 && estimateTokens(history) > compactAt(chat.ai)) {
+      const compacted = await compactChat();
+      if (compacted.kind === "aborted") return CANCELLED;
+      if (compacted.kind === "failed") return fail(compacted.failure);
     }
 
     const unheard = routed.useConversationContext ? unheardLines(chat) : null;
@@ -544,32 +554,30 @@ export function createAskService({
         listenSessionId: unheard.listenSessionId,
         lines: unheard.total,
       };
-    repositories.askChats.append({
-      chatId,
-      message: {
-        role: "user",
-        content: [
-          ...(screenshot === null
-            ? []
-            : [
-                {
-                  type: "image",
-                  source: {
-                    type: "base64",
-                    media_type: "image/jpeg",
-                    data: screenshot,
-                  },
+    const questionMessage: AgentMessage = {
+      role: "user",
+      content: [
+        ...(screenshot === null
+          ? []
+          : [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: "image/jpeg",
+                  data: screenshot,
                 },
-              ]),
-          {
-            type: "text",
-            text: [dateLine(), transcript, question.trim()]
-              .filter((part) => part !== null)
-              .join("\n\n"),
-          },
-        ],
-      },
-    });
+              },
+            ]),
+        {
+          type: "text",
+          text: [dateLine(), transcript, question.trim()]
+            .filter((part) => part !== null)
+            .join("\n\n"),
+        },
+      ],
+    };
+    repositories.askChats.append({ chatId, message: questionMessage });
     log.info(
       {
         chatId,
@@ -629,6 +637,7 @@ export function createAskService({
     };
 
     show();
+    let retriedAfterCompaction = false;
     while (true) {
       roundText = "";
       const result = await agent.call({
@@ -644,10 +653,35 @@ export function createAskService({
           saveAnswer();
           log.info({ chatId }, "Ask answer stopped");
           return { success: true };
-        case "failed":
+        case "failed": {
+          if (
+            result.failure.code === "context_full" &&
+            !retriedAfterCompaction &&
+            text === ""
+          ) {
+            retriedAfterCompaction = true;
+            const compacted = await compactChat();
+            if (compacted.kind === "aborted") {
+              saveAnswer();
+              return { success: true };
+            }
+            if (compacted.kind === "compacted") {
+              repositories.askChats.append({
+                chatId,
+                message: questionMessage,
+              });
+              log.info({ chatId }, "Ask retried after compaction");
+              break;
+            }
+            saveAnswer();
+            return fail(
+              compacted.kind === "failed" ? compacted.failure : result.failure,
+            );
+          }
           if (isLive()) keepPartialRound();
           saveAnswer();
           return fail(result.failure);
+        }
         case "tool_call": {
           chat.containerId = result.containerId;
           citations = withCitations({

@@ -342,13 +342,13 @@ describe("compaction", () => {
     { model: "claude-haiku-5-5" as const, compacts: true },
     { model: "claude-opus-5-5" as const, compacts: false },
   ])(
-    "a chat of about 100K tokens on $model compacts: $compacts",
+    "a chat of about 100K inferred tokens on $model compacts: $compacts",
     async ({ model, compacts }) => {
       ask.server.aiSettings = {
         ...ask.server.aiSettings,
         ask: { model, effort: "medium" },
       };
-      ask.answerWith(longAnswer(400_000));
+      ask.answerWith(longAnswer(300_000));
       await typeInAsk("Tell me everything");
       if (compacts) ask.answerWith(compacted());
 
@@ -359,6 +359,88 @@ describe("compaction", () => {
       );
     },
   );
+
+  test("Greek text counts by its UTF-8 bytes, so a Greek chat compacts where the same length of English does not", async () => {
+    ask.answerWith(answer("α".repeat(300_000)));
+    await typeInAsk("Πες μου τα πάντα");
+    ask.answerWith(compacted());
+
+    await typeInAsk("Και σύντομα;");
+
+    expect(ask.sent()[1]).toMatchObject({ compact: true });
+  });
+
+  test("context_full from the server compacts the chat once and asks the question again", async () => {
+    ask.answerWith(answer("Earlier answer."));
+    await typeInAsk("Earlier question");
+    ask.answerWith([errorEvent("context_full")]);
+    ask.answerWith(compacted());
+    ask.answerWith(answer("It fits now."));
+
+    await expect(typeInAsk("One more?")).resolves.toEqual({ success: true });
+
+    const [, full, compact, retry] = ask.sent();
+    expect(full).not.toHaveProperty("compact");
+    expect(compact).toMatchObject({ compact: true });
+    expect(compact?.messages).toEqual(full?.messages);
+    expect(retry).not.toHaveProperty("compact");
+    expect(retry?.messages).toEqual([
+      { role: "assistant", content: [COMPACTION_BLOCK] },
+      full?.messages.at(-1),
+    ]);
+    expect(lastQuestion(retry ?? ask.lastSent()).text).toBe("One more?");
+    expect(storedChat().slice(-3)).toEqual([
+      { role: "assistant", content: [COMPACTION_BLOCK] },
+      full?.messages.at(-1),
+      { role: "assistant", content: [{ type: "text", text: "It fits now." }] },
+    ]);
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "It fits now.",
+      citations: [],
+    });
+  });
+
+  test("context_full again after the compaction shows the failure, with no third try", async () => {
+    ask.answerWith([errorEvent("context_full")]);
+    ask.answerWith(compacted());
+    ask.answerWith([errorEvent("context_full")]);
+
+    await typeInAsk("Hi");
+
+    expect(ask.sent()).toHaveLength(3);
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "failed",
+      code: "context_full",
+      error: SERVER_MESSAGES.context_full,
+    });
+  });
+
+  test("context_full after part of the answer has shown fails as before, with no compaction", async () => {
+    ask.answerWith([textEvent("So far"), errorEvent("context_full")]);
+
+    await typeInAsk("Hi");
+
+    expect(ask.sent()).toHaveLength(1);
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "failed",
+      text: "So far",
+      code: "context_full",
+    });
+  });
+
+  test("context_full whose compaction fails shows the compaction's failure", async () => {
+    ask.answerWith([errorEvent("context_full")]);
+    ask.answerWith([errorEvent("out_of_credits")]);
+
+    await typeInAsk("Hi");
+
+    expect(ask.sent()).toHaveLength(2);
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "failed",
+      code: "out_of_credits",
+    });
+  });
 
   test("a failed compaction fails the question and sends nothing more", async () => {
     ask.answerWith(longAnswer(COMPACT_AT_TOKENS * 4 + 1000));

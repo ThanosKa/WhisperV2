@@ -76,5 +76,9 @@ The one `summaries` row of a finished session, written at Done or finalize (`src
 _Avoid_: comprehensive summary (that is the WhisperAPP profile that writes it)
 
 **Conversation**:
-One Listen or Ask session together with everything it recorded: transcript lines, ask turns (a question or an answer in Ask), the summary and the live insights. `src/main/db/conversations.ts` records and reads them, and removing one removes all of it. The dashboard lists conversations.
+One Listen or Ask session together with everything it recorded: transcript lines, ask turns (a question or an answer in Ask, as the person saw it), its Ask chats, the summary and the live insights. `src/main/db/conversations.ts` records and reads them, and removing one removes all of it. The dashboard lists conversations.
 _Avoid_: session data, related data, activity (the dashboard page's name, not the thing)
+
+**Ask chat**:
+One thread of Ask questions inside a conversation, as the model sees it: every request message exactly as sent and every answer's content exactly as returned (thinking with its signature, tool calls and results), append only, plus the model, effort and prompt version fixed at its first request. `src/main/db/ask-chats.ts` keeps it (tables `ask_chats`, `ask_chat_messages`); after a compaction, only the messages from the compaction on are sent again. A conversation can hold several; New chat starts another.
+_Avoid_: thread, history (alone), session

@@ -105,6 +105,7 @@ const OWNED_TABLES = [
   "ai_messages",
   "summaries",
   "session_insights",
+  "ask_chats",
 ] as const;
 
 export function deleteConversations({
@@ -117,6 +118,9 @@ export function deleteConversations({
   if (ids.length === 0) return;
   const marks = ids.map(() => "?").join(",");
   db.transaction(() => {
+    db.prepare(
+      `DELETE FROM ask_chat_messages WHERE chat_id IN (SELECT id FROM ask_chats WHERE session_id IN (${marks}))`,
+    ).run(ids);
     for (const table of OWNED_TABLES) {
       db.prepare(`DELETE FROM ${table} WHERE session_id IN (${marks})`).run(
         ids,
@@ -150,6 +154,13 @@ const SearchRowSchema = SessionRowSchema.extend({
 });
 
 type SearchRow = z.infer<typeof SearchRowSchema>;
+
+const TextUnitSchema = z.object({
+  session_id: SessionIdSchema,
+  text: z.string().nullable(),
+});
+
+export type TextUnit = z.infer<typeof TextUnitSchema>;
 
 const StatsSchema = z.object({
   totalMeetingSeconds: z.number(),
@@ -367,6 +378,24 @@ export function createConversations({
       });
     };
 
+    const textUnits = function* ({
+      excludeSessionId,
+    }: {
+      excludeSessionId: SessionId | null;
+    }): Generator<TextUnit> {
+      const rows = db
+        .prepare(
+          `WITH mine AS (SELECT id, title FROM sessions WHERE uid = @uid AND id IS NOT @exclude)
+           SELECT id AS session_id, title AS text FROM mine
+           UNION ALL SELECT su.session_id, su.tldr FROM summaries su JOIN mine ON mine.id = su.session_id
+           UNION ALL SELECT su.session_id, su.text FROM summaries su JOIN mine ON mine.id = su.session_id
+           UNION ALL SELECT t.session_id, t.text FROM transcripts t JOIN mine ON mine.id = t.session_id
+           UNION ALL SELECT a.session_id, a.content FROM ai_messages a JOIN mine ON mine.id = a.session_id`,
+        )
+        .iterate({ uid, exclude: excludeSessionId });
+      for (const row of rows) yield TextUnitSchema.parse(row);
+    };
+
     const stats = (): z.infer<typeof StatsSchema> =>
       StatsSchema.parse(
         db
@@ -394,6 +423,7 @@ export function createConversations({
         offset: number;
       }): Page<SessionRow> => pageOf({ items: list({ type }), limit, offset }),
       search,
+      textUnits,
       stats,
       details: (sessionId: SessionId): ConversationDetails | null => {
         const session = owned({ sessionId, action: "details" });

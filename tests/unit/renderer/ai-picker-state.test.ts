@@ -1,0 +1,135 @@
+import { describe, expect, test } from "vitest";
+import type { AiSettings } from "@/shared/agent-contract";
+import {
+  EFFORT_OPTIONS,
+  applyLoaded,
+  applySaved,
+  choiceLabel,
+  modelOptions,
+  pickChoice,
+} from "@/renderer/shared/ai-picker-state";
+
+const free: AiSettings = {
+  ask: { model: "claude-sonnet-5-5", effort: "medium" },
+  listen: { model: "claude-haiku-5-5", effort: "low" },
+  allowedModels: ["claude-sonnet-5-5", "claude-haiku-5-5"],
+};
+
+describe("the model list", () => {
+  test("shows every model, and locks the ones the plan does not include", () => {
+    expect(
+      modelOptions({ settings: free }).map(({ label, locked }) => ({
+        label,
+        locked,
+      })),
+    ).toEqual([
+      { label: "Fable 5.2", locked: true },
+      { label: "Opus 5.5", locked: true },
+      { label: "Sonnet 5.5", locked: false },
+      { label: "Haiku 5.5", locked: false },
+    ]);
+  });
+});
+
+describe("the effort list", () => {
+  test("uses the contract's labels and warns only on Max", () => {
+    expect(EFFORT_OPTIONS).toEqual([
+      { effort: "low", label: "Low", warning: null },
+      { effort: "medium", label: "Medium (Recommended)", warning: null },
+      { effort: "high", label: "High", warning: null },
+      { effort: "xhigh", label: "Extra", warning: null },
+      { effort: "max", label: "Max", warning: "Max uses far more Credits." },
+    ]);
+  });
+});
+
+describe("the chip", () => {
+  test("names the model and the effort without the Recommended note", () => {
+    expect(choiceLabel({ choice: free.ask })).toBe("Sonnet 5.5 · Medium");
+    expect(
+      choiceLabel({ choice: { model: "claude-opus-5-5", effort: "xhigh" } }),
+    ).toBe("Opus 5.5 · Extra");
+  });
+});
+
+describe("picking a model or an effort", () => {
+  test("saves both uses, changing only the one picked", () => {
+    expect(
+      pickChoice({ settings: free, use: "ask", choice: { effort: "high" } }),
+    ).toEqual({
+      kind: "save",
+      change: {
+        ask: { model: "claude-sonnet-5-5", effort: "high" },
+        listen: free.listen,
+      },
+      settings: {
+        ...free,
+        ask: { model: "claude-sonnet-5-5", effort: "high" },
+      },
+    });
+
+    const listen = pickChoice({
+      settings: free,
+      use: "listen",
+      choice: { model: "claude-sonnet-5-5" },
+    });
+    expect(listen).toMatchObject({
+      kind: "save",
+      change: {
+        ask: free.ask,
+        listen: { model: "claude-sonnet-5-5", effort: "low" },
+      },
+    });
+  });
+
+  test("a locked model saves nothing", () => {
+    expect(
+      pickChoice({
+        settings: free,
+        use: "ask",
+        choice: { model: "claude-opus-5-5" },
+      }),
+    ).toEqual({ kind: "locked" });
+  });
+
+  test("picking what is already chosen saves nothing", () => {
+    expect(
+      pickChoice({ settings: free, use: "ask", choice: { effort: "medium" } }),
+    ).toEqual({ kind: "unchanged" });
+  });
+});
+
+describe("the saved and loaded choice", () => {
+  test("a save main accepted shows main's settings", () => {
+    const saved = { ...free, ask: { ...free.ask, effort: "max" as const } };
+    expect(
+      applySaved({
+        before: free,
+        result: { kind: "loaded", settings: saved },
+      }),
+    ).toEqual({ kind: "loaded", settings: saved, saveFailed: false });
+  });
+
+  test("a failed save goes back to the choice before it and says so", () => {
+    expect(
+      applySaved({
+        before: free,
+        result: {
+          kind: "failed",
+          failure: { code: "network", message: "fetch failed" },
+        },
+      }),
+    ).toEqual({ kind: "loaded", settings: free, saveFailed: true });
+  });
+
+  test("a failed load keeps its code so the panel can name it", () => {
+    expect(
+      applyLoaded({
+        result: {
+          kind: "failed",
+          failure: { code: "signed_out", message: "" },
+        },
+      }),
+    ).toEqual({ kind: "failed", code: "signed_out" });
+  });
+});

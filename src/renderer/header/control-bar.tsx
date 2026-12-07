@@ -1,22 +1,16 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { balanceTooltip } from "@/renderer/shared/credits-text";
+import { useCredits } from "@/renderer/shared/hooks/use-credits";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
-import { objectKey } from "@/renderer/shared/object-key";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { StrandedSessionInfo, UserState } from "@/shared/ipc-types";
 import { keyCaps, type KeybindAction } from "@/shared/keybinds";
+import type { Plan } from "@/shared/plan";
 import {
-  listeningQuotaOf,
-  withResponseQuota,
-  type ListeningQuota,
-  type Plan,
-} from "@/shared/plan";
-import {
-  countdownText,
   listenButtonText,
   listenStatusOf,
   planLabel,
   planPricingUrl,
-  planTooltip,
   type ListenStatus,
 } from "./main-header-state";
 import { CAPSULE, ROUND_BUTTON } from "./header-styles";
@@ -59,22 +53,11 @@ export function ControlBar() {
     setTogglingState(value);
   };
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [sttQuota, setSttQuota] = useState<ListeningQuota>({
-    kind: "available",
-  });
+  const credits = useCredits();
   const [listenWindowVisible, setListenWindowVisible] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
-  const updateSttQuota = (quota: ListeningQuota) => {
-    setNow(Date.now());
-    setSttQuota(quota);
-  };
 
-  const showUser = (user: UserState["currentUser"]) => {
-    if (user === null) return;
-    setPlan(user.plan);
-    if (user.plan !== null)
-      updateSttQuota(listeningQuotaOf({ plan: user.plan }));
-  };
+  const showUser = (user: UserState["currentUser"]) =>
+    setPlan(user?.plan ?? null);
 
   const offerRecovery = async (sessionInfo: StrandedSessionInfo) => {
     if (statusRef.current !== "beforeSession") return;
@@ -95,14 +78,7 @@ export function ControlBar() {
   });
   useIpcEvent({
     channel: "auth:user-state-changed",
-    listener: (userState) => {
-      if (userState.currentUser) {
-        showUser(userState.currentUser);
-        return;
-      }
-      setPlan(null);
-      updateSttQuota({ kind: "available" });
-    },
+    listener: (userState) => showUser(userState.currentUser),
   });
   useIpcEvent({
     channel: "listen:stranded-session-detected",
@@ -111,17 +87,6 @@ export function ControlBar() {
   useIpcEvent({
     channel: "listen:window-visibility",
     listener: (visible) => setListenWindowVisible(visible),
-  });
-  useIpcEvent({
-    channel: "quota:update",
-    listener: (quota) =>
-      setPlan((current) =>
-        current === null ? null : withResponseQuota({ plan: current, quota }),
-      ),
-  });
-  useIpcEvent({
-    channel: "stt:quota-exceeded",
-    listener: ({ resetAt }) => updateSttQuota({ kind: "exceeded", resetAt }),
   });
 
   useMountEffect(() => {
@@ -146,7 +111,6 @@ export function ControlBar() {
   const paused = status === "paused";
   const done = status === "afterSession";
   const iconOnly = inSession || paused;
-  const quotaExceeded = sttQuota.kind === "exceeded";
 
   const changeSession = (text: typeof buttonText) => {
     if (togglingRef.current) return;
@@ -190,21 +154,13 @@ export function ControlBar() {
 
   return (
     <div className="flex p-0.5">
-      {sttQuota.kind === "exceeded" && (
-        <QuotaCountdown
-          key={objectKey({ object: sttQuota })}
-          resetAt={sttQuota.resetAt}
-          onTick={() => setNow(Date.now())}
-          onReset={() => updateSttQuota({ kind: "available" })}
-        />
-      )}
       <div className={CAPSULE}>
         <button
           className="mr-2 flex h-7 cursor-pointer items-center justify-center rounded-label border-none bg-blue-500-a50 px-4 py-0 font-sans text-small font-semibold whitespace-nowrap text-foreground opacity-100 [-webkit-app-region:no-drag]"
           onMouseEnter={() => window.api.plan.setVisible({ visible: true })}
           onMouseLeave={() => window.api.plan.setVisible({ visible: false })}
           onClick={openPricing}
-          title={planTooltip({ plan })}
+          title={balanceTooltip({ credits })}
         >
           {planLabel({ plan })}
         </button>
@@ -213,30 +169,24 @@ export function ControlBar() {
           className={`${LISTEN_BUTTON} ${listenButtonLayout} ${listenButtonGlass} ${done ? "" : "listen-ring"}`}
           aria-label={buttonText}
           onClick={() => changeSession(buttonText)}
-          disabled={toggling || quotaExceeded}
+          disabled={toggling}
         >
           {!iconOnly && (
             <div className={ACTION_TEXT}>
-              <div className={ACTION_TEXT_CONTENT}>
-                {quotaExceeded
-                  ? countdownText({ resetAt: sttQuota.resetAt, now })
-                  : buttonText}
-              </div>
+              <div className={ACTION_TEXT_CONTENT}>{buttonText}</div>
             </div>
           )}
-          {!quotaExceeded && (
-            <div
-              className={
-                iconOnly ? "flex items-center justify-center gap-1" : undefined
-              }
-            >
-              <ListenIcon
-                status={status}
-                toggling={toggling}
-                iconOnly={iconOnly}
-              />
-            </div>
-          )}
+          <div
+            className={
+              iconOnly ? "flex items-center justify-center gap-1" : undefined
+            }
+          >
+            <ListenIcon
+              status={status}
+              toggling={toggling}
+              iconOnly={iconOnly}
+            />
+          </div>
         </button>
 
         {iconOnly && (
@@ -335,29 +285,6 @@ export function ControlBar() {
       </div>
     </div>
   );
-}
-
-function QuotaCountdown({
-  resetAt,
-  onTick,
-  onReset,
-}: {
-  resetAt: string | null;
-  onTick: () => void;
-  onReset: () => void;
-}) {
-  useMountEffect(() => {
-    const tick = setInterval(onTick, 1000);
-    const msUntilReset =
-      resetAt === null ? 0 : new Date(resetAt).getTime() - Date.now();
-    const reset =
-      msUntilReset > 0 ? setTimeout(onReset, msUntilReset) : undefined;
-    return () => {
-      clearInterval(tick);
-      clearTimeout(reset);
-    };
-  });
-  return null;
 }
 
 function ListenIcon({

@@ -1,4 +1,12 @@
 import { useEffectEvent, useState } from "react";
+import {
+  AiChoiceButton,
+  AiChoicePanel,
+  useAiPicker,
+} from "@/renderer/shared/ai-picker";
+import { creditLines, creditsText } from "@/renderer/shared/credits-text";
+import { openBuyCredits } from "@/renderer/shared/external-links";
+import { useCredits } from "@/renderer/shared/hooks/use-credits";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { DisplayList } from "@/shared/ipc-types";
@@ -25,7 +33,7 @@ const CONTAINER =
   "before:absolute before:inset-0 before:-z-10 before:size-full before:rounded-xl before:bg-black-a15 before:shadow-card before:blur-[10px] before:content-['']";
 
 const BUTTON =
-  "flex cursor-pointer items-center justify-center rounded-sm border px-2.5 py-1.25 font-sans text-caption font-normal whitespace-nowrap text-foreground transition-all active:translate-y-px";
+  "focus-ring flex cursor-pointer items-center justify-center rounded-sm border px-2.5 py-1.25 font-sans text-caption font-normal whitespace-nowrap text-foreground transition-all active:translate-y-px";
 const BUTTON_PLAIN = `${BUTTON} border-border bg-white-a5 hover:border-white-a20 hover:bg-border`;
 const BUTTON_PRIMARY = `${BUTTON} border-blue-500-a60 bg-blue-500-a50 font-semibold hover:border-blue-500-a75 hover:bg-blue-500-a65`;
 
@@ -42,6 +50,9 @@ export function Settings() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
   const [appVersion, setAppVersion] = useState<string | null>(null);
+  const credits = useCredits();
+  const listenPicker = useAiPicker({ use: "listen" });
+  const [listenPickerOpen, setListenPickerOpen] = useState(false);
 
   const loadDisplays = () =>
     window.api.settings
@@ -147,7 +158,7 @@ export function Settings() {
       <div className={CONTAINER}>
         <div className="flex items-center justify-center p-5 text-caption text-white-a70">
           <div className="mr-1.5 size-3 animate-spin rounded-circle border border-white-a20 border-t-white-a80" />
-          <span>Loading...</span>
+          <span>Loading…</span>
         </div>
       </div>
     );
@@ -172,6 +183,62 @@ export function Settings() {
           </div>
         </div>
       </div>
+
+      {account.kind === "signed-in" && (
+        <div className="flex flex-col gap-1 border-b border-border py-2">
+          <div className="flex items-baseline justify-between text-caption">
+            <span className="font-medium text-foreground">Credits</span>
+            <span className="font-medium text-foreground tabular-nums">
+              {credits === null
+                ? "Not available"
+                : creditsText(credits.balance)}
+            </span>
+          </div>
+          {credits !== null &&
+            creditLines({ credits }).map((line) => (
+              <div
+                key={line.label}
+                className="flex items-baseline justify-between gap-2 text-label text-white-a70 tabular-nums"
+              >
+                <span>
+                  {line.label}
+                  {line.note !== null && (
+                    <span className="text-white-a50"> · {line.note}</span>
+                  )}
+                </span>
+                <span>{line.amount}</span>
+              </div>
+            ))}
+          <button
+            type="button"
+            className={`${BUTTON_PRIMARY} mt-1 w-full`}
+            onClick={openBuyCredits}
+          >
+            Buy Credits
+          </button>
+        </div>
+      )}
+
+      {account.kind === "signed-in" &&
+        listenPicker.state.kind !== "loading" && (
+          <div className="flex flex-col gap-1.5 border-b border-border py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-caption font-medium text-foreground">
+                Listen model
+              </span>
+              <AiChoiceButton
+                picker={listenPicker}
+                use="listen"
+                open={listenPickerOpen}
+                locked={false}
+                onToggle={() => setListenPickerOpen((open) => !open)}
+              />
+            </div>
+            {(listenPickerOpen || listenPicker.state.kind === "failed") && (
+              <AiChoicePanel picker={listenPicker} use="listen" columns={1} />
+            )}
+          </div>
+        )}
 
       <div
         className={`flex items-center justify-between py-2 transition-all ${contentProtection ? "opacity-100" : "opacity-50"}`}
@@ -368,7 +435,7 @@ export function Settings() {
           </button>
         ) : (
           <div className="version-info m-0 mt-4 text-center text-caption text-white-a70">
-            Version {appVersion || "Loading..."}
+            Version {appVersion || "Loading…"}
             {updateStatus === "failed" && (
               <span className="text-destructive"> · Update failed</span>
             )}

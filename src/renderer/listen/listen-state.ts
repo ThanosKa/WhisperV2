@@ -1,3 +1,9 @@
+import {
+  TRANSCRIPTION_STOPPED,
+  listenFailureNotice,
+  type FailureNotice,
+} from "@/renderer/shared/agent-failure";
+import type { AgentFailureCode } from "@/shared/agent-contract";
 import type { ListenMode } from "@/shared/ipc-channels";
 
 export type ViewMode = "insights" | "transcript";
@@ -123,4 +129,15 @@ export function needsResize({
       windowHeight - clampHeight({ height: containerHeight + BORDER_PADDING }),
     ) > RESIZE_TOLERANCE
   );
+}
+
+export function listenNotice({
+  outOfCredits,
+  failure,
+}: {
+  outOfCredits: boolean;
+  failure: AgentFailureCode | null;
+}): FailureNotice | null {
+  if (outOfCredits) return TRANSCRIPTION_STOPPED;
+  return failure === null ? null : listenFailureNotice(failure);
 }

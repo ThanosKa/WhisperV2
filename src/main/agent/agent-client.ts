@@ -111,10 +111,12 @@ export function createAgentClient({
   apiBaseUrl,
   fetch,
   currentUser,
+  onCredits = () => {},
 }: {
   apiBaseUrl: string;
   fetch: Fetch;
   currentUser: ReadCurrentUser;
+  onCredits?: (credits: CreditsAfterCall) => void;
 }) {
   async function readStream({
     body,
@@ -146,6 +148,7 @@ export function createAgentClient({
             onEvent(event);
             break;
           case "tool_call":
+            onCredits(credits(event.data));
             return {
               kind: "tool_call",
               assistantContent: event.data.assistantContent,
@@ -154,6 +157,7 @@ export function createAgentClient({
               credits: credits(event.data),
             };
           case "done":
+            onCredits(credits(event.data));
             return {
               kind: "done",
               stopReason: event.data.stopReason,

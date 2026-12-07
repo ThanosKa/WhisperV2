@@ -5,6 +5,7 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["settings:get-app-version", undefined],
   ["settings:open-data-folder", undefined],
   ["settings:get-ai", undefined],
+  ["settings:get-credits", undefined],
   [
     "settings:set-ai",
     {
@@ -27,7 +28,6 @@ const invokeCallsFromTheUi: [string, unknown][] = [
     {
       text: "What did they decide?",
       useScreenCapture: true,
-      webSearchEnabled: false,
     },
   ],
   ["listen:send-question-from-summary", { text: "Who owns the launch?" }],
@@ -177,7 +177,7 @@ describe("the IPC list", () => {
         { isActive: true, mode },
       ]).success;
     expect(
-      ["start", "pause", "resume", "end", "quotaExceeded", "stop"].map(
+      ["start", "pause", "resume", "end", "outOfCredits", "stop"].map(
         parsesMode,
       ),
     ).toEqual([true, true, true, true, true, false]);

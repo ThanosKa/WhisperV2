@@ -67,7 +67,7 @@ const SectionItemsSchema = z.array(z.string());
 
 type SectionRule =
   | { kind: "summary" }
-  | { kind: "action"; pill: PillKind; keepEmpty?: boolean; strip?: RegExp }
+  | { kind: "action"; pill: PillKind; keepEmpty?: boolean }
   | { kind: "define" };
 
 const SECTION_RULES: Record<string, SectionRule> = {
@@ -86,7 +86,6 @@ const SECTION_RULES: Record<string, SectionRule> = {
   troubleshooting: { kind: "action", pill: "troubleshooting" },
   unclear_points: { kind: "action", pill: "clarify" },
   study_questions: { kind: "action", pill: "studyQuestion" },
-  searches: { kind: "action", pill: "search", strip: /^Search:\s*/i },
   defines: { kind: "define" },
 };
 
@@ -107,18 +106,12 @@ function readSection(raw: unknown): SectionRead {
   return { kind: "section", rule, items: items.data };
 }
 
-const cleanItem = ({
-  item,
-  strip,
-}: {
-  item: string;
-  strip?: RegExp | undefined;
-}): string => {
-  const undashed = item.trim().replace(/^-?\s*/, "");
-  return (strip ? undashed.replace(strip, "") : undashed)
+const cleanItem = ({ item }: { item: string }): string =>
+  item
+    .trim()
+    .replace(/^-?\s*/, "")
     .replace(/^"|"$/g, "")
     .replace(/"([^"]+)"/g, "$1");
-};
 
 const definedTerm = (term: string): string => {
   const coreTerm = (
@@ -215,7 +208,7 @@ export function parseAnalysisAnswer({
           break;
         }
         case "action": {
-          const text = cleanItem({ item, strip: rule.strip });
+          const text = cleanItem({ item });
           if (text || rule.keepEmpty)
             structuredData.actions.push(pill({ kind: rule.pill, text }));
           break;
@@ -322,6 +315,11 @@ export function createInsightsService({
           { sessionId, code: answer.failure.code },
           "Analysis request failed",
         );
+        windows.send({
+          window: "listen",
+          channel: "listen:analysis-failed",
+          args: [answer.failure.code],
+        });
         return previousAnalysisResult;
       }
       const responseText = answer.text.trim();

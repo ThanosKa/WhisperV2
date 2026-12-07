@@ -8,8 +8,35 @@ export const AI_MODEL_IDS = [
 ] as const;
 export type AiModelId = (typeof AI_MODEL_IDS)[number];
 
+export const AI_MODELS = {
+  "claude-fable-5-2": {
+    label: "Fable 5.2",
+    description: "The most capable model, for the hardest questions.",
+  },
+  "claude-opus-5-5": {
+    label: "Opus 5.5",
+    description: "Deep reasoning for complex questions and long calls.",
+  },
+  "claude-sonnet-5-5": {
+    label: "Sonnet 5.5",
+    description: "Strong answers at a balanced speed and cost.",
+  },
+  "claude-haiku-5-5": {
+    label: "Haiku 5.5",
+    description: "The fastest and cheapest, for quick help during a call.",
+  },
+} as const satisfies Record<AiModelId, { label: string; description: string }>;
+
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 export type Effort = (typeof EFFORTS)[number];
+
+export const EFFORT_LABELS = {
+  low: "Low",
+  medium: "Medium (Recommended)",
+  high: "High",
+  xhigh: "Extra",
+  max: "Max",
+} as const satisfies Record<Effort, string>;
 
 export const AiChoiceSchema = z.object({
   model: z.enum(AI_MODEL_IDS),

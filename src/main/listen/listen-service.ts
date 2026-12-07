@@ -49,15 +49,15 @@ type AudioContent = { data: string; mimeType?: string | undefined };
 
 type LeaseOutcome = Extract<
   ListenEvent,
-  { kind: "leaseStarted" | "leaseRefused" | "cancelled" | "quotaExceeded" }
+  { kind: "leaseStarted" | "leaseRefused" | "cancelled" | "outOfCredits" }
 >;
 
 const startRefusal = (
   result: Exclude<StartResult, { kind: "started" | "cancelled" }>,
 ) => {
   switch (result.kind) {
-    case "quotaExceeded":
-      return `STT audio quota exceeded until ${result.resetAt}`;
+    case "outOfCredits":
+      return "STT lease refused: out of Credits";
     case "leaseLimit":
       return "STT lease refused: too many open leases";
     case "signedOut":
@@ -240,12 +240,9 @@ export function createListenService({
           return { kind: "leaseStarted" };
         case "cancelled":
           return { kind: "cancelled" };
-        case "quotaExceeded":
-          log.info(
-            { sessionId: currentSessionId(), resetAt: result.resetAt },
-            "STT quota exceeded",
-          );
-          return { kind: "quotaExceeded", resetAt: result.resetAt };
+        case "outOfCredits":
+          log.info({ sessionId: currentSessionId() }, "STT out of Credits");
+          return { kind: "outOfCredits" };
         case "leaseLimit":
         case "signedOut":
         case "failed":
@@ -439,18 +436,12 @@ export function createListenService({
           channel: "listen:change-session-result",
           args: [effect.result],
         });
-      case "tellQuota":
-        windows.send({
-          window: "header",
-          channel: "stt:quota-exceeded",
-          args: [{ resetAt: effect.resetAt }],
-        });
-        windows.send({
+      case "tellOutOfCredits":
+        return windows.send({
           window: "listen",
-          channel: "stt:quota-exceeded",
-          args: [{ resetAt: effect.resetAt }],
+          channel: "listen:out-of-credits",
+          args: [],
         });
-        return;
       case "offerStranded":
         return notifyHeaderOfStrandedSession(effect.stranded.session);
       case "resetConversation":
@@ -555,12 +546,9 @@ export function createListenService({
     onTranscript: handleTranscript,
     onSystemAudio: (data) =>
       sendToListen({ channel: "audio:system-audio-data", args: [{ data }] }),
-    onQuotaExceeded: (resetAt) => {
-      log.info(
-        { sessionId: currentSessionId(), resetAt },
-        "STT quota exceeded",
-      );
-      void dispatch({ kind: "quotaExceeded", resetAt });
+    onOutOfCredits: () => {
+      log.info({ sessionId: currentSessionId() }, "STT out of Credits");
+      void dispatch({ kind: "outOfCredits" });
     },
   });
   log.info("Service created");

@@ -35,7 +35,7 @@ export type ListenEvent =
   | { kind: "leaseStarted" }
   | { kind: "leaseRefused" }
   | { kind: "cancelled" }
-  | { kind: "quotaExceeded"; resetAt: string }
+  | { kind: "outOfCredits" }
   | { kind: "streamsClosed" }
   | { kind: "quit" };
 
@@ -55,7 +55,7 @@ export type ListenEffect =
   | { kind: "replayInsights"; insights: Insight[] }
   | { kind: "tellWindow"; state: WindowState }
   | { kind: "tellHeader"; result: HeaderResult }
-  | { kind: "tellQuota"; resetAt: string }
+  | { kind: "tellOutOfCredits" }
   | { kind: "offerStranded"; stranded: StrandedSession }
   | { kind: "resetConversation" };
 
@@ -255,24 +255,18 @@ function leaseStarted(session: In<"starting">) {
   } satisfies Step;
 }
 
-function quotaExceeded({
-  session,
-  resetAt,
-}: {
-  session: In<"starting" | "listening" | "paused">;
-  resetAt: string;
-}): Step {
+function outOfCredits(session: In<"starting" | "listening" | "paused">): Step {
   return {
     session: afterRelease(session),
     effects: [
       ...release,
-      { kind: "tellQuota", resetAt },
+      { kind: "tellOutOfCredits" },
       header({
         success: false,
         nextStatus: "beforeSession",
-        error: "STT_AUDIO_QUOTA_EXCEEDED",
+        error: "out_of_credits",
       }),
-      tellWindow({ isActive: false, mode: "quotaExceeded" }),
+      tellWindow({ isActive: false, mode: "outOfCredits" }),
     ],
   };
 }
@@ -361,12 +355,12 @@ export function step({
     case "leaseRefused":
     case "cancelled":
       return session.kind === "starting" ? startFailed(session) : null;
-    case "quotaExceeded":
+    case "outOfCredits":
       switch (session.kind) {
         case "starting":
         case "listening":
         case "paused":
-          return quotaExceeded({ session, resetAt: event.resetAt });
+          return outOfCredits(session);
         case "idle":
         case "stranded":
         case "opening":

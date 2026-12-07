@@ -1,11 +1,7 @@
-import type { KeyboardEvent, RefObject } from "react";
-import { GlobeIcon } from "./ask-icons";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
 
 const BAR =
   "box-border flex shrink-0 origin-bottom items-center gap-2 bg-transparent transition-[opacity,transform] duration-(--transition-duration-instant) ease-css-in-out";
-
-const WEB_SEARCH =
-  "mr-1 flex h-8 cursor-pointer items-center justify-center border-none bg-transparent px-1 py-0 select-none transition-all duration-(--transition-duration-overlay) ease-css";
 
 const USE_SCREEN =
   "flex h-8 cursor-pointer items-center justify-center rounded-3xl border-2 border-solid px-2 py-0 font-helvetica text-small font-medium select-none transition-all duration-(--transition-duration-overlay) ease-css";
@@ -17,19 +13,17 @@ export function AskInput({
   inputRef,
   visible,
   hasResponse,
-  webSearchEnabled,
   useScreenCapture,
+  picker,
   onSend,
-  onToggleWebSearch,
   onToggleScreenCapture,
 }: {
   inputRef: RefObject<HTMLInputElement | null>;
   visible: boolean;
   hasResponse: boolean;
-  webSearchEnabled: boolean;
   useScreenCapture: boolean;
+  picker: ReactNode;
   onSend: () => void;
-  onToggleWebSearch: () => void;
   onToggleScreenCapture: () => void;
 }) {
   const sendOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -49,18 +43,11 @@ export function AskInput({
       <input
         ref={inputRef}
         type="text"
-        className={`flex-1 border-none bg-transparent p-0 font-helvetica text-reading font-normal text-foreground outline-none placeholder:text-white-a50 ${hasResponse ? "" : "placeholder:animate-ask-text-pulse"}`}
+        className={`flex-1 border-none bg-transparent p-0 font-helvetica text-reading font-normal text-foreground outline-none placeholder:text-white-a50 ${hasResponse ? "" : "motion-safe:placeholder:animate-ask-text-pulse"}`}
         placeholder="Ask anything"
         onKeyDown={sendOnEnter}
       />
-      <button
-        type="button"
-        className={`${WEB_SEARCH} ${webSearchEnabled ? "text-blue-500 [filter:var(--shadow-drop-glow)] hover:text-blue-400" : "text-zinc-400 hover:text-foreground"}`}
-        title="Toggle Web Search"
-        onClick={onToggleWebSearch}
-      >
-        <GlobeIcon className="size-4.5" />
-      </button>
+      {picker}
       <button
         type="button"
         className={`${USE_SCREEN} ${

@@ -179,12 +179,12 @@ describe("windowManager", () => {
     test("sends the event to the named window", () => {
       windowManager.windows.send({
         window: "listen",
-        channel: "stt:quota-exceeded",
-        args: [{ resetAt: "2026-11-29T00:00:00Z" }],
+        channel: "listen:analysis-failed",
+        args: ["out_of_credits"],
       });
 
       expect(windowWithView("listen").webContents.send.mock.calls).toEqual([
-        ["stt:quota-exceeded", { resetAt: "2026-11-29T00:00:00Z" }],
+        ["listen:analysis-failed", "out_of_credits"],
       ]);
     });
 

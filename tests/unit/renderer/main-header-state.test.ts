@@ -1,11 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
-  countdownText,
   listenButtonText,
   listenStatusOf,
   planLabel,
   planPricingUrl,
-  planTooltip,
 } from "@/renderer/header/main-header-state";
 import { PLAN_LABELS, planOf } from "@/shared/plan";
 import { madeUpPlan, madeUpProfile } from "@/tests/support/made-up-plan";
@@ -71,19 +69,6 @@ describe("the plan button", () => {
     expect(planLabel({ plan: null })).toBe("Your plan");
   });
 
-  test("its tooltip gives the responses left today on every plan; none is unlimited", () => {
-    for (const name of ["free", "pro", "pro_plus", "ultra"] as const)
-      expect(planTooltip({ plan: madeUpPlan({ name }) })).toBe(
-        "You have 37 of 40 responses left today.",
-      );
-    expect(planTooltip({ plan: null })).toBe(
-      "Your plan's limits are not available.",
-    );
-    expect(planTooltip({ plan: madeUpPlan({ limits: null }) })).toBe(
-      "Your plan's limits are not available.",
-    );
-  });
-
   test("a click opens the pricing page only on Free", () => {
     const apiBaseUrl = "http://127.0.0.1:4010";
     expect(
@@ -99,16 +84,13 @@ describe("the plan button", () => {
 describe("the plan button when the profile is only partly readable", () => {
   const apiBaseUrl = "http://127.0.0.1:4010";
 
-  test("a paid plan whose quota cannot be read still shows that plan, never the upgrade", () => {
+  test("a paid plan shows that plan, never the upgrade", () => {
     for (const name of ["pro", "pro_plus", "ultra"] as const) {
       const plan = planOf({
-        profile: { ...madeUpProfile, plan: name, apiQuota: undefined },
+        profile: { ...madeUpProfile, plan: name },
       });
       expect(planLabel({ plan })).toBe(`${PLAN_LABELS[name]} plan`);
       expect(planPricingUrl({ plan, apiBaseUrl })).toBeNull();
-      expect(planTooltip({ plan })).toBe(
-        "Your plan's limits are not available.",
-      );
     }
   });
 
@@ -116,34 +98,5 @@ describe("the plan button when the profile is only partly readable", () => {
     const plan = planOf({ profile: { ...madeUpProfile, plan: "team" } });
     expect(planLabel({ plan })).toBe("Your plan");
     expect(planPricingUrl({ plan, apiBaseUrl })).toBeNull();
-  });
-});
-
-describe("countdownText", () => {
-  const now = Date.parse("2026-11-29T12:00:00.000Z");
-
-  test("counts down hours, minutes and seconds to the reset", () => {
-    expect(countdownText({ resetAt: "2026-11-29T14:03:09.500Z", now })).toBe(
-      "2hr:3m:9s",
-    );
-  });
-
-  test("leaves out the hours under an hour", () => {
-    expect(countdownText({ resetAt: "2026-11-29T12:00:45.000Z", now })).toBe(
-      "0m:45s",
-    );
-    expect(countdownText({ resetAt: "2026-11-29T12:59:59.999Z", now })).toBe(
-      "59m:59s",
-    );
-  });
-
-  test("says Listen once the reset has passed, or with no reset time", () => {
-    expect(countdownText({ resetAt: "2026-11-29T12:00:00.000Z", now })).toBe(
-      "Listen",
-    );
-    expect(countdownText({ resetAt: "2026-11-29T11:00:00.000Z", now })).toBe(
-      "Listen",
-    );
-    expect(countdownText({ resetAt: null, now })).toBe("Listen");
   });
 });

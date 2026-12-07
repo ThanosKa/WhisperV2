@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { AgentFailureCode } from "@/shared/agent-contract";
 import type {
   AskActivity,
   AskAnswer,
@@ -7,16 +8,16 @@ import type {
 } from "@/shared/ask-thread";
 import {
   askHeader,
-  askIndicators,
   askQuestion,
   askReducer,
+  askStatus,
+  choiceLocked,
   closesOnEscape,
   emptyAsk,
   hasResponse,
   interruptsOnEscape,
   isTypingDue,
   shownTurn,
-  streamErrorText,
   wordsDue,
   type AskAction,
   type AskView,
@@ -52,7 +53,6 @@ const main = ({
 }): AskAction => ({
   kind: "main-state",
   state: { thread, showTextInput, useScreenCapture: true },
-  plansUrl: "https://www.app-whisper.com/pricing",
 });
 
 const streaming = (
@@ -119,6 +119,7 @@ describe("the question in the thread", () => {
         screenshot: SHOT,
         answer: null,
         interrupted: false,
+        failure: null,
       },
     ]);
     expect(askQuestion({ state })).toBe("What is due today?");
@@ -295,95 +296,59 @@ describe("the header", () => {
 
     expect(askHeader({ state }).label).toBe("Analyze");
   });
+});
 
-  test("says Searching with the globe while the web is searched", () => {
-    const state = run({
-      actions: [
-        main({ thread: [turn({ answer: { kind: "waiting" } })] }),
-        { kind: "analyze-elapsed" },
-        main({
-          thread: [
-            turn({
-              answer: streaming("", { activity: { kind: "web_search" } }),
-            }),
-          ],
-        }),
-      ],
+describe("the status line while an answer is on its way", () => {
+  const statusOf = (answer: AskAnswer) =>
+    askStatus({
+      state: run({ actions: [main({ thread: [turn({ answer })] })] }),
     });
 
-    expect(askHeader({ state })).toEqual({
-      label: "Searching",
-      icon: "globe",
-      pulsing: true,
-      dots: true,
-    });
+  test("says Thinking while main loads and while it streams with no text yet", () => {
+    expect(statusOf({ kind: "waiting" })).toBe("Thinking…");
+    expect(statusOf(streaming(""))).toBe("Thinking…");
+  });
+
+  test("names what the agent is doing, one line per activity", () => {
+    const says = (activity: AskActivity) =>
+      statusOf(streaming("", { activity }));
+
+    expect(says({ kind: "thinking" })).toBe("Thinking…");
+    expect(says({ kind: "web_search" })).toBe("Searching the web…");
+    expect(says({ kind: "web_fetch" })).toBe("Reading a page…");
+    expect(says({ kind: "searching_conversations" })).toBe(
+      "Searching your conversations…",
+    );
+    expect(says({ kind: "reading_conversation", title: "Weekly sync" })).toBe(
+      "Reading Weekly sync…",
+    );
+  });
+
+  test("keeps naming a tool the agent runs after text has started", () => {
+    expect(
+      statusOf(
+        streaming("Let me check.", { activity: { kind: "web_search" } }),
+      ),
+    ).toBe("Searching the web…");
+  });
+
+  test("goes away once text streams with no activity, and once the answer ends", () => {
+    expect(statusOf(streaming("Hi"))).toBeNull();
+    expect(statusOf(done(""))).toBeNull();
+    expect(askStatus({ state: emptyAsk })).toBeNull();
   });
 });
 
-describe("what the thread shows while it waits", () => {
-  test("one pulsing dot while main loads, three dots once it streams with no text yet, nothing once text comes", () => {
-    let state = run({
-      actions: [main({ thread: [turn({ answer: { kind: "waiting" } })] })],
+describe("the model choice", () => {
+  test("can change only before the first question; a new chat frees it again", () => {
+    expect(choiceLocked({ state: emptyAsk })).toBe(false);
+    const asked = run({ actions: answered({ text: "Hi" }) });
+    expect(choiceLocked({ state: asked })).toBe(true);
+    const cleared = run({
+      from: asked,
+      actions: [main({ thread: [], showTextInput: true })],
     });
-    expect(askIndicators({ state })).toEqual({
-      search: null,
-      waiting: "loading",
-    });
-
-    state = run({
-      from: state,
-      actions: [main({ thread: [turn({ answer: streaming("") })] })],
-    });
-    expect(askIndicators({ state })).toEqual({
-      search: null,
-      waiting: "streaming",
-    });
-
-    state = run({
-      from: state,
-      actions: [main({ thread: [turn({ answer: streaming("Hi") })] })],
-    });
-    expect(askIndicators({ state })).toEqual({ search: null, waiting: null });
-  });
-
-  test("a web search or fetch shows the search line; thinking does not", () => {
-    const showing = (activity: AskActivity) =>
-      askIndicators({
-        state: run({
-          actions: [
-            main({ thread: [turn({ answer: streaming("", { activity }) })] }),
-          ],
-        }),
-      });
-
-    const searchLine = {
-      search: { label: "Searching the web...", query: "", shiny: "label" },
-      waiting: null,
-    };
-    expect(showing({ kind: "web_search" })).toEqual(searchLine);
-    expect(showing({ kind: "web_fetch" })).toEqual(searchLine);
-    expect(showing({ kind: "thinking" })).toEqual({
-      search: null,
-      waiting: "streaming",
-    });
-  });
-
-  test("a search that ends with no text shows nothing still searching", () => {
-    const state = run({
-      actions: [
-        main({
-          thread: [
-            turn({
-              answer: streaming("", { activity: { kind: "web_search" } }),
-            }),
-          ],
-        }),
-        main({ thread: [turn({ answer: done("") })], showTextInput: true }),
-      ],
-    });
-
-    expect(askIndicators({ state })).toEqual({ search: null, waiting: null });
-    expect(askHeader({ state }).icon).not.toBe("globe");
+    expect(choiceLocked({ state: cleared })).toBe(false);
   });
 });
 
@@ -425,6 +390,7 @@ describe("Escape", () => {
         screenshot: null,
         answer: { text: "One", done: true, sources: null, links: [] },
         interrupted: true,
+        failure: null,
       },
     ]);
     expect(interruptsOnEscape({ state })).toBe(false);
@@ -479,37 +445,38 @@ describe("closing with the close button", () => {
 });
 
 describe("a failed request", () => {
-  test('types "Something went wrong." as the answer, then shows the input again', () => {
+  const failed = ({
+    text = "",
+    citations = [],
+    code,
+  }: {
+    text?: string;
+    citations?: Citation[];
+    code: AgentFailureCode;
+  }): AskAnswer => ({ kind: "failed", text, citations, code, error: code });
+
+  test("shows no answer text, names the failure by its code, then shows the input again", () => {
     const state = typeAll(
       run({
         actions: [
           main({ thread: [turn({ answer: { kind: "waiting" } })] }),
           main({
-            thread: [
-              turn({
-                answer: {
-                  kind: "failed",
-                  text: "",
-                  citations: [],
-                  code: "network",
-                  error: "fetch failed",
-                },
-              }),
-            ],
+            thread: [turn({ answer: failed({ code: "out_of_credits" }) })],
             showTextInput: true,
           }),
         ],
       }),
     );
 
-    expect(shownAnswers({ state })).toEqual([
-      { id: 1, text: "Something went wrong.", done: true },
-    ]);
+    const [only] = shown({ state });
+    expect(only?.answer).toBeNull();
+    expect(only?.failure).toBe("out_of_credits");
     expect(state.showTextInput).toBe(true);
     expect(interruptsOnEscape({ state })).toBe(false);
+    expect(askStatus({ state })).toBeNull();
   });
 
-  test("that breaks off mid-answer keeps the text already typed and its sources, and types the failure after it", () => {
+  test("that breaks off mid-answer keeps the text already typed and its sources, and names the failure once it is typed out", () => {
     const partly = run({
       actions: [
         main({ thread: [turn({ answer: streaming("Hello there") })] }),
@@ -517,59 +484,29 @@ describe("a failed request", () => {
         main({
           thread: [
             turn({
-              answer: {
-                kind: "failed",
+              answer: failed({
                 text: "Hello there",
                 citations: CITES,
                 code: "network",
-                error: "terminated",
-              },
+              }),
             }),
           ],
           showTextInput: true,
         }),
       ],
     });
-    expect(shownAnswers({ state: partly })).toEqual([
-      { id: 1, text: "Hello", done: false },
-    ]);
+    const [typing] = shown({ state: partly });
+    expect(typing?.answer).toMatchObject({ text: "Hello", done: false });
+    expect(typing?.failure).toBeNull();
 
     const [finished] = shown({ state: typeAll(partly) });
     expect(finished?.answer).toEqual({
-      text: "Hello there\n\nSomething went wrong.",
+      text: "Hello there",
       done: true,
       sources: CITES,
       links: CITES,
     });
-  });
-
-  test("over the daily limit, says so with a link to the pricing page and never promises unlimited", () => {
-    const text =
-      "**Daily limit reached**\n\nYou've used all your responses for today.\n\n[See plans](https://www.app-whisper.com/pricing) for a higher daily limit.";
-    const plansUrl = "https://www.app-whisper.com/pricing";
-    expect(
-      streamErrorText({
-        error: "LLM stream API error: 429 Daily limit reached",
-        plansUrl,
-      }),
-    ).toBe(text);
-    expect(
-      streamErrorText({ error: "HTTP 429 Too Many Requests", plansUrl }),
-    ).toBe(text);
-    expect(streamErrorText({ error: "too many requests", plansUrl })).toBe(
-      text,
-    );
-  });
-
-  test("over the daily limit with no higher plan, offers no plans", () => {
-    expect(
-      streamErrorText({
-        error: "LLM stream API error: 429 Daily limit reached",
-        plansUrl: null,
-      }),
-    ).toBe(
-      "**Daily limit reached**\n\nYou've used all your responses for today.",
-    );
+    expect(finished?.failure).toBe("network");
   });
 });
 

@@ -32,7 +32,7 @@ body {
 /*
  * What Tailwind's classes cannot say plainly: the panel's glass layer, the
  * header's border while the thread is empty, the thread's scrollbar, the answers' markdown (its
- * elements come from the shared markdown component), and the search line's shine. Each reads only
+ * elements come from the shared markdown component), and the status line's shine. Each reads only
  * theme variables.
  */
 
@@ -81,13 +81,13 @@ body {
   }
 }
 
-/* The search query's shine: a light band sweeping across the text (with `animate-ask-shiny`) */
+/* The status line's shine: a light band sweeping across the text (with `animate-ask-shiny`) */
 @utility ask-shiny {
   background: linear-gradient(
     90deg,
-    var(--white-a40) 0%,
-    var(--white-a90) 50%,
-    var(--white-a40) 100%
+    var(--white-a70) 0%,
+    var(--white-a95) 50%,
+    var(--white-a70) 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
@@ -298,13 +298,9 @@ body {
     var(--ease-css-in-out) infinite;
   --animate-ask-dot-bounce: ask-dot-bounce var(--animation-duration-bounce)
     infinite var(--ease-css-in-out) both;
-  --animate-ask-dot-pulse: ask-dot-pulse var(--animation-duration-pulse)
-    var(--ease-css-in-out) infinite;
-  --animate-ask-globe-pulse: ask-globe-pulse var(--animation-duration-pulse)
-    var(--ease-css-in-out) infinite;
   --animate-ask-message-in: ask-message-in var(--transition-duration-enter)
     var(--ease-power3-out);
-  --animate-ask-search-in: ask-fade-in var(--transition-duration-slow)
+  --animate-ask-status-in: ask-fade-in var(--transition-duration-slow)
     var(--ease-css-out);
   --animate-ask-sources-in: ask-fade-in var(--transition-duration-reveal)
     var(--ease-css-out);
@@ -333,32 +329,6 @@ body {
     }
     40% {
       transform: scale(1);
-    }
-  }
-
-  /* The one dot while main loads */
-  @keyframes ask-dot-pulse {
-    0%,
-    100% {
-      opacity: 0.3;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.4);
-    }
-  }
-
-  /* The search line's globe */
-  @keyframes ask-globe-pulse {
-    0%,
-    100% {
-      transform: scale(1);
-      opacity: 1;
-    }
-    50% {
-      transform: scale(1.15);
-      opacity: 0.7;
     }
   }
 

@@ -33,7 +33,7 @@ export type TranscriptEvent = UtteranceOutput & { stream: AudioStream };
 export type AudioStreamsEvents = {
   onTranscript: (event: TranscriptEvent) => void;
   onSystemAudio: (data: string) => void;
-  onQuotaExceeded: (resetAt: string) => void;
+  onOutOfCredits: () => void;
 };
 
 export type SystemAudioCapture = {
@@ -70,7 +70,7 @@ type NextLease =
   | { kind: "leased"; lease: Lease }
   | { kind: "opening"; lease: Lease }
   | { kind: "ready"; live: LiveLease }
-  | { kind: "quotaExceeded"; resetAt: string }
+  | { kind: "outOfCredits" }
   | { kind: "unavailable"; reason: string };
 
 type SwitchPhase = "early" | "openNext" | "switchWindow" | "hardSwitch";
@@ -338,7 +338,7 @@ export function createAudioStreams({
       case "notAsked":
       case "asking":
       case "opening":
-      case "quotaExceeded":
+      case "outOfCredits":
       case "unavailable":
         return;
     }
@@ -428,11 +428,11 @@ export function createAudioStreams({
         s.next = { kind: "leased", lease: answer.lease };
         if (phaseRank[s.phase] >= phaseRank.openNext) await openNext({ s });
         return;
-      case "quotaExceeded":
-        s.next = { kind: "quotaExceeded", resetAt: answer.resetAt };
+      case "outOfCredits":
+        s.next = { kind: "outOfCredits" };
         log.info(
-          { leaseId: s.current.lease.leaseId, resetAt: answer.resetAt },
-          "Next lease refused for quota; the current one runs to its end",
+          { leaseId: s.current.lease.leaseId },
+          "Next lease refused: out of Credits; the current one runs to its end",
         );
         return;
       case "signedOut":
@@ -476,7 +476,7 @@ export function createAudioStreams({
       case "hardSwitch":
         if (s.next.kind === "ready") {
           switchLease({ s, trigger: "hard" });
-        } else if (s.next.kind !== "quotaExceeded") {
+        } else if (s.next.kind !== "outOfCredits") {
           log.warn(
             { leaseId: s.current.lease.leaseId, next: s.next.kind },
             "No next lease ready at the hard switch",
@@ -524,23 +524,17 @@ export function createAudioStreams({
     log.warn({ leaseId: s.current.lease.leaseId, reason }, "STT disconnected");
   };
 
-  const stopForQuota = async ({
-    s,
-    resetAt,
-  }: {
-    s: Session;
-    resetAt: string;
-  }): Promise<void> => {
+  const stopOutOfCredits = async ({ s }: { s: Session }): Promise<void> => {
     const started = generation;
-    endSession({ s, reason: "quota exceeded" });
+    endSession({ s, reason: "out of Credits" });
     log.info(
-      { leaseId: s.current.lease.leaseId, resetAt },
-      "Lease ran out and the quota is used up",
+      { leaseId: s.current.lease.leaseId },
+      "Lease ran out and the Credits are used up",
     );
     await finishAll({ live: s.current });
     flushBoth();
     if (started !== generation) return;
-    events.onQuotaExceeded(resetAt);
+    events.onOutOfCredits();
   };
 
   const restartOnNewLease = async ({
@@ -580,8 +574,8 @@ export function createAudioStreams({
       }
       return;
     }
-    if (answer.kind === "quotaExceeded") {
-      events.onQuotaExceeded(answer.resetAt);
+    if (answer.kind === "outOfCredits") {
+      events.onOutOfCredits();
       return;
     }
     if (answer.kind !== "lease") return;
@@ -604,8 +598,8 @@ export function createAudioStreams({
       case "ready":
         switchLease({ s, trigger: "leaseRanOut" });
         return;
-      case "quotaExceeded":
-        await stopForQuota({ s, resetAt: s.next.resetAt });
+      case "outOfCredits":
+        await stopOutOfCredits({ s });
         return;
       case "notAsked":
       case "asking":

@@ -24,16 +24,13 @@ const LeaseSchema = z.object({
 export type Lease = z.infer<typeof LeaseSchema>;
 
 const RefusalSchema = z.discriminatedUnion("code", [
-  z.object({
-    code: z.literal("STT_AUDIO_QUOTA_EXCEEDED"),
-    resetAt: z.string(),
-  }),
+  z.object({ code: z.literal("STT_AUDIO_QUOTA_EXCEEDED") }),
   z.object({ code: z.literal("STT_LEASE_LIMIT") }),
 ]);
 
 export type LeaseAnswer =
   | { kind: "lease"; lease: Lease }
-  | { kind: "quotaExceeded"; resetAt: string }
+  | { kind: "outOfCredits" }
   | { kind: "leaseLimit" }
   | { kind: "signedOut" }
   | { kind: "failed"; reason: string };
@@ -72,7 +69,7 @@ function leaseAnswerOf({
     if (refusal.success) {
       switch (refusal.data.code) {
         case "STT_AUDIO_QUOTA_EXCEEDED":
-          return { kind: "quotaExceeded", resetAt: refusal.data.resetAt };
+          return { kind: "outOfCredits" };
         case "STT_LEASE_LIMIT":
           return { kind: "leaseLimit" };
       }

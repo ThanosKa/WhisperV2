@@ -42,6 +42,7 @@ const expectedShape = {
     "showPermissionOnboarding",
     "signOut",
     "getAi",
+    "getCredits",
     "setAi",
   ],
   screenshot: ["cancelHide", "hide", "show"],

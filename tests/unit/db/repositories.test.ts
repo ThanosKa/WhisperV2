@@ -159,13 +159,9 @@ describe("user repository", () => {
     expect(
       mergeCloudPlan({
         row,
-        cloud: { uid: "ann", plan: "pro", apiQuota: { used: 1 } },
+        cloud: { uid: "ann", plan: "pro" },
       }),
-    ).toEqual({
-      ...row,
-      plan: "pro",
-      apiQuota: { used: 1 },
-    });
+    ).toEqual({ ...row, plan: "pro" });
     expect(
       mergeCloudPlan({
         row: undefined,
@@ -181,7 +177,6 @@ describe("user repository", () => {
       display_name: "Ann",
       email: "a@x.com",
       plan: "pro",
-      apiQuota: null,
     });
     expect(mergeCloudPlan({ row, cloud: { uid: "ann" } })).toBe(row);
     expect(mergeCloudPlan({ row, cloud: null })).toBe(row);

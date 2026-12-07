@@ -9,13 +9,14 @@ describe("sendEvent", () => {
 
     sendEvent({
       webContents,
-      channel: "stt:quota-exceeded",
-      args: [{ resetAt: "2026-11-29T00:00:00Z" }],
+      channel: "listen:analysis-failed",
+      args: ["out_of_credits"],
     });
 
-    expect(webContents.send).toHaveBeenCalledWith("stt:quota-exceeded", {
-      resetAt: "2026-11-29T00:00:00Z",
-    });
+    expect(webContents.send).toHaveBeenCalledWith(
+      "listen:analysis-failed",
+      "out_of_credits",
+    );
   });
 
   test("sends no argument for an event without a payload", () => {

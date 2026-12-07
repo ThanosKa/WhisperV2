@@ -21,7 +21,7 @@ describe("the session", () => {
     ).toEqual({ kind: "started", isNew: false });
   });
 
-  test("a session that stops is an end, whatever the mode (a quota stop is one too)", () => {
+  test("a session that stops is an end, whatever the mode (an out-of-Credits stop is one too)", () => {
     expect(
       sessionChange({ wasActive: true, isActive: false, mode: "pause" }),
     ).toEqual({ kind: "ended" });
@@ -29,7 +29,7 @@ describe("the session", () => {
       sessionChange({
         wasActive: true,
         isActive: false,
-        mode: "quotaExceeded",
+        mode: "outOfCredits",
       }),
     ).toEqual({ kind: "ended" });
   });

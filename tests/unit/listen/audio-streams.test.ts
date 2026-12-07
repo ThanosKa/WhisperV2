@@ -46,10 +46,12 @@ const signedIn: CurrentUser = {
   profile: { uid: "user-1" },
 };
 
-const quotaRefusal = {
+const outOfCreditsRefusal = {
   status: 429,
   body: {
+    ok: false,
     code: "STT_AUDIO_QUOTA_EXCEEDED",
+    message: "Out of Credits",
     resetAt: "2026-12-07T00:00:00.000Z",
   },
 };
@@ -76,7 +78,7 @@ let soniox: FakeSoniox;
 let whisperApp: FakeWhisperApp;
 let streams: AudioStreams;
 let transcripts: TranscriptEvent[];
-let quotaResets: string[];
+let outOfCreditsReports: number;
 let systemAudio: string[];
 
 const build = ({
@@ -104,7 +106,7 @@ const build = ({
     events: {
       onTranscript: (event) => transcripts.push(event),
       onSystemAudio: (data) => systemAudio.push(data),
-      onQuotaExceeded: (resetAt) => quotaResets.push(resetAt),
+      onOutOfCredits: () => (outOfCreditsReports += 1),
     },
   });
   return streams;
@@ -149,7 +151,7 @@ const untilTrueWithoutMovingFakeTimers = async (done: () => boolean) => {
 beforeEach(async () => {
   soniox = await startFakeSoniox();
   transcripts = [];
-  quotaResets = [];
+  outOfCreditsReports = 0;
   systemAudio = [];
 });
 
@@ -179,15 +181,12 @@ describe("start", () => {
     expect(streams.isListening()).toBe(false);
   });
 
-  test("a lease refused for quota is answered, not reported through onQuotaExceeded", async () => {
+  test("a lease refused for Credits is answered, not reported through onOutOfCredits", async () => {
     build();
-    whisperApp.refuseLeasesWith(quotaRefusal);
+    whisperApp.refuseLeasesWith(outOfCreditsRefusal);
 
-    expect(await streams.start()).toEqual({
-      kind: "quotaExceeded",
-      resetAt: "2026-12-07T00:00:00.000Z",
-    });
-    expect(quotaResets).toEqual([]);
+    expect(await streams.start()).toEqual({ kind: "outOfCredits" });
+    expect(outOfCreditsReports).toBe(0);
     expect(soniox.connections).toHaveLength(0);
   });
 
@@ -424,17 +423,15 @@ describe("lease switch", () => {
     );
   });
 
-  test("a next lease refused for quota lets the current one run out, then reports the quota", async () => {
+  test("a next lease refused for Credits lets the current one run out, then reports it", async () => {
     await build({ leaseSeconds: 1, timing: oneSecondLease }).start();
-    whisperApp.refuseLeasesWith(quotaRefusal);
+    whisperApp.refuseLeasesWith(outOfCreditsRefusal);
     await vi.waitFor(() => expect(leaseRequests()).toHaveLength(2));
     await sleep(50);
 
     soniox.expireLease({ stream: "me" });
 
-    await vi.waitFor(() =>
-      expect(quotaResets).toEqual(["2026-12-07T00:00:00.000Z"]),
-    );
+    await vi.waitFor(() => expect(outOfCreditsReports).toBe(1));
     expect(streams.isListening()).toBe(false);
     expect(soniox.connections).toHaveLength(2);
   });

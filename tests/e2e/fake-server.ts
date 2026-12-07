@@ -19,14 +19,25 @@ export const FAKE_USER = {
   email: "e2e@example.test",
   displayName: "E2E User",
   plan: "free",
-  apiQuota: { daily: 10, used: 0, remaining: 10 },
-  sttQuota: {
-    audioSecondsUsed: 0,
-    audioSecondsLimit: 600,
-    audioSecondsRemaining: 600,
-    resetAt: "2026-12-07T00:00:00.000Z",
-  },
 } as const;
+
+export const FAKE_CREDITS = {
+  balance: 1240,
+  balanceMc: 1_240_000,
+  heldMc: 0,
+  plan: "free",
+  grants: [
+    {
+      source: "plan",
+      remaining: 840,
+      remainingMc: 840_000,
+      expiresAt: "2027-01-01T12:00:00.000Z",
+    },
+    { source: "pack", remaining: 400, remainingMc: 400_000, expiresAt: null },
+  ],
+} as const;
+
+export const OUT_OF_CREDITS_QUESTION = "e2e: out of Credits";
 
 export const FAKE_ANSWER_CHUNKS = [
   "The fake server",
@@ -89,7 +100,7 @@ type RouteRequest = {
 };
 
 type Route = {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PUT";
   pattern: RegExp;
   agent?: true;
   lease?: "request" | "end";
@@ -115,8 +126,8 @@ const FAKE_SUMMARY = {
 const CREDITS = {
   creditsCharged: 1,
   chargedMc: 1000,
-  balance: 99,
-  balanceMc: 99000,
+  balance: FAKE_CREDITS.balance - 1,
+  balanceMc: FAKE_CREDITS.balanceMc - 1000,
 };
 
 const doneWith = (text: string) => ({
@@ -132,9 +143,21 @@ const doneWith = (text: string) => ({
 const kindOf = (body: unknown): string =>
   isRecord(body) && typeof body.kind === "string" ? body.kind : "";
 
+const asksOutOfCredits = (body: unknown): boolean =>
+  isRecord(body) &&
+  Array.isArray(body.messages) &&
+  JSON.stringify(body.messages.at(-1)).includes(OUT_OF_CREDITS_QUESTION);
+
 const agentEvents = (body: unknown) => {
   switch (kindOf(body)) {
     case "ask":
+      if (asksOutOfCredits(body))
+        return [
+          {
+            event: "error",
+            data: { code: "out_of_credits", message: "Out of Credits" },
+          },
+        ];
       return [
         ...FAKE_ANSWER_CHUNKS.map((delta) => ({
           event: "text",
@@ -191,6 +214,31 @@ const ROUTES: Route[] = [
     reply: ({ headers }) =>
       isFakeSession({ headers })
         ? json({ status: 200, body: { success: true, data: AI_SETTINGS } })
+        : json(invalidSessionAnswer),
+  },
+  {
+    method: "PUT",
+    pattern: /^\/api\/settings\/ai$/,
+    reply: ({ headers, body }) =>
+      isFakeSession({ headers })
+        ? json({
+            status: 200,
+            body: {
+              success: true,
+              data: {
+                ...AI_SETTINGS,
+                ...(isRecord(body) ? body : {}),
+              },
+            },
+          })
+        : json(invalidSessionAnswer),
+  },
+  {
+    method: "GET",
+    pattern: /^\/api\/credits$/,
+    reply: ({ headers }) =>
+      isFakeSession({ headers })
+        ? json({ status: 200, body: { success: true, data: FAKE_CREDITS } })
         : json(invalidSessionAnswer),
   },
   {

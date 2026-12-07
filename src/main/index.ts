@@ -23,6 +23,7 @@ import { createAskService } from "./ask/ask-service";
 import { captureScreenshot } from "./ask/screen-capture";
 import { createAgentClient } from "./agent/agent-client";
 import { createAiSettings } from "./agent/ai-settings";
+import { createCredits } from "./credits/credits";
 import { createListenAgent } from "./agent/listen-agent";
 import { startAuth } from "./auth/auth";
 import { createPermissionService } from "./permissions/permission-service";
@@ -108,11 +109,17 @@ void app.whenReady().then(async () => {
       fetch: fetchWhisperApp,
       currentUser: auth.currentUser,
     };
-    const agent = createAgentClient(whisperApp);
+    const credits = createCredits({ ...whisperApp, windows });
+    const agent = createAgentClient({
+      ...whisperApp,
+      onCredits: credits.afterCall,
+    });
     const aiSettings = createAiSettings(whisperApp);
     auth.subscribe((user) => {
       if (user.kind === "signedIn") void aiSettings.refresh();
+      void credits.refresh();
     });
+    void credits.refresh();
     const listenAgent = createListenAgent({
       client: agent,
       settings: aiSettings,
@@ -197,6 +204,7 @@ void app.whenReady().then(async () => {
       presets,
       shortcutsService,
       aiSettings,
+      credits,
       askService,
       listenService: listen,
       dashboardUrl,

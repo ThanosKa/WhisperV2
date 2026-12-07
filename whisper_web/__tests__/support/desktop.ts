@@ -30,7 +30,7 @@ export const makeUser = ({
     auto_update_enabled: 1,
     ...fields,
   };
-  return plan ? { ...row, plan, apiQuota: null } : row;
+  return plan ? { ...row, plan } : row;
 };
 
 export const makeMeeting = ({

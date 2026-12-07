@@ -32,16 +32,12 @@ _Avoid_: frame (the echo canceller's 10 ms unit), buffer
 Permission to transcribe a set number of seconds on each audio stream, issued by WhisperAPP. Defined in `../WhisperAPP/GLOSSARY.md`.
 
 **Plan**:
-The signed-in user's WhisperAPP plan (Free, Pro, Pro Plus or Ultra) with its two daily quotas and the time they reset, as `src/shared/plan.ts` parses it from WhisperAPP's profile (`planOf`). Every plan has a daily limit on both quotas; none is unlimited. The limits live in `../WhisperAPP/src/lib/plans.ts`; the desktop only shows what the profile and the answers report, and never guesses one. The name is read on its own: a profile whose plan name it cannot read gives no plan (`null`, a neutral "Your plan" label with no pricing link), and quotas it cannot read keep the name with `limits: null`, shown as "not available", so a paid plan never shows the upgrade.
+The signed-in user's WhisperAPP plan (Free, Pro, Pro Plus or Ultra), as `src/shared/plan.ts` parses it from WhisperAPP's profile (`planOf`). A plan sets which models the user may pick (`allowedModels`) and how many **Credits** it brings; the desktop shows the Credits balance, never a daily limit, and none is unlimited. A profile whose plan name it cannot read gives no plan (`null`, a neutral "Your plan" label with no pricing link), so a paid plan never shows the upgrade.
 _Avoid_: tier, subscription, unlimited
 
 **Credit**:
 The one unit the signed-in user pays in for every AI answer and every second of listening time, from one balance that WhisperAPP keeps; 1 Credit is €0.01. A **Plan** brings Credits each month (Free: once, at sign-up), and one-time packs add more. The desktop shows the balance and what each answer cost as WhisperAPP reports them, and never prices a call itself.
 _Avoid_: quota, tokens, usage limit, allowance
-
-**Quota**:
-The daily allowance that **Credits** replace: responses and listening time, each counted as used, limit and remaining (a `Meter`, from the profile's `apiQuota` and `sttQuota`), reset at `resetsAt`. WhisperAPP enforces it until the Credits launch, so the code that reads it stays until then. Not the per-minute rate limit.
-_Avoid_: credits, usage limit, rate limit
 
 **Pill**:
 A suggested question the Listen window shows as a button, which asks Ask when clicked. A summary analysis writes most of them as a prefix and its own words (`❗❗ Objection: Price is too high`); the rest are fixed prompts (`✨ What should I say next?`). Both live in `src/shared/summary-prompts.ts`. A Pill is this text and its button, not the rounded "pill" shape that `src/renderer/DESIGN.md` names for the header and its buttons (`--radius-pill`, `--radius-capsule`).
@@ -64,7 +60,7 @@ One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Su
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
 
 **Listen session**:
-One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (after quit or the audio quota, until the streams close and the last words are saved; the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session summary is written, then the session ends).
+One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (after quit or running out of Credits, until the streams close and the last words are saved; the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session summary is written, then the session ends).
 _Avoid_: call, meeting (for the record), recording state
 
 **Stranded session**:

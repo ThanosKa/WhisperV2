@@ -8,7 +8,6 @@ export const PREFIX = {
   rootCause: "🔎 Root Cause",
   troubleshooting: "🔍 Troubleshooting Step",
   studyQuestion: "📚 Study Question",
-  search: "🌐 Search",
   define: "📘 Define",
 } as const;
 
@@ -24,7 +23,6 @@ const SEPARATOR: Record<PillKind, string> = {
   rootCause: ": ",
   troubleshooting: ": ",
   studyQuestion: ": ",
-  search: ": ",
   define: " ",
 };
 

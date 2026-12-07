@@ -64,11 +64,7 @@ const ARBITRARY_THEME_VALUE =
 function expectedTailwindNames(tokens: Iterable<string>): Map<string, string> {
   const names = new Map<string, string>();
   for (const token of tokens) {
-    if (
-      /^(transition|animation)-duration-/.test(token) ||
-      token === "shadow-drop-glow"
-    )
-      continue;
+    if (/^(transition|animation)-duration-/.test(token)) continue;
     if (token === "shadow-text-glow") names.set("text-shadow-glow", token);
     else if (/^(radius|text|font|shadow|ease)-/.test(token))
       names.set(token, token);

@@ -40,8 +40,6 @@ const ann = {
   email: "ann@example.com",
   displayName: "Ann",
   plan: "pro",
-  apiQuota: { daily: 100 },
-  sttQuota: { minutes: 60 },
 };
 const bob = {
   uid: "bob",

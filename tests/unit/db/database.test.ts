@@ -187,6 +187,8 @@ describe("a new database", () => {
     expect(userVersion(db)).toBe(LATEST_VERSION);
     expect(tables(db)).toEqual([
       "ai_messages",
+      "ask_chat_messages",
+      "ask_chats",
       "preset_append_overrides",
       "prompt_presets",
       "session_insights",

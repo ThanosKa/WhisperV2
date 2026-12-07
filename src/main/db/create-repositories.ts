@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import type { SessionId } from "@/shared/session-id";
+import { createAskChats } from "./ask-chats";
 import { createConversations, deleteConversations } from "./conversations";
 import { createPresetRepository } from "./repositories/preset";
 import { createSessionRepository } from "./repositories/session";
@@ -18,6 +19,7 @@ export function createRepositories({ db }: { db: Database.Database }) {
     user: createUserRepository({ db }),
     preset: createPresetRepository({ db }),
     conversations,
+    askChats: createAskChats({ db }),
     ask: {
       getAllAiMessagesBySessionId: (id: SessionId) =>
         conversations.of(id).askTurns(),

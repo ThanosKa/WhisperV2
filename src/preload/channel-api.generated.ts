@@ -8,6 +8,8 @@ export const channelApi = {
     checkForUpdates: invoke("settings:check-for-updates"),
     installUpdate: invoke("settings:install-update"),
     signOut: invoke("settings:sign-out"),
+    getAi: invoke("settings:get-ai"),
+    setAi: invokeWith("settings:set-ai"),
     toggleContentProtection: invoke("settings:toggle-content-protection"),
     getContentProtectionStatus: invoke(
       "settings:get-content-protection-status",
@@ -45,6 +47,7 @@ export const channelApi = {
     setUseScreenCapture: invokeWith("ask:set-use-screen-capture"),
     close: invoke("ask:close"),
     interruptStream: invoke("ask:interrupt-stream"),
+    newChat: invoke("ask:new-chat"),
     adjustWindowHeight: invokeWith("ask:adjust-window-height"),
   },
   listen: {

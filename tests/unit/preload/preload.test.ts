@@ -41,6 +41,8 @@ const expectedShape = {
     "openDataFolder",
     "showPermissionOnboarding",
     "signOut",
+    "getAi",
+    "setAi",
   ],
   screenshot: ["cancelHide", "hide", "show"],
   audio: [
@@ -71,6 +73,7 @@ const expectedShape = {
     "sendQuestion",
     "setUseScreenCapture",
     "interruptStream",
+    "newChat",
   ],
   shortcuts: ["toggleAllWindowsVisibility"],
 };

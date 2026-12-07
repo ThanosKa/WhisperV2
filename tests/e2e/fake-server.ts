@@ -8,7 +8,6 @@ import {
   leaseSessionNotFoundAnswer,
   profileAnswer,
   sessionStatusAnswer,
-  streamInvalidSessionAnswer,
   unknownSessionAnswer,
   type WhisperAppAnswer,
 } from "@/tests/support/whisper-app-answers";
@@ -49,7 +48,7 @@ export const FAKE_LEASE_ID = leaseIdOf(1);
 
 const SONIOX_PATH = "/soniox";
 
-export type LlmRequest = { route: "chat" | "stream"; body: unknown };
+export type AgentRequest = { kind: string; body: unknown };
 
 export type AudioStream = keyof typeof FAKE_LEASE_KEYS;
 
@@ -71,7 +70,7 @@ export type FakeServer = {
   url: string;
   sonioxUrl: string;
   unknownRequests: UnknownRequest[];
-  llmRequests: LlmRequest[];
+  agentRequests: AgentRequest[];
   leaseRequests: LeaseRequest[];
   leaseEnds: LeaseEnd[];
   sonioxAudio: SonioxAudio;
@@ -81,7 +80,7 @@ export type FakeServer = {
 
 type Reply =
   | { kind: "json"; status: number; body: unknown }
-  | { kind: "sse"; events: readonly string[] };
+  | { kind: "sse"; events: readonly { event: string; data: unknown }[] };
 
 type RouteRequest = {
   match: RegExpMatchArray;
@@ -92,7 +91,7 @@ type RouteRequest = {
 type Route = {
   method: "GET" | "POST";
   pattern: RegExp;
-  llm?: LlmRequest["route"];
+  agent?: true;
   lease?: "request" | "end";
   reply: (request: RouteRequest) => Reply;
 };
@@ -113,9 +112,48 @@ const FAKE_SUMMARY = {
   action_items: [],
 };
 
-const answerEvents = FAKE_ANSWER_CHUNKS.map((content) =>
-  JSON.stringify({ choices: [{ delta: { content } }] }),
-).concat("[DONE]");
+const CREDITS = {
+  creditsCharged: 1,
+  chargedMc: 1000,
+  balance: 99,
+  balanceMc: 99000,
+};
+
+const doneWith = (text: string) => ({
+  event: "done",
+  data: {
+    stopReason: "end_turn",
+    assistantContent: [{ type: "text", text }],
+    containerId: null,
+    ...CREDITS,
+  },
+});
+
+const kindOf = (body: unknown): string =>
+  isRecord(body) && typeof body.kind === "string" ? body.kind : "";
+
+const agentEvents = (body: unknown) => {
+  switch (kindOf(body)) {
+    case "ask":
+      return [
+        ...FAKE_ANSWER_CHUNKS.map((delta) => ({
+          event: "text",
+          data: { delta },
+        })),
+        doneWith(FAKE_ANSWER),
+      ];
+    case "summary":
+      return [doneWith(JSON.stringify(FAKE_SUMMARY))];
+    default:
+      return [doneWith("{}")];
+  }
+};
+
+const AI_SETTINGS = {
+  ask: { model: "claude-haiku-5-5", effort: "low" },
+  listen: { model: "claude-haiku-5-5", effort: "low" },
+  allowedModels: ["claude-haiku-5-5"],
+};
 
 const ROUTES: Route[] = [
   {
@@ -140,23 +178,19 @@ const ROUTES: Route[] = [
   },
   {
     method: "POST",
-    pattern: /^\/api\/llm\/stream$/,
-    llm: "stream",
-    reply: ({ headers }) =>
+    pattern: /^\/api\/agent$/,
+    agent: true,
+    reply: ({ headers, body }) =>
       isFakeSession({ headers })
-        ? { kind: "sse", events: answerEvents }
-        : json(streamInvalidSessionAnswer),
+        ? { kind: "sse", events: agentEvents(body) }
+        : json(invalidSessionAnswer),
   },
   {
-    method: "POST",
-    pattern: /^\/api\/llm\/chat$/,
-    llm: "chat",
+    method: "GET",
+    pattern: /^\/api\/settings\/ai$/,
     reply: ({ headers }) =>
       isFakeSession({ headers })
-        ? json({
-            status: 200,
-            body: { success: true, content: JSON.stringify(FAKE_SUMMARY) },
-          })
+        ? json({ status: 200, body: { success: true, data: AI_SETTINGS } })
         : json(invalidSessionAnswer),
   },
   {
@@ -236,8 +270,8 @@ const sendReply = async ({
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
       });
-      for (const event of reply.events) {
-        res.write(`data: ${event}\n\n`);
+      for (const { event, data } of reply.events) {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
       res.end();
@@ -326,7 +360,7 @@ const serveSoniox = ({
 
 export async function startFakeServer(): Promise<FakeServer> {
   const unknownRequests: UnknownRequest[] = [];
-  const llmRequests: LlmRequest[] = [];
+  const agentRequests: AgentRequest[] = [];
   const leaseRequests: LeaseRequest[] = [];
   const leaseEnds: LeaseEnd[] = [];
   const sonioxAudio: SonioxAudio = { me: 0, them: 0 };
@@ -351,7 +385,7 @@ export async function startFakeServer(): Promise<FakeServer> {
       return;
     }
     const body = await readJsonBody({ req });
-    if (found.route.llm) llmRequests.push({ route: found.route.llm, body });
+    if (found.route.agent) agentRequests.push({ kind: kindOf(body), body });
     switch (found.route.lease) {
       case "request":
         leaseRequests.push({ headers: req.headers });
@@ -415,7 +449,7 @@ export async function startFakeServer(): Promise<FakeServer> {
     url: `http://127.0.0.1:${port}`,
     sonioxUrl: `ws://127.0.0.1:${port}${SONIOX_PATH}`,
     unknownRequests,
-    llmRequests,
+    agentRequests,
     leaseRequests,
     leaseEnds,
     sonioxAudio,

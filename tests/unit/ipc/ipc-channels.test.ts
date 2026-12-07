@@ -4,6 +4,14 @@ import { ipcChannels } from "@/shared/ipc-channels";
 const invokeCallsFromTheUi: [string, unknown][] = [
   ["settings:get-app-version", undefined],
   ["settings:open-data-folder", undefined],
+  ["settings:get-ai", undefined],
+  [
+    "settings:set-ai",
+    {
+      ask: { model: "claude-opus-5-5", effort: "medium" },
+      listen: { model: "claude-haiku-5-5", effort: "low" },
+    },
+  ],
   ["shortcuts:toggle-all-windows-visibility", undefined],
   ["permissions:check", undefined],
   ["permissions:request-microphone", undefined],
@@ -27,6 +35,7 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["ask:set-use-screen-capture", { useScreenCapture: true }],
   ["ask:close", undefined],
   ["ask:interrupt-stream", undefined],
+  ["ask:new-chat", undefined],
   ["audio:send-mic-audio", { data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
   [
     "audio:send-system-audio",

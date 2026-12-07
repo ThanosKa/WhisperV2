@@ -3,6 +3,7 @@ import { MeterSchema } from "./plan";
 import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
 import type { AskScreenshot, AskState } from "./ask-thread";
+import { AiChoiceSchema, type AiSettingsResult } from "./agent-contract";
 import {
   RectangleSchema,
   StrandedSessionInfoSchema,
@@ -91,6 +92,12 @@ const invoke = {
   },
   "ask:close": { payload: none, result: result<{ success: true }>() },
   "ask:interrupt-stream": { payload: none, result: result<void>() },
+  "ask:new-chat": { payload: none, result: result<void>() },
+  "settings:get-ai": { payload: none, result: result<AiSettingsResult>() },
+  "settings:set-ai": {
+    payload: z.object({ ask: AiChoiceSchema, listen: AiChoiceSchema }),
+    result: result<AiSettingsResult>(),
+  },
 
   "audio:send-mic-audio": {
     payload: audioContent,

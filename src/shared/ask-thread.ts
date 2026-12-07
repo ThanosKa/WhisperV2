@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AgentFailureCode } from "./agent-contract";
 import type { ScreenshotData } from "./ipc-types";
 
 export const CitationSchema = z.object({
@@ -7,18 +8,30 @@ export const CitationSchema = z.object({
 });
 export type Citation = z.infer<typeof CitationSchema>;
 
+export type AskActivity =
+  | { kind: "thinking" }
+  | { kind: "web_search" }
+  | { kind: "web_fetch" }
+  | { kind: "searching_conversations" }
+  | { kind: "reading_conversation"; title: string };
+
 export type AskAnswer =
   | { kind: "waiting" }
   | {
       kind: "streaming";
       text: string;
       citations: Citation[];
-      searching: boolean;
-      searchQueries: string[];
+      activity: AskActivity | null;
     }
   | { kind: "done"; text: string; citations: Citation[] }
   | { kind: "interrupted"; text: string; citations: Citation[] }
-  | { kind: "failed"; text: string; citations: Citation[]; error: string };
+  | {
+      kind: "failed";
+      text: string;
+      citations: Citation[];
+      code: AgentFailureCode;
+      error: string;
+    };
 
 export type AskTurn = {
   id: number;

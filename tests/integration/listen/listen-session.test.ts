@@ -127,9 +127,9 @@ describe("Listen button", () => {
   });
 
   test("Done finishes both Soniox streams, ends the session and saves the meeting summary from the LLM", async () => {
-    w.chat.mockResolvedValue({
-      content:
-        '```json\n{"title":"Quarterly planning","summary":"We planned Q3.","key_topics":["budget"],"action_items":["Send deck"]}\n```',
+    w.answer.mockResolvedValue({
+      kind: "answered",
+      text: '```json\n{"title":"Quarterly planning","summary":"We planned Q3.","key_topics":["budget"],"action_items":["Send deck"]}\n```',
     });
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
@@ -168,10 +168,10 @@ describe("Listen button", () => {
         "Quarterly planning",
       ),
     );
-    expect(w.chat).toHaveBeenCalledWith({
-      profile: "comprehensive_summary",
-      userContent: "",
-      context: { transcript: "Me: Let us plan the third quarter" },
+    expect(w.answer).toHaveBeenCalledWith({
+      kind: "summary",
+      presetId: "comprehensive_summary",
+      transcript: "Me: Let us plan the third quarter",
     });
     expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
       tldr: "We planned Q3.",
@@ -297,8 +297,9 @@ describe("Restarting fast", () => {
   });
 
   test("quitting during Done waits for the session to end and its summary to be saved", async () => {
-    w.chat.mockResolvedValue({
-      content: '{"title":"Planning","summary":"We planned."}',
+    w.answer.mockResolvedValue({
+      kind: "answered",
+      text: '{"title":"Planning","summary":"We planned."}',
     });
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
@@ -617,7 +618,10 @@ describe("Live insights", () => {
   ];
 
   test("after enough conversation the LLM analysis is shown in the window and saved for recovery, with no session summary before Done (B10)", async () => {
-    w.chat.mockResolvedValue({ content: analysisAnswer });
+    w.answer.mockResolvedValue({
+      kind: "answered",
+      text: analysisAnswer,
+    });
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
 
@@ -648,17 +652,15 @@ describe("Live insights", () => {
       presetId: "meetings",
     });
 
-    expect(w.chat).toHaveBeenCalledWith(
+    expect(w.answer).toHaveBeenCalledWith(
       expect.objectContaining({
-        profile: "meeting_analysis",
-        userContent: "",
+        kind: "listen_analysis",
+        presetId: "meeting_analysis",
         role: expect.stringContaining("You are a meeting assistant."),
-        context: {
-          previousItems: [],
-          transcript: turns
-            .map((text, index) => `${index % 2 === 0 ? "me" : "them"}: ${text}`)
-            .join("\n"),
-        },
+        previousItems: [],
+        transcript: turns
+          .map((text, index) => `${index % 2 === 0 ? "me" : "them"}: ${text}`)
+          .join("\n"),
       }),
     );
 
@@ -689,11 +691,14 @@ describe("Live insights", () => {
   });
 
   test("when the meeting summary cannot be made at Done, the latest analysis round is saved in its place before the session ends", async () => {
-    w.chat.mockImplementation(async ({ profile }) => {
-      if (profile === "comprehensive_summary")
-        throw new Error("LLM chat API error: 500 Internal Server Error");
-      return { content: analysisAnswer };
-    });
+    w.answer.mockImplementation(async (ask) =>
+      ask.kind === "summary"
+        ? {
+            kind: "failed",
+            failure: { code: "upstream", message: "The AI service failed." },
+          }
+        : { kind: "answered", text: analysisAnswer },
+    );
     await w.listenService.act({ action: "start" });
     const sessionId = currentSessionId();
     await sayTurns(sessionId, turns);
@@ -743,7 +748,10 @@ describe("Live insights", () => {
     const startFolder = process.cwd();
     process.chdir(appFolder);
     try {
-      w.chat.mockResolvedValue({ content: analysisAnswer });
+      w.answer.mockResolvedValue({
+        kind: "answered",
+        text: analysisAnswer,
+      });
       await w.listenService.act({ action: "start" });
 
       await sayTurns(currentSessionId(), turns);
@@ -759,7 +767,10 @@ describe("Live insights", () => {
   });
 
   test("a non-JSON analysis answer shows the default actions", async () => {
-    w.chat.mockResolvedValue({ content: "I could not analyse this." });
+    w.answer.mockResolvedValue({
+      kind: "answered",
+      text: "I could not analyse this.",
+    });
     await w.listenService.act({ action: "start" });
 
     await sayTurns(currentSessionId(), turns);
@@ -779,8 +790,9 @@ describe("Live insights", () => {
   });
 
   test("a sales preset sends the sales profile and its role, and maps sales sections", async () => {
-    w.chat.mockResolvedValue({
-      content: JSON.stringify({
+    w.answer.mockResolvedValue({
+      kind: "answered",
+      text: JSON.stringify({
         sections: [
           { type: "opportunities", items: ["Upsell the team plan"] },
           { type: "objections", items: ["Price is too high"] },
@@ -799,9 +811,9 @@ describe("Live insights", () => {
     await vi.waitFor(() =>
       expect(sentTo("listen", "listen:insights")).toHaveLength(2),
     );
-    expect(w.chat).toHaveBeenCalledWith(
+    expect(w.answer).toHaveBeenCalledWith(
       expect.objectContaining({
-        profile: "sales_analysis",
+        presetId: "sales_analysis",
         role: expect.stringContaining("You are a real-time AI sales assistant"),
       }),
     );

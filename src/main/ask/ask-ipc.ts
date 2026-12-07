@@ -15,27 +15,22 @@ export function registerAskIpc({
     | "setUseScreenCapture"
     | "closeAskWindow"
     | "interruptStream"
+    | "newChat"
   >;
 }) {
   return registerHandlers({
-    "ask:send-question": async ({
-      text,
-      useScreenCapture = true,
-      webSearchEnabled = false,
-    }) => {
+    "ask:send-question": async ({ text, useScreenCapture = true }) => {
       log.info(
         {
           channel: "ask:send-question",
           clickLen: text.length,
           useScreenCapture,
-          webSearchEnabled,
         },
         "Question from Ask",
       );
       return await askService.askFromAskWindow({
         userPrompt: text,
         useScreenCapture,
-        webSearchEnabled,
       });
     },
     "listen:send-question-from-summary": async ({ text }) => {
@@ -53,5 +48,6 @@ export function registerAskIpc({
       askService.setUseScreenCapture({ useScreenCapture }),
     "ask:close": async () => await askService.closeAskWindow(),
     "ask:interrupt-stream": () => askService.interruptStream(),
+    "ask:new-chat": () => askService.newChat(),
   } satisfies Partial<IpcHandlers>);
 }

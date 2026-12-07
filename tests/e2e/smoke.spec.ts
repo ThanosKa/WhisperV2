@@ -33,7 +33,7 @@ async function finishListening({
     )
     .toBe(false);
   await expect
-    .poll(() => fakeServer.llmRequests.some(({ route }) => route === "chat"))
+    .poll(() => fakeServer.agentRequests.some(({ kind }) => kind === "summary"))
     .toBe(true);
 }
 
@@ -54,8 +54,8 @@ test("Ask streams the answer to a typed question", async ({
 }) => {
   await askAQuestion({ electronApp, headerWindow });
 
-  expect(fakeServer.llmRequests.map(({ route }) => route)).toEqual(["stream"]);
-  expect(JSON.stringify(fakeServer.llmRequests[0]?.body)).toContain(QUESTION);
+  expect(fakeServer.agentRequests.map(({ kind }) => kind)).toEqual(["ask"]);
+  expect(JSON.stringify(fakeServer.agentRequests[0]?.body)).toContain(QUESTION);
 });
 
 test("Listen shows the transcript and saves the session", async ({

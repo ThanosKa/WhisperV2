@@ -8,18 +8,26 @@ import {
   type LeaseId,
 } from "@/main/listen/stt/lease-client";
 import { createInsightsService } from "@/main/listen/summary/insights-service";
-import { createLlmClient } from "@/main/llm/llm-client";
+import { createAgentClient } from "@/main/agent/agent-client";
+import { createAiSettings } from "@/main/agent/ai-settings";
+import { createListenAgent } from "@/main/agent/listen-agent";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
-import { streamErrorText } from "@/renderer/ask/ask-state";
 import { SCREENSHOT, createAskSetup } from "@/tests/unit/ask/ask-setup";
 import {
   CLIENT_VERSIONS,
   FAKE_LEASE_KEYS,
-  STREAM_QUOTA,
+  DEFAULT_AI_SETTINGS,
   createFakeWhisperApp,
   type FakeWhisperApp,
   type ReceivedRequest,
 } from "@/tests/support/fake-whisper-app";
+import {
+  SERVER_MESSAGES,
+  answer,
+  doneEvent,
+  errorEvent,
+  textEvent,
+} from "@/tests/support/agent-events";
 import { buildListen, openListenDatabase } from "@/tests/support/listen-setup";
 import { madeUpPlan, madeUpProfile } from "@/tests/support/made-up-plan";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
@@ -248,461 +256,432 @@ describe("auth, WhisperAPP src/app/api/auth", () => {
   });
 });
 
-describe("POST /api/llm/chat, WhisperAPP src/app/api/llm/chat/route.ts", () => {
-  const openDatabases: Array<() => void> = [];
-  afterEach(() => {
-    for (const close of openDatabases.splice(0)) close();
+describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/agent/contract.ts", () => {
+  const agentHeaders = (sessionUuid: string) => ({
+    ...jsonHeaders,
+    accept: "text/event-stream",
+    "x-session-uuid": sessionUuid,
   });
 
-  const analysisAnswer = (items: string[]) =>
-    JSON.stringify({ sections: [{ type: "questions", items }] });
-
-  const buildInsights = () => {
-    const { repositories, close } = openListenDatabase();
-    openDatabases.push(close);
-    const windows = createWindowsRecorder({ open: ["listen"] });
-    const llm = createLlmClient({
-      apiBaseUrl: whisperApp.baseUrl,
-      fetch: desktopFetch(),
-      currentUser: () => signedIn,
-    });
-    const insights = createInsightsService({
-      llm,
-      sessions: repositories.session,
-      conversations: repositories.conversations,
-      presets: { list: () => [] },
-      windows,
-      triggers: {
-        analysisStep: 2,
-        recapStep: 15,
-        smartTrigger: { enabled: false },
-      },
-    });
-    return { insights, windows };
-  };
-
-  const chatAnswer = (content: string) =>
-    whisperApp.answerOnceWith({
-      path: "/api/llm/chat",
-      body: {
-        success: true,
-        content,
-        usageMetadata: {
-          totalTokens: 120,
-          promptTokens: 100,
-          completionTokens: 20,
-        },
-      },
+  describe("Listen", () => {
+    const openDatabases: Array<() => void> = [];
+    afterEach(() => {
+      for (const close of openDatabases.splice(0)) close();
     });
 
-  test("insights-service analysis sends profile, empty role and userContent, and context { previousItems, transcript } with the session header", async () => {
-    const { insights, windows } = buildInsights();
-    chatAnswer(analysisAnswer(["What is the budget?"]));
-    chatAnswer(analysisAnswer(["Who owns the launch?"]));
+    const analysisAnswer = (items: string[]) =>
+      answer(JSON.stringify({ sections: [{ type: "questions", items }] }));
 
-    await insights.addConversationTurn({
-      stream: "me",
-      text: "We should plan the launch",
-    });
-    await insights.addConversationTurn({
-      stream: "them",
-      text: "The budget is not settled",
-    });
-    await insights.addConversationTurn({
-      stream: "me",
-      text: "Then we decide next week",
-    });
-    await insights.addConversationTurn({
-      stream: "them",
-      text: "Fine, I will draft it",
-    });
-
-    const requests = sentTo("/api/llm/chat");
-    expect(
-      requests.map(({ method, headers }) => ({ method, headers })),
-    ).toEqual([
-      { method: "POST", headers: sessionHeaders },
-      { method: "POST", headers: sessionHeaders },
-    ]);
-    expect(requests.map(({ body }) => body)).toEqual([
-      {
-        profile: "meeting_analysis",
-        role: "",
-        userContent: "",
-        context: {
-          previousItems: [],
-          transcript:
-            "me: We should plan the launch\nthem: The budget is not settled",
-        },
-      },
-      {
-        profile: "meeting_analysis",
-        role: "",
-        userContent: "",
-        context: {
-          previousItems: ["❓ What is the budget?"],
-          transcript:
-            "me: Then we decide next week\nthem: Fine, I will draft it",
-        },
-      },
-    ]);
-    expect(
-      windows
-        .argsSentTo({ window: "listen", channel: "listen:insights" })
-        .map(([update]) => update.actions),
-    ).toContainEqual(["❓ Who owns the launch?"]);
-  });
-
-  test("listen-service comprehensive summary sends profile comprehensive_summary, empty userContent and context { transcript }", async () => {
-    const w = buildListen({
-      sonioxUrl: "ws://127.0.0.1:9/unused",
-      chatThrough: "whisperApp",
-    });
-    const sessionId = w.repositories.session.create({
-      userId: "user-1",
-      type: "listen",
-    });
-    if (!sessionId) throw new Error("No session created");
-    w.repositories.conversations.record.transcript({
-      sessionId,
-      stream: "me",
-      text: "We agreed on the budget",
-    });
-    w.repositories.conversations.record.transcript({
-      sessionId,
-      stream: "them",
-      text: "And the launch date",
-    });
-    w.whisperApp.answerOnceWith({
-      path: "/api/llm/chat",
-      body: {
-        success: true,
-        content:
-          '```json\n{"title":"Budget review","summary":"Budget agreed.","key_topics":["budget"],"action_items":["Book the launch"]}\n```',
-        usageMetadata: {
-          totalTokens: 120,
-          promptTokens: 100,
-          completionTokens: 20,
-        },
-      },
-    });
-    await w.listenService.bootstrapRecovery();
-
-    await w.listenService.handleRecoveryAction({
-      action: "finalize",
-      sessionId,
-    });
-
-    await vi.waitFor(() =>
-      expect(w.repositories.session.getById(sessionId)?.title).toBe(
-        "Budget review",
-      ),
-    );
-    const [request] = w.whisperApp.received.filter(
-      ({ path }) => path === "/api/llm/chat",
-    );
-    expect(request).toEqual({
-      method: "POST",
-      path: "/api/llm/chat",
-      headers: {
-        ...jsonHeaders,
-        "x-session-uuid": "desktop-session-uuid",
-      },
-      body: {
-        profile: "comprehensive_summary",
-        userContent: "",
-        context: {
-          transcript: "Me: We agreed on the budget\nThem: And the launch date",
-        },
-      },
-    });
-    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
-      tldr: "Budget agreed.",
-      bullet_json: '["budget"]',
-      action_json: '["Book the launch"]',
-    });
-  });
-
-  const chatRefusedWith = ({
-    status,
-    error,
-  }: {
-    status: number;
-    error: string;
-  }) => {
-    whisperApp.answerOnceWith({
-      path: "/api/llm/chat",
-      status,
-      body: { success: false, error, code: status },
-    });
-    return createLlmClient({
-      apiBaseUrl: whisperApp.baseUrl,
-      fetch: desktopFetch(),
-      currentUser: () => signedIn,
-    }).chat({ profile: "comprehensive_summary", userContent: "" });
-  };
-
-  test("a 429 { success: false, error, code } rejects with WhisperAPP's error text", async () => {
-    await expect(
-      chatRefusedWith({
-        status: 429,
-        error: "Rate limit exceeded. Please try again later.",
-      }),
-    ).rejects.toThrow("Rate limit exceeded. Please try again later.");
-  });
-
-  test("a session 401 { success: false, error: 'Invalid session', code: 401 } rejects with WhisperAPP's error text", async () => {
-    await expect(
-      chatRefusedWith({ status: 401, error: "Invalid session" }),
-    ).rejects.toThrow("Invalid session");
-  });
-
-  test("a 200 { success: true, content: string, usageMetadata } resolves with content", async () => {
-    whisperApp.answerOnceWith({
-      path: "/api/llm/chat",
-      body: {
-        success: true,
-        content: "The answer",
-        usageMetadata: { totalTokens: 3, promptTokens: 2, completionTokens: 1 },
-      },
-    });
-
-    await expect(
-      createLlmClient({
+    const buildInsights = () => {
+      const { repositories, close } = openListenDatabase();
+      openDatabases.push(close);
+      const windows = createWindowsRecorder({ open: ["listen"] });
+      const whisperAppClient = {
         apiBaseUrl: whisperApp.baseUrl,
         fetch: desktopFetch(),
         currentUser: () => signedIn,
-      }).chat({ profile: "comprehensive_summary", userContent: "" }),
-    ).resolves.toEqual({ content: "The answer" });
+      };
+      const insights = createInsightsService({
+        listenAgent: createListenAgent({
+          client: createAgentClient(whisperAppClient),
+          settings: createAiSettings(whisperAppClient),
+        }),
+        sessions: repositories.session,
+        conversations: repositories.conversations,
+        presets: { list: () => [] },
+        windows,
+        triggers: {
+          analysisStep: 2,
+          recapStep: 15,
+          smartTrigger: { enabled: false },
+        },
+      });
+      return { insights, windows };
+    };
+
+    test("an analysis round sends kind listen_analysis with the Listen model, no role, and the previous items and new lines as one user message, with the session header", async () => {
+      const { insights, windows } = buildInsights();
+      whisperApp.answerAgentWith({
+        chunks: analysisAnswer(["What is the budget?"]),
+      });
+      whisperApp.answerAgentWith({
+        chunks: analysisAnswer(["Who owns the launch?"]),
+      });
+
+      for (const [index, text] of [
+        "We should plan the launch",
+        "The budget is not settled",
+        "Then we decide next week",
+        "Fine, I will draft it",
+      ].entries())
+        await insights.addConversationTurn({
+          stream: index % 2 === 0 ? "me" : "them",
+          text,
+        });
+
+      expect(onlyRequestTo("/api/settings/ai").headers).toEqual({
+        ...versionHeaders,
+        "x-session-uuid": SESSION_UUID,
+      });
+      const requests = sentTo("/api/agent");
+      expect(
+        requests.map(({ method, headers }) => ({ method, headers })),
+      ).toEqual([
+        { method: "POST", headers: agentHeaders(SESSION_UUID) },
+        { method: "POST", headers: agentHeaders(SESSION_UUID) },
+      ]);
+      const analysis = ({
+        previous,
+        transcript,
+      }: {
+        previous: string;
+        transcript: string;
+      }) => ({
+        conversationId: expect.any(String),
+        kind: "listen_analysis",
+        presetId: "meeting_analysis",
+        role: null,
+        model: DEFAULT_AI_SETTINGS.listen.model,
+        effort: DEFAULT_AI_SETTINGS.listen.effort,
+        promptVersion: "listen_analysis-v1",
+        messages: [
+          {
+            role: "user",
+            content: `<previous>\n${previous}\n</previous>\n\n<transcription>\n${transcript}\n</transcription>`,
+          },
+        ],
+      });
+      expect(requests.map(({ body }) => body)).toEqual([
+        analysis({
+          previous: "(none)",
+          transcript:
+            "me: We should plan the launch\nthem: The budget is not settled",
+        }),
+        analysis({
+          previous: "❓ What is the budget?",
+          transcript:
+            "me: Then we decide next week\nthem: Fine, I will draft it",
+        }),
+      ]);
+      expect(
+        windows
+          .argsSentTo({ window: "listen", channel: "listen:insights" })
+          .map(([update]) => update.actions),
+      ).toContainEqual(["❓ Who owns the launch?"]);
+    });
+
+    test("the session summary sends kind summary, presetId comprehensive_summary and the transcript", async () => {
+      const w = buildListen({
+        sonioxUrl: "ws://127.0.0.1:9/unused",
+        answerThrough: "whisperApp",
+      });
+      const sessionId = w.repositories.session.create({
+        userId: "user-1",
+        type: "listen",
+      });
+      if (!sessionId) throw new Error("No session created");
+      w.repositories.conversations.record.transcript({
+        sessionId,
+        stream: "me",
+        text: "We agreed on the budget",
+      });
+      w.repositories.conversations.record.transcript({
+        sessionId,
+        stream: "them",
+        text: "And the launch date",
+      });
+      w.whisperApp.answerAgentWith({
+        chunks: answer(
+          '```json\n{"title":"Budget review","summary":"Budget agreed.","key_topics":["budget"],"action_items":["Book the launch"]}\n```',
+        ),
+      });
+      await w.listenService.bootstrapRecovery();
+
+      await w.listenService.handleRecoveryAction({
+        action: "finalize",
+        sessionId,
+      });
+
+      await vi.waitFor(() =>
+        expect(w.repositories.session.getById(sessionId)?.title).toBe(
+          "Budget review",
+        ),
+      );
+      const [request] = w.whisperApp.received.filter(
+        ({ path }) => path === "/api/agent",
+      );
+      expect(request).toEqual({
+        method: "POST",
+        path: "/api/agent",
+        headers: agentHeaders("desktop-session-uuid"),
+        body: {
+          conversationId: expect.any(String),
+          kind: "summary",
+          presetId: "comprehensive_summary",
+          role: null,
+          model: DEFAULT_AI_SETTINGS.listen.model,
+          effort: DEFAULT_AI_SETTINGS.listen.effort,
+          promptVersion: "summary-v1",
+          messages: [
+            {
+              role: "user",
+              content:
+                "<transcription>\nMe: We agreed on the budget\nThem: And the launch date\n</transcription>",
+            },
+          ],
+        },
+      });
+      expect(
+        w.repositories.conversations.of(sessionId).summary(),
+      ).toMatchObject({
+        tldr: "Budget agreed.",
+        bullet_json: '["budget"]',
+        action_json: '["Book the launch"]',
+      });
+    });
+  });
+
+  describe("Ask", () => {
+    let ask: ReturnType<typeof createAskSetup>;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 11, 7, 10));
+      ask = createAskSetup();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      ask.close();
+    });
+
+    const typeInAsk = ({
+      userPrompt,
+      useScreenCapture = false,
+    }: {
+      userPrompt: string;
+      useScreenCapture?: boolean;
+    }) => ask.askService.askFromAskWindow({ userPrompt, useScreenCapture });
+
+    const onlyAgentRequest = (): ReceivedRequest => {
+      const requests = ask.server.received.filter(
+        ({ path }) => path === "/api/agent",
+      );
+      const [request] = requests;
+      if (!request || requests.length > 1)
+        throw new Error(`expected one request, got ${requests.length}`);
+      return request;
+    };
+
+    test("a typed question sends kind ask with the Ask model, the date, the transcript and the question as the chat's first user message", async () => {
+      ask.listen.history = ["me: we talked about pricing"];
+
+      await typeInAsk({ userPrompt: "What did we decide?" });
+
+      expect(onlyAgentRequest()).toEqual({
+        method: "POST",
+        path: "/api/agent",
+        headers: agentHeaders("ann-session"),
+        body: {
+          conversationId: expect.any(String),
+          kind: "ask",
+          presetId: "whisper",
+          role: null,
+          model: DEFAULT_AI_SETTINGS.ask.model,
+          effort: DEFAULT_AI_SETTINGS.ask.effort,
+          promptVersion: "ask-v1",
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: "Current Date: Monday, December 7, 2026\n\n<transcription>\nme: we talked about pricing\n</transcription>\n\nWhat did we decide?",
+                },
+              ],
+            },
+          ],
+          containerId: null,
+        },
+      });
+    });
+
+    test("a screenshot goes first, as a base64 JPEG image block", async () => {
+      await typeInAsk({
+        userPrompt: "What is on screen?",
+        useScreenCapture: true,
+      });
+
+      expect(onlyAgentRequest().body).toMatchObject({
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: "image/jpeg",
+                  data: SCREENSHOT,
+                },
+              },
+              {
+                type: "text",
+                text: expect.stringContaining("What is on screen?"),
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    test("reads event: and data: lines framed by blank lines, one or several per chunk, and stops at done", async () => {
+      ask.answerWith([
+        textEvent("Hello"),
+        `${textEvent(" wide")}${textEvent(" world")}`,
+        doneEvent({
+          assistantContent: [{ type: "text", text: "Hello wide world" }],
+        }),
+        textEvent("!"),
+      ]);
+
+      await typeInAsk({ userPrompt: "Say hello" });
+
+      expect(ask.lastTurn().answer).toEqual({
+        kind: "done",
+        text: "Hello wide world",
+        citations: [],
+      });
+    });
+
+    test("an event split across two chunks still reaches the answer", async () => {
+      const split = textEvent(" world");
+      ask.answerWith([
+        textEvent("Hello"),
+        split.slice(0, 20),
+        split.slice(20),
+        ...answer().slice(-1),
+      ]);
+
+      await typeInAsk({ userPrompt: "Say hello" });
+
+      expect(ask.answerText()).toBe("Hello world");
+    });
+
+    test("a Greek character whose UTF-8 bytes are split across two chunks reaches the answer intact", async () => {
+      const bytes = new TextEncoder().encode(answer("Γειά").join(""));
+      const insideGamma = bytes.indexOf(0xce) + 1;
+      ask.server.answerAgentWith({
+        chunks: [bytes.slice(0, insideGamma), bytes.slice(insideGamma)],
+      });
+
+      await typeInAsk({ userPrompt: "Say hello in Greek" });
+
+      expect(ask.answerText()).toBe("Γειά");
+    });
+
+    test("an error event { code, message } fails the answer with WhisperAPP's message and its code", async () => {
+      ask.answerWith([textEvent("Half"), errorEvent("out_of_credits")]);
+
+      await typeInAsk({ userPrompt: "Hi" });
+
+      expect(ask.lastTurn().answer).toMatchObject({
+        kind: "failed",
+        code: "out_of_credits",
+        error: SERVER_MESSAGES.out_of_credits,
+      });
+    });
+
+    test("a session 401 { success: false, error, code } fails the answer as signed out with WhisperAPP's error text", async () => {
+      ask.server.answerOnceWith({
+        path: "/api/agent",
+        status: 401,
+        body: {
+          success: false,
+          error: "Invalid or unauthenticated session",
+          code: 401,
+        },
+      });
+
+      await typeInAsk({ userPrompt: "Hi" });
+
+      expect(ask.lastTurn().answer).toMatchObject({
+        kind: "failed",
+        code: "signed_out",
+        error: "Invalid or unauthenticated session",
+      });
+    });
   });
 });
 
-describe("POST /api/llm/stream, WhisperAPP src/app/api/llm/stream/route.ts and src/lib/llm/answer-stream.ts", () => {
-  let ask: ReturnType<typeof createAskSetup>;
+describe("/api/settings/ai, WhisperAPP src/app/api/settings/ai/route.ts", () => {
+  const settings = () =>
+    createAiSettings({
+      apiBaseUrl: whisperApp.baseUrl,
+      fetch: desktopFetch(),
+      currentUser: () => signedIn,
+    });
 
-  beforeEach(() => {
-    ask = createAskSetup({
-      llm: createLlmClient({
-        apiBaseUrl: whisperApp.baseUrl,
-        fetch: desktopFetch(),
-        currentUser: () => signedIn,
-      }),
+  test("GET sends the session header and reads { success: true, data: { ask, listen, allowedModels } }", async () => {
+    await expect(settings().get()).resolves.toEqual({
+      kind: "loaded",
+      settings: DEFAULT_AI_SETTINGS,
+    });
+    expect(onlyRequestTo("/api/settings/ai")).toEqual({
+      method: "GET",
+      path: "/api/settings/ai",
+      headers: { ...versionHeaders, "x-session-uuid": SESSION_UUID },
+      body: undefined,
     });
   });
 
-  afterEach(() => ask.close());
+  test("PUT sends { ask, listen } as JSON and keeps what WhisperAPP answers", async () => {
+    const change = {
+      ask: { model: "claude-sonnet-5-5", effort: "high" },
+      listen: { model: "claude-haiku-5-5", effort: "low" },
+    } as const;
 
-  const event = (data: unknown) => `data: ${JSON.stringify(data)}\n\n`;
-  const text = (content: string) =>
-    event({ choices: [{ delta: { content } }] });
-  const done = "data: [DONE]\n\n";
-
-  const typeInAsk = ({
-    userPrompt,
-    useScreenCapture = false,
-    webSearchEnabled = false,
-  }: {
-    userPrompt: string;
-    useScreenCapture?: boolean;
-    webSearchEnabled?: boolean;
-  }) =>
-    ask.askService.askFromAskWindow({
-      userPrompt,
-      useScreenCapture,
-      webSearchEnabled,
+    await expect(settings().set(change)).resolves.toEqual({
+      kind: "loaded",
+      settings: { ...DEFAULT_AI_SETTINGS, ...change },
     });
-
-  test("a typed question sends profile, userContent and context { transcript, previousItems: [] } with the session header", async () => {
-    ask.listen.history = ["me: we talked about pricing"];
-
-    await typeInAsk({ userPrompt: "What did we decide?" });
-
-    expect(onlyRequestTo("/api/llm/stream")).toEqual({
-      method: "POST",
-      path: "/api/llm/stream",
-      headers: sessionHeaders,
-      body: {
-        profile: "whisper",
-        userContent: "What did we decide?",
-        context: {
-          transcript: "me: we talked about pricing",
-          previousItems: [],
-        },
-      },
+    expect(onlyRequestTo("/api/settings/ai")).toEqual({
+      method: "PUT",
+      path: "/api/settings/ai",
+      headers: { ...sessionHeaders },
+      body: change,
     });
   });
 
-  test("without a transcript it sends the placeholder WhisperAPP drops from the prompt (DESKTOP_EMPTY_HISTORY), with web search forceSearch true", async () => {
-    await typeInAsk({ userPrompt: "Latest news?", webSearchEnabled: true });
-
-    expect(onlyRequestTo("/api/llm/stream").body).toMatchObject({
-      context: {
-        transcript: expect.stringContaining(
-          "No conversation history available",
-        ),
-      },
-    });
-
-    expect(onlyRequestTo("/api/llm/stream").body).toEqual({
-      profile: "whisper",
-      userContent: "Latest news?",
-      context: {
-        transcript: "No conversation history available.",
-        previousItems: [],
-      },
-      forceSearch: true,
-    });
-  });
-
-  test("a definition pill sends context null", async () => {
-    ask.listen.history = ["me: we use an API"];
-
-    await ask.askService.askFromSummary({ userPrompt: "📘 Define API" });
-
-    expect(onlyRequestTo("/api/llm/stream").body).toEqual({
-      profile: "meeting_define",
-      userContent: "📘 Define API",
-      context: null,
-    });
-  });
-
-  test("with a screenshot it sends userContent as text and image_url parts", async () => {
-    await typeInAsk({
-      userPrompt: "What is on screen?",
-      useScreenCapture: true,
-    });
-
-    expect(onlyRequestTo("/api/llm/stream").body).toMatchObject({
-      userContent: [
-        { type: "text", text: "What is on screen?" },
-        {
-          type: "image_url",
-          image_url: { url: `data:image/jpeg;base64,${SCREENSHOT}` },
-        },
-      ],
-    });
-  });
-
-  test("reads data: events framed by blank lines, one or several per chunk, until [DONE]", async () => {
-    whisperApp.streamOnceWith({
-      chunks: [
-        text("Hello"),
-        `${text(" wide")}${text(" world")}`,
-        done,
-        text("!"),
-      ],
-    });
-
-    await typeInAsk({ userPrompt: "Say hello" });
-
-    expect(ask.lastTurn().answer).toEqual({
-      kind: "done",
-      text: "Hello wide world",
-      citations: [],
-    });
-  });
-
-  test("reads the searching status, its query, and the citations", async () => {
-    const citations = [
-      { url: "https://example.com/a", title: "A", snippet: "first" },
-    ];
-    whisperApp.streamOnceWith({
-      chunks: [
-        event({ status: "searching" }),
-        event({ status: "searching", query: "launch news" }),
-        event({ citations }),
-        text("Found it"),
-        done,
-      ],
-    });
-
-    await typeInAsk({ userPrompt: "Search it", webSearchEnabled: true });
-
-    expect(
-      ask.states().map(({ thread }) => thread.at(-1)?.answer),
-    ).toContainEqual(
-      expect.objectContaining({
-        searching: true,
-        searchQueries: ["launch news"],
-      }),
-    );
-    expect(ask.lastTurn().answer).toEqual({
-      kind: "done",
-      text: "Found it",
-      citations: [{ url: "https://example.com/a", title: "A" }],
-    });
-  });
-
-  test("an event split across two chunks still reaches the answer", async () => {
-    const split = text(" world");
-    whisperApp.streamOnceWith({
-      chunks: [text("Hello"), split.slice(0, 20), split.slice(20), done],
-    });
-
-    await typeInAsk({ userPrompt: "Say hello" });
-
-    expect(ask.answerText()).toBe("Hello world");
-  });
-
-  test("a Greek character whose UTF-8 bytes are split across two chunks reaches the answer intact", async () => {
-    const bytes = new TextEncoder().encode(`${text("Γειά")}${done}`);
-    const insideGamma = bytes.indexOf(0xce) + 1;
-    whisperApp.streamOnceWith({
-      chunks: [bytes.slice(0, insideGamma), bytes.slice(insideGamma)],
-    });
-
-    await typeInAsk({ userPrompt: "Say hello in Greek" });
-
-    expect(ask.answerText()).toBe("Γειά");
-  });
-
-  test("the X-RateLimit-Limit, -Used and -Remaining headers reach every window as quota:update", async () => {
-    await typeInAsk({ userPrompt: "Hi" });
-
-    expect(
-      ask.windows.argsSentTo({ window: "header", channel: "quota:update" }),
-    ).toEqual([[STREAM_QUOTA]]);
-  });
-
-  test("a 429 { success: false, error, code } shows the daily limit in the Ask window", async () => {
+  test("a 403 { error: 'model_not_allowed' } fails with model_not_allowed", async () => {
     whisperApp.answerOnceWith({
-      path: "/api/llm/stream",
-      status: 429,
-      body: {
-        success: false,
-        error: "Daily limit reached. Used: 7/7 calls",
-        code: 429,
-      },
+      path: "/api/settings/ai",
+      status: 403,
+      body: { error: "model_not_allowed" },
     });
 
-    await typeInAsk({ userPrompt: "Hi" });
-
-    const [error = ""] = ask.failures();
-    expect(error).toContain("Daily limit reached. Used: 7/7 calls");
-    expect(
-      streamErrorText({
-        error,
-        plansUrl: "https://www.app-whisper.com/pricing",
+    await expect(
+      settings().set({
+        ask: { model: "claude-fable-5-2", effort: "max" },
+        listen: DEFAULT_AI_SETTINGS.listen,
       }),
-    ).toContain("**Daily limit reached**");
+    ).resolves.toMatchObject({
+      kind: "failed",
+      failure: { code: "model_not_allowed" },
+    });
   });
 
-  test("a session 401 { success: false, error, code } tells the Ask window WhisperAPP's error text", async () => {
+  test("a session 401 { success: false, error, code } fails as signed out with WhisperAPP's error text", async () => {
     whisperApp.answerOnceWith({
-      path: "/api/llm/stream",
+      path: "/api/settings/ai",
       status: 401,
-      body: {
-        success: false,
-        error: "Invalid or unauthenticated session",
-        code: 401,
-      },
+      body: { success: false, error: "Invalid session", code: 401 },
     });
 
-    await typeInAsk({ userPrompt: "Hi" });
-
-    expect(ask.failures()).toEqual([
-      expect.stringContaining("Invalid or unauthenticated session"),
-    ]);
+    await expect(settings().get()).resolves.toEqual({
+      kind: "failed",
+      failure: { code: "signed_out", message: "Invalid session" },
+    });
   });
 });
 
@@ -926,12 +905,12 @@ describe("STT leases, WhisperAPP src/app/api/stt/lease", () => {
 
 describe("whisperAppFetch, read by WhisperAPP src/lib/auth/desktop-version.ts", () => {
   test("adds X-App-Version and X-OS-Version and keeps the caller's headers", async () => {
-    await desktopFetch()(`${whisperApp.baseUrl}/api/llm/chat`, {
-      method: "POST",
+    await desktopFetch()(`${whisperApp.baseUrl}/api/settings/ai`, {
+      method: "GET",
       headers: { "X-App-Version": "0.0.0", "X-Session-UUID": SESSION_UUID },
     });
 
-    expect(onlyRequestTo("/api/llm/chat").headers).toEqual({
+    expect(onlyRequestTo("/api/settings/ai").headers).toEqual({
       ...versionHeaders,
       "x-session-uuid": SESSION_UUID,
     });

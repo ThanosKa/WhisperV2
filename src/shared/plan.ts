@@ -67,36 +67,6 @@ export function planOf({ profile }: { profile: unknown }): Plan | null {
   return { name: named.data.plan, limits: limits.success ? limits.data : null };
 }
 
-const headerCount = z
-  .string()
-  .regex(/^\d+$/)
-  .transform((value) => Number(value));
-
-const ResponseQuotaHeadersSchema = z
-  .object({
-    "x-ratelimit-limit": headerCount,
-    "x-ratelimit-used": headerCount,
-    "x-ratelimit-remaining": headerCount,
-  })
-  .transform((headers): Meter => ({
-    limit: headers["x-ratelimit-limit"],
-    used: headers["x-ratelimit-used"],
-    remaining: headers["x-ratelimit-remaining"],
-  }));
-
-export function responseQuotaOf({
-  headers,
-}: {
-  headers: Headers;
-}): Meter | null {
-  const parsed = ResponseQuotaHeadersSchema.safeParse({
-    "x-ratelimit-limit": headers.get("x-ratelimit-limit"),
-    "x-ratelimit-used": headers.get("x-ratelimit-used"),
-    "x-ratelimit-remaining": headers.get("x-ratelimit-remaining"),
-  });
-  return parsed.success ? parsed.data : null;
-}
-
 export const withResponseQuota = ({
   plan,
   quota,

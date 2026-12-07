@@ -26,7 +26,7 @@ beforeEach(async () => {
     users: { findOrCreate: () => null },
     sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
   });
-  const { askService, close: closeAsk } = createAskSetup();
+  const { askService, aiSettings, close: closeAsk } = createAskSetup();
   const { listenService, presets, closeDatabase } = buildListen({
     sonioxUrl: "ws://127.0.0.1:9",
   });
@@ -54,6 +54,7 @@ beforeEach(async () => {
       ask: askService,
     }),
     askService,
+    aiSettings,
     listenService,
     dashboardUrl: null,
   });

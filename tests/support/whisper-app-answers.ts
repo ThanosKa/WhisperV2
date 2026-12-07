@@ -31,15 +31,6 @@ export const invalidSessionAnswer: WhisperAppAnswer = {
   body: { success: false, error: "Invalid session", code: 401 },
 };
 
-export const streamInvalidSessionAnswer: WhisperAppAnswer = {
-  status: 401,
-  body: {
-    success: false,
-    error: "Invalid or unauthenticated session",
-    code: 401,
-  },
-};
-
 export const leaseAnswer = ({
   leaseId,
   leaseSeconds,

@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import type { AskAnswer, AskTurn, Citation } from "@/shared/ask-thread";
+import type {
+  AskActivity,
+  AskAnswer,
+  AskTurn,
+  Citation,
+} from "@/shared/ask-thread";
 import {
   askHeader,
   askIndicators,
@@ -57,8 +62,7 @@ const streaming = (
   kind: "streaming",
   text,
   citations: [],
-  searching: false,
-  searchQueries: [],
+  activity: null,
   ...more,
 });
 
@@ -300,10 +304,7 @@ describe("the header", () => {
         main({
           thread: [
             turn({
-              answer: streaming("", {
-                searching: true,
-                searchQueries: ["weather athens"],
-              }),
+              answer: streaming("", { activity: { kind: "web_search" } }),
             }),
           ],
         }),
@@ -345,38 +346,25 @@ describe("what the thread shows while it waits", () => {
     expect(askIndicators({ state })).toEqual({ search: null, waiting: null });
   });
 
-  test("the web search, with every query searched for so far", () => {
-    const searching = (searchQueries: string[]) =>
-      run({
-        actions: [
-          main({
-            thread: [
-              turn({
-                answer: streaming("", { searching: true, searchQueries }),
-              }),
-            ],
-          }),
-        ],
+  test("a web search or fetch shows the search line; thinking does not", () => {
+    const showing = (activity: AskActivity) =>
+      askIndicators({
+        state: run({
+          actions: [
+            main({ thread: [turn({ answer: streaming("", { activity }) })] }),
+          ],
+        }),
       });
 
-    expect(askIndicators({ state: searching([]) })).toEqual({
+    const searchLine = {
       search: { label: "Searching the web...", query: "", shiny: "label" },
       waiting: null,
-    });
-    expect(
-      askIndicators({ state: searching(["athens weather"]) }).search,
-    ).toEqual({
-      label: "Searching the web for",
-      query: " athens weather",
-      shiny: "query",
-    });
-    expect(
-      askIndicators({ state: searching(["athens weather", "athens rain"]) })
-        .search,
-    ).toEqual({
-      label: "Searching the web for multiple queries",
-      query: " athens weather, athens rain",
-      shiny: "query",
+    };
+    expect(showing({ kind: "web_search" })).toEqual(searchLine);
+    expect(showing({ kind: "web_fetch" })).toEqual(searchLine);
+    expect(showing({ kind: "thinking" })).toEqual({
+      search: null,
+      waiting: "streaming",
     });
   });
 
@@ -386,10 +374,7 @@ describe("what the thread shows while it waits", () => {
         main({
           thread: [
             turn({
-              answer: streaming("", {
-                searching: true,
-                searchQueries: ["athens weather"],
-              }),
+              answer: streaming("", { activity: { kind: "web_search" } }),
             }),
           ],
         }),
@@ -506,6 +491,7 @@ describe("a failed request", () => {
                   kind: "failed",
                   text: "",
                   citations: [],
+                  code: "network",
                   error: "fetch failed",
                 },
               }),
@@ -535,6 +521,7 @@ describe("a failed request", () => {
                 kind: "failed",
                 text: "Hello there",
                 citations: CITES,
+                code: "network",
                 error: "terminated",
               },
             }),

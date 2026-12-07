@@ -2,11 +2,18 @@ import { app, shell } from "electron";
 import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
+import type { AiSettingsStore } from "@/main/agent/ai-settings";
 
 const log = logger.child({ module: "SettingsIpc" });
 
-export function registerSettingsIpc() {
+export function registerSettingsIpc({
+  aiSettings,
+}: {
+  aiSettings: Pick<AiSettingsStore, "get" | "set">;
+}) {
   return registerHandlers({
+    "settings:get-ai": async () => await aiSettings.get(),
+    "settings:set-ai": async (change) => await aiSettings.set(change),
     "settings:get-app-version": () => app.getVersion(),
     "settings:open-data-folder": async () => {
       try {

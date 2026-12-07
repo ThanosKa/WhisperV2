@@ -29,19 +29,14 @@ type ProfileTable = Partial<Record<Intent, string>>;
 
 const SEARCH_PILL = `${PREFIX.search}:`;
 
-export type ParsedPrompt = {
-  intent: Intent | null;
-  query: string;
-  forceSearch: boolean;
-};
+export type ParsedPrompt = { intent: Intent | null; query: string };
 
 export function parsePrompt({ prompt }: { prompt: string }): ParsedPrompt {
   const raw = prompt.trim();
   const intent = intentOf({ raw });
-  if (!raw.startsWith(SEARCH_PILL))
-    return { intent, query: raw, forceSearch: false };
+  if (!raw.startsWith(SEARCH_PILL)) return { intent, query: raw };
   const [label = "", query] = raw.slice(SEARCH_PILL.length).trim().split("|");
-  return { intent, query: (query ?? label).trim(), forceSearch: true };
+  return { intent, query: (query ?? label).trim() };
 }
 
 const FIXED_INTENTS = new Map<string, Intent>([

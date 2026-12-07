@@ -5,7 +5,6 @@ import {
   listeningQuotaOf,
   planOf,
   pricingUrl,
-  responseQuotaOf,
   withResponseQuota,
 } from "@/shared/plan";
 import {
@@ -50,41 +49,6 @@ describe("planOf, the plan in a WhisperAPP profile", () => {
         },
       }),
     ).toEqual(withoutLimits);
-  });
-});
-
-describe("responseQuotaOf, the X-RateLimit headers of an answer", () => {
-  test("reads the limit, used and remaining responses", () => {
-    expect(
-      responseQuotaOf({
-        headers: new Headers({
-          "X-RateLimit-Limit": "40",
-          "X-RateLimit-Used": "4",
-          "X-RateLimit-Remaining": "36",
-        }),
-      }),
-    ).toEqual({ limit: 40, used: 4, remaining: 36 });
-  });
-
-  test("a missing or non-numeric header gives no quota, not a zero", () => {
-    expect(responseQuotaOf({ headers: new Headers() })).toBeNull();
-    expect(
-      responseQuotaOf({
-        headers: new Headers({
-          "X-RateLimit-Limit": "40",
-          "X-RateLimit-Remaining": "36",
-        }),
-      }),
-    ).toBeNull();
-    expect(
-      responseQuotaOf({
-        headers: new Headers({
-          "X-RateLimit-Limit": "lots",
-          "X-RateLimit-Used": "4",
-          "X-RateLimit-Remaining": "36",
-        }),
-      }),
-    ).toBeNull();
   });
 });
 

@@ -550,8 +550,9 @@ describe("crashing again", () => {
 
 describe("finalize", () => {
   test("frees Listen at once, then ends the session and saves its summary in the background", async () => {
-    w.chat.mockResolvedValue({
-      content: '{"title":"Hiring sync","summary":"Hiring and office."}',
+    w.answer.mockResolvedValue({
+      kind: "answered",
+      text: '{"title":"Hiring sync","summary":"Hiring and office."}',
     });
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
@@ -575,20 +576,22 @@ describe("finalize", () => {
       tldr: "Hiring and office.",
       model: "comprehensive_summary",
     });
-    expect(w.chat).toHaveBeenCalledWith({
-      profile: "comprehensive_summary",
-      userContent: "",
-      context: {
-        transcript:
-          "Me: Before the crash we discussed hiring\nThem: And the new office",
-      },
+    expect(w.answer).toHaveBeenCalledWith({
+      kind: "summary",
+      presetId: "comprehensive_summary",
+      transcript:
+        "Me: Before the crash we discussed hiring\nThem: And the new office",
     });
   });
 
   test("ends the session even when the summary cannot be made", async () => {
-    w.chat.mockRejectedValue(
-      new Error("LLM chat API error: 500 Internal Server Error"),
-    );
+    w.answer.mockResolvedValue({
+      kind: "failed",
+      failure: {
+        code: "upstream",
+        message: "The AI service failed. Try again.",
+      },
+    });
     const sessionId = leaveSessionOpen({ insights: [] });
     await w.listenService.bootstrapRecovery();
 

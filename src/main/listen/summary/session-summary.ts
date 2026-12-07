@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Repositories } from "@/main/db/create-repositories";
-import type { LlmClient } from "@/main/llm/llm-client";
+import type { ListenAgent } from "@/main/agent/listen-agent";
 import { logger } from "@/main/logger/logger";
 import type { SessionId } from "@/shared/session-id";
 
@@ -21,7 +21,7 @@ type Answer =
   | { kind: "none" };
 
 export type SessionSummaryDependencies = {
-  llm: Pick<LlmClient, "chat">;
+  listenAgent: Pick<ListenAgent, "answer">;
   repositories: {
     session: Pick<Repositories["session"], "updateTitle">;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
@@ -44,7 +44,7 @@ function parseAnswer({ text }: { text: string }): Answer {
 }
 
 export function createSessionSummary({
-  llm,
+  listenAgent,
   repositories,
 }: SessionSummaryDependencies) {
   async function ask({
@@ -55,12 +55,19 @@ export function createSessionSummary({
     transcript: string;
   }): Promise<Answer> {
     try {
-      const completion = await llm.chat({
-        profile: "comprehensive_summary",
-        userContent: "",
-        context: { transcript },
+      const reply = await listenAgent.answer({
+        kind: "summary",
+        presetId: "comprehensive_summary",
+        transcript,
       });
-      const answer = parseAnswer({ text: completion.content.trim() });
+      if (reply.kind === "failed") {
+        log.warn(
+          { sessionId, code: reply.failure.code },
+          "Meeting summary could not be made",
+        );
+        return { kind: "none" };
+      }
+      const answer = parseAnswer({ text: reply.text.trim() });
       if (answer.kind === "unreadable")
         log.warn({ sessionId }, "Meeting summary answer is not JSON");
       return answer;

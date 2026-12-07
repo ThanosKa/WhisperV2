@@ -4,6 +4,7 @@ import type { AgentErrorCode } from "@/shared/agent-contract";
 import { AskChatIdSchema } from "@/main/db/ask-chats";
 import {
   COMPACTION_BLOCK,
+  CREDITS,
   SERVER_MESSAGES,
   answer,
   compacted,
@@ -27,6 +28,11 @@ afterEach(() => ask.close());
 
 const typeInAsk = (userPrompt: string) =>
   ask.askService.askFromAskWindow({ userPrompt, useScreenCapture: false });
+
+const shownBalances = () =>
+  ask.windows
+    .argsSentTo({ window: "header", channel: "credits:changed" })
+    .map(([credits]) => credits?.balance ?? null);
 
 const answers = () => ask.states().map(({ thread }) => thread.at(-1)?.answer);
 
@@ -534,6 +540,35 @@ describe("a failed answer", () => {
     expect(ask.lastTurn().answer).toMatchObject({
       kind: "failed",
       code: "bad_response",
+    });
+  });
+
+  test("a charged error shows its new balance in the header and still fails", async () => {
+    ask.answerWith([
+      textEvent("Half"),
+      errorEvent("refusal", { charged: CREDITS }),
+    ]);
+
+    await typeInAsk("Hi");
+
+    expect(shownBalances()[0]).toBe(CREDITS.balance);
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "failed",
+      code: "refusal",
+      error: SERVER_MESSAGES.refusal,
+    });
+  });
+
+  test("an error without Credits, as from an older server, leaves the balance alone and still fails", async () => {
+    ask.answerWith([textEvent("Half"), errorEvent("refusal")]);
+
+    await typeInAsk("Hi");
+
+    expect(shownBalances()).toEqual([]);
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "failed",
+      code: "refusal",
+      error: SERVER_MESSAGES.refusal,
     });
   });
 

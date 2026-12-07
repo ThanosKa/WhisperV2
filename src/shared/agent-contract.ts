@@ -146,6 +146,16 @@ const DoneDataSchema = CreditsAfterCallSchema.extend({
   containerId: z.string().nullable(),
 });
 
+const ErrorBaseSchema = z.object({
+  code: z.enum(AGENT_ERROR_CODES),
+  message: z.string(),
+});
+
+const ErrorDataSchema = z.union([
+  CreditsAfterCallSchema.extend(ErrorBaseSchema.shape),
+  ErrorBaseSchema,
+]);
+
 export const AgentEventSchema = z.discriminatedUnion("event", [
   z.object({
     event: z.literal("text"),
@@ -158,10 +168,7 @@ export const AgentEventSchema = z.discriminatedUnion("event", [
   }),
   z.object({ event: z.literal("tool_call"), data: ToolCallDataSchema }),
   z.object({ event: z.literal("done"), data: DoneDataSchema }),
-  z.object({
-    event: z.literal("error"),
-    data: z.object({ code: z.enum(AGENT_ERROR_CODES), message: z.string() }),
-  }),
+  z.object({ event: z.literal("error"), data: ErrorDataSchema }),
 ]);
 export type AgentEvent = z.infer<typeof AgentEventSchema>;
 

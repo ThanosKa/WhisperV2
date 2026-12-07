@@ -41,10 +41,8 @@ export function createAskSetup() {
     currentUser,
   };
   const aiSettings = createAiSettings({ ...whisperApp, windows });
-  const account = createAccountRefresh({
-    credits: createCredits({ ...whisperApp, windows }),
-    aiSettings,
-  });
+  const credits = createCredits({ ...whisperApp, windows });
+  const account = createAccountRefresh({ credits, aiSettings });
 
   const listen: {
     history: string[];
@@ -86,6 +84,7 @@ export function createAskSetup() {
     repositories,
     agent: createAgentClient({
       ...whisperApp,
+      onCredits: credits.afterCall,
       onFailure: account.afterFailure,
     }),
     aiSettings,
@@ -148,6 +147,7 @@ export function createAskSetup() {
     server,
     user,
     aiSettings,
+    credits,
     sent,
     firstSent,
     lastSent,

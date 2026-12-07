@@ -168,7 +168,11 @@ export function createAgentClient({
               credits: credits(event.data),
             };
           case "error":
-            return failed(event.data);
+            if ("balance" in event.data) onCredits(credits(event.data));
+            return failed({
+              code: event.data.code,
+              message: event.data.message,
+            });
           default: {
             const _exhaustive: never = event;
             return _exhaustive;

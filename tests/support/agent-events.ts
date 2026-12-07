@@ -74,8 +74,14 @@ export const doneEvent = ({
     data: { stopReason, assistantContent, containerId, ...CREDITS },
   });
 
-export const errorEvent = (code: AgentErrorCode) =>
-  sse({ event: "error", data: { code, message: SERVER_MESSAGES[code] } });
+export const errorEvent = (
+  code: AgentErrorCode,
+  { charged }: { charged?: CreditsAfterCall } = {},
+) =>
+  sse({
+    event: "error",
+    data: { code, message: SERVER_MESSAGES[code], ...charged },
+  });
 
 export const answer = (...pieces: string[]): string[] => [
   ...pieces.map(textEvent),

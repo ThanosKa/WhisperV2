@@ -1,10 +1,15 @@
 # Junk audit (2026-12-01)
 
-Tracked files nothing uses, in WhisperV2 and WhisperAPP, both on `dev`. Read-only audit: each item was checked by grepping the whole repo (scripts, configs, workflows, README, docs). Nothing deleted yet; the owner decides. WhisperAPP items live here because WhisperAPP keeps `.scratch/` out of git.
+Tracked files nothing uses, in WhisperV2 and WhisperAPP, both on `dev`. Read-only audit: each item was checked by grepping the whole repo (scripts, configs, workflows, README, docs). The owner decides. WhisperAPP items live here because WhisperAPP keeps `.scratch/` out of git.
 
 WhisperV2 was forked from Glass by Pickle; the `public/assets/` images are that project's README pictures.
 
 When deleting: run each repo's checks (`CLAUDE.md`), fix any doc line the deletion makes false, one PR into `dev` per repo.
+
+## Status (checked on `dev`, 2026-12-08)
+
+- **WhisperV2, done:** every item under Safe is deleted, and `jsdom` moved to `whisper_web/package.json`. Left: root `components.json` and `.claude/agents/tech-lead.md` (Ask the owner first).
+- **WhisperAPP, partly done:** the AI SDK and OpenRouter dependencies (`@ai-sdk/*`, `@openrouter/*`, `ai`) went with the Credits work, and the `seo:check` script is gone; `seo:audit` now runs Lighthouse and is no longer junk. Every other item, Safe and Ask the owner first, is still there, including `"name": "clerk-base"`.
 
 ## Safe (no references at all)
 

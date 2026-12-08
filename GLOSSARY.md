@@ -82,3 +82,7 @@ _Avoid_: session data, related data, activity (the dashboard page's name, not th
 **Ask chat**:
 One thread of Ask questions inside a conversation, as the model sees it: every request message exactly as sent and every answer's content exactly as returned (thinking with its signature, tool calls and results), append only, plus the model, effort and prompt version fixed at its first request. `src/main/db/ask-chats.ts` keeps it (tables `ask_chats`, `ask_chat_messages`); the desktop asks for a compaction before a question when its inferred size (UTF-8 bytes / 3) passes the model's limit, and once more, then asks the question again, when the server answers `context_full`; after a compaction, only the messages from the compaction on are sent again. A conversation can hold several; New chat starts another.
 _Avoid_: thread, history (alone), session
+
+**Error report**:
+What the desktop sends to Better Stack when something fails in a packaged build: the error, its stack trace, the app and macOS versions, the user id and the names of the steps before it. Never content (transcripts, audio, screenshots, prompts, answers). The user can turn it off in Settings.
+_Avoid_: crash log, telemetry

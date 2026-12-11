@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { loadEchoCanceller } from "@/renderer/audio/echo-cancellation";
+import { createEchoCanceller } from "@/renderer/audio/echo-cancellation";
 
 const RATE = 16_000;
 const CHUNK = 1600;
@@ -111,8 +111,8 @@ describe("the echo canceller on a simulated call", () => {
   const output = new Float32Array(mic.length);
   let msPerBlock = 0;
 
-  beforeAll(async () => {
-    const canceller = await loadEchoCanceller();
+  beforeAll(() => {
+    const canceller = createEchoCanceller();
     const started = performance.now();
     for (let offset = 0; offset < mic.length; offset += CHUNK) {
       output.set(

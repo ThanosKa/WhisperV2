@@ -1,6 +1,6 @@
 import type { InvokePayload } from "@/shared/ipc-channels";
 import { PCM_FORMAT, SAMPLES_PER_CHUNK } from "@/shared/pcm-format";
-import { loadEchoCanceller } from "./echo-cancellation";
+import { createEchoCanceller } from "./echo-cancellation";
 import { log } from "./log";
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from "./pcm";
 import pcmCollectorUrl from "./worklet/pcm-collector.ts?worker&url";
@@ -152,7 +152,7 @@ export function createAudioCapture({
     held: Held;
     stream: MediaStream;
   }): Promise<void> {
-    const canceller = await loadEchoCanceller();
+    const canceller = createEchoCanceller();
     const context = openContext(held);
     await context.resume();
     await collectPcm({

@@ -142,6 +142,28 @@ describe("finding a session left open", () => {
     });
   });
 
+  test("a session with no title is offered as Untitled Session", async () => {
+    const sessionId = leaveSessionOpen();
+    w.repositories.session.updateTitle({ id: sessionId, title: "" });
+
+    await w.listenService.bootstrapRecovery();
+
+    expect(
+      sentTo({ window: "header", channel: "listen:stranded-session-detected" }),
+    ).toEqual([
+      {
+        id: sessionId,
+        title: "Untitled Session",
+        started_at: expect.any(Number),
+      },
+    ]);
+    expect(w.listenService.getStrandedSessionInfo()).toEqual({
+      id: sessionId,
+      title: "Untitled Session",
+      started_at: expect.any(Number),
+    });
+  });
+
   test("a session the user ended with Done is not offered at the next start", async () => {
     await w.listenService.act({ action: "start" });
     const { sessionId } = w.listenService.getCurrentSessionData();

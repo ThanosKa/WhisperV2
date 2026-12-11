@@ -242,6 +242,106 @@ describe("Starting a session", () => {
   });
 });
 
+describe("Asking for a lease", () => {
+  const leaseAsks = () =>
+    w.whisperApp.requests.filter((request) => request === "POST /api/stt/lease")
+      .length;
+
+  test("a lease that fails is asked for again, and Listen starts", async () => {
+    w.whisperApp.answerOnceWith({
+      path: "/api/stt/lease",
+      status: 503,
+      body: {},
+    });
+
+    await w.listenService.act({ action: "start" });
+
+    expect(leaseAsks()).toBe(2);
+    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(w.listenService.isListening()).toBe(true);
+  });
+
+  test("Listen gives up after ten failed lease attempts and leaves the header before the session", async () => {
+    w.whisperApp.refuseLeasesWith({ status: 503, body: {} });
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      const request = w.listenService.act({ action: "start" });
+      await vi.runAllTimersAsync();
+      await request;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(leaseAsks()).toBe(10);
+    expect(lastResult()).toEqual({
+      success: false,
+      nextStatus: "beforeSession",
+    });
+    expect(soniox.connections).toHaveLength(0);
+  });
+
+  test("a lease refused for Credits is not asked for again", async () => {
+    w.whisperApp.refuseLeasesWith({
+      status: 429,
+      body: {
+        ok: false,
+        code: "STT_AUDIO_QUOTA_EXCEEDED",
+        reason: "out_of_credits",
+        message: "Transcription stopped",
+      },
+    });
+
+    await w.listenService.act({ action: "start" });
+
+    expect(leaseAsks()).toBe(1);
+  });
+});
+
+describe("macOS system audio", () => {
+  const onPlatform = async <T>({
+    platform,
+    run,
+  }: {
+    platform: NodeJS.Platform;
+    run: () => Promise<T>;
+  }): Promise<T> => {
+    const real = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", { value: platform });
+    try {
+      return await run();
+    } finally {
+      if (real) Object.defineProperty(process, "platform", real);
+    }
+  };
+
+  test("starting it off macOS answers that it is macOS only", async () => {
+    const result = await onPlatform({
+      platform: "win32",
+      run: () => w.listenService.handleStartMacosAudio(),
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: "macOS audio capture only available on macOS",
+    });
+  });
+
+  test("starting it on macOS answers success, even before Listen has streams", async () => {
+    const result = await onPlatform({
+      platform: "darwin",
+      run: () => w.listenService.handleStartMacosAudio(),
+    });
+
+    expect(result).toEqual({ success: true, error: null });
+  });
+
+  test("stopping it answers success", async () => {
+    expect(await w.listenService.handleStopMacosAudio()).toEqual({
+      success: true,
+    });
+  });
+});
+
 describe("Restarting fast", () => {
   test("quitting while the lease is on its way takes no second lease", async () => {
     const releaseLeases = w.whisperApp.holdLeases();

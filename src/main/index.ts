@@ -30,7 +30,7 @@ import { startAuth } from "./auth/auth";
 import { createPermissionService } from "./permissions/permission-service";
 import { createPresets } from "./presets/presets";
 import { createShortcutsService } from "./shortcuts/shortcuts-service";
-import { config } from "./config/config";
+import { readTuningConfig, USER_CONFIG_FILE } from "./config/config";
 import {
   createListenService,
   type ListenService,
@@ -134,6 +134,7 @@ void app.whenReady().then(async () => {
       currentUser: auth.currentUser,
       windows,
     });
+    const tuning = readTuningConfig({ file: USER_CONFIG_FILE });
     const listen = createListenService({
       createAudioStreams: (events) =>
         createAudioStreams({
@@ -142,9 +143,9 @@ void app.whenReady().then(async () => {
             fetch: fetchWhisperApp,
             currentUser: auth.currentUser,
           }),
-          sonioxUrl: env.SONIOX_WS_URL ?? config.get("sonioxWsUrl"),
+          sonioxUrl: env.SONIOX_WS_URL ?? tuning.sonioxWsUrl,
           timing: productionSttTiming,
-          maxUtteranceChars: Math.max(0, config.get("maxUtteranceChars")),
+          maxUtteranceChars: Math.max(0, tuning.maxUtteranceChars),
           systemAudio: createSystemAudioDump({ path: systemAudioPath }),
           events,
         }),
@@ -155,9 +156,9 @@ void app.whenReady().then(async () => {
         presets,
         windows,
         triggers: {
-          analysisStep: config.get("analysisStep"),
-          recapStep: config.get("recapStep"),
-          smartTrigger: config.get("smartTrigger"),
+          analysisStep: tuning.analysisStep,
+          recapStep: tuning.recapStep,
+          smartTrigger: tuning.smartTrigger,
         },
       }),
       repositories,

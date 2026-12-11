@@ -367,6 +367,97 @@ describe("the Soniox connection", () => {
   });
 });
 
+describe("stop and restart", () => {
+  test("stop ends the lease with each stream's open seconds, rounded up", async () => {
+    await build().start();
+    await sleep(20);
+
+    await streams.stop();
+
+    const ends = whisperApp.received.filter(({ path }) =>
+      path.endsWith("/end"),
+    );
+    expect(ends.map(({ path, body }) => ({ path, body }))).toEqual([
+      {
+        path: `/api/stt/lease/${leaseIdOf(1)}/end`,
+        body: { seconds: { me: 1, them: 1 } },
+      },
+    ]);
+    expect(streams.isListening()).toBe(false);
+  });
+
+  test("a start while listening ends the old lease and listens on a new one", async () => {
+    await build().start();
+    soniox.partial({ stream: "me", text: "Words before the restart" });
+    await vi.waitFor(() => expect(partials()).toHaveLength(1));
+
+    expect(await streams.start()).toEqual({ kind: "started" });
+
+    expect(finalTexts()).toEqual(["Words before the restart"]);
+    expect(leaseEnds()).toEqual([`POST /api/stt/lease/${leaseIdOf(1)}/end`]);
+    expect(leaseRequests()).toHaveLength(2);
+    streams.sendAudio({ stream: "me", data: "AAAA" });
+    await vi.waitFor(() =>
+      expect(audioOf(soniox.latestOf("me"))).toEqual(["AAAA"]),
+    );
+    expect(soniox.connections).toHaveLength(4);
+  });
+});
+
+describe("a stream that ends on its own", () => {
+  test("Soniox refusing a stream mid-call ends listening and the lease, with no quota report", async () => {
+    await build().start();
+    await sleep(20);
+
+    const them = soniox.latestOf("them");
+    them.send({
+      error_code: 401,
+      error_type: "unauthenticated",
+      error_message: "Invalid key",
+    });
+    them.close({ code: 1000, reason: "refused" });
+
+    await vi.waitFor(() => expect(streams.isListening()).toBe(false));
+    await vi.waitFor(() =>
+      expect(leaseEnds()).toEqual([`POST /api/stt/lease/${leaseIdOf(1)}/end`]),
+    );
+    expect(quotaReports).toEqual([]);
+    expect(() => streams.sendAudio({ stream: "me", data: "AAAA" })).toThrow(
+      "User STT session not active",
+    );
+  });
+
+  test("a lease that runs out with no next lease ready restarts both streams on a new one", async () => {
+    await build().start();
+    soniox.partial({ stream: "me", text: "Words before the lease ran out" });
+    await vi.waitFor(() => expect(partials()).toHaveLength(1));
+
+    soniox.expireLease({ stream: "me" });
+
+    await vi.waitFor(() => expect(soniox.connections).toHaveLength(4));
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
+    expect(finalTexts()).toEqual(["Words before the lease ran out"]);
+    expect(leaseRequests()).toHaveLength(2);
+    expect(leaseEnds()).toEqual([]);
+    expect(quotaReports).toEqual([]);
+    streams.sendAudio({ stream: "me", data: "AAAA" });
+    await vi.waitFor(() =>
+      expect(audioOf(soniox.latestOf("me"))).toEqual(["AAAA"]),
+    );
+  });
+
+  test("a renewal refused for Credits stops listening and reports the reason", async () => {
+    await build().start();
+    whisperApp.refuseLeasesWith(outOfCreditsRefusal);
+
+    soniox.expireLease({ stream: "me" });
+
+    await vi.waitFor(() => expect(quotaReports).toEqual(["out_of_credits"]));
+    expect(streams.isListening()).toBe(false);
+    expect(soniox.connections).toHaveLength(2);
+  });
+});
+
 describe("lease switch", () => {
   test("at the first endpoint in the switch window, both streams move to the next lease and the old one is ended", async () => {
     await build({

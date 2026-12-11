@@ -77,3 +77,103 @@ describe("the questions an analysis offers", () => {
     });
   });
 });
+
+describe("reading an answer", () => {
+  const earlier = {
+    summary: ["p1", "p2"],
+    actions: ["❓ Old question"],
+    followUps: FOLLOW_UPS,
+  };
+  const read = (responseText: string, previousResult = earlier) =>
+    parseAnalysisAnswer({ responseText, previousResult, sessionId: null });
+
+  test("an empty answer keeps the earlier points and offers nothing", () => {
+    expect(read("  ")).toEqual({
+      summary: ["p1", "p2"],
+      actions: [],
+      followUps: [],
+    });
+  });
+
+  test("JSON inside a code fence is read", () => {
+    expect(
+      read(
+        'Here:\n```json\n{"sections":[{"type":"gaps","items":["No owner"]}]}\n```',
+      ).actions,
+    ).toEqual(["❗❗Gap: No owner"]);
+  });
+
+  test("an answer with no sections list keeps the earlier points and offers the follow-ups", () => {
+    expect(read("```\n[1]\n```")).toEqual({
+      summary: ["p1", "p2"],
+      actions: [],
+      followUps: FOLLOW_UPS,
+    });
+  });
+
+  test("an unreadable answer keeps the earlier analysis and adds the follow-ups again", () => {
+    expect(read("not json")).toEqual({
+      summary: ["p1", "p2"],
+      actions: ["❓ Old question"],
+      followUps: [...FOLLOW_UPS, ...FOLLOW_UPS],
+    });
+  });
+
+  test("a null section, or a known section with an item that is not text, makes the answer unreadable", () => {
+    const unreadable = {
+      summary: ["p1", "p2"],
+      actions: ["❓ Old question"],
+      followUps: [...FOLLOW_UPS, ...FOLLOW_UPS],
+    };
+    expect(read(JSON.stringify({ sections: [null] }))).toEqual(unreadable);
+    expect(
+      read(JSON.stringify({ sections: [{ type: "gaps", items: [1] }] })),
+    ).toEqual(unreadable);
+  });
+
+  test("an unknown or malformed section is skipped", () => {
+    expect(
+      read(
+        JSON.stringify({
+          sections: [
+            { type: "weather", items: [1] },
+            { type: "gaps", items: "No owner" },
+            { items: ["No type"] },
+            { type: "gaps", items: ["No owner"] },
+          ],
+        }),
+      ).actions,
+    ).toEqual(["❗❗Gap: No owner"]);
+  });
+
+  test("new points come first, before the earlier ones, at most five", () => {
+    expect(
+      read(
+        JSON.stringify({
+          sections: [
+            { type: "insights", items: ["a", "b", "  "] },
+            { type: "strengths", items: ["c", "d"] },
+          ],
+        }),
+      ).summary,
+    ).toEqual(["d", "c", "b", "a", "p1"]);
+  });
+
+  test("an item loses its dash and its quotes", () => {
+    expect(
+      analysed([{ type: "insights", items: ['  - "Budget" is "tight"  '] }])
+        .summary,
+    ).toEqual(["Budget is tight"]);
+  });
+
+  test("a defined term is cut at its explanation, unless that leaves under two characters", () => {
+    expect(
+      analysed([
+        {
+          type: "defines",
+          items: ["OKR: objectives (and key results).", "X (unknown)", ""],
+        },
+      ]).actions,
+    ).toEqual(["📘 Define OKR", "📘 Define X (unknown)", "📘 Define "]);
+  });
+});

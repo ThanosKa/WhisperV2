@@ -1,6 +1,7 @@
 import type { Repositories } from "@/main/db/create-repositories";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { Logger } from "@/main/logger/logger";
+import { shortId } from "@/main/logger/short-id";
 import type {
   DashboardData,
   DashboardProfile,
@@ -39,7 +40,12 @@ export function createCurrentUserData({
     const currentUid = currentUserId();
     if (!currentUid || session.uid !== currentUid) {
       log.warn(
-        { sessionId, sessionOwner: session.uid, currentUid, action },
+        {
+          sessionId,
+          sessionOwner: shortId(session.uid),
+          currentUid: currentUid ? shortId(currentUid) : null,
+          action,
+        },
         "Session access by another user blocked",
       );
       return null;

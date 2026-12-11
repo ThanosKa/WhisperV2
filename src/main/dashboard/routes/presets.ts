@@ -28,6 +28,9 @@ export function presetRoutes({
       (c) => {
         const { id } = c.req.valid("param");
         const changes = c.req.valid("json");
+        if (!data.presets().some((preset) => preset.id === id)) {
+          return c.json({ error: "Preset not found" }, 404);
+        }
         data.updatePreset({ id, changes });
         notifyPresetUpdate({
           action: "updated",

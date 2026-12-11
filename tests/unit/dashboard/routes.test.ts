@@ -589,12 +589,12 @@ describe.each(DASHBOARDS)(
         expect(presetNotices).toEqual([]);
       });
 
-      test("update of a missing preset is a 500", async () => {
+      test("update of a missing preset is a 404", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
 
         expect(
           await call("/api/presets/nope", json({ title: "x" }, "PUT")),
-        ).toEqual({ status: 500, body: { error: "Internal Server Error" } });
+        ).toEqual({ status: 404, body: { error: "Preset not found" } });
         expect(presetNotices).toEqual([]);
       });
     });
@@ -735,6 +735,26 @@ describe("routes on SQLite only", () => {
     expect(blocked()).toBe(0);
     await call("/api/conversations/b1", { method: "DELETE" });
     expect(blocked()).toBe(1);
+  });
+
+  test("a blocked access logs short user ids", async () => {
+    const warn = vi.spyOn(logger, "warn");
+    desktop.signIn({ uid: "bob-0123456789", name: "Bob" });
+    desktop.seedSession({
+      id: "b1",
+      uid: "bob-0123456789",
+      type: "listen",
+      title: "Bob's",
+      startedAt: T0,
+    });
+    desktop.signIn({ uid: "ann-0123456789", name: "Ann" });
+
+    await call("/api/conversations/b1", { method: "DELETE" });
+
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).not.toContain("bob-0123456789");
+    expect(logged).not.toContain("ann-0123456789");
+    expect(logged).toContain("bob-0123...");
   });
 
   describe("a failed read is an error, not an empty account", () => {

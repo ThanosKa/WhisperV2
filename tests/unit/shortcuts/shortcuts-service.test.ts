@@ -133,6 +133,29 @@ describe("shortcutsService", () => {
     ]);
   });
 
+  test("each move key moves the header its own way, and Shift snaps it to that edge", () => {
+    launch().registerShortcuts();
+
+    for (const key of [
+      "Up",
+      "Down",
+      "Left",
+      "Right",
+      "Shift+Left",
+      "Shift+Right",
+    ])
+      keyboard.press(`CommandOrControl+${key}`);
+
+    expect(windows.requests).toEqual([
+      { method: "moveStep", direction: "up" },
+      { method: "moveStep", direction: "down" },
+      { method: "moveStep", direction: "left" },
+      { method: "moveStep", direction: "right" },
+      { method: "moveToEdge", direction: "left" },
+      { method: "moveToEdge", direction: "right" },
+    ]);
+  });
+
   test("click-through turns on and off", () => {
     launch().registerShortcuts();
 

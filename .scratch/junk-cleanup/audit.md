@@ -6,10 +6,10 @@ WhisperV2 started as a fork of another open-source overlay app; the `public/asse
 
 When deleting: run each repo's checks (`CLAUDE.md`), fix any doc line the deletion makes false, one PR into `dev` per repo.
 
-## Status (checked on `dev`, 2026-12-08)
+## Status (checked on `dev`, 2026-12-12)
 
 - **WhisperV2, done:** every item under Safe is deleted, and `jsdom` moved to `whisper_web/package.json`. Left: root `components.json` and `.claude/agents/tech-lead.md` (Ask the owner first).
-- **WhisperAPP, partly done:** the AI SDK and OpenRouter dependencies (`@ai-sdk/*`, `@openrouter/*`, `ai`) went with the Credits work, and the `seo:check` script is gone; `seo:audit` now runs Lighthouse and is no longer junk. Every other item, Safe and Ask the owner first, is still there, including `"name": "clerk-base"`.
+- **WhisperAPP, Safe done (#148, 2026-12-12):** every Safe item is deleted, and the package is renamed `whisper-app`. The AI SDK and OpenRouter dependencies (`@ai-sdk/*`, `@openrouter/*`, `ai`) went earlier with the Credits work, and `seo:check` is gone (`seo:audit` now runs Lighthouse and is not junk). Kept, because the audit was wrong: `@testing-library/react` and `jest-environment-jsdom`, which three `tests/*.tsx` files use. Every Ask the owner first item is still there.
 
 ## Safe (no references at all)
 
@@ -32,7 +32,7 @@ When deleting: run each repo's checks (`CLAUDE.md`), fix any doc line the deleti
 - `public/images/dashboard.png`, `demo2.gif`, `hipaa.svg`, `iso.svg`, `mock2.png`, `mockwhisper.png`, `soc-2-type1.svg`, `soc-2-type2.svg` (the `dashboardv2.png` and `demo2.webp` siblings are used).
 - `.claude/social-content.md`: a one-off launch post draft.
 - `docs/download-button-snippet.md`: a paste for a feature never built.
-- Dependencies with no import or config use: `@ai-sdk/google`, `@ai-sdk/openai`, `@openrouter/ai-sdk-provider`, `@openrouter/sdk`, `ai` (the LLM path uses plain `fetch`), `sonner`, `@shadcn/ui`, `ts-jest`, `ts-node`, `@testing-library/react`, `jest-environment-jsdom` (`testEnvironment` is `node`).
+- Dependencies with no import or config use: `@ai-sdk/google`, `@ai-sdk/openai`, `@openrouter/ai-sdk-provider`, `@openrouter/sdk`, `ai` (the LLM path uses plain `fetch`), `sonner`, `@shadcn/ui`, `ts-jest`, `ts-node`. (`@testing-library/react` and `jest-environment-jsdom` were listed here by mistake: three `tests/*.tsx` files use them.)
 - `package.json` `"name": "clerk-base"`: template leftover name.
 
 ## Ask the owner first

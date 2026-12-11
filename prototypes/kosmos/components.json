@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "kosmos.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@proto/components",
+    "ui": "@proto/ui",
+    "hooks": "@proto/hooks",
+    "lib": "@proto/lib",
+    "utils": "@proto/lib/utils"
+  },
+  "registries": {
+    "@kosmos": "http://127.0.0.1:4319/r/{name}.json"
+  }
+}

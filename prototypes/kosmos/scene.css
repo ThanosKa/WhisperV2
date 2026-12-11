@@ -1,0 +1,214 @@
+/* The desktop and the call behind the overlay. Fixed colors on purpose: the backdrop is the
+   user's screen, not Whisper, so no preset touches it. */
+
+.proto-desktop {
+  position: relative;
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+}
+
+.proto-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1200px 700px at 15% 0%, #3d5a80 0%, transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, #9c6644 0%, transparent 55%),
+    linear-gradient(160deg, #1d2b3a, #2b2230);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  color: #fff;
+}
+
+.proto-menubar {
+  height: 25px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 16px;
+  font-size: 13px;
+  background: rgb(30 30 34 / 0.55);
+  backdrop-filter: blur(20px);
+  color: rgb(255 255 255 / 0.92);
+}
+
+.proto-apple {
+  width: 12px;
+  height: 14px;
+  border-radius: 6px 6px 7px 7px;
+  background: rgb(255 255 255 / 0.9);
+}
+
+.proto-menubar-end {
+  margin-left: auto;
+}
+
+.proto-call {
+  position: absolute;
+  inset: 40px 24px 20px;
+  border-radius: 12px;
+  background: #202124;
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.6), 0 30px 80px rgb(0 0 0 / 0.5);
+  display: flex;
+  flex-direction: column;
+  padding: 36px 16px 16px;
+  gap: 12px;
+}
+
+.proto-call-title {
+  position: absolute;
+  top: 10px;
+  left: 16px;
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.7);
+}
+
+.proto-call-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.proto-tile {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #3c4043;
+}
+
+.proto-tile[data-speaking] {
+  box-shadow: inset 0 0 0 3px #8ab4f8;
+}
+
+/* A "video" made of a lit room and a soft figure. */
+.proto-tile[data-tone="a"] {
+  background:
+    radial-gradient(260px 200px at 75% 25%, #f4d9b0 0%, transparent 70%),
+    linear-gradient(135deg, #c7a27c, #6e5440);
+}
+.proto-tile[data-tone="b"] {
+  background:
+    radial-gradient(300px 220px at 20% 20%, #e8eef5 0%, transparent 70%),
+    linear-gradient(135deg, #8ea3b8, #3e4c5d);
+}
+.proto-tile[data-tone="c"] {
+  background:
+    radial-gradient(240px 200px at 80% 70%, #d8e8c8 0%, transparent 70%),
+    linear-gradient(135deg, #7d9a72, #384633);
+}
+.proto-tile[data-tone="d"] {
+  background:
+    radial-gradient(280px 200px at 30% 30%, #f1c6c0 0%, transparent 70%),
+    linear-gradient(135deg, #9a6b72, #3f2b31);
+}
+
+.proto-person {
+  position: absolute;
+  left: 50%;
+  bottom: -20px;
+  width: 220px;
+  height: 230px;
+  transform: translateX(-50%);
+  filter: blur(2px);
+  background:
+    radial-gradient(52px 60px at 50% 30%, #d9a88a 0 98%, transparent 100%),
+    radial-gradient(130px 90px at 50% 100%, #2f3640 0 98%, transparent 100%);
+}
+.proto-tile[data-tone="b"] .proto-person {
+  background:
+    radial-gradient(52px 60px at 50% 30%, #b98468 0 98%, transparent 100%),
+    radial-gradient(130px 90px at 50% 100%, #e9e3d6 0 98%, transparent 100%);
+}
+.proto-tile[data-tone="c"] .proto-person {
+  background:
+    radial-gradient(52px 60px at 50% 30%, #8d5b44 0 98%, transparent 100%),
+    radial-gradient(130px 90px at 50% 100%, #6b2f3a 0 98%, transparent 100%);
+}
+.proto-tile[data-tone="d"] .proto-person {
+  background:
+    radial-gradient(52px 60px at 50% 30%, #e2b79b 0 98%, transparent 100%),
+    radial-gradient(130px 90px at 50% 100%, #1f4e79 0 98%, transparent 100%);
+}
+
+.proto-tile-name {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  background: rgb(0 0 0 / 0.45);
+}
+
+.proto-call-bar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.proto-call-bar span {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: #3c4043;
+}
+
+.proto-call-bar span[data-end] {
+  width: 56px;
+  background: #ea4335;
+}
+
+/* Small motion bits the windows share. */
+.proto-bars span {
+  width: 2px;
+  height: 40%;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.8;
+}
+.proto-bars span:nth-child(2) { height: 80%; }
+.proto-bars span:nth-child(3) { height: 55%; }
+.proto-bars span:nth-child(4) { height: 70%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .proto-bars[data-live] span {
+    animation: proto-bar 900ms ease-in-out infinite alternate;
+  }
+  .proto-bars[data-live] span:nth-child(2) { animation-delay: -300ms; }
+  .proto-bars[data-live] span:nth-child(3) { animation-delay: -600ms; }
+  .proto-bars[data-live] span:nth-child(4) { animation-delay: -150ms; }
+
+  .proto-live-dot[data-live] {
+    animation: proto-pulse 1.6s ease-in-out infinite;
+  }
+
+  .proto-dots span {
+    animation: proto-pulse 1s ease-in-out infinite;
+  }
+  .proto-dots span:nth-child(2) { animation-delay: 150ms; }
+  .proto-dots span:nth-child(3) { animation-delay: 300ms; }
+}
+
+.proto-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+@keyframes proto-bar {
+  from { height: 25%; }
+  to { height: 100%; }
+}
+
+@keyframes proto-pulse {
+  50% { opacity: 0.35; }
+}
+
+.proto-toast {
+  position: absolute;
+  left: 50%;
+  top: 600px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+}

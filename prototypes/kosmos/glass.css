@@ -1,0 +1,121 @@
+/* The one decision a Kosmos preset cannot make for an overlay: how much of today's glass survives.
+   Today: rgba(11,11,11,0.55-0.66) + backdrop blur + a 1px white 40% edge, on every window.
+   Here each variant picks its own surface, edge, radius and header shape from its preset tokens. */
+
+[data-slot="overlay-window"] {
+  border-radius: var(--radius-2xl);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+[data-slot="overlay-window"][data-window="header"],
+[data-slot="overlay-window"][data-window="toast"] {
+  border-radius: 999px;
+}
+
+/* Overlay show: a short fade and drop, replayed by the picker's R. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="overlay-window"] {
+    animation: proto-window-in var(--transition-duration-overlay) var(--ease-power3-out) both;
+  }
+  [data-slot="overlay-window"][data-window="listen"],
+  [data-slot="overlay-window"][data-window="ask"] {
+    animation-delay: 40ms;
+  }
+}
+
+@keyframes proto-window-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.985;
+  }
+}
+
+/* 1 Warm: no glass. Solid cream paper with a deep modal shadow; it reads as a document, not a HUD. */
+[data-preset="warm"] [data-slot="overlay-window"] {
+  background: var(--background);
+  box-shadow: var(--shadow-modal);
+}
+[data-preset="warm"] [data-slot="window-bar"] {
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+/* 2 Soft: glass kept high, but white. Frosted 70% paper, strong blur, the call shows through. */
+[data-preset="soft"] [data-slot="overlay-window"] {
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.8);
+  backdrop-filter: blur(28px) saturate(1.8);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 20px 50px -12px rgb(0 0 0 / 0.45);
+}
+
+/* 3 Console: no glass. Opaque near-black, hairline frame, a raised head band, tight 6px corners
+   even on the header, which stops being a pill. */
+[data-preset="console"] [data-slot="overlay-window"] {
+  border-radius: var(--radius-lg);
+  background: var(--console-frame);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 24px 60px rgb(0 0 0 / 0.6);
+}
+[data-preset="console"] [data-slot="overlay-window"][data-window="header"] {
+  border-radius: var(--radius-lg);
+  background-image: var(--console-raise);
+}
+[data-preset="console"] [data-slot="window-bar"] {
+  background: var(--console-head);
+  background-image: var(--console-raise);
+  box-shadow: 0 1px 0 var(--border);
+}
+[data-preset="console"] [data-slot="window-footer"] {
+  padding-top: 0.75rem;
+  box-shadow: 0 -1px 0 var(--border);
+  background: var(--console-head);
+}
+[data-preset="console"] [data-slot="group-label"],
+[data-preset="console"] [data-slot="overlay-window"] [data-slot="window-bar"] > span:first-of-type {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+
+/* 4 Night: little glass. 93% ink with a light blur, a 1px rim light on top, mint accent. */
+[data-preset="night"] [data-slot="overlay-window"] {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035), transparent 96px),
+    color-mix(in oklab, var(--background) 93%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    0 0 0 1px rgb(255 255 255 / 0.07),
+    0 24px 60px rgb(0 0 0 / 0.55);
+}
+[data-preset="night"] [data-slot="window-bar"] {
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* 5 Iris: medium glass, the closest to today. 80% soft black + blur 20px, so the call still
+   shows; it parts from today through the violet accent, pill segments and raised keys. */
+[data-preset="iris"] [data-slot="overlay-window"] {
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--background) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow:
+    var(--iris-shadow-key),
+    0 24px 60px rgb(0 0 0 / 0.5);
+}
+[data-preset="iris"] [data-slot="overlay-window"][data-window="header"] {
+  border-radius: 999px;
+}
+[data-preset="iris"] [data-slot="kbd"] {
+  background: var(--iris-key);
+  box-shadow: var(--iris-shadow-key);
+  color: var(--foreground);
+}

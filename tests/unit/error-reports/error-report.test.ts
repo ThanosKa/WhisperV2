@@ -72,7 +72,7 @@ const uncaught = (): ErrorEvent => ({
 });
 
 describe("toErrorReport", () => {
-  test("keeps the error, its stack, the versions, the user id and the step names, and nothing else", () => {
+  test("keeps the message, the error, its stack, the versions, the user id and the step names, and nothing else", () => {
     expect(toErrorReport({ event: uncaught(), scrub })).toEqual({
       type: undefined,
       event_id: "8f1c0e6a2b9d4c7e",
@@ -82,6 +82,7 @@ describe("toErrorReport", () => {
       release: "Whisper@0.4.0",
       environment: "production",
       sdk: { name: "sentry.javascript.electron", version: "8.5.0" },
+      message: "Could not save the summary for [email]",
       exception: {
         values: [
           {
@@ -140,6 +141,22 @@ describe("toErrorReport", () => {
     const value = toErrorReport({ event, scrub }).exception?.values?.[0]?.value;
 
     expect(value).toHaveLength(500);
+  });
+
+  test("keeps a crash message, which has no exception, with the home folder and emails scrubbed", () => {
+    const event: ErrorEvent = {
+      type: undefined,
+      level: "fatal",
+      message:
+        "GPU process exited with reason crashed, opened /Users/ann/notes for ann@example.com",
+    };
+
+    expect(toErrorReport({ event, scrub })).toEqual({
+      type: undefined,
+      level: "fatal",
+      message:
+        "GPU process exited with reason crashed, opened ~/notes for [email]",
+    });
   });
 
   test("sends an event with no user, os or breadcrumbs without inventing them", () => {

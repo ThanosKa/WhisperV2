@@ -84,5 +84,5 @@ One thread of Ask questions inside a conversation, as the model sees it: every r
 _Avoid_: thread, history (alone), session
 
 **Error report**:
-What the desktop sends to Better Stack when something fails in a packaged build: the error, its stack trace, the app and macOS versions, the user id and the names of the steps before it. Never content (transcripts, audio, screenshots, prompts, answers). The user can turn it off in Settings.
+What the desktop sends to Better Stack when something fails in a packaged build: the error or crash message, its stack trace, the app and macOS versions, the user id and the names of the steps before it. Never content (transcripts, audio, screenshots, prompts, answers). The user can turn it off in Settings.
 _Avoid_: crash log, telemetry

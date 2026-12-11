@@ -1,7 +1,7 @@
 import { serialize } from "node:v8";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ScreenshotResult } from "@/main/ask/screen-capture";
-import { answer, textEvent } from "@/tests/support/agent-events";
+import { answer, errorEvent, textEvent } from "@/tests/support/agent-events";
 import { SCREENSHOT, createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
@@ -469,6 +469,68 @@ describe("the Ask button", () => {
   });
 });
 
+describe("Cmd+Enter without the Ask input open", () => {
+  test("shows a hidden Ask window with its input, and asks nothing", async () => {
+    ask.windows.setVisibility({ window: "ask", visible: false });
+
+    await ask.askService.toggleAskWindow({ fromShortcut: true });
+
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
+    expect(ask.lastState()).toMatchObject({ thread: [], showTextInput: true });
+    expect(ask.sent()).toEqual([]);
+  });
+
+  test("with an answer shown and the input hidden, shows the input instead of asking", async () => {
+    answered("An answer");
+    await typeInAsk({ userPrompt: "Hi" });
+
+    await ask.askService.toggleAskWindow({ fromShortcut: true });
+
+    expect(ask.lastState().showTextInput).toBe(true);
+    expect(ask.lastState().thread).toHaveLength(1);
+    expect(ask.sent()).toHaveLength(1);
+  });
+});
+
+describe("what counts as an answer shown", () => {
+  test("a question still waiting keeps the window open when focus leaves", async () => {
+    ask.server.answerAgentWith({ chunks: [], end: "hold" });
+    const sending = typeInAsk({ userPrompt: "Slow" });
+    await vi.waitFor(() => expect(ask.sent()).toHaveLength(1));
+
+    ask.askService.closeIfEmpty();
+
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
+    ask.askService.interruptStream();
+    await sending;
+  });
+
+  test("a failure before any text counts as empty: the button hides the window, and focus leaving closes it", async () => {
+    ask.answerWith([errorEvent("upstream")]);
+    await typeInAsk({ userPrompt: "Hi" });
+
+    await ask.askService.toggleAskWindow();
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
+
+    ask.windows.setVisibility({ window: "ask", visible: true });
+    ask.askService.closeIfEmpty();
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
+    expect(ask.lastState().thread).toEqual([]);
+  });
+
+  test("an answer stopped before any text counts as empty", async () => {
+    ask.server.answerAgentWith({ chunks: [], end: "hold" });
+    const sending = typeInAsk({ userPrompt: "Stop me" });
+    await vi.waitFor(() => expect(ask.sent()).toHaveLength(1));
+    ask.askService.interruptStream();
+    await sending;
+
+    await ask.askService.toggleAskWindow();
+
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
+  });
+});
+
 describe("interrupting", () => {
   test("stops the stream, shows the input, and keeps the part already answered", async () => {
     ask.server.answerAgentWith({
@@ -491,6 +553,26 @@ describe("interrupting", () => {
       { role: "user", content: "Tell me a story" },
       { role: "assistant", content: "Hello" },
     ]);
+  });
+
+  test("with nothing asked, sends the window nothing", () => {
+    ask.askService.interruptStream();
+
+    expect(ask.states()).toEqual([]);
+  });
+
+  test("after a finished answer, gives the input back and leaves the answer as it is", async () => {
+    answered("Done");
+    await typeInAsk({ userPrompt: "Hi" });
+
+    ask.askService.interruptStream();
+
+    expect(ask.lastState().showTextInput).toBe(true);
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "Done",
+      citations: [],
+    });
   });
 });
 

@@ -158,7 +158,9 @@ describe("Listen button", () => {
       ),
     );
     expect(w.listenService.isListening()).toBe(false);
-    expect(w.listenService.getConversationHistory()).toEqual([]);
+    expect(w.listenService.getCurrentSessionData().conversationHistory).toEqual(
+      [],
+    );
     expect(w.repositories.session.getById(sessionId)?.ended_at).toEqual(
       expect.any(Number),
     );
@@ -317,7 +319,7 @@ describe("macOS system audio", () => {
   test("starting it off macOS answers that it is macOS only", async () => {
     const result = await onPlatform({
       platform: "win32",
-      run: () => w.listenService.handleStartMacosAudio(),
+      run: () => w.listenService.startSystemAudio(),
     });
 
     expect(result).toEqual({
@@ -329,14 +331,14 @@ describe("macOS system audio", () => {
   test("starting it on macOS answers success, even before Listen has streams", async () => {
     const result = await onPlatform({
       platform: "darwin",
-      run: () => w.listenService.handleStartMacosAudio(),
+      run: () => w.listenService.startSystemAudio(),
     });
 
     expect(result).toEqual({ success: true, error: null });
   });
 
   test("stopping it answers success", async () => {
-    expect(await w.listenService.handleStopMacosAudio()).toEqual({
+    expect(await w.listenService.stopSystemAudio()).toEqual({
       success: true,
     });
   });
@@ -517,9 +519,9 @@ describe("Live transcription", () => {
       speaker: "Them",
       text: "How is the project going",
     });
-    expect(w.listenService.getConversationHistory()).toEqual([
-      "them: How is the project going",
-    ]);
+    expect(w.listenService.getCurrentSessionData().conversationHistory).toEqual(
+      ["them: How is the project going"],
+    );
   });
 
   test("a microphone turn is shown, saved and kept in the history as Me", async () => {
@@ -542,9 +544,9 @@ describe("Live transcription", () => {
     expect(
       w.repositories.conversations.of(sessionId).transcripts()[0],
     ).toMatchObject({ speaker: "Me", text: "We ship on Friday" });
-    expect(w.listenService.getConversationHistory()).toEqual([
-      "me: We ship on Friday",
-    ]);
+    expect(w.listenService.getCurrentSessionData().conversationHistory).toEqual(
+      ["me: We ship on Friday"],
+    );
   });
 
   test("noise and very short turns are not saved", async () => {

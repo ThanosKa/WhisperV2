@@ -28,8 +28,8 @@ export function registerListenIpc({
   listenService: Pick<
     ListenService,
     | "sendAudio"
-    | "handleStartMacosAudio"
-    | "handleStopMacosAudio"
+    | "startSystemAudio"
+    | "stopSystemAudio"
     | "isListening"
     | "act"
     | "setAnalysisPreset"
@@ -43,9 +43,8 @@ export function registerListenIpc({
       listenService.sendAudio({ stream: "me", ...content }),
     "audio:send-system-audio": (content) =>
       listenService.sendAudio({ stream: "them", ...content }),
-    "audio:start-macos-system-audio": () =>
-      listenService.handleStartMacosAudio(),
-    "audio:stop-macos-system-audio": () => listenService.handleStopMacosAudio(),
+    "audio:start-macos-system-audio": () => listenService.startSystemAudio(),
+    "audio:stop-macos-system-audio": () => listenService.stopSystemAudio(),
     "audio:is-session-active": () => listenService.isListening(),
     "listen:change-session": async ({ buttonText: listenButtonText }) => {
       log.info({ listenButtonText }, "listen:change-session from main header");

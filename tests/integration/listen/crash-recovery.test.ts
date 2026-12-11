@@ -420,9 +420,9 @@ describe("resume", () => {
     expect(
       w.repositories.conversations.of(sessionId).transcripts().at(-1),
     ).toMatchObject({ speaker: "Me", text: "Picking up where we left off" });
-    expect(w.listenService.getConversationHistory().at(-1)).toBe(
-      "me: Picking up where we left off",
-    );
+    expect(
+      w.listenService.getCurrentSessionData().conversationHistory.at(-1),
+    ).toBe("me: Picking up where we left off");
   });
 
   test("shows every saved line of a long session, in order", async () => {

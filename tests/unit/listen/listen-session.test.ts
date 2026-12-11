@@ -18,7 +18,6 @@ const stranded: StrandedSession = {
     session_type: "listen",
     started_at: 1,
     ended_at: null,
-    sync_state: "clean",
     updated_at: 1,
   },
   transcripts: [],

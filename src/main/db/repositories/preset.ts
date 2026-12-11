@@ -41,12 +41,8 @@ export function createPresetRepository({ db }: { db: Database.Database }) {
     const appended = appendTexts({ userId });
     return DEFAULT_PRESETS.map(({ id, title, prompt }) => ({
       id,
-      uid: "",
       title,
       prompt,
-      is_default: 1,
-      created_at: null,
-      sync_state: null,
       append_text: appended.get(id) ?? "",
     }));
   }

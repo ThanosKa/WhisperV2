@@ -12,7 +12,6 @@ const message = (id: string): AiMessage => ({
   tokens: null,
   model: null,
   created_at: 0,
-  sync_state: "clean",
 });
 
 describe("pairQuestions", () => {

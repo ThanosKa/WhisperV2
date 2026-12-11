@@ -34,27 +34,12 @@ export function createDesktop() {
     ).run(id, uid, title, type, startedAt, endedAt, startedAt);
   };
 
-  const seedPreset = ({
-    id,
-    uid,
-    title,
-  }: {
-    id: string;
-    uid: string;
-    title: string;
-  }) => {
-    db.prepare(
-      "INSERT INTO prompt_presets (id, uid, title, prompt, is_default, created_at, sync_state, append_text) VALUES (?, ?, ?, ?, 0, 0, 'clean', '')",
-    ).run(id, uid, title, `${title} prompt`);
-  };
-
   const signIn = ({
     uid,
     name,
     plan,
   }: { uid: string; name: string } & Pick<UserProfile, "plan">) => {
     const email = `${uid}@example.com`;
-    repositories.user.findOrCreate({ uid, displayName: name, email });
     user = {
       kind: "signedIn",
       profile: { uid, displayName: name, email, plan },
@@ -70,7 +55,6 @@ export function createDesktop() {
     },
     presetNotices,
     seedSession,
-    seedPreset,
     signIn,
     breakTable: (table: "ai_messages" | "summaries") => {
       db.exec(`DROP TABLE ${table}`);

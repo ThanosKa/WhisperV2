@@ -22,7 +22,6 @@ export const TranscriptRowSchema = z.object({
   text: z.string().nullable(),
   lang: z.string().nullable(),
   created_at: z.number().nullable(),
-  sync_state: z.string().nullable(),
 });
 
 export type TranscriptRow = z.infer<typeof TranscriptRowSchema>;
@@ -36,7 +35,6 @@ export const AiMessageRowSchema = z.object({
   tokens: z.number().nullable(),
   model: z.string().nullable(),
   created_at: z.number().nullable(),
-  sync_state: z.string().nullable(),
 });
 
 export type AiMessageRow = z.infer<typeof AiMessageRowSchema>;
@@ -51,7 +49,6 @@ export const SummaryRowSchema = z.object({
   action_json: z.string().nullable(),
   tokens_used: z.number().nullable(),
   updated_at: z.number().nullable(),
-  sync_state: z.string().nullable(),
 });
 
 export type SummaryRow = z.infer<typeof SummaryRowSchema>;

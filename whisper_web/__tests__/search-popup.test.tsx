@@ -127,7 +127,6 @@ describe("SearchPopup", () => {
         action_json: "[]",
         tokens_used: null,
         updated_at: 0,
-        sync_state: "clean",
       },
     };
     const user = userEvent.setup();
@@ -159,7 +158,6 @@ describe("SearchPopup", () => {
         action_json: "[]",
         tokens_used: null,
         updated_at: 0,
-        sync_state: "clean",
       },
     };
     const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString();

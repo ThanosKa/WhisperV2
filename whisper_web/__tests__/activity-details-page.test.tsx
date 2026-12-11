@@ -48,7 +48,6 @@ const makeAiMessage = ({
   tokens: null,
   model: null,
   created_at: NOW,
-  sync_state: "clean",
 });
 
 const makeTranscript = ({
@@ -68,7 +67,6 @@ const makeTranscript = ({
   text,
   lang: null,
   created_at: NOW,
-  sync_state: "clean",
 });
 
 const finishedMeeting = (): StoredSession => ({
@@ -94,7 +92,6 @@ const finishedMeeting = (): StoredSession => ({
     action_json: JSON.stringify(["Write the announcement"]),
     tokens_used: null,
     updated_at: NOW,
-    sync_state: "clean",
   },
   insights: null,
 });

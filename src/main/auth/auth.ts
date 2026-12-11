@@ -7,7 +7,6 @@ import {
   type UserProfile,
 } from "@/main/auth/current-user";
 import type { createSessionRepository } from "@/main/db/repositories/session";
-import type { createUserRepository } from "@/main/db/repositories/user";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import { shortId } from "@/main/logger/short-id";
@@ -36,7 +35,6 @@ export type AuthDependencies = {
   apiBaseUrl: string;
   fetch: Fetch;
   openBrowser: (url: string) => Promise<void>;
-  users: Pick<ReturnType<typeof createUserRepository>, "findOrCreate">;
   sessions: Pick<
     ReturnType<typeof createSessionRepository>,
     "endAllActiveSessions"
@@ -139,7 +137,6 @@ export async function startAuth({
   apiBaseUrl,
   fetch,
   openBrowser,
-  users,
   sessions,
 }: AuthDependencies) {
   const whisperApp = whisperAppAuth({ apiBaseUrl, fetch });
@@ -167,11 +164,6 @@ export async function startAuth({
     sessionUuid: string;
   }): void {
     log.info({ sessionUuid: shortId(sessionUuid) }, "User signed in");
-    try {
-      users.findOrCreate(profile);
-    } catch (err) {
-      log.error({ err }, "Failed to sync user to local database");
-    }
     store.set("sessionUuid", sessionUuid);
     setCurrent({ kind: "signedIn", profile, sessionUuid });
   }

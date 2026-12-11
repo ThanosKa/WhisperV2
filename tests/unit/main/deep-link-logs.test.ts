@@ -4,7 +4,6 @@ import Store from "electron-store";
 import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
-import { createUserRepository } from "@/main/db/repositories/user";
 import { startAuth, type Auth } from "@/main/auth/auth";
 import { registerAuthIpc } from "@/main/auth/auth-ipc";
 import { setupDeepLinks, type ProtocolApp } from "@/main/deep-links";
@@ -57,7 +56,6 @@ beforeEach(async () => {
     apiBaseUrl: whisperApp.baseUrl,
     fetch: whisperApp.fetch,
     openBrowser: async () => undefined,
-    users: createUserRepository({ db }),
     sessions: createSessionRepository({ db }),
   });
   whisperApp.signInInBrowser({ sessionUuid, profile: ada });

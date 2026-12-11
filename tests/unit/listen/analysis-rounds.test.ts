@@ -309,12 +309,8 @@ describe("a reset", () => {
 describe("the analysis preset", () => {
   const preset = (prompt: string, append_text = "") => ({
     id: "sales",
-    uid: "",
     title: "Sales",
     prompt,
-    is_default: 1,
-    created_at: null,
-    sync_state: null,
     append_text,
   });
 

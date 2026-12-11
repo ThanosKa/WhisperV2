@@ -13,7 +13,6 @@ export type MemoryDesktop = {
   user: DashboardProfile | null;
   sessions: SessionRow[];
   content: Record<string, Partial<SessionContent>>;
-  presets: ResolvedPreset[];
   appendTexts?: Record<string, Record<string, string>>;
 };
 
@@ -24,12 +23,8 @@ const newestFirst = (a: SessionRow, b: SessionRow) =>
 export const defaultPresetRows = (): ResolvedPreset[] =>
   DEFAULT_PRESETS.map(({ id, title, prompt }) => ({
     id,
-    uid: "",
     title,
     prompt,
-    is_default: 1,
-    created_at: null,
-    sync_state: null,
     append_text: "",
   }));
 

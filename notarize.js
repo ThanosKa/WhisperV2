@@ -1,68 +1,51 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const { notarize } = require("@electron/notarize");
 require("dotenv").config();
 
+const BUNDLE_ID = "com.whisper.app";
+const CREDENTIALS = [
+  "APPLE_ID",
+  "APPLE_APP_SPECIFIC_PASSWORD",
+  "APPLE_TEAM_ID",
+];
+const SETTLE_MS = 5000;
+
+const isFinalUniversalBuild = (outDir) =>
+  outDir.includes("universal") && !outDir.includes("temp");
+
 module.exports = async function notarizeApp(context) {
-  if (context.electronPlatformName !== "darwin") {
-    return;
-  }
+  if (context.electronPlatformName !== "darwin") return;
 
-  const { appOutDir } = context;
+  const outDir = context.appOutDir;
   const appName = context.packager.appInfo.productFilename;
-
-  console.log("=== Notarization Debug ===");
-  console.log("appOutDir:", appOutDir);
-  console.log("appName:", appName);
-  console.log("Platform:", context.electronPlatformName);
-  console.log("========================");
-
-  if (!appOutDir.includes("universal") || appOutDir.includes("temp")) {
-    console.log("Skipping notarization - not the final universal build");
-    return;
-  }
-
-  const appPath = `${appOutDir}/${appName}.app`;
-
-  console.log("Final appPath:", appPath);
-  console.log("APPLE_ID:", process.env.APPLE_ID ? "SET" : "NOT SET");
-  console.log(
-    "APPLE_APP_SPECIFIC_PASSWORD:",
-    process.env.APPLE_APP_SPECIFIC_PASSWORD ? "SET" : "NOT SET",
-  );
-  console.log("APPLE_TEAM_ID:", process.env.APPLE_TEAM_ID || "NOT SET");
-
-  const fs = require("fs");
-  if (!fs.existsSync(appPath)) {
-    console.log("App does not exist yet, waiting...");
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-  }
-
-  console.log("appPath exists:", fs.existsSync(appPath));
-  if (fs.existsSync(appPath)) {
-    console.log("appPath is directory:", fs.statSync(appPath).isDirectory());
-  }
-
-  if (
-    !process.env.APPLE_ID ||
-    !process.env.APPLE_APP_SPECIFIC_PASSWORD ||
-    !process.env.APPLE_TEAM_ID
-  ) {
+  if (!isFinalUniversalBuild(outDir)) {
     console.log(
-      "Skipping notarization: APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID not set.",
+      `Skipping notarization: ${outDir} is not the final universal build`,
     );
     return;
   }
 
-  if (!fs.existsSync(appPath)) {
-    throw new Error(`App not found at ${appPath}`);
+  const missing = CREDENTIALS.filter((name) => !process.env[name]);
+  if (missing.length > 0) {
+    console.log(`Skipping notarization: ${missing.join(", ")} not set`);
+    return;
   }
 
+  const appPath = path.join(outDir, `${appName}.app`);
+  if (!fs.existsSync(appPath)) {
+    console.log(`Waiting ${SETTLE_MS} ms for ${appPath}`);
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+  }
+  if (!fs.existsSync(appPath)) throw new Error(`App not found at ${appPath}`);
+
+  console.log(`Notarizing ${appPath}`);
   await notarize({
-    appBundleId: "com.whisper.app",
+    appBundleId: BUNDLE_ID,
     appPath,
     appleId: process.env.APPLE_ID,
     appleIdPassword: process.env.APPLE_APP_SPECIFIC_PASSWORD,
     teamId: process.env.APPLE_TEAM_ID,
   });
-
-  console.log(`Successfully notarized ${appName}`);
+  console.log(`Notarized ${appName}`);
 };

@@ -9,7 +9,7 @@ allowBuilds:
   esbuild: true
   electron-winstaller: false
 
-# Install the optional binaries (sharp's @img/*) for both macOS architectures, for the universal build.
+# Install the optional per-architecture binaries for both macOS architectures, for the universal build.
 supportedArchitectures:
   os: [current]
   cpu: [current, x64, arm64]

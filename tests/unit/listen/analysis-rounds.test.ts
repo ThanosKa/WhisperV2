@@ -317,7 +317,7 @@ describe("the analysis preset", () => {
   test("a known preset sends its profile and its role, with the appended text", async () => {
     build({
       presets: {
-        list: () => [preset("  Sell well.\n\nAsk for budget.", " Be brief. ")],
+        list: () => [preset("  Sell well.\n\nAsk for budget.", "Be brief.")],
       },
     });
 

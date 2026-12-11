@@ -72,7 +72,7 @@ describe("PersonalizePage", () => {
       await page().findByPlaceholderText(
         "Add your custom instructions here...",
       ),
-      { target: { value: " Be brief." } },
+      { target: { value: "Be brief." } },
     );
     fireEvent.click(page().getByRole("button", { name: "Save" }));
 
@@ -82,7 +82,7 @@ describe("PersonalizePage", () => {
       }),
     ).toBeInTheDocument();
     expect(desktop.appendTexts).toEqual({
-      "user-1": { [openedPreset().id]: " Be brief." },
+      "user-1": { [openedPreset().id]: "Be brief." },
     });
   });
 
@@ -104,7 +104,7 @@ describe("PersonalizePage", () => {
   });
 
   it("says it could not reset the instructions when a reset fails", async () => {
-    seedAppendText(" Be brief.");
+    seedAppendText("Be brief.");
     failPresetSave();
 
     render();
@@ -117,15 +117,15 @@ describe("PersonalizePage", () => {
   });
 
   it("adds new instructions after the ones already saved", async () => {
-    seedAppendText(" Be brief.");
+    seedAppendText("Be brief.");
 
     render();
-    await typeInstructions(" Use bullets.");
+    await typeInstructions("Use bullets.");
     fireEvent.click(page().getByRole("button", { name: "Save" }));
 
     expect(await toastTitle("Saved")).toBeInTheDocument();
     expect(desktop.appendTexts).toEqual({
-      "user-1": { [openedPreset().id]: " Be brief. Use bullets." },
+      "user-1": { [openedPreset().id]: "Be brief. Use bullets." },
     });
     expect(
       roleText(`${openedPreset().prompt} Be brief. Use bullets.`),
@@ -133,7 +133,7 @@ describe("PersonalizePage", () => {
   });
 
   it("removes the saved instructions on reset and shows the original role", async () => {
-    seedAppendText(" Be brief.");
+    seedAppendText("Be brief.");
 
     render();
     fireEvent.click(await page().findByRole("button", { name: "Reset" }));
@@ -150,7 +150,7 @@ describe("PersonalizePage", () => {
   it("shows the role and saved instructions of the preset the user picks", async () => {
     const [, second] = defaultPresetRows();
     if (!second) throw new Error("Need two default presets");
-    desktop.appendTexts = { "user-1": { [second.id]: " Ask about budget." } };
+    desktop.appendTexts = { "user-1": { [second.id]: "Ask about budget." } };
 
     render();
     fireEvent.click(

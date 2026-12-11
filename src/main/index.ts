@@ -47,7 +47,7 @@ import { productionSttTiming } from "./listen/stt/stt-timing";
 import { createInsightsService } from "./listen/summary/insights-service";
 import { logger } from "./logger/logger";
 import { registerIpc } from "./register-ipc";
-import { startDashboard } from "./webStack/start-dashboard";
+import { startDashboard } from "./dashboard/start-dashboard";
 import { whisperAppFetch } from "./whisper-app/whisper-app-fetch";
 
 const log = logger.child({ module: "Main" });

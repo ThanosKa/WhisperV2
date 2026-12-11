@@ -58,14 +58,17 @@ function Totals({ stats }: { stats: StatsLoad }) {
             label="Total time in meetings"
             value={formatDuration(stats.stats.totalMeetingSeconds)}
           />
-          <StatCard label="Whisper Uses" value={stats.stats.totalQuestions} />
+          <StatCard
+            label="Questions asked"
+            value={stats.stats.totalQuestions}
+          />
         </>
       );
     case "failed":
       return (
         <>
           <StatCard label="Total time in meetings" value="—" />
-          <StatCard label="Whisper Uses" value="—" />
+          <StatCard label="Questions asked" value="—" />
         </>
       );
     default: {

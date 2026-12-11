@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Presets } from "@/main/presets/presets";
-import type { DashboardData } from "@/main/webStack/dashboard-data";
+import type { DashboardData } from "@/main/dashboard/dashboard-data";
 
 const PresetParamSchema = z.object({ id: z.string() });
 

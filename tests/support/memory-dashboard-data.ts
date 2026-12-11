@@ -2,7 +2,7 @@ import type {
   DashboardData,
   DashboardProfile,
   SessionDetails,
-} from "@/main/webStack/dashboard-data";
+} from "@/main/dashboard/dashboard-data";
 import type { SessionRow } from "@/main/db/repositories/session";
 import { DEFAULT_PRESETS } from "@/main/presets/default-presets";
 import type { ResolvedPreset } from "@/shared/preset";

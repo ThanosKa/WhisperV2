@@ -252,17 +252,17 @@ Soft but not round. **Cards:** `rounded-2xl` (16px). **Dialogs, the drawer and t
 
 ## Motion
 
-Short and plain. Color changes on buttons and rows use Tailwind's `transition-colors`. The sidebar uses 200 to 300ms with `ease-out`; the page-level reveal may take up to 500ms. The Kosmos parts use Kosmos's motion tokens, with Kosmos's values: durations `instant` 100ms, `fast` 150ms, `base` 200ms, `overlay` 250ms, `slow` 300ms, and the easings `power3-out` (cubic-bezier(0.25, 1, 0.5, 1)) and `smooth-in-out` (cubic-bezier(0.7, 0, 0, 1)). Dialogs fade and scale in over 250ms, the drawer slides in over 300ms; both leave in 150ms. Nothing bounces.
+Short and plain. Color changes on buttons and rows use Tailwind's `transition-colors`. The sidebar's hover and color changes use 200 to 300ms with `ease-out`; opening or closing it (its width and the settings submenu) takes 500ms, and its labels fade over 300ms. The "Session not found" card rises in over 500ms. The Kosmos parts use Kosmos's motion tokens, with Kosmos's values: durations `instant` 100ms, `fast` 150ms, `base` 200ms, `overlay` 250ms, `slow` 300ms, and the easings `power3-out` (cubic-bezier(0.25, 1, 0.5, 1)) and `smooth-in-out` (cubic-bezier(0.7, 0, 0, 1)). Dialogs fade and scale in over 250ms, the drawer slides in over 300ms; both leave in 150ms. Nothing bounces.
 
 ## Components
 
-Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme file: button, card, input, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `toaster` (with `hooks/use-toast.ts`), next to `loading-screen` (the one full-page spinner), `try-again`, `reset-after` and `load-more-sentinel`.
+Only the components the dashboard uses (`components/ui`), installed from Kosmos with the shadcn CLI and changed only through the theme file: button, card, input, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `app-toaster` (with `hooks/use-toast.ts`), next to `loading-screen` (the one full-page spinner), `try-again`, `run-after` and `load-more-sentinel`.
 
 - **Buttons:** `primary` (alias `default`), `secondary` (alias `outline`), `destructive` (Secondary fill, Destructive text), `ghost`, `link`. Height 30px (`sm` 24px, `lg` 36px), medium 14px text. Hover moves primary to Primary hover and secondary to Muted. Focus shows a 2px Ring outline. A Button with `href` renders a link.
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.
 - **Inputs and selects:** Secondary fill, `--shadow-field`, `rounded-lg`, 34px high.
 - **Dialogs and the drawer:** Popover color, `--shadow-modal`, Scrim behind. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
-- **Toasts:** bottom right, one at a time, closing after 5 seconds; a `destructive` toast shows an error icon. They sit in a `z-60` layer (`components/shared/toaster.tsx`), so a toast fired from the drawer or a dialog shows above it.
+- **Toasts:** bottom right, one at a time, closing after 5 seconds; an `error` toast shows an error icon. They sit in a `z-60` layer (`components/shared/app-toaster.tsx`), so a toast fired from the drawer or a dialog shows above it.
 - **Badges:** small `rounded-full` pills: `primary`, `secondary` and Kosmos's colored variants.
 - **A failed load:** `try-again` shows what failed in Ink ("Could not load your meetings.") above a "Try again" button drawn as an underlined Info strong link, which loads it again. The Could-not-reach-the-desktop screen, the activity lists, the search results and the session details use it; personalize does not yet. The activity totals show "—" instead of zeros. A failed next page keeps the items already shown.
 

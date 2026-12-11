@@ -18,7 +18,7 @@ const isDirectory = (file: string) => {
   }
 };
 
-export function createWebApp({
+export function createDashboardApp({
   data,
   notifyPresetUpdate,
   log,
@@ -82,4 +82,4 @@ export function createWebApp({
   return app;
 }
 
-export type AppType = ReturnType<typeof createWebApp>;
+export type AppType = ReturnType<typeof createDashboardApp>;

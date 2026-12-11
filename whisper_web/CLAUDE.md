@@ -1,19 +1,19 @@
 # Dashboard (`whisper_web`)
 
-The dashboard is a Next.js 16 / React 19 site (package `whisper-frontend`) that the desktop app shows inside its header window: activity, session details, personalize, settings and login. It is not a deployed site.
+The dashboard is a Next.js 16 / React 19 site (package `whisper-web`) that the desktop app shows inside its header window: activity, session details, personalize, settings and login. It is not a deployed site.
 
 ## How it runs
 
 - `next.config.mjs` sets `output: "export"`, so `pnpm build:web` (from the repo root) writes a static site to `whisper_web/out/`. There is no Next server, so no server components, route handlers or rewrites.
-- Main serves `out/` and `/api/...` on one random localhost port (`src/main/webStack/`: `start-dashboard.ts` picks the folder, `web-app.ts` builds the Hono app). Every call from the dashboard is therefore a relative `/api/...` URL.
+- Main serves `out/` and `/api/...` on one random localhost port (`src/main/dashboard/`: `start-dashboard.ts` picks the folder, `dashboard-app.ts` builds the Hono app). Every call from the dashboard is therefore a relative `/api/...` URL.
 - `pnpm dev` here starts `next dev`, which has no `/api`. To see a change in the real app, run `pnpm build:web` and then `pnpm dev` at the root; `scripts/prepare-dev.js` builds the site once if `out/index.html` is missing, and does not rebuild a stale one.
 - Pages are static, so every page is `"use client"` and reads data in effects. Dynamic ids go in the query string (`app/activity/details/page.tsx`), not in a path segment.
 
 ## The API is typed from main
 
-- `lib/api/client.ts` builds a Hono RPC client, `hc<AppType>("/")`, with `AppType` imported from `src/main/webStack/web-app`. A route change in main changes the types here, and `pnpm typecheck` at the root catches it (the `web:typecheck` step).
+- `lib/api/client.ts` builds a Hono RPC client, `hc<AppType>("/")`, with `AppType` imported from `src/main/dashboard/dashboard-app`. A route change in main changes the types here, and `pnpm typecheck` at the root catches it (the `typecheck:web` step).
 - Response types come from `InferResponseType` on that client (`lib/api/types.ts`), never hand-written.
-- Share code with main only through `@desktop/*` (alias for `../src/*`). Today that is `AppType` and `shared/session-id`. Test files under `__tests__/` may also import `createWebApp` and `@desktop-tests/support/memory-dashboard-data` (alias for `../tests/*`). Import nothing else from `src/main` or `src/renderer`.
+- Share code with main only through `@desktop/*` (alias for `../src/*`). Today that is `AppType` and `shared/session-id`. Test files under `__tests__/` may also import `createDashboardApp` and `@desktop-tests/support/memory-dashboard-data` (alias for `../tests/*`). Import nothing else from `src/main` or `src/renderer`.
 
 ## Signed-in state
 
@@ -32,9 +32,9 @@ The dashboard is a Next.js 16 / React 19 site (package `whisper-frontend`) that 
 ## Tests
 
 - `pnpm test` at the root runs this folder as the Vitest project `whisper_web` (jsdom). It never opens Electron.
-- Tests use the real `client`. `vitest.setup.ts` starts MSW (`__tests__/support/desktop.ts`) with one handler that forwards every `/api/*` call to the real `createWebApp` over the in-memory `DashboardData` (`tests/support/memory-dashboard-data.ts`). With `desktop.mode = "web"` it answers 404, as a plain browser tab gets.
+- Tests use the real `client`. `vitest.setup.ts` starts MSW (`__tests__/support/msw-desktop.ts`) with one handler that forwards every `/api/*` call to the real `createDashboardApp` over the in-memory `DashboardData` (`tests/support/memory-dashboard-data.ts`). With `desktop.mode = "web"` it answers 404, as a plain browser tab gets.
 - Tests change the desktop through the exported `desktop` object before rendering (`seedDetails` adds a session with its transcripts, messages and summary). It resets after each test.
-- A new route needs no test change here. Its rules go in `tests/unit/webStack/routes.test.ts`, which runs every case on both the SQLite and the in-memory data.
+- A new route needs no test change here. Its rules go in `tests/unit/dashboard/routes.test.ts`, which runs every case on both the SQLite and the in-memory data.
 
 ## Code
 

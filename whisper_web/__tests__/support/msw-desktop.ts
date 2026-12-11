@@ -1,7 +1,7 @@
 import { delay, http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { Session } from "@/lib/api/types";
-import { createWebApp } from "@desktop/main/webStack/web-app";
+import { createDashboardApp } from "@desktop/main/dashboard/dashboard-app";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
   createMemoryDashboardData,
@@ -100,7 +100,7 @@ export const seedDetails = ({ session, ...content }: StoredSession) => {
   desktop.content[session.id] = content;
 };
 
-const app = createWebApp({
+const app = createDashboardApp({
   data: createMemoryDashboardData(desktop),
   notifyPresetUpdate: () => undefined,
   log: { warn: () => undefined, error: () => undefined },

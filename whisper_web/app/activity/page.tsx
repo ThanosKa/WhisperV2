@@ -1,12 +1,12 @@
 "use client";
 
 import { useSignedInUser } from "@/lib/signed-in-user";
-import {
-  SessionList,
-  type ActivityTab,
-} from "@/components/activity/session-list";
+import { SessionList } from "@/components/activity/session-list";
 import { StatsCards } from "@/components/activity/stats-cards";
-import { useActivitySessions } from "@/components/activity/use-activity-sessions";
+import {
+  useActivitySessions,
+  type ActivityTab,
+} from "@/components/activity/use-activity-sessions";
 import { useSessionDelete } from "@/components/activity/use-session-delete";
 
 const TABS = [

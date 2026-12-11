@@ -7,7 +7,7 @@ const pageQuery = ({ offset, limit }: { offset: number; limit: number }) => ({
   limit: String(limit),
 });
 
-export const searchConversationsPage = ({
+export const searchConversations = ({
   query,
   scope,
   ...page
@@ -18,7 +18,7 @@ export const searchConversationsPage = ({
   limit: number;
 }) =>
   parseResponse(
-    client.api.conversations.search.page.$get({
+    client.api.conversations.search.$get({
       query: { q: query, scope, ...pageQuery(page) },
     }),
   );

@@ -4,7 +4,7 @@ import {
   desktop,
   makeMeeting,
   makeQuestion,
-} from "@/__tests__/support/desktop";
+} from "@/__tests__/support/msw-desktop";
 
 describe("api on the desktop", () => {
   const seedMeetings = (count: number) => {

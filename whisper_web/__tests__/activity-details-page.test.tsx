@@ -16,7 +16,7 @@ import {
   sentRequests,
   server,
   type StoredSession,
-} from "./support/desktop";
+} from "./support/msw-desktop";
 import { navigation } from "./support/navigation";
 import { renderPage } from "./support/render-page";
 
@@ -218,8 +218,8 @@ describe("SessionDetailsPage", () => {
     expect(screen.getAllByText("AI Response")).toHaveLength(1);
     expect(await screen.findByText("A2")).toBeInTheDocument();
 
-    await user.click(screen.getByText("Timeline & Usage"));
-    await user.click(await screen.findByRole("tab", { name: "Usage (2)" }));
+    await user.click(screen.getByText("Timeline & Questions"));
+    await user.click(await screen.findByRole("tab", { name: "Questions (2)" }));
     expect(await screen.findAllByText("Q2")).toHaveLength(2);
     expect(screen.getAllByText("A2")).toHaveLength(2);
   });
@@ -256,7 +256,7 @@ describe("SessionDetailsPage", () => {
     ];
     open(meeting);
 
-    await user.click(await screen.findByText("Timeline & Usage"));
+    await user.click(await screen.findByText("Timeline & Questions"));
     await user.click(
       await screen.findByRole("button", { name: "Copy message" }),
     );
@@ -268,7 +268,7 @@ describe("SessionDetailsPage", () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
-    await user.click(await screen.findByText("Timeline & Usage"));
+    await user.click(await screen.findByText("Timeline & Questions"));
     await user.click(
       await screen.findByRole("button", { name: "Copy message" }),
     );
@@ -283,7 +283,7 @@ describe("SessionDetailsPage", () => {
     );
     open(finishedMeeting());
 
-    await user.click(await screen.findByText("Timeline & Usage"));
+    await user.click(await screen.findByText("Timeline & Questions"));
     await user.click(
       await screen.findByRole("button", { name: "Copy message" }),
     );
@@ -365,7 +365,7 @@ describe("SessionDetailsPage", () => {
     expect(await screen.findByText("How tall is Everest?")).toBeInTheDocument();
     expect(screen.getByText("Question")).toBeInTheDocument();
     expect(screen.queryByText("Summary")).not.toBeInTheDocument();
-    expect(screen.queryByText("Timeline & Usage")).not.toBeInTheDocument();
+    expect(screen.queryByText("Timeline & Questions")).not.toBeInTheDocument();
   });
 
   it("opens the transcript sidebar from the timeline card", async () => {
@@ -373,7 +373,7 @@ describe("SessionDetailsPage", () => {
     open(finishedMeeting());
 
     expect(await screen.findByText("1 transcripts")).toBeInTheDocument();
-    await user.click(screen.getByText("Timeline & Usage"));
+    await user.click(screen.getByText("Timeline & Questions"));
 
     expect(await screen.findByText("Shall we start?")).toBeInTheDocument();
   });
@@ -387,7 +387,7 @@ describe("SessionDetailsPage", () => {
     ];
     open(meeting);
 
-    await user.click(await screen.findByText("Timeline & Usage"));
+    await user.click(await screen.findByText("Timeline & Questions"));
     const filter = await screen.findByRole("combobox");
     expect(filter).toHaveTextContent("All speakers");
     expect(screen.getByText("Yes, go ahead.")).toBeInTheDocument();

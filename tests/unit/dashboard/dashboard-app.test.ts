@@ -4,10 +4,10 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createLogger } from "@/main/logger/logger";
-import { createWebApp } from "@/main/webStack/web-app";
-import { createDesktopData } from "@/main/webStack/desktop-data";
-import { startWebStack } from "@/main/webStack/web-stack";
-import { createDesktop, type Desktop } from "./desktop";
+import { createDashboardApp } from "@/main/dashboard/dashboard-app";
+import { createCurrentUserData } from "@/main/dashboard/current-user-data";
+import { serveOnFreePort } from "@/main/dashboard/serve-on-free-port";
+import { createDesktop, type Desktop } from "./sqlite-desktop";
 
 let desktop: Desktop;
 let staticDir: string;
@@ -24,8 +24,8 @@ const buildApp = () => {
     pretty: false,
     destination: { write: (line) => logLines.push(line) },
   });
-  return createWebApp({
-    data: createDesktopData({
+  return createDashboardApp({
+    data: createCurrentUserData({
       repositories: desktop.repositories,
       currentUser: desktop.currentUser,
       log,
@@ -51,7 +51,7 @@ afterEach(() => {
   fs.rmSync(staticDir, { recursive: true, force: true });
 });
 
-describe("the web app", () => {
+describe("the dashboard app", () => {
   test("serves the export’s pages and files", async () => {
     const app = buildApp();
 
@@ -147,12 +147,12 @@ describe("the web app", () => {
   });
 });
 
-describe("the web stack", () => {
+describe("serving on a free port", () => {
   test("listens on 127.0.0.1 at a free port and answers at the address it returns", async () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
-    const stack = await startWebStack({ app: buildApp() });
+    const server = await serveOnFreePort({ app: buildApp() });
     try {
-      const { port } = new URL(stack.url);
+      const { port } = new URL(server.url);
       expect(Number(port)).toBeGreaterThan(0);
       const res = await fetch(`http://127.0.0.1:${port}/api/me`);
       expect(await res.json()).toMatchObject({
@@ -160,7 +160,7 @@ describe("the web stack", () => {
         user: { uid: "ann", display_name: "Ann" },
       });
     } finally {
-      await stack.close();
+      await server.close();
     }
   });
 });

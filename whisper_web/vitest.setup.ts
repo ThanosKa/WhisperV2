@@ -5,7 +5,7 @@ import {
   resetDesktop,
   sentRequests,
   server,
-} from "./__tests__/support/desktop";
+} from "./__tests__/support/msw-desktop";
 import { installIntersectionObserver } from "./__tests__/support/intersection-observer";
 
 installIntersectionObserver();

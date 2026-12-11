@@ -1,4 +1,4 @@
-import type { DashboardData } from "@/main/webStack/dashboard-data";
+import type { DashboardData } from "@/main/dashboard/dashboard-data";
 
 const boom = (name: string) => () => {
   throw new Error(`screens: ${name} failed on purpose`);

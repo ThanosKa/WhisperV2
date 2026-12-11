@@ -2,10 +2,10 @@ import type { Repositories } from "@/main/db/create-repositories";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import { mergeCloudPlan } from "@/main/db/repositories/user";
 import type { Logger } from "@/main/logger/logger";
-import type { DashboardData } from "@/main/webStack/dashboard-data";
+import type { DashboardData } from "@/main/dashboard/dashboard-data";
 import type { SessionId } from "@/shared/session-id";
 
-type DesktopDataInputs = {
+type CurrentUserDataInputs = {
   repositories: Pick<Repositories, "session" | "user" | "preset"> & {
     ask: Pick<Repositories["ask"], "getAllAiMessagesBySessionId">;
     stt: Pick<Repositories["stt"], "getAllTranscriptsBySessionId">;
@@ -18,11 +18,11 @@ type DesktopDataInputs = {
   log: Logger;
 };
 
-export function createDesktopData({
+export function createCurrentUserData({
   repositories,
   currentUser,
   log,
-}: DesktopDataInputs): DashboardData {
+}: CurrentUserDataInputs): DashboardData {
   const currentUserId = () => userIdOf(currentUser());
 
   const ownSession = ({

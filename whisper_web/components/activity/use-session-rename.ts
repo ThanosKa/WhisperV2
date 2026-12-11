@@ -58,7 +58,7 @@ export function useSessionRename({
           ? { kind: "editing", draft: current.draft }
           : current,
       );
-      toast({ title: "Could not rename the session", variant: "destructive" });
+      toast({ title: "Could not rename the session", variant: "error" });
     }
   };
 

@@ -7,10 +7,7 @@ import { useSignIn } from "@/lib/signed-in-user";
 import { normalizePathname } from "@/lib/path";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarNavItem, type NavigationItem } from "./sidebar-nav-item";
-import {
-  ANIMATION_DURATION,
-  useSidebarAnimation,
-} from "./use-sidebar-animation";
+import { ANIMATION_DURATION, sidebarAnimation } from "./sidebar-animation";
 import { BrandMark } from "./brand-mark";
 
 type SidebarProps = {
@@ -33,7 +30,7 @@ export function Sidebar({
   const { state: signIn } = useSignIn();
   const authLoading = signIn.kind === "checking";
   const userInfo = signIn.kind === "signedIn" ? signIn.user : null;
-  const animation = useSidebarAnimation(isCollapsed);
+  const animation = sidebarAnimation(isCollapsed);
   const { sidebarContainerStyle, getTextContainerStyle, getUniformTextStyle } =
     animation;
 

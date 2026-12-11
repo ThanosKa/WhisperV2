@@ -25,7 +25,7 @@ export function CopyButton({ text, look }: CopyButtonProps) {
       resetTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
       toast({ title: "Copied to clipboard" });
     } catch {
-      toast({ title: "Could not copy to clipboard", variant: "destructive" });
+      toast({ title: "Could not copy to clipboard", variant: "error" });
     }
   };
 

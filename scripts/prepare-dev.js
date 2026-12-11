@@ -16,5 +16,5 @@ const pnpm = (args) => {
 if (
   !fs.existsSync(path.join(__dirname, "..", "whisper_web", "out", "index.html"))
 ) {
-  pnpm(["--filter", "whisper-frontend", "exec", "next", "build"]);
+  pnpm(["--filter", "whisper-web", "exec", "next", "build"]);
 }

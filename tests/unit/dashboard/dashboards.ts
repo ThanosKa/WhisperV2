@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { logger } from "@/main/logger/logger";
-import { createDesktopData } from "@/main/webStack/desktop-data";
-import type { DashboardData } from "@/main/webStack/dashboard-data";
+import { createCurrentUserData } from "@/main/dashboard/current-user-data";
+import type { DashboardData } from "@/main/dashboard/dashboard-data";
 import {
   AskRoleSchema,
   SpeakerSchema,
@@ -12,7 +12,7 @@ import {
   createMemoryDashboardData,
   type MemoryDesktop,
 } from "@/tests/support/memory-dashboard-data";
-import { createDesktop } from "./desktop";
+import { createDesktop } from "./sqlite-desktop";
 
 type SessionSeed = {
   id: string;
@@ -58,7 +58,7 @@ const sqliteDashboard = (): DashboardDriver => {
   const desktop = createDesktop();
   const { repositories } = desktop;
   return {
-    data: createDesktopData({
+    data: createCurrentUserData({
       repositories,
       currentUser: desktop.currentUser,
       log: logger,

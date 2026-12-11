@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { COMPACT_AT_TOKENS } from "@/main/ask/ask-service";
+import { COMPACT_AT_TOKENS } from "@/main/ask/ask-loop";
 import type { AgentErrorCode } from "@/shared/agent-contract";
 import { AskChatIdSchema } from "@/main/db/ask-chats";
 import {
@@ -91,7 +91,7 @@ describe("an Ask chat", () => {
   test("closing Ask ends the chat", async () => {
     await typeInAsk("First chat");
 
-    await ask.askService.closeAskWindow();
+    ask.askService.close();
     await typeInAsk("Second chat");
 
     expect(ask.lastSent().messages).toHaveLength(1);

@@ -1,0 +1,388 @@
+import { z } from "zod";
+import type { AgentClient, AgentProgress } from "@/main/agent/agent-client";
+import type { AskChatId, AskChats } from "@/main/db/ask-chats";
+import { logger } from "@/main/logger/logger";
+import {
+  PROMPT_VERSION_OF,
+  type AgentContentBlock,
+  type AgentFailure,
+  type AgentMessage,
+  type AgentRequest,
+  type AiChoice,
+  type ConversationToolCall,
+} from "@/shared/agent-contract";
+import {
+  CitationSchema,
+  type AskActivity,
+  type Citation,
+} from "@/shared/ask-thread";
+import type { ConversationTools } from "./conversation-tools";
+
+const log = logger.child({ module: "AskLoop" });
+
+export const COMPACT_AT_TOKENS = 150_000;
+const COMPACT_AT_TOKENS_HAIKU = 95_000;
+const TOKENS_PER_IMAGE = 1_600;
+
+const compactionThreshold = ({ model }: AiChoice): number =>
+  model === "claude-haiku-5-5" ? COMPACT_AT_TOKENS_HAIKU : COMPACT_AT_TOKENS;
+
+function inferredTokens(messages: AgentMessage[]): number {
+  let images = 0;
+  const counted = JSON.stringify(messages, (key, value: unknown) => {
+    if (key === "type" && value === "image") images += 1;
+    return key === "data" || key === "signature" ? undefined : value;
+  });
+  return (
+    Math.ceil(Buffer.byteLength(counted, "utf8") / 3) +
+    images * TOKENS_PER_IMAGE
+  );
+}
+
+const PAUSED_WITHOUT_PROGRESS: AgentFailure = {
+  code: "bad_response",
+  message: "The answer paused without going on.",
+};
+
+const WebCitationSchema = z.object({
+  url: CitationSchema.shape.url,
+  title: z.string().nullish(),
+});
+
+function citedIn(content: AgentContentBlock[]): Citation[] {
+  return content.flatMap((block) => {
+    if (block.type !== "text" || !Array.isArray(block.citations)) return [];
+    return block.citations.flatMap((raw: unknown) => {
+      const parsed = WebCitationSchema.safeParse(raw);
+      if (!parsed.success) return [];
+      const { url, title } = parsed.data;
+      return [{ url, title: title || new URL(url).hostname }];
+    });
+  });
+}
+
+function addCitations({
+  known,
+  content,
+}: {
+  known: Citation[];
+  content: AgentContentBlock[];
+}): Citation[] {
+  const seen = new Set(known.map(({ url }) => url));
+  const added = citedIn(content).filter(({ url }) => {
+    if (seen.has(url)) return false;
+    seen.add(url);
+    return true;
+  });
+  return added.length === 0 ? known : [...known, ...added];
+}
+
+export type AskLoopChat = {
+  readonly id: AskChatId;
+  readonly ai: AiChoice;
+  readonly presetId: string;
+  readonly role: string | null;
+  readonly tools: ConversationTools;
+  containerId: string | null;
+};
+
+export type AnswerSoFar = {
+  text: string;
+  citations: Citation[];
+  activity: AskActivity | null;
+};
+
+export type AskLoopEnd =
+  | { kind: "cancelled" }
+  | { kind: "stopped"; text: string }
+  | {
+      kind: "failed";
+      failure: AgentFailure;
+      text: string;
+      citations: Citation[];
+    }
+  | { kind: "answered"; text: string; citations: Citation[] };
+
+type Compaction =
+  | { kind: "compacted" }
+  | { kind: "no_summary" }
+  | { kind: "failed"; failure: AgentFailure }
+  | { kind: "aborted" };
+
+export function createAskLoop({
+  agent,
+  askChats,
+}: {
+  agent: Pick<AgentClient, "call">;
+  askChats: Pick<AskChats, "toSend" | "append">;
+}) {
+  const requestFor = ({
+    chat,
+    messages,
+    compact,
+  }: {
+    chat: AskLoopChat;
+    messages: AgentMessage[];
+    compact: boolean;
+  }): AgentRequest => ({
+    conversationId: chat.id,
+    kind: "ask",
+    presetId: chat.presetId,
+    role: chat.role,
+    model: chat.ai.model,
+    effort: chat.ai.effort,
+    promptVersion: PROMPT_VERSION_OF.ask,
+    messages,
+    containerId: chat.containerId,
+    ...(compact ? { compact: true } : {}),
+  });
+
+  async function compact({
+    chat,
+    signal,
+  }: {
+    chat: AskLoopChat;
+    signal: AbortSignal;
+  }): Promise<Compaction> {
+    const messages = askChats.toSend(chat.id);
+    log.info(
+      { chatId: chat.id, messages: messages.length },
+      "Compacting Ask chat",
+    );
+    const result = await agent.call({
+      request: requestFor({ chat, messages, compact: true }),
+      signal,
+    });
+    switch (result.kind) {
+      case "aborted":
+      case "failed":
+        return result;
+      case "tool_call":
+      case "done": {
+        chat.containerId = result.containerId;
+        const summarized = result.assistantContent.some(
+          ({ type }) => type === "compaction",
+        );
+        if (!summarized) {
+          log.warn({ chatId: chat.id }, "Compaction returned no summary");
+          return { kind: "no_summary" };
+        }
+        askChats.append({
+          chatId: chat.id,
+          message: { role: "assistant", content: result.assistantContent },
+        });
+        return { kind: "compacted" };
+      }
+      default: {
+        const _exhaustive: never = result;
+        return _exhaustive;
+      }
+    }
+  }
+
+  function runTools({
+    chat,
+    calls,
+  }: {
+    chat: AskLoopChat;
+    calls: ConversationToolCall[];
+  }): AgentContentBlock[] {
+    return calls.map((call) => {
+      const outcome = chat.tools.run({
+        name: call.name,
+        input: call.input,
+        currentChatId: chat.id,
+      });
+      return {
+        type: "tool_result",
+        tool_use_id: call.id,
+        content: outcome.content,
+        is_error: outcome.isError,
+      };
+    });
+  }
+
+  async function answer({
+    chat,
+    composeQuestion,
+    signal,
+    onProgress,
+  }: {
+    chat: AskLoopChat;
+    composeQuestion: () => AgentMessage;
+    signal: AbortSignal;
+    onProgress: (soFar: AnswerSoFar) => void;
+  }): Promise<AskLoopEnd> {
+    const earlier = askChats.toSend(chat.id);
+    if (
+      earlier.length > 0 &&
+      inferredTokens(earlier) > compactionThreshold(chat.ai)
+    ) {
+      const compaction = await compact({ chat, signal });
+      if (compaction.kind === "aborted") return { kind: "cancelled" };
+      if (compaction.kind === "failed")
+        return {
+          kind: "failed",
+          failure: compaction.failure,
+          text: "",
+          citations: [],
+        };
+    }
+
+    const question = composeQuestion();
+    askChats.append({ chatId: chat.id, message: question });
+
+    const soFar: AnswerSoFar = { text: "", citations: [], activity: null };
+    let roundText = "";
+    const report = () => onProgress({ ...soFar });
+    const failed = (failure: AgentFailure): AskLoopEnd => ({
+      kind: "failed",
+      failure,
+      text: soFar.text,
+      citations: soFar.citations,
+    });
+
+    const onEvent = (event: AgentProgress) => {
+      switch (event.event) {
+        case "text":
+          if (roundText === "" && soFar.text !== "") soFar.text += "\n\n";
+          roundText += event.data.delta;
+          soFar.text += event.data.delta;
+          soFar.activity = null;
+          break;
+        case "thinking":
+          soFar.activity = { kind: "thinking" };
+          break;
+        case "server_tool":
+          soFar.activity = { kind: event.data.name };
+          break;
+        default: {
+          const _exhaustive: never = event;
+          return _exhaustive;
+        }
+      }
+      report();
+    };
+
+    report();
+    let compactedForContext = false;
+    while (true) {
+      roundText = "";
+      const result = await agent.call({
+        request: requestFor({
+          chat,
+          messages: askChats.toSend(chat.id),
+          compact: false,
+        }),
+        signal,
+        onEvent,
+      });
+      switch (result.kind) {
+        case "aborted":
+          log.info({ chatId: chat.id }, "Ask answer stopped");
+          return { kind: "stopped", text: soFar.text };
+        case "failed": {
+          const retryAfterCompaction =
+            result.failure.code === "context_full" &&
+            !compactedForContext &&
+            soFar.text === "";
+          if (!retryAfterCompaction) {
+            if (!signal.aborted && roundText !== "")
+              askChats.append({
+                chatId: chat.id,
+                message: {
+                  role: "assistant",
+                  content: [{ type: "text", text: roundText }],
+                },
+              });
+            return failed(result.failure);
+          }
+          compactedForContext = true;
+          const compaction = await compact({ chat, signal });
+          switch (compaction.kind) {
+            case "aborted":
+              return { kind: "stopped", text: soFar.text };
+            case "failed":
+              return failed(compaction.failure);
+            case "no_summary":
+              return failed(result.failure);
+            case "compacted":
+              askChats.append({ chatId: chat.id, message: question });
+              log.info({ chatId: chat.id }, "Ask retried after compaction");
+              break;
+            default: {
+              const _exhaustive: never = compaction;
+              return _exhaustive;
+            }
+          }
+          break;
+        }
+        case "tool_call": {
+          chat.containerId = result.containerId;
+          soFar.citations = addCitations({
+            known: soFar.citations,
+            content: result.assistantContent,
+          });
+          const results = runTools({ chat, calls: result.calls });
+          askChats.append({
+            chatId: chat.id,
+            message: { role: "assistant", content: result.assistantContent },
+          });
+          askChats.append({
+            chatId: chat.id,
+            message: { role: "user", content: results },
+          });
+          const last = result.calls.at(-1);
+          soFar.activity =
+            last?.name === "read_conversation"
+              ? {
+                  kind: "reading_conversation",
+                  title: chat.tools.titleOf(last.input),
+                }
+              : { kind: "searching_conversations" };
+          log.info(
+            { chatId: chat.id, tools: result.calls.map(({ name }) => name) },
+            "Ask tools ran",
+          );
+          report();
+          break;
+        }
+        case "done": {
+          chat.containerId = result.containerId;
+          soFar.citations = addCitations({
+            known: soFar.citations,
+            content: result.assistantContent,
+          });
+          if (result.assistantContent.length > 0)
+            askChats.append({
+              chatId: chat.id,
+              message: { role: "assistant", content: result.assistantContent },
+            });
+          if (result.stopReason !== "pause_turn") {
+            log.info(
+              { chatId: chat.id, stopReason: result.stopReason },
+              "Ask answered",
+            );
+            return {
+              kind: "answered",
+              text: soFar.text,
+              citations: soFar.citations,
+            };
+          }
+          if (result.assistantContent.length === 0)
+            return failed(PAUSED_WITHOUT_PROGRESS);
+          report();
+          break;
+        }
+        default: {
+          const _exhaustive: never = result;
+          return _exhaustive;
+        }
+      }
+    }
+  }
+
+  return { answer };
+}
+
+export type AskLoop = ReturnType<typeof createAskLoop>;

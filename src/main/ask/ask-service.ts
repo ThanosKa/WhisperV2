@@ -1,41 +1,38 @@
-import { z } from "zod";
-import type { AgentClient, AgentProgress } from "@/main/agent/agent-client";
+import type { AgentClient } from "@/main/agent/agent-client";
 import type { AiSettingsStore } from "@/main/agent/ai-settings";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
-import type { AskChat } from "@/main/db/ask-chats";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { ListenService } from "@/main/listen/listen-service";
 import { logger } from "@/main/logger/logger";
 import type { Windows } from "@/main/window/window-manager";
 import {
   PROMPT_VERSION_OF,
-  type AgentContentBlock,
   type AgentFailure,
   type AgentMessage,
-  type AgentRequest,
-  type AiChoice,
 } from "@/shared/agent-contract";
-import {
-  CitationSchema,
-  type AskActivity,
-  type AskAnswer,
-  type AskState,
-  type AskTurn,
-  type Citation,
-} from "@/shared/ask-thread";
+import type { AskState } from "@/shared/ask-thread";
 import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
 import {
-  createConversationTools,
-  type ConversationTools,
-} from "./conversation-tools";
+  createAskLoop,
+  type AnswerSoFar,
+  type AskLoopChat,
+  type AskLoopEnd,
+} from "./ask-loop";
+import {
+  emptyPanel,
+  panelAfter,
+  showsAnswer,
+  type PanelChange,
+} from "./ask-panel";
 import {
   deriveTitleFromPrompt,
   intentFromText,
   parsePrompt,
   resolveProfileForIntent,
 } from "./ask-prompt";
-import type { ScreenshotResult } from "./screen-capture";
+import { createConversationTools } from "./conversation-tools";
+import type { CaptureScreen } from "./screen-capture";
 
 const log = logger.child({ module: "AskService" });
 
@@ -49,44 +46,61 @@ export type AskServiceDependencies = {
     ListenService,
     "getCurrentSessionData" | "getAnalysisContext"
   >;
-  captureScreen: () => Promise<ScreenshotResult>;
+  captureScreen: CaptureScreen;
 };
 
 export type AskService = ReturnType<typeof createAskService>;
 
-export const COMPACT_AT_TOKENS = 150_000;
-export const COMPACT_AT_TOKENS_HAIKU = 95_000;
-const IMAGE_TOKENS = 1_600;
+const ASSIST_ME = "Assist me";
 
-const compactAt = ({ model }: AiChoice): number =>
-  model === "claude-haiku-5-5" ? COMPACT_AT_TOKENS_HAIKU : COMPACT_AT_TOKENS;
+const STOPPED: Outcome = { success: false, error: "The answer was stopped." };
 
-export function estimateTokens(messages: AgentMessage[]): number {
-  let images = 0;
-  const json = JSON.stringify(messages, (key, value: unknown) => {
-    if (key === "type" && value === "image") images += 1;
-    return key === "data" || key === "signature" ? undefined : value;
-  });
-  return Math.ceil(Buffer.byteLength(json, "utf8") / 3) + images * IMAGE_TOKENS;
+const SIGNED_OUT: AgentFailure = {
+  code: "signed_out",
+  message: "Sign in to use Whisper.",
+};
+
+const NOT_SAVED: AgentFailure = {
+  code: "rejected",
+  message: "Whisper could not save this question.",
+};
+
+type AskedFrom =
+  | { kind: "ask-window"; useScreenCapture: boolean }
+  | { kind: "summary" }
+  | { kind: "shortcut"; useScreenCapture: boolean };
+
+type OpenChat = AskLoopChat & {
+  readonly uid: string;
+  readonly sessionId: SessionId;
+  heard: { listenSessionId: SessionId | null; lines: number };
+};
+
+type TurnEnd = AskLoopEnd | { kind: "window-gone" };
+
+const isAssistMe = (question: string) =>
+  question.trim().toLowerCase() === ASSIST_ME.toLowerCase();
+
+function takesScreenshot({
+  from,
+  question,
+}: {
+  from: AskedFrom;
+  question: string;
+}): boolean {
+  switch (from.kind) {
+    case "ask-window":
+      return from.useScreenCapture;
+    case "shortcut":
+      return from.useScreenCapture && isAssistMe(question);
+    case "summary":
+      return isAssistMe(question);
+    default: {
+      const _exhaustive: never = from;
+      return _exhaustive;
+    }
+  }
 }
-
-export const initialAskState = ({
-  useScreenCapture,
-}: Pick<AskState, "useScreenCapture">): AskState => ({
-  thread: [],
-  showTextInput: true,
-  useScreenCapture,
-});
-
-const CANCELLED: Outcome = {
-  success: false,
-  error: "The answer was stopped.",
-};
-
-const PAUSED_WITHOUT_PROGRESS: AgentFailure = {
-  code: "bad_response",
-  message: "The answer paused without going on.",
-};
 
 const dateLine = (): string =>
   `Current Date: ${new Date().toLocaleDateString("en-US", {
@@ -96,86 +110,37 @@ const dateLine = (): string =>
     day: "numeric",
   })}`;
 
-type OpenChat = {
-  uid: string;
-  chat: AskChat;
-  ai: AiChoice;
-  presetId: string;
-  role: string | null;
-  containerId: string | null;
-  heard: { listenSessionId: SessionId | null; lines: number };
-  tools: ConversationTools;
-};
-
-type Question = {
-  userPrompt: string;
-  useScreenCapture: boolean;
-  manual: boolean;
-};
-
-function hasContent({ answer }: { answer: AskAnswer | undefined }): boolean {
-  switch (answer?.kind) {
-    case undefined:
-      return false;
-    case "waiting":
-    case "streaming":
-      return true;
-    case "done":
-    case "interrupted":
-    case "failed":
-      return answer.text !== "";
-  }
-}
-
-function interrupted({ answer }: { answer: AskAnswer }): AskAnswer {
-  switch (answer.kind) {
-    case "waiting":
-      return { kind: "interrupted", text: "", citations: [] };
-    case "streaming":
-      return {
-        kind: "interrupted",
-        text: answer.text,
-        citations: answer.citations,
-      };
-    case "done":
-    case "interrupted":
-    case "failed":
-      return answer;
-  }
-}
-
-const WebCitationSchema = z.object({
-  url: CitationSchema.shape.url,
-  title: z.string().nullish(),
-});
-
-function citationsOf(content: AgentContentBlock[]): Citation[] {
-  return content.flatMap((block) =>
-    block.type === "text" && Array.isArray(block.citations)
-      ? block.citations.flatMap((raw: unknown) => {
-          const parsed = WebCitationSchema.safeParse(raw);
-          if (!parsed.success) return [];
-          const { url, title } = parsed.data;
-          return [{ url, title: title || new URL(url).hostname }];
-        })
-      : [],
-  );
-}
-
-const withCitations = ({
-  citations,
-  content,
+function questionMessage({
+  question,
+  transcript,
+  screenshot,
 }: {
-  citations: Citation[];
-  content: AgentContentBlock[];
-}): Citation[] => {
-  const added = citationsOf(content).filter(
-    (citation, index, all) =>
-      !citations.some(({ url }) => url === citation.url) &&
-      all.findIndex(({ url }) => url === citation.url) === index,
-  );
-  return added.length === 0 ? citations : [...citations, ...added];
-};
+  question: string;
+  transcript: string[];
+  screenshot: string | null;
+}): AgentMessage {
+  const image =
+    screenshot === null
+      ? []
+      : [
+          {
+            type: "image",
+            source: {
+              type: "base64",
+              media_type: "image/jpeg",
+              data: screenshot,
+            },
+          },
+        ];
+  const parts = [dateLine()];
+  if (transcript.length > 0)
+    parts.push(`<transcription>\n${transcript.join("\n")}\n</transcription>`);
+  parts.push(question.trim());
+  return {
+    role: "user",
+    content: [...image, { type: "text", text: parts.join("\n\n") }],
+  };
+}
 
 export function createAskService({
   repositories,
@@ -186,109 +151,76 @@ export function createAskService({
   listenHistory,
   captureScreen,
 }: AskServiceDependencies) {
-  let state = initialAskState({ useScreenCapture: true });
-  let live: { controller: AbortController; turnId: number } | null = null;
+  const loop = createAskLoop({ agent, askChats: repositories.askChats });
+
+  let panel: AskState = emptyPanel;
+  let useScreenCapture = true;
+  let live: { turnId: number; controller: AbortController } | null = null;
   let open: OpenChat | null = null;
-  let nextTurnId = 1;
+  let lastTurnId = 0;
 
-  const broadcastState = () =>
-    windows.send({ window: "ask", channel: "ask:state-update", args: [state] });
-
-  const latestAnswer = () => state.thread.at(-1)?.answer;
-
-  const changeTurn = ({
-    id,
-    change,
-  }: {
-    id: number;
-    change: (turn: AskTurn) => AskTurn;
-  }) => {
-    if (!state.thread.some((turn) => turn.id === id)) return;
-    state = {
-      ...state,
-      thread: state.thread.map((turn) =>
-        turn.id === id ? change(turn) : turn,
-      ),
-    };
-    broadcastState();
-  };
-
-  const setAnswer = ({ id, answer }: { id: number; answer: AskAnswer }) =>
-    changeTurn({ id, change: (turn) => ({ ...turn, answer }) });
-
-  const stopLiveTurn = ({ reason }: { reason: string }) => {
-    if (live === null) return;
-    const { controller, turnId } = live;
-    live = null;
-    controller.abort(reason);
-    changeTurn({
-      id: turnId,
-      change: (turn) => ({ ...turn, answer: interrupted(turn) }),
-    });
-  };
-
-  function interruptStream() {
-    if (state.thread.length === 0) return;
-    log.info("User interrupted the stream");
-    stopLiveTurn({ reason: "User interrupted" });
-    state = { ...state, showTextInput: true };
-    broadcastState();
+  function update(change: PanelChange) {
+    const next = panelAfter({ panel, change });
+    if (next === panel) return;
+    panel = next;
+    windows.send({ window: "ask", channel: "ask:state-update", args: [panel] });
   }
 
-  function setUseScreenCapture({
-    useScreenCapture,
-  }: Pick<AskState, "useScreenCapture">) {
-    state = { ...state, useScreenCapture };
+  function stopLiveAnswer({ reason }: { reason: string }) {
+    if (live === null) return;
+    const { turnId, controller } = live;
+    live = null;
+    controller.abort(reason);
+    update({ kind: "stopped", turnId });
+  }
+
+  function endChat({ why }: { why: string }) {
+    if (open === null) return;
+    log.info({ chatId: open.id }, why);
+    open = null;
   }
 
   function newChat() {
-    if (live !== null) {
-      live.controller.abort("New chat");
-      live = null;
-    }
-    if (open !== null) log.info({ chatId: open.chat.id }, "Ask chat ended");
-    open = null;
-    state = initialAskState({ useScreenCapture: state.useScreenCapture });
-    broadcastState();
+    live?.controller.abort("New chat");
+    live = null;
+    endChat({ why: "Ask chat ended" });
+    update({ kind: "cleared" });
   }
 
-  async function toggleAskWindow({
-    fromShortcut = false,
-  }: { fromShortcut?: boolean } = {}): Promise<void> {
-    const askVisible = windows.isVisible({ window: "ask" });
-
-    if (fromShortcut && state.showTextInput && askVisible) {
-      await ask({
-        userPrompt: "Assist me",
-        useScreenCapture: state.useScreenCapture,
-        manual: false,
-      });
-      return;
-    }
-
-    if (askVisible && hasContent({ answer: latestAnswer() })) {
-      state = { ...state, showTextInput: !state.showTextInput };
-      broadcastState();
-      return;
-    }
-    if (askVisible) {
-      windows.setVisibility({ window: "ask", visible: false });
-    } else {
-      log.info("Showing hidden Ask window");
-      windows.setVisibility({ window: "ask", visible: true });
-      state = { ...state, showTextInput: true };
-      broadcastState();
-    }
-  }
-
-  async function closeAskWindow(): Promise<{ success: true }> {
+  function close(): { success: true } {
     newChat();
     windows.setVisibility({ window: "ask", visible: false });
     return { success: true };
   }
 
-  function closeIfEmpty() {
-    if (!hasContent({ answer: latestAnswer() })) void closeAskWindow();
+  function toggle() {
+    if (!windows.isVisible({ window: "ask" })) {
+      log.info("Showing hidden Ask window");
+      windows.setVisibility({ window: "ask", visible: true });
+      update({ kind: "input-shown" });
+    } else if (showsAnswer(panel)) {
+      update({ kind: "input-toggled" });
+    } else {
+      windows.setVisibility({ window: "ask", visible: false });
+    }
+  }
+
+  async function nextStep(): Promise<void> {
+    if (windows.isVisible({ window: "ask" }) && panel.showTextInput) {
+      await ask({
+        prompt: ASSIST_ME,
+        from: { kind: "shortcut", useScreenCapture },
+      });
+      return;
+    }
+    toggle();
+  }
+
+  function interruptStream() {
+    if (panel.thread.length === 0) return;
+    log.info("User interrupted the stream");
+    stopLiveAnswer({ reason: "User interrupted" });
+    update({ kind: "input-shown" });
   }
 
   async function openChat({
@@ -303,52 +235,34 @@ export function createAskService({
     | { kind: "opened"; chat: OpenChat }
     | { kind: "failed"; failure: AgentFailure }
   > {
-    const loaded = await aiSettings.get();
-    if (loaded.kind === "failed") return loaded;
+    const settings = await aiSettings.get();
+    if (settings.kind === "failed") return settings;
     const uid = userIdOf(currentUser());
-    if (uid === null) {
-      return {
-        kind: "failed",
-        failure: { code: "signed_out", message: "Sign in to use Whisper." },
-      };
-    }
-    const ai = loaded.settings.ask;
-    const meetingSessionId = listenHistory.getCurrentSessionData().sessionId;
+    if (uid === null) return { kind: "failed", failure: SIGNED_OUT };
+    const ai = settings.settings.ask;
+    const listenSessionId = listenHistory.getCurrentSessionData().sessionId;
     const sessionId =
-      meetingSessionId ??
+      listenSessionId ??
       repositories.session.create({ userId: uid, type: "ask" });
-    if (sessionId === null) {
-      return {
-        kind: "failed",
-        failure: {
-          code: "rejected",
-          message: "Whisper could not save this question.",
-        },
-      };
-    }
-    if (meetingSessionId === null && title !== "")
+    if (sessionId === null) return { kind: "failed", failure: NOT_SAVED };
+    if (listenSessionId === null && title !== "")
       repositories.session.updateTitle({ id: sessionId, title });
-    const chat = repositories.askChats.start({
+    const { id } = repositories.askChats.start({
       sessionId,
       model: ai.model,
       effort: ai.effort,
       promptVersion: PROMPT_VERSION_OF.ask,
     });
     log.info(
-      {
-        chatId: chat.id,
-        sessionId,
-        model: ai.model,
-        effort: ai.effort,
-        presetId,
-      },
+      { chatId: id, sessionId, model: ai.model, effort: ai.effort, presetId },
       "Ask chat started",
     );
     return {
       kind: "opened",
       chat: {
+        id,
         uid,
-        chat,
+        sessionId,
         ai,
         presetId,
         role,
@@ -363,93 +277,47 @@ export function createAskService({
     };
   }
 
-  function unheardLines(chat: OpenChat): {
-    listenSessionId: SessionId | null;
-    lines: string[];
-    total: number;
-  } {
+  function takeUnheardLines({ chat }: { chat: OpenChat }): string[] {
     const { sessionId, conversationHistory } =
       listenHistory.getCurrentSessionData();
-    const from =
+    const sameSession =
       sessionId === chat.heard.listenSessionId &&
-      conversationHistory.length >= chat.heard.lines
-        ? chat.heard.lines
-        : 0;
-    return {
-      listenSessionId: sessionId,
-      lines: conversationHistory.slice(from),
-      total: conversationHistory.length,
-    };
+      conversationHistory.length >= chat.heard.lines;
+    const lines = conversationHistory.slice(sameSession ? chat.heard.lines : 0);
+    if (lines.length > 0)
+      chat.heard = {
+        listenSessionId: sessionId,
+        lines: conversationHistory.length,
+      };
+    return lines;
   }
 
-  async function ask({
-    userPrompt,
-    useScreenCapture,
-    manual,
-  }: Question): Promise<Outcome> {
-    const parsed = parsePrompt({ prompt: userPrompt });
-    const question = parsed.query || "Help me";
-
-    stopLiveTurn({ reason: "New request received." });
-    const turnId = nextTurnId++;
-    const controller = new AbortController();
-    live = { controller, turnId };
-    const { signal } = controller;
-    const isLive = () => live?.turnId === turnId;
-
-    windows.setVisibility({ window: "ask", visible: true });
-    state = {
-      ...state,
-      showTextInput: false,
-      thread: [
-        ...state.thread,
-        { id: turnId, question, answer: { kind: "waiting" } },
-      ],
-    };
-    broadcastState();
-
-    let text = "";
-    let citations: Citation[] = [];
-    let activity: AskActivity | null = null;
-
-    const fail = (failure: AgentFailure): Outcome => {
-      if (failure.code === "model_not_allowed" && open !== null) {
-        log.info({ chatId: open.chat.id }, "Ask chat ended: model not allowed");
-        open = null;
-      }
-      if (!isLive()) return CANCELLED;
-      live = null;
-      log.warn({ chatId: open?.chat.id, code: failure.code }, "Ask failed");
-      state = { ...state, showTextInput: true };
-      setAnswer({
-        id: turnId,
-        answer: {
-          kind: "failed",
-          text,
-          citations,
-          code: failure.code,
-          error: failure.message,
-        },
-      });
-      return { success: false, error: failure.message };
-    };
-
-    const intent = parsed.intent || intentFromText({ prompt: question }).mode;
+  async function runTurn({
+    turnId,
+    signal,
+    prompt,
+    question,
+    from,
+  }: {
+    turnId: number;
+    signal: AbortSignal;
+    prompt: ReturnType<typeof parsePrompt>;
+    question: string;
+    from: AskedFrom;
+  }): Promise<TurnEnd> {
     const context = listenHistory.getAnalysisContext();
     const routed = resolveProfileForIntent({
-      intent,
+      intent: prompt.intent || intentFromText({ prompt: question }).mode,
       presetId: context.selectedPresetId || null,
     });
 
-    if (open !== null && open.uid !== userIdOf(currentUser())) {
-      log.info({ chatId: open.chat.id }, "Ask chat ended: another user");
-      open = null;
-    }
-    let chat = open;
-    if (chat === null) {
-      const presetId = manual ? "whisper" : routed.profileToUse;
+    if (open !== null && open.uid !== userIdOf(currentUser()))
+      endChat({ why: "Ask chat ended: another user" });
+    if (open === null) {
+      const presetId =
+        from.kind === "ask-window" ? "whisper" : routed.profileToUse;
       const opened = await openChat({
-        title: deriveTitleFromPrompt({ prompt: parsed.query }),
+        title: deriveTitleFromPrompt({ prompt: prompt.query }),
         presetId,
         role:
           routed.shouldIncludeRole &&
@@ -458,27 +326,30 @@ export function createAskService({
             ? context.roleText
             : null,
       });
-      if (opened.kind === "failed") return fail(opened.failure);
-      if (!isLive()) return CANCELLED;
-      chat = opened.chat;
-      open = chat;
+      if (opened.kind === "failed")
+        return {
+          kind: "failed",
+          failure: opened.failure,
+          text: "",
+          citations: [],
+        };
+      if (signal.aborted) return { kind: "cancelled" };
+      open = opened.chat;
     }
-    const { id: chatId, sessionId } = chat.chat;
+    const chat = open;
 
     repositories.conversations.record.askTurn({
-      sessionId,
+      sessionId: chat.sessionId,
       role: "user",
       content: question.trim(),
     });
 
-    const isAssistMe = question.trim().toLowerCase() === "assist me";
     let screenshot: string | null = null;
-    if (useScreenCapture && (manual || isAssistMe)) {
-      const captured = await captureScreen();
-      screenshot = captured.success ? captured.base64 : null;
-      if (!isLive()) return CANCELLED;
+    if (takesScreenshot({ from, question })) {
+      screenshot = await captureScreen();
+      if (signal.aborted) return { kind: "cancelled" };
     }
-    if (screenshot !== null) {
+    if (screenshot !== null)
       windows.send({
         window: "ask",
         channel: "ask:screenshot",
@@ -486,314 +357,139 @@ export function createAskService({
           { turnId, screenshot: { base64: screenshot, timestamp: Date.now() } },
         ],
       });
-    }
 
-    if (!windows.isOpen({ window: "ask" })) {
-      log.error({ chatId }, "Ask window is not available for the answer");
-      if (isLive()) live = null;
-      return { success: false, error: "Ask window is not available." };
-    }
+    if (!windows.isOpen({ window: "ask" })) return { kind: "window-gone" };
 
-    const requestOf = ({
-      messages,
-      compact,
-    }: {
-      messages: AgentMessage[];
-      compact: boolean;
-    }): AgentRequest => ({
-      conversationId: chatId,
-      kind: "ask",
-      presetId: chat.presetId,
-      role: chat.role,
-      model: chat.ai.model,
-      effort: chat.ai.effort,
-      promptVersion: PROMPT_VERSION_OF.ask,
-      messages,
-      containerId: chat.containerId,
-      ...(compact ? { compact: true } : {}),
-    });
-
-    const compactChat = async (): Promise<
-      | { kind: "compacted" }
-      | { kind: "no_summary" }
-      | { kind: "failed"; failure: AgentFailure }
-      | { kind: "aborted" }
-    > => {
-      const history = repositories.askChats.toSend(chatId);
-      log.info({ chatId, messages: history.length }, "Compacting Ask chat");
-      const compacted = await agent.call({
-        request: requestOf({ messages: history, compact: true }),
-        signal,
-      });
-      switch (compacted.kind) {
-        case "aborted":
-        case "failed":
-          return compacted;
-        case "tool_call":
-        case "done":
-          chat.containerId = compacted.containerId;
-          if (
-            !compacted.assistantContent.some(
-              ({ type }) => type === "compaction",
-            )
-          ) {
-            log.warn({ chatId }, "Compaction returned no summary");
-            return { kind: "no_summary" };
-          }
-          repositories.askChats.append({
-            chatId,
-            message: { role: "assistant", content: compacted.assistantContent },
-          });
-          return { kind: "compacted" };
-        default: {
-          const _exhaustive: never = compacted;
-          return _exhaustive;
-        }
-      }
-    };
-
-    const history = repositories.askChats.toSend(chatId);
-    if (history.length > 0 && estimateTokens(history) > compactAt(chat.ai)) {
-      const compacted = await compactChat();
-      if (compacted.kind === "aborted") return CANCELLED;
-      if (compacted.kind === "failed") return fail(compacted.failure);
-    }
-
-    const unheard = routed.useConversationContext ? unheardLines(chat) : null;
-    const transcript =
-      unheard !== null && unheard.lines.length > 0
-        ? `<transcription>\n${unheard.lines.join("\n")}\n</transcription>`
-        : null;
-    if (unheard !== null && transcript !== null)
-      chat.heard = {
-        listenSessionId: unheard.listenSessionId,
-        lines: unheard.total,
-      };
-    const questionMessage: AgentMessage = {
-      role: "user",
-      content: [
-        ...(screenshot === null
-          ? []
-          : [
-              {
-                type: "image",
-                source: {
-                  type: "base64",
-                  media_type: "image/jpeg",
-                  data: screenshot,
-                },
-              },
-            ]),
-        {
-          type: "text",
-          text: [dateLine(), transcript, question.trim()]
-            .filter((part) => part !== null)
-            .join("\n\n"),
-        },
-      ],
-    };
-    repositories.askChats.append({ chatId, message: questionMessage });
-    log.info(
-      {
-        chatId,
-        screenshot: screenshot !== null,
-        transcriptLines: transcript === null ? 0 : (unheard?.lines.length ?? 0),
+    const end = await loop.answer({
+      chat,
+      signal,
+      composeQuestion: () => {
+        const transcript = routed.useConversationContext
+          ? takeUnheardLines({ chat })
+          : [];
+        log.info(
+          {
+            chatId: chat.id,
+            screenshot: screenshot !== null,
+            transcriptLines: transcript.length,
+          },
+          "Ask question sent",
+        );
+        return questionMessage({ question, transcript, screenshot });
       },
-      "Ask question sent",
-    );
+      onProgress: (soFar: AnswerSoFar) => {
+        if (live?.turnId === turnId)
+          update({
+            kind: "answered",
+            turnId,
+            answer: { kind: "streaming", ...soFar },
+          });
+      },
+    });
+    if (end.kind !== "cancelled" && end.text !== "")
+      repositories.conversations.record.askTurn({
+        sessionId: chat.sessionId,
+        role: "assistant",
+        content: end.text,
+      });
+    return end;
+  }
 
-    const show = () => {
-      if (isLive())
-        setAnswer({
-          id: turnId,
-          answer: { kind: "streaming", text, citations, activity },
-        });
-    };
-    let roundText = "";
-    const onEvent = (event: AgentProgress) => {
-      switch (event.event) {
-        case "text":
-          if (roundText === "" && text !== "") text += "\n\n";
-          roundText += event.data.delta;
-          text += event.data.delta;
-          activity = null;
-          break;
-        case "thinking":
-          activity = { kind: "thinking" };
-          break;
-        case "server_tool":
-          activity = { kind: event.data.name };
-          break;
-        default: {
-          const _exhaustive: never = event;
-          return _exhaustive;
-        }
-      }
-      show();
-    };
+  async function ask({
+    prompt,
+    from,
+  }: {
+    prompt: string;
+    from: AskedFrom;
+  }): Promise<Outcome> {
+    const parsed = parsePrompt({ prompt });
+    const question = parsed.query || "Help me";
 
-    const keepPartialRound = () => {
-      if (roundText !== "")
-        repositories.askChats.append({
-          chatId,
-          message: {
-            role: "assistant",
-            content: [{ type: "text", text: roundText }],
+    stopLiveAnswer({ reason: "New request received." });
+    const turnId = ++lastTurnId;
+    const controller = new AbortController();
+    live = { turnId, controller };
+    const isLive = () => live?.turnId === turnId;
+    windows.setVisibility({ window: "ask", visible: true });
+    update({ kind: "asked", turnId, question });
+
+    const end = await runTurn({
+      turnId,
+      signal: controller.signal,
+      prompt: parsed,
+      question,
+      from,
+    });
+    switch (end.kind) {
+      case "cancelled":
+        return STOPPED;
+      case "stopped":
+        return { success: true };
+      case "window-gone":
+        log.error({ turnId }, "Ask window is not available for the answer");
+        if (isLive()) live = null;
+        return { success: false, error: "Ask window is not available." };
+      case "failed": {
+        const { failure, text, citations } = end;
+        if (failure.code === "model_not_allowed")
+          endChat({ why: "Ask chat ended: model not allowed" });
+        if (!isLive()) return STOPPED;
+        live = null;
+        log.warn({ turnId, code: failure.code }, "Ask failed");
+        update({
+          kind: "answered",
+          turnId,
+          answer: {
+            kind: "failed",
+            text,
+            citations,
+            code: failure.code,
+            error: failure.message,
           },
         });
-    };
-    const saveAnswer = () => {
-      if (text !== "")
-        repositories.conversations.record.askTurn({
-          sessionId,
-          role: "assistant",
-          content: text,
-        });
-    };
-
-    show();
-    let retriedAfterCompaction = false;
-    while (true) {
-      roundText = "";
-      const result = await agent.call({
-        request: requestOf({
-          messages: repositories.askChats.toSend(chatId),
-          compact: false,
-        }),
-        signal,
-        onEvent,
-      });
-      switch (result.kind) {
-        case "aborted":
-          saveAnswer();
-          log.info({ chatId }, "Ask answer stopped");
-          return { success: true };
-        case "failed": {
-          if (
-            result.failure.code === "context_full" &&
-            !retriedAfterCompaction &&
-            text === ""
-          ) {
-            retriedAfterCompaction = true;
-            const compacted = await compactChat();
-            if (compacted.kind === "aborted") {
-              saveAnswer();
-              return { success: true };
-            }
-            if (compacted.kind === "compacted") {
-              repositories.askChats.append({
-                chatId,
-                message: questionMessage,
-              });
-              log.info({ chatId }, "Ask retried after compaction");
-              break;
-            }
-            saveAnswer();
-            return fail(
-              compacted.kind === "failed" ? compacted.failure : result.failure,
-            );
-          }
-          if (isLive()) keepPartialRound();
-          saveAnswer();
-          return fail(result.failure);
+        return { success: false, error: failure.message };
+      }
+      case "answered":
+        if (isLive()) {
+          live = null;
+          update({
+            kind: "answered",
+            turnId,
+            answer: { kind: "done", text: end.text, citations: end.citations },
+          });
         }
-        case "tool_call": {
-          chat.containerId = result.containerId;
-          citations = withCitations({
-            citations,
-            content: result.assistantContent,
-          });
-          const results = result.calls.map((call) => {
-            const outcome = chat.tools.run({
-              name: call.name,
-              input: call.input,
-              currentChatId: chatId,
-            });
-            return {
-              type: "tool_result",
-              tool_use_id: call.id,
-              content: outcome.content,
-              is_error: outcome.isError,
-            };
-          });
-          repositories.askChats.append({
-            chatId,
-            message: { role: "assistant", content: result.assistantContent },
-          });
-          repositories.askChats.append({
-            chatId,
-            message: { role: "user", content: results },
-          });
-          const last = result.calls.at(-1);
-          activity =
-            last?.name === "read_conversation"
-              ? {
-                  kind: "reading_conversation",
-                  title: chat.tools.titleOf(last.input),
-                }
-              : { kind: "searching_conversations" };
-          log.info(
-            { chatId, tools: result.calls.map(({ name }) => name) },
-            "Ask tools ran",
-          );
-          show();
-          break;
-        }
-        case "done":
-          chat.containerId = result.containerId;
-          citations = withCitations({
-            citations,
-            content: result.assistantContent,
-          });
-          if (result.assistantContent.length > 0)
-            repositories.askChats.append({
-              chatId,
-              message: { role: "assistant", content: result.assistantContent },
-            });
-          if (result.stopReason === "pause_turn") {
-            if (result.assistantContent.length === 0) {
-              saveAnswer();
-              return fail(PAUSED_WITHOUT_PROGRESS);
-            }
-            show();
-            break;
-          }
-          saveAnswer();
-          if (isLive()) {
-            live = null;
-            setAnswer({
-              id: turnId,
-              answer: { kind: "done", text, citations },
-            });
-          }
-          log.info({ chatId, stopReason: result.stopReason }, "Ask answered");
-          return { success: true };
-        default: {
-          const _exhaustive: never = result;
-          return _exhaustive;
-        }
+        return { success: true };
+      default: {
+        const _exhaustive: never = end;
+        return _exhaustive;
       }
     }
   }
 
   return {
-    getState: (): Readonly<AskState> => state,
-    setUseScreenCapture,
-    toggleAskWindow,
-    closeAskWindow,
-    closeIfEmpty,
-    interruptStream,
-    newChat,
-
     askFromAskWindow: ({
       userPrompt,
-      useScreenCapture,
+      useScreenCapture: capture,
     }: {
       userPrompt: string;
       useScreenCapture: boolean;
-    }) => ask({ userPrompt, useScreenCapture, manual: true }),
-
+    }) =>
+      ask({
+        prompt: userPrompt,
+        from: { kind: "ask-window", useScreenCapture: capture },
+      }),
     askFromSummary: ({ userPrompt }: { userPrompt: string }) =>
-      ask({ userPrompt, useScreenCapture: true, manual: false }),
+      ask({ prompt: userPrompt, from: { kind: "summary" } }),
+    setUseScreenCapture: (choice: { useScreenCapture: boolean }) => {
+      useScreenCapture = choice.useScreenCapture;
+    },
+    toggle,
+    nextStep,
+    close,
+    closeIfEmpty: () => {
+      if (!showsAnswer(panel)) close();
+    },
+    interruptStream,
+    newChat,
   };
 }

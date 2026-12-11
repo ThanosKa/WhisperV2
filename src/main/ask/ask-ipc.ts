@@ -5,49 +5,35 @@ import type { AskService } from "./ask-service";
 const log = logger.child({ module: "AskIpc" });
 
 export function registerAskIpc({
-  askService,
+  askService: ask,
 }: {
   askService: Pick<
     AskService,
     | "askFromAskWindow"
     | "askFromSummary"
-    | "toggleAskWindow"
+    | "toggle"
     | "setUseScreenCapture"
-    | "closeAskWindow"
+    | "close"
     | "interruptStream"
     | "newChat"
   >;
 }) {
   return registerHandlers({
-    "ask:send-question": async ({ text, useScreenCapture = true }) => {
+    "ask:send-question": ({ text, useScreenCapture = true }) => {
       log.info(
-        {
-          channel: "ask:send-question",
-          clickLen: text.length,
-          useScreenCapture,
-        },
-        "Question from Ask",
+        { characters: text.length, useScreenCapture },
+        "Question typed in Ask",
       );
-      return await askService.askFromAskWindow({
-        userPrompt: text,
-        useScreenCapture,
-      });
+      return ask.askFromAskWindow({ userPrompt: text, useScreenCapture });
     },
-    "listen:send-question-from-summary": async ({ text }) => {
-      log.info(
-        {
-          channel: "listen:send-question-from-summary",
-          clickLen: text.length,
-        },
-        "Question from Summary",
-      );
-      return await askService.askFromSummary({ userPrompt: text });
+    "listen:send-question-from-summary": ({ text }) => {
+      log.info({ characters: text.length }, "Question from the summary");
+      return ask.askFromSummary({ userPrompt: text });
     },
-    "ask:toggle": async () => await askService.toggleAskWindow(),
-    "ask:set-use-screen-capture": ({ useScreenCapture }) =>
-      askService.setUseScreenCapture({ useScreenCapture }),
-    "ask:close": async () => await askService.closeAskWindow(),
-    "ask:interrupt-stream": () => askService.interruptStream(),
-    "ask:new-chat": () => askService.newChat(),
+    "ask:toggle": () => ask.toggle(),
+    "ask:set-use-screen-capture": (choice) => ask.setUseScreenCapture(choice),
+    "ask:close": () => ask.close(),
+    "ask:interrupt-stream": () => ask.interruptStream(),
+    "ask:new-chat": () => ask.newChat(),
   } satisfies Partial<IpcHandlers>);
 }

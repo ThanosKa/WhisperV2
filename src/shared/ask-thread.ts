@@ -44,5 +44,4 @@ export type AskScreenshot = { turnId: number; screenshot: ScreenshotData };
 export type AskState = {
   thread: AskTurn[];
   showTextInput: boolean;
-  useScreenCapture: boolean;
 };

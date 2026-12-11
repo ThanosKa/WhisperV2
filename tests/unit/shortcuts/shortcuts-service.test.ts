@@ -47,15 +47,15 @@ function createFakeGlobalShortcut() {
 
 let windows: WindowsRecorder;
 let keyboard: ReturnType<typeof createFakeGlobalShortcut>;
-let askToggles: (boolean | undefined)[];
+let askNextSteps: number;
 
 const launch = () =>
   createShortcutsService({
     globalShortcut: keyboard.globalShortcut,
     windows,
     ask: {
-      toggleAskWindow: async (options) => {
-        askToggles.push(options?.fromShortcut);
+      nextStep: async () => {
+        askNextSteps++;
       },
     },
   });
@@ -63,7 +63,7 @@ const launch = () =>
 beforeEach(() => {
   windows = createWindowsRecorder({ open: ["header"], visible: ["header"] });
   keyboard = createFakeGlobalShortcut();
-  askToggles = [];
+  askNextSteps = 0;
   logLines.length = 0;
 });
 
@@ -177,7 +177,7 @@ describe("shortcutsService", () => {
 
     keyboard.press("CommandOrControl+Enter");
 
-    expect(askToggles).toEqual([true]);
+    expect(askNextSteps).toBe(1);
   });
 
   test("a key that fails to register leaves the others registered", () => {

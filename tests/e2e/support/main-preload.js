@@ -55,13 +55,6 @@ const SILENT_UNTIL_PARENT_EXITS =
   "while kill -0 $PPID 2>/dev/null; do sleep 1; done";
 const realSpawn = childProcess.spawn;
 childProcess.spawn = function spawn(command, args, ...rest) {
-  if (
-    command === "pkill" &&
-    Array.isArray(args) &&
-    args.includes("SystemAudioDump")
-  ) {
-    return realSpawn.call(this, "/usr/bin/true", [], ...rest);
-  }
   if (typeof command === "string" && command.endsWith("/SystemAudioDump")) {
     return realSpawn.call(
       this,

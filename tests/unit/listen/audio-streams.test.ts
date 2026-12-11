@@ -603,43 +603,10 @@ describe("macOS system audio capture", () => {
     Object.defineProperty(process, "platform", { value: realPlatform });
   });
 
-  const fakeSystemAudioDump = () => {
-    const pkill = new EventEmitter();
-    const dump = Object.assign(new EventEmitter(), {
-      pid: 4242,
-      stdout: new EventEmitter(),
-      stderr: new EventEmitter(),
-      kill: () => true,
-    });
-    const spawned: string[] = [];
-    childProcesses.fake = (command) => {
-      spawned.push(command);
-      return command === "pkill" ? pkill : dump;
-    };
-    return { pkill, dump, spawned };
-  };
-
-  test("a Stop during the cleanup of old SystemAudioDump processes starts no new capture", async () => {
-    const { pkill, spawned } = fakeSystemAudioDump();
-    await build().start();
-
-    const capture = streams.startSystemAudio();
-    await streams.stop();
-    pkill.emit("close", 1);
-
-    await expect(capture).resolves.toBe(false);
-    expect(spawned).toEqual(["pkill"]);
-  });
-
-  test("the old SystemAudioDump closing late does not let Stop miss the new one", async () => {
+  const fakeSystemAudioDumps = () => {
     const killed: number[] = [];
-    const dumps: EventEmitter[] = [];
-    childProcesses.fake = (command) => {
-      if (command === "pkill") {
-        const pkill = new EventEmitter();
-        setImmediate(() => pkill.emit("close", 1));
-        return pkill;
-      }
+    const dumps: (EventEmitter & { stdout: EventEmitter })[] = [];
+    childProcesses.fake = () => {
       const pid = 5000 + dumps.length;
       const dump = Object.assign(new EventEmitter(), {
         pid,
@@ -650,34 +617,53 @@ describe("macOS system audio capture", () => {
       dumps.push(dump);
       return dump;
     };
-    await build().start();
-    expect(await streams.startSystemAudio()).toBe(true);
-    expect(await streams.startSystemAudio()).toBe(true);
+    return { killed, dumps };
+  };
 
-    dumps[0]?.emit("close", 0);
-    streams.stopSystemAudio();
-
-    expect(killed).toEqual([5001]);
-  });
-
-  test("system audio is sent as 100 ms mono chunks to the them stream and to onSystemAudio", async () => {
-    const { pkill, dump } = fakeSystemAudioDump();
+  test("Stop right after Start leaves no SystemAudioDump running", async () => {
+    const { killed } = fakeSystemAudioDumps();
     await build().start();
 
     const capture = streams.startSystemAudio();
-    pkill.emit("close", 1);
-    expect(await capture).toBe(true);
-    const stereo = Buffer.alloc(6_400);
-    for (let i = 0; i < 1_600; i++) stereo.writeInt16LE(i, i * 4);
-    dump.stdout.emit("data", stereo);
+    await streams.stop();
 
-    const mono = Buffer.alloc(3_200);
-    for (let i = 0; i < 1_600; i++) mono.writeInt16LE(i, i * 2);
-    expect(systemAudio).toEqual([mono.toString("base64")]);
+    await expect(capture).resolves.toBe(true);
+    expect(killed).toEqual([5000]);
+  });
+
+  test("a second Start stops the first SystemAudioDump, and the first closing late does not let Stop miss the second", async () => {
+    const { killed, dumps } = fakeSystemAudioDumps();
+    await build().start();
+    expect(await streams.startSystemAudio()).toBe(true);
+    expect(await streams.startSystemAudio()).toBe(true);
+
+    dumps[0]?.emit("close", null, "SIGTERM");
+    streams.stopSystemAudio();
+
+    expect(killed).toEqual([5000, 5001]);
+  });
+
+  test("a missing SystemAudioDump binary starts no capture and does not throw", async () => {
+    await build().start();
+
+    await expect(streams.startSystemAudio()).resolves.toBe(false);
+    streams.stopSystemAudio();
+  });
+
+  test("system audio is sent as 100 ms mono chunks to the them stream and to onSystemAudio, however the binary splits its output", async () => {
+    const { dumps } = fakeSystemAudioDumps();
+    await build().start();
+
+    expect(await streams.startSystemAudio()).toBe(true);
+    const mono = Buffer.alloc(3_300);
+    for (let i = 0; i < 1_650; i++) mono.writeInt16LE(i, i * 2);
+    dumps[0]?.stdout.emit("data", mono.subarray(0, 1_001));
+    dumps[0]?.stdout.emit("data", mono.subarray(1_001));
+
+    const chunk = mono.subarray(0, 3_200).toString("base64");
+    expect(systemAudio).toEqual([chunk]);
     await vi.waitFor(() =>
-      expect(audioOf(soniox.latestOf("them"))).toEqual([
-        mono.toString("base64"),
-      ]),
+      expect(audioOf(soniox.latestOf("them"))).toEqual([chunk]),
     );
   });
 });

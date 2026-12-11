@@ -20,19 +20,19 @@ import { MessageBubble } from "./message-bubble";
 import { type QaPair } from "./qa-pairs";
 import { type Transcript } from "@/lib/api/types";
 
-type TranscriptSidebarProps = {
+type SessionTimelineDrawerProps = {
   isOpen: boolean;
   onClose: () => void;
   transcripts: Transcript[];
   pairs: QaPair[];
 };
 
-export function TranscriptSidebar({
+export function SessionTimelineDrawer({
   isOpen,
   onClose,
   transcripts,
   pairs,
-}: TranscriptSidebarProps) {
+}: SessionTimelineDrawerProps) {
   const [speakerFilter, setSpeakerFilter] = useState<string>("all");
 
   const speakerOptions = (() => {
@@ -83,10 +83,10 @@ export function TranscriptSidebar({
                 Transcript ({transcripts.length})
               </TabsTrigger>
               <TabsTrigger
-                value="usage"
+                value="questions"
                 className="rounded-none px-0 py-3 text-sm font-medium text-session-ink-muted data-active:text-session-ink"
               >
-                Usage ({pairs.length})
+                Questions ({pairs.length})
               </TabsTrigger>
             </TabsList>
 
@@ -136,7 +136,7 @@ export function TranscriptSidebar({
               )}
             </TabsContent>
 
-            <TabsContent value="usage" className="m-0 p-6 space-y-4">
+            <TabsContent value="questions" className="m-0 p-6 space-y-4">
               {pairs.length > 0 ? (
                 pairs.map((entry) => (
                   <div key={entry.question.id} className="space-y-3">
@@ -156,7 +156,7 @@ export function TranscriptSidebar({
                 ))
               ) : (
                 <p className="text-center text-sm text-session-ink-faint py-8">
-                  No usage events recorded.
+                  No questions asked.
                 </p>
               )}
             </TabsContent>

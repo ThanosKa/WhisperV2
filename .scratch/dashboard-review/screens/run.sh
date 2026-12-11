@@ -27,7 +27,7 @@ if [ "$build" = 1 ]; then
 fi
 [ -f whisper_web/out/index.html ] || { echo "whisper_web/out is missing: run with --build" >&2; exit 2; }
 
-# The server runs the real createWebApp. electron's logger is swapped for a silent one;
+# The server runs the real createDashboardApp. electron's logger is swapped for a silent one;
 # nothing else is stubbed, and better-sqlite3 is never loaded.
 # The lockfile has no esbuild since #48, so fall back to a one-off pnpm dlx that leaves package.json alone.
 if [ -x node_modules/.bin/esbuild ]; then

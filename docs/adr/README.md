@@ -5,7 +5,7 @@ Each file in this folder records one decision about the code: what was decided a
 | ADR                                                              | Status   | Decision                                                                                                                     |
 | ---------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | [desktop-database-migrations.md](desktop-database-migrations.md) | proposed | Numbered migrations for `whisper.db`, a backup before each, and what an older build does with a newer file.                  |
-| [dashboard-test-data-seam.md](dashboard-test-data-seam.md)       | proposed | `createWebApp` takes a `DashboardData`, and the dashboard's tests run the real app over an in-memory one.                    |
+| [dashboard-test-data-seam.md](dashboard-test-data-seam.md)       | proposed | `createDashboardApp` takes a `DashboardData`, and the dashboard's tests run the real app over an in-memory one.              |
 | [desktop-generated-preload.md](desktop-generated-preload.md)     | proposed | `window.api` is generated from the channel list into a committed file, and the typecheck proves every channel has a handler. |
 
 ## Add an ADR

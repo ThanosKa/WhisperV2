@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import SettingsPage from "@/app/settings/page";
-import { desktop, holdApi, makeUser, server } from "./support/desktop";
+import { desktop, holdApi, makeUser, server } from "./support/msw-desktop";
 import { navigation } from "./support/navigation";
 import { renderPage } from "./support/render-page";
 

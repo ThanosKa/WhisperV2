@@ -12,7 +12,7 @@ import {
   makeQuestion,
   sentRequests,
   server,
-} from "./support/desktop";
+} from "./support/msw-desktop";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -43,7 +43,7 @@ describe("SearchPopup", () => {
     const user = userEvent.setup();
     server.use(
       http.get(
-        "/api/conversations/search/page",
+        "/api/conversations/search",
         () => new HttpResponse(null, { status: 500 }),
         { once: true },
       ),
@@ -110,9 +110,9 @@ describe("SearchPopup", () => {
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "?");
 
     expect(await screen.findByText("Help with searching")).toBeInTheDocument();
-    expect(
-      sentRequests.some((request) => request.includes("/search/page")),
-    ).toBe(false);
+    expect(sentRequests.some((request) => request.includes("/search"))).toBe(
+      false,
+    );
   });
 
   it("searches the summaries too when the query starts with a hash", async () => {
@@ -140,7 +140,7 @@ describe("SearchPopup", () => {
     expect(
       sentRequests.some(
         (request) =>
-          request.includes("/search/page") && request.includes("scope=all"),
+          request.includes("/search") && request.includes("scope=all"),
       ),
     ).toBe(true);
   });
@@ -225,7 +225,7 @@ describe("SearchPopup", () => {
       makeMeeting({ id: "meeting-2", title: "Tech review" }),
     ];
     const search = deferApi({
-      path: "/api/conversations/search/page",
+      path: "/api/conversations/search",
       when: (url) => url.searchParams.get("q") === "te",
     });
     const user = userEvent.setup();

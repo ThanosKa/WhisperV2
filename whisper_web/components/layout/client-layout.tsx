@@ -5,7 +5,7 @@ import { useMountEffect } from "@/hooks/use-mount-effect";
 import { Sidebar } from "@/components/layout/sidebar";
 import { SearchPopup } from "@/components/layout/search-popup";
 import { SignInProvider, SignedInOnly } from "@/lib/signed-in-user";
-import { Toaster } from "@/components/shared/toaster";
+import { AppToaster } from "@/components/shared/app-toaster";
 import { usePathname } from "next/navigation";
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
@@ -42,7 +42,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
         />
-        <Toaster />
+        <AppToaster />
       </div>
     </SignInProvider>
   );

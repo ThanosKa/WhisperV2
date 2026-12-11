@@ -6,8 +6,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSessionDetails } from "@/lib/api/conversations";
 import { type SessionDetails } from "@/lib/api/types";
-import { TranscriptViewer } from "@/components/activity/transcript-viewer";
-import { TranscriptSidebar } from "@/components/activity/transcript-sidebar";
+import { SessionTimelineCard } from "@/components/activity/session-timeline-card";
+import { SessionTimelineDrawer } from "@/components/activity/session-timeline-drawer";
 import { SessionHeader } from "@/components/activity/session-header";
 import { SessionSummary } from "@/components/activity/session-summary";
 import { QaList } from "@/components/activity/qa-list";
@@ -48,7 +48,7 @@ type DetailsLoad =
 function SessionDetailsContent({ sessionId }: { sessionId: string }) {
   const router = useRouter();
   const [load, setLoad] = useState<DetailsLoad>({ kind: "loading" });
-  const [showTranscriptSidebar, setShowTranscriptSidebar] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
   const sessionDelete = useSessionDelete({
     onDeleted: () => router.push("/activity"),
   });
@@ -119,8 +119,8 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
             {isMeeting &&
               (transcripts.length > 0 || askMessages.length > 0) && (
                 <div>
-                  <TranscriptViewer
-                    onClick={() => setShowTranscriptSidebar(true)}
+                  <SessionTimelineCard
+                    onClick={() => setShowTimeline(true)}
                     transcriptCount={transcripts.length}
                     messageCount={pairs.length}
                   />
@@ -140,9 +140,9 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
         </div>
       </div>
 
-      <TranscriptSidebar
-        isOpen={showTranscriptSidebar}
-        onClose={() => setShowTranscriptSidebar(false)}
+      <SessionTimelineDrawer
+        isOpen={showTimeline}
+        onClose={() => setShowTimeline(false)}
         transcripts={transcripts}
         pairs={pairs}
       />

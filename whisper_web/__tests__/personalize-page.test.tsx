@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import PersonalizePage from "@/app/personalize/page";
 import { defaultPresetRows } from "@desktop-tests/support/memory-dashboard-data";
-import { desktop, holdApi, sentRequests, server } from "./support/desktop";
+import { desktop, holdApi, sentRequests, server } from "./support/msw-desktop";
 import { renderPage } from "./support/render-page";
 
 vi.mock("next/navigation", () => import("./support/navigation"));

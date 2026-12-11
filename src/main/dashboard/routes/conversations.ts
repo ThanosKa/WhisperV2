@@ -6,8 +6,8 @@ import { nowSeconds } from "@/main/db/now-seconds";
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { SummaryRow } from "@/main/db/conversations";
 import type { Logger } from "@/main/logger/logger";
-import type { DashboardData } from "@/main/webStack/dashboard-data";
-import { PageQuerySchema, paged } from "@/main/webStack/inputs";
+import type { DashboardData } from "@/main/dashboard/dashboard-data";
+import { PageQuerySchema, paged } from "@/main/dashboard/paging";
 
 const SessionParamSchema = z.object({ session_id: SessionIdSchema });
 
@@ -19,7 +19,7 @@ const SearchScopeSchema = z
   .transform((scope) => (scope || "title").trim().toLowerCase())
   .pipe(z.enum(["title", "all"]).catch("title"));
 
-const SearchPageQuerySchema = PageQuerySchema.extend({
+const SearchQuerySchema = PageQuerySchema.extend({
   q: z.string().optional(),
   scope: SearchScopeSchema,
 }).transform((query) => ({
@@ -150,7 +150,7 @@ export function conversationRoutes({
         200,
       );
     })
-    .get("/search/page", zValidator("query", SearchPageQuerySchema), (c) => {
+    .get("/search", zValidator("query", SearchQuerySchema), (c) => {
       const { q, scope, limit, offset } = c.req.valid("query");
       const sessions = data.sessions();
       const page = (items: SessionRow[]) => paged({ items, limit, offset });

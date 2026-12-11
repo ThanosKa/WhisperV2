@@ -6,8 +6,7 @@ import { type Session } from "@/lib/api/types";
 import { TryAgain } from "@/components/shared/try-again";
 import { type PagedList } from "@/hooks/use-paged-list";
 import { SessionCard } from "./session-card";
-
-export type ActivityTab = "meetings" | "questions";
+import { type ActivityTab } from "./use-activity-sessions";
 
 const EMPTY_STATES = {
   meetings: {

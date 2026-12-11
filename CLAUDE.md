@@ -8,7 +8,7 @@ The Whisper desktop app: an Electron overlay that listens to a call, transcribes
 - `src/preload/`: the bridge that exposes `window.api` to windows. One method per invoke or send channel (events go through `window.api.events.on`), generated into `channel-api.generated.ts` by `pnpm generate:preload`; do not edit that file by hand.
 - `src/renderer/`: React windows, one folder per window. Look: `src/renderer/DESIGN.md`.
 - `src/shared/`: the typed IPC channel list (`ipc-channels.ts`, channels named `feature:kebab-action`), and the types and texts main and renderer both import (the pill texts: `summary-prompts.ts`).
-- `whisper_web/`: the dashboard, a Next.js static export that main serves, with its API (Hono, in `src/main/webStack/`), on one local port. It is its own pnpm workspace package. Look: `whisper_web/DESIGN.md`.
+- `whisper_web/`: the dashboard, a Next.js static export that main serves, with its API (Hono, in `src/main/dashboard/`), on one local port. It is its own pnpm workspace package. Look: `whisper_web/DESIGN.md`.
 - `tests/`: Vitest (`unit`, `integration`) and Playwright (`e2e`). The dashboard keeps its Vitest tests in `whisper_web/__tests__/`.
 - Terms: `GLOSSARY.md`. Tickets: `.scratch/` (committed, statuses in `docs/agents/issue-tracker.md`).
 - Before changing structure, docs or tooling while the cleanup lasts, read `.scratch/whisper-cleanup/map.md`.

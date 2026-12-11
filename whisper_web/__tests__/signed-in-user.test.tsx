@@ -15,7 +15,7 @@ import {
   makeUser,
   sentRequests,
   server,
-} from "./support/desktop";
+} from "./support/msw-desktop";
 import { navigation } from "./support/navigation";
 import { renderPage } from "./support/render-page";
 

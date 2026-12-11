@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { createDesktop, type Desktop } from "./desktop";
-import { createWebApp } from "@/main/webStack/web-app";
-import { createDesktopData } from "@/main/webStack/desktop-data";
+import { createDesktop, type Desktop } from "./sqlite-desktop";
+import { createDashboardApp } from "@/main/dashboard/dashboard-app";
+import { createCurrentUserData } from "@/main/dashboard/current-user-data";
 import { logger } from "@/main/logger/logger";
 
 let desktop: Desktop;
@@ -11,8 +11,8 @@ const T0 = 1_700_000_000;
 
 beforeEach(() => {
   desktop = createDesktop();
-  const app = createWebApp({
-    data: createDesktopData({
+  const app = createDashboardApp({
+    data: createCurrentUserData({
       repositories: desktop.repositories,
       currentUser: desktop.currentUser,
       log: logger,
@@ -80,16 +80,16 @@ describe("paging input that is not a number", () => {
 describe("search page scope", () => {
   test("an unknown scope searches titles, as the default does", async () => {
     const unknown = await request(
-      "/api/conversations/search/page?q=plan&scope=everything",
+      "/api/conversations/search?q=plan&scope=everything",
     );
-    const title = await request("/api/conversations/search/page?q=plan");
+    const title = await request("/api/conversations/search?q=plan");
     expect(unknown).toEqual(title);
     expect(unknown.body).toMatchObject({ total: 2 });
   });
 
   test("scope ignores case and spaces", async () => {
     expect(
-      await request("/api/conversations/search/page?scope=%20ALL%20"),
+      await request("/api/conversations/search?scope=%20ALL%20"),
     ).toMatchObject({ body: { total: 3 } });
   });
 });

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { createWebApp } from "@/main/webStack/web-app";
-import { createDesktopData } from "@/main/webStack/desktop-data";
-import type { DashboardData } from "@/main/webStack/dashboard-data";
+import { createDashboardApp } from "@/main/dashboard/dashboard-app";
+import { createCurrentUserData } from "@/main/dashboard/current-user-data";
+import type { DashboardData } from "@/main/dashboard/dashboard-data";
 import { logger } from "@/main/logger/logger";
 import { DEFAULT_PRESETS } from "@/main/presets/default-presets";
 import { DASHBOARDS, type DashboardDriver } from "./dashboards";
-import { createDesktop, type Desktop } from "./desktop";
+import { createDesktop, type Desktop } from "./sqlite-desktop";
 
 type PresetNotice = { action: string; presetId: string; title?: string | null };
 
@@ -17,7 +17,7 @@ const appOver = ({
   data: DashboardData;
   presetNotices: PresetNotice[];
 }) => {
-  const app = createWebApp({
+  const app = createDashboardApp({
     data,
     notifyPresetUpdate: (notice) => presetNotices.push(notice),
     log: logger,
@@ -142,7 +142,7 @@ describe.each(DASHBOARDS)(
         seedTwoUsers();
 
         const { status, body } = await call(
-          "/api/conversations/search/page?scope=all",
+          "/api/conversations/search?scope=all",
         );
 
         expect(status).toBe(200);
@@ -356,7 +356,7 @@ describe.each(DASHBOARDS)(
       describe("search page", () => {
         const page = async (query: string) => {
           const { status, body } = await call(
-            `/api/conversations/search/page${query}`,
+            `/api/conversations/search${query}`,
           );
           const { items, ...rest } = PageSchema.parse(body);
           return { status, ids: idsOf(items), ...rest };
@@ -645,9 +645,7 @@ describe.each(DASHBOARDS)(
           itemIdsOf((await call("/api/conversations/meetings")).body),
         ).toEqual([]);
         expect(
-          itemIdsOf(
-            (await call("/api/conversations/search/page?scope=all")).body,
-          ),
+          itemIdsOf((await call("/api/conversations/search?scope=all")).body),
         ).toEqual([]);
         expect((await call("/api/conversations/m1")).status).toBe(404);
         expect(idsOf((await call("/api/presets")).body)).toContain("meetings");
@@ -737,7 +735,7 @@ describe("routes on SQLite only", () => {
   beforeEach(() => {
     desktop = createDesktop();
     call = appOver({
-      data: createDesktopData({
+      data: createCurrentUserData({
         repositories: desktop.repositories,
         currentUser: desktop.currentUser,
         log: logger,
@@ -812,7 +810,7 @@ describe("routes on SQLite only", () => {
       desktop.breakTable("summaries");
 
       expect(
-        (await call("/api/conversations/search/page?scope=all&q=plan")).status,
+        (await call("/api/conversations/search?scope=all&q=plan")).status,
       ).toBe(500);
     });
   });

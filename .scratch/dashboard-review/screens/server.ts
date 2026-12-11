@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { pino } from "pino";
-import { createWebApp } from "@/main/webStack/web-app";
+import { createDashboardApp } from "@/main/dashboard/dashboard-app";
 import { createMemoryDashboardData } from "@desktop-tests/support/memory-dashboard-data";
 import { FIXTURE_NOW, fixtureState } from "./dataset";
 import { failingData, failingDataButProfile } from "./failing-data";
@@ -35,7 +35,7 @@ const buildApp = (scenario: Scenario) => {
       : scenario === "faildata"
         ? failingDataButProfile(working)
         : working;
-  return createWebApp({
+  return createDashboardApp({
     data,
     notifyPresetUpdate: () => undefined,
     log,

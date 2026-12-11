@@ -4,17 +4,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronRight } from "lucide-react";
 
-type TranscriptViewerProps = {
+type SessionTimelineCardProps = {
   onClick: () => void;
   transcriptCount?: number;
   messageCount?: number;
 };
 
-export function TranscriptViewer({
+export function SessionTimelineCard({
   onClick,
   transcriptCount = 0,
   messageCount = 0,
-}: TranscriptViewerProps) {
+}: SessionTimelineCardProps) {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
@@ -27,7 +27,7 @@ export function TranscriptViewer({
       >
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center justify-between">
-            Timeline & Usage
+            Timeline & Questions
             <ChevronRight className="h-4 w-4" />
           </CardTitle>
         </CardHeader>
@@ -35,7 +35,7 @@ export function TranscriptViewer({
         <CardContent>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Review transcript and usage insights
+              Review the transcript and questions
             </p>
 
             {(transcriptCount > 0 || messageCount > 0) && (
@@ -44,7 +44,7 @@ export function TranscriptViewer({
                   <Badge variant="secondary">{`${transcriptCount} transcripts`}</Badge>
                 )}
                 {messageCount > 0 && (
-                  <Badge variant="secondary">{`${messageCount} usage`}</Badge>
+                  <Badge variant="secondary">{`${messageCount} questions`}</Badge>
                 )}
               </div>
             )}

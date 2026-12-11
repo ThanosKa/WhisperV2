@@ -9,11 +9,12 @@ import {
   getQuestionsPage,
 } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
-import { type ActivityTab } from "./session-list";
 import { type StatsLoad } from "./stats-cards";
 import { reportError } from "@/lib/report-error";
 
 const PAGE_SIZE = 10;
+
+export type ActivityTab = "meetings" | "questions";
 
 export function useActivitySessions() {
   const meetings = usePagedList();

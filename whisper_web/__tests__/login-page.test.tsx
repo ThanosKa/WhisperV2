@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import LoginPage from "@/app/login/page";
-import { desktop, makeUser, server } from "./support/desktop";
+import { desktop, makeUser, server } from "./support/msw-desktop";
 import { navigation } from "./support/navigation";
 import { renderPage } from "./support/render-page";
 

@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { Toaster as KosmosToaster } from "@/components/ui/toast";
 
-export function Toaster() {
+export function AppToaster() {
   const aboveOverlays = useRef<HTMLDivElement>(null);
   return (
     <>

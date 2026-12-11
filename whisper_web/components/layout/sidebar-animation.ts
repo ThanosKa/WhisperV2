@@ -6,7 +6,7 @@ export const ANIMATION_DURATION = {
   HOVER_SCALE: 200,
 } as const;
 
-export const useSidebarAnimation = (isCollapsed: boolean) => {
+export const sidebarAnimation = (isCollapsed: boolean) => {
   const getSubmenuAnimationStyle = (
     isExpanded: boolean,
   ): React.CSSProperties => ({
@@ -42,4 +42,4 @@ export const useSidebarAnimation = (isCollapsed: boolean) => {
   };
 };
 
-export type SidebarAnimation = ReturnType<typeof useSidebarAnimation>;
+export type SidebarAnimation = ReturnType<typeof sidebarAnimation>;

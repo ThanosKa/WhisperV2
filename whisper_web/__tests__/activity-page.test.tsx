@@ -14,7 +14,7 @@ import {
   makeUser,
   sentRequests,
   server,
-} from "./support/desktop";
+} from "./support/msw-desktop";
 import { scrollIntoView } from "./support/intersection-observer";
 import { navigation } from "./support/navigation";
 import { renderPage } from "./support/render-page";
@@ -106,7 +106,7 @@ describe("ActivityPage", () => {
 
     expect(await screen.findByText("1h 15m")).toBeInTheDocument();
     expect(screen.getByText(/total time in meetings/i)).toBeInTheDocument();
-    expect(screen.getByText(/whisper uses/i)).toBeInTheDocument();
+    expect(screen.getByText(/questions asked/i)).toBeInTheDocument();
     expect(screen.getByText("5")).toBeInTheDocument();
   });
 

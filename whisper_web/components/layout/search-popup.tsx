@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { searchConversationsPage } from "@/lib/api/conversations";
+import { searchConversations } from "@/lib/api/conversations";
 import { usePagedList } from "@/hooks/use-paged-list";
 import {
   Dialog,
@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ResetAfter } from "@/components/shared/reset-after";
+import { RunAfter } from "@/components/shared/run-after";
 import { SearchResults } from "./search-results";
 import { SearchShortcutHint } from "./search-shortcut-hint";
 import { parseQuery, type SearchQuery } from "./search-query";
@@ -32,7 +32,7 @@ const focusInput = (node: HTMLInputElement | null) => {
 
 const searchFor = (query: Extract<SearchQuery, { kind: "title" | "all" }>) => ({
   fetchPage: (offset: number) =>
-    searchConversationsPage({
+    searchConversations({
       query: query.text,
       scope: query.kind,
       offset,
@@ -56,7 +56,7 @@ export function SearchPopup({ isOpen, onClose }: SearchPopupProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       {(query.kind === "title" || query.kind === "all") && (
-        <ResetAfter
+        <RunAfter
           key={searchQuery}
           ms={SEARCH_DEBOUNCE_MS}
           onElapsed={() => results.load(searchFor(query))}

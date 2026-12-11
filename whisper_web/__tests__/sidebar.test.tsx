@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "@/components/layout/sidebar";
 import { SignInProvider } from "@/lib/signed-in-user";
-import { desktop, makeUser } from "./support/desktop";
+import { desktop, makeUser } from "./support/msw-desktop";
 import { navigation, startAt } from "./support/navigation";
 
 vi.mock("next/navigation", () => import("./support/navigation"));

@@ -78,7 +78,7 @@ export function usePresetEditor() {
     toast(
       saved
         ? { title: "Saved" }
-        : { title: "Could not save your instructions", variant: "destructive" },
+        : { title: "Could not save your instructions", variant: "error" },
     );
   };
 
@@ -90,7 +90,7 @@ export function usePresetEditor() {
         ? { title: "Reset complete" }
         : {
             title: "Could not reset your instructions",
-            variant: "destructive",
+            variant: "error",
           },
     );
   };

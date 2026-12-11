@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { DashboardData } from "@/main/webStack/dashboard-data";
+import type { DashboardData } from "@/main/dashboard/dashboard-data";
 
 export function meRoutes({ data }: { data: DashboardData }) {
   return new Hono().get("/", (c) => {

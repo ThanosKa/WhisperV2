@@ -5,11 +5,11 @@ import type { Auth } from "@/main/auth/auth";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { Presets } from "@/main/presets/presets";
 import { logger } from "@/main/logger/logger";
-import { createDesktopData } from "./desktop-data";
-import { createWebApp } from "./web-app";
-import { startWebStack } from "./web-stack";
+import { createCurrentUserData } from "./current-user-data";
+import { createDashboardApp } from "./dashboard-app";
+import { serveOnFreePort } from "./serve-on-free-port";
 
-const log = logger.child({ module: "WebStack" });
+const log = logger.child({ module: "Dashboard" });
 
 const staticDir = (): string =>
   app.isPackaged
@@ -25,7 +25,7 @@ export async function startDashboard({
   repositories: Repositories;
   settingsService: Pick<Presets, "notifyPresetUpdate">;
 }): Promise<string | null> {
-  log.info("Starting web stack");
+  log.info("Starting the dashboard");
 
   const dir = staticDir();
   if (!fs.existsSync(dir)) {
@@ -37,8 +37,8 @@ export async function startDashboard({
     return null;
   }
 
-  const webApp = createWebApp({
-    data: createDesktopData({
+  const dashboardApp = createDashboardApp({
+    data: createCurrentUserData({
       repositories,
       currentUser: auth.currentUser,
       log,
@@ -47,8 +47,8 @@ export async function startDashboard({
     log,
     staticDir: dir,
   });
-  const stack = await startWebStack({ app: webApp });
-  app.once("before-quit", () => void stack.close());
+  const server = await serveOnFreePort({ app: dashboardApp });
+  app.once("before-quit", () => void server.close());
 
-  return stack.url;
+  return server.url;
 }

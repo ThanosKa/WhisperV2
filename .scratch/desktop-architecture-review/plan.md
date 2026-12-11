@@ -34,7 +34,7 @@ Two changes to the first plan:
 | E | refactor/auth-owns-user | P04, desktop side; B20 | #63 merged |
 | F | feat/conversations-module | P02, module only; B09 | #68 merged |
 | G | chore/drop-dead-schema | drop `provider_settings`, `shortcuts`, `permissions` | #66 merged. `prompt_presets` moved to G2, because the dashboard test harness still writes it. |
-| G2 | chore/drop-user-table | drop `users`, `default_user`, `prompt_presets` and the dead columns the dashboard reads | Deferred. It waits for the dashboard run, which still reads these tables. |
+| G2 | chore/drop-user-table | drop `users`, `default_user`, `prompt_presets` and the dead columns the dashboard reads | #99 merged. Migration 005 drops `users`, `prompt_presets` and `sync_state`; `default_user` was only a uid, and its `preset_append_overrides` rows stay, unread. |
 | H | refactor/ipc-channels | P05; channel rename codemod; generated preload | #71 merged |
 | I | refactor/stt-audio-streams | P07; B03 | #59 merged |
 | J | refactor/listen-session-machine | P08; B05, B10, B18, B22, B23, B26 | #67 merged |

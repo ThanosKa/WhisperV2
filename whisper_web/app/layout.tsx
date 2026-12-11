@@ -1,10 +1,11 @@
-import "./globals.css";
+import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { ClientLayout } from "@/components/layout/client-layout";
+import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Whisper - AI Assistant",
   description: "Personalized AI Assistant for various contexts",
 };

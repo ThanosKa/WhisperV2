@@ -1,161 +1,167 @@
 "use client";
-
 import { useState } from "react";
-import { useMountEffect } from "@/hooks/use-mount-effect";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { LoadingScreen } from "@/components/shared/loading-screen";
-import { getPresets, updatePreset } from "@/lib/api/presets";
+import { TryAgain } from "@/components/shared/try-again";
+import {
+  INSTRUCTIONS_LIMIT,
+  roleText,
+  usePresetEditor,
+} from "@/components/personalize/use-preset-editor";
 import { type PromptPreset } from "@/lib/api/types";
-import { toast } from "@/hooks/use-toast";
-import { reportError } from "@/lib/report-error";
+
+const PREVIEW_CHARS = 100;
+
+const preview = (prompt: string) =>
+  prompt.length > PREVIEW_CHARS
+    ? `${prompt.slice(0, PREVIEW_CHARS)}...`
+    : prompt;
+
+function PresetCard({
+  preset,
+  picked,
+  onPick,
+}: {
+  preset: PromptPreset;
+  picked: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      className={`w-full text-left p-4 rounded-lg cursor-pointer transition-all duration-200 bg-surface h-48 flex flex-col shadow-xs hover:shadow-md ${
+        picked
+          ? "border-2 border-info-accent shadow-md"
+          : "border border-line hover:border-line-strong"
+      }`}
+    >
+      <h3 className="font-semibold text-ink mb-3 text-center text-sm truncate">
+        {preset.title}
+      </h3>
+      <p className="text-xs text-ink-muted leading-relaxed flex-1 overflow-hidden line-clamp-3">
+        {preview(preset.prompt)}
+      </p>
+    </button>
+  );
+}
+
+function PresetPicker({
+  presets,
+  pickedId,
+  onPick,
+}: {
+  presets: PromptPreset[];
+  pickedId: string | null;
+  onPick: (preset: PromptPreset) => void;
+}) {
+  const [shown, setShown] = useState(true);
+  return (
+    <div
+      className={`bg-surface border-b border-line transition-all duration-300 ${shown ? "pb-6" : ""}`}
+    >
+      <div className="px-8 py-6">
+        <div className="flex justify-between items-center mb-4">
+          <Button
+            onClick={() => setShown((was) => !was)}
+            variant="ghost"
+            size="sm"
+            className="flex items-center gap-2 text-ink-muted hover:text-ink-body"
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${shown ? "rotate-180" : ""}`}
+            />
+            {shown ? "Hide Presets" : "Show Presets"}
+          </Button>
+        </div>
+        {shown && (
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {presets.length === 0 ? (
+              <div className="col-span-full text-center py-8 text-ink-subtle">
+                No presets found
+              </div>
+            ) : (
+              presets.map((preset) => (
+                <PresetCard
+                  key={preset.id}
+                  preset={preset}
+                  picked={preset.id === pickedId}
+                  onPick={() => onPick(preset)}
+                />
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RoleEditor({
+  role,
+  draft,
+  onDraftChange,
+  overLimit,
+}: {
+  role: string;
+  draft: string;
+  onDraftChange: (draft: string) => void;
+  overLimit: boolean;
+}) {
+  return (
+    <div className="flex-1 flex flex-col bg-surface">
+      <div className="px-8 py-6 border-b border-line">
+        <div className="mb-2 text-sm text-ink-muted">Role</div>
+      </div>
+      <div className="flex-1 px-8 pb-6 overflow-hidden">
+        <div className="h-full rounded-lg border border-line shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-canvas p-6 border-b border-line min-h-[40%] max-h-[60%] overflow-y-auto">
+            <div className="text-ink-secondary leading-relaxed whitespace-pre-wrap font-mono text-sm">
+              {role || "No content yet"}
+            </div>
+          </div>
+          <textarea
+            value={draft}
+            onChange={(e) => onDraftChange(e.target.value)}
+            className={`flex-1 w-full p-6 text-sm text-ink border-0 resize-none focus:outline-hidden focus:ring-1 focus:ring-line-strong focus:border-transparent bg-surface font-mono leading-relaxed ${
+              overLimit ? "text-negative-ink" : ""
+            }`}
+            placeholder="Add your custom instructions here..."
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function PersonalizePage() {
-  const [allPresets, setAllPresets] = useState<PromptPreset[]>([]);
-  const [selectedPreset, setSelectedPreset] = useState<PromptPreset | null>(
-    null,
-  );
-  const [showPresets, setShowPresets] = useState(true);
-  const [savedContent, setSavedContent] = useState("");
-  const [newContent, setNewContent] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const editor = usePresetEditor();
+  const [confirmingReset, setConfirmingReset] = useState(false);
 
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
-
-  const MAX_CHARS = 2000;
-  const fullContent = savedContent + newContent;
-  const isOverLimit = fullContent.length > MAX_CHARS;
-  const canSave = newContent.trim() && !isOverLimit && !saving;
-
-  const canReset = !!selectedPreset?.append_text && !saving;
-
-  const selectPreset = (preset: PromptPreset) => {
-    setSelectedPreset(preset);
-    setSavedContent((preset.prompt || "") + (preset.append_text || ""));
-    setNewContent("");
-  };
-
-  useMountEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const presetsData = await getPresets();
-        setAllPresets(presetsData);
-        if (presetsData.length > 0) {
-          const firstPreset = presetsData[0];
-          if (firstPreset) selectPreset(firstPreset);
-        }
-      } catch (error) {
-        reportError({ context: "Failed to fetch presets", error });
-      }
-      setLoading(false);
-    };
-    void fetchData();
-  });
-
-  const handleSave = async () => {
-    if (!canSave || !selectedPreset) return;
-
-    try {
-      setSaving(true);
-      let updatedPreset: PromptPreset;
-      if (selectedPreset.is_default === 1) {
-        await updatePreset({
-          id: selectedPreset.id,
-          data: {
-            title: selectedPreset.title,
-            append_text: newContent,
-          },
-        });
-        updatedPreset = { ...selectedPreset, append_text: newContent };
-        setAllPresets((prev) =>
-          prev.map((p) => (p.id === selectedPreset.id ? updatedPreset : p)),
-        );
-        setSelectedPreset(updatedPreset);
-        setSavedContent(selectedPreset.prompt + newContent);
-      } else {
-        const updatedContent = savedContent + newContent;
-        await updatePreset({
-          id: selectedPreset.id,
-          data: {
-            title: selectedPreset.title,
-            prompt: updatedContent,
-            append_text: "",
-          },
-        });
-        updatedPreset = {
-          ...selectedPreset,
-          prompt: updatedContent,
-          append_text: "",
-        };
-        setAllPresets((prev) =>
-          prev.map((p) => (p.id === selectedPreset.id ? updatedPreset : p)),
-        );
-        setSelectedPreset(updatedPreset);
-        setSavedContent(updatedContent);
-      }
-      setNewContent("");
-      toast({ title: "Saved" });
-    } catch {
-      toast({
-        title: "Could not save your instructions",
-        variant: "destructive",
-      });
+  switch (editor.load.kind) {
+    case "loading":
+      return <LoadingScreen />;
+    case "failed":
+      return (
+        <div className="min-h-screen bg-canvas flex items-center justify-center">
+          <TryAgain
+            message="Could not load your presets."
+            onRetry={editor.retry}
+          />
+        </div>
+      );
+    case "loaded":
+      break;
+    default: {
+      const _exhaustive: never = editor.load;
+      return _exhaustive;
     }
-    setSaving(false);
-  };
+  }
 
-  const handleResetConfirm = async () => {
-    if (!selectedPreset) return;
-
-    try {
-      setSaving(true);
-      let updatedPreset: PromptPreset;
-      if (selectedPreset.is_default === 1) {
-        await updatePreset({
-          id: selectedPreset.id,
-          data: {
-            title: selectedPreset.title,
-            append_text: "",
-          },
-        });
-        updatedPreset = { ...selectedPreset, append_text: "" };
-        setAllPresets((prev) =>
-          prev.map((p) => (p.id === selectedPreset.id ? updatedPreset : p)),
-        );
-        setSelectedPreset(updatedPreset);
-        setSavedContent(selectedPreset.prompt);
-      } else {
-        await updatePreset({
-          id: selectedPreset.id,
-          data: {
-            title: selectedPreset.title,
-            prompt: "",
-            append_text: "",
-          },
-        });
-        updatedPreset = { ...selectedPreset, prompt: "", append_text: "" };
-        setAllPresets((prev) =>
-          prev.map((p) => (p.id === selectedPreset.id ? updatedPreset : p)),
-        );
-        setSelectedPreset(updatedPreset);
-        setSavedContent("");
-      }
-      setNewContent("");
-      toast({ title: "Reset complete" });
-    } catch {
-      toast({
-        title: "Could not reset your instructions",
-        variant: "destructive",
-      });
-    }
-    setSaving(false);
-    setShowResetConfirm(false);
-  };
-
-  if (loading) return <LoadingScreen />;
+  const { presets } = editor.load;
+  const { selected } = editor;
 
   return (
     <div className="flex flex-col h-full bg-canvas">
@@ -164,136 +170,63 @@ export default function PersonalizePage() {
           <div>
             <p className="text-sm text-ink-subtle mb-2">Presets</p>
             <h1 className="text-3xl font-bold text-ink">
-              {selectedPreset ? selectedPreset.title : "Personalize"}
+              {selected?.title ?? "Personalize"}
             </h1>
             <p className="text-sm text-ink-subtle mt-1">
-              {selectedPreset
+              {selected
                 ? "Customize your instructions"
                 : "Select a preset to customize"}
             </p>
           </div>
           <div className="flex gap-2 items-center">
             <div
-              className={`text-sm px-2 py-1 rounded-full ${isOverLimit ? "bg-negative-wash text-negative" : "bg-info-wash text-info"}`}
+              className={`text-sm px-2 py-1 rounded-full ${editor.overLimit ? "bg-negative-wash text-negative" : "bg-info-wash text-info"}`}
             >
-              {fullContent.length}/{MAX_CHARS}
+              {editor.length}/{INSTRUCTIONS_LIMIT}
             </div>
             <Button
-              onClick={() => setShowResetConfirm(true)}
-              disabled={!canReset}
+              onClick={() => setConfirmingReset(true)}
+              disabled={!editor.canReset}
               variant="outline"
               size="sm"
             >
               Reset
             </Button>
             <Button
-              onClick={() => void handleSave()}
-              disabled={!canSave}
-              variant={canSave ? "default" : "secondary"}
+              onClick={() => void editor.save()}
+              disabled={!editor.canSave}
+              variant={editor.canSave ? "default" : "secondary"}
             >
-              {saving ? "Saving..." : canSave ? "Save" : "Saved"}
+              {editor.saving ? "Saving..." : editor.canSave ? "Save" : "Saved"}
             </Button>
           </div>
         </div>
       </div>
 
-      <div
-        className={`bg-surface border-b border-line transition-all duration-300 ${showPresets ? "pb-6" : ""}`}
-      >
-        <div className="px-8 py-6">
-          <div className="flex justify-between items-center mb-4">
-            <Button
-              onClick={() => setShowPresets(!showPresets)}
-              variant="ghost"
-              size="sm"
-              className="flex items-center gap-2 text-ink-muted hover:text-ink-body"
-            >
-              <ChevronDown
-                className={`h-4 w-4 transition-transform duration-200 ${showPresets ? "rotate-180" : ""}`}
-              />
-              {showPresets ? "Hide Presets" : "Show Presets"}
-            </Button>
-          </div>
-
-          {showPresets && (
-            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {allPresets.length === 0 ? (
-                <div className="col-span-full text-center py-8 text-ink-subtle">
-                  No presets found
-                </div>
-              ) : (
-                allPresets.map((preset) => (
-                  <button
-                    type="button"
-                    key={preset.id}
-                    onClick={() => selectPreset(preset)}
-                    className={`
-                                            w-full text-left
-                                            p-4 rounded-lg cursor-pointer transition-all duration-200 bg-surface
-                                            h-48 flex flex-col shadow-xs hover:shadow-md relative
-                                            ${
-                                              selectedPreset?.id === preset.id
-                                                ? "border-2 border-info-accent shadow-md"
-                                                : "border border-line hover:border-line-strong"
-                                            }
-                                        `}
-                  >
-                    {preset.is_default === 1 && (
-                      <div className="absolute top-2 right-2 bg-caution-tint text-caution-ink text-xs px-2 py-1 rounded-full">
-                        Default
-                      </div>
-                    )}
-                    <h3 className="font-semibold text-ink mb-3 text-center text-sm truncate">
-                      {preset.title}
-                    </h3>
-                    <p className="text-xs text-ink-muted leading-relaxed flex-1 overflow-hidden line-clamp-3">
-                      {preset.prompt.substring(0, 100) +
-                        (preset.prompt.length > 100 ? "..." : "")}
-                    </p>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col bg-surface">
-        <div className="px-8 py-6 border-b border-line">
-          <div className="mb-2 text-sm text-ink-muted">Role</div>
-        </div>
-        <div className="flex-1 px-8 pb-6 overflow-hidden">
-          <div className="h-full rounded-lg border border-line shadow-xs overflow-hidden flex flex-col">
-            <div className="bg-canvas p-6 border-b border-line min-h-[40%] max-h-[60%] overflow-y-auto">
-              <div className="text-ink-secondary leading-relaxed whitespace-pre-wrap font-mono text-sm">
-                {savedContent || "No content yet"}
-              </div>
-            </div>
-
-            <div className="flex-1 relative">
-              <textarea
-                value={newContent}
-                onChange={(e) => setNewContent(e.target.value)}
-                className={`w-full h-full p-6 text-sm text-ink border-0 resize-none focus:outline-hidden focus:ring-1 focus:ring-line-strong focus:border-transparent bg-surface font-mono leading-relaxed ${
-                  isOverLimit ? "text-negative-ink" : ""
-                }`}
-                placeholder="Add your custom instructions here..."
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      <PresetPicker
+        presets={presets}
+        pickedId={selected?.id ?? null}
+        onPick={editor.pick}
+      />
+      <RoleEditor
+        role={selected ? roleText(selected) : ""}
+        draft={editor.draft}
+        onDraftChange={editor.setDraft}
+        overLimit={editor.overLimit}
+      />
 
       <ConfirmDialog
-        open={showResetConfirm}
-        onOpenChange={setShowResetConfirm}
+        open={confirmingReset}
+        onOpenChange={setConfirmingReset}
         title="Reset to Original"
         description="This will remove all your custom instructions and reset back to the original prompt. Continue?"
         confirmLabel="Yes, Reset"
         cancelLabel="No, Keep"
         variant="destructive"
-        loading={saving}
-        onConfirm={() => void handleResetConfirm()}
+        loading={editor.saving}
+        onConfirm={() =>
+          void editor.reset().then(() => setConfirmingReset(false))
+        }
       />
     </div>
   );

@@ -21,6 +21,26 @@ const seedAppendText = (appendText: string) => {
   desktop.appendTexts = { "user-1": { [openedPreset().id]: appendText } };
 };
 
+const failPresetLoadOnce = () =>
+  server.use(
+    http.get(
+      "/api/presets",
+      () => HttpResponse.json({ error: "boom" }, { status: 500 }),
+      { once: true },
+    ),
+  );
+
+const typeInstructions = async (text: string) =>
+  fireEvent.change(
+    await page().findByPlaceholderText("Add your custom instructions here..."),
+    { target: { value: text } },
+  );
+
+const roleText = (text: string) => page().getByText(text.replace(/\s+/g, " "));
+
+const toastTitle = (title: string) =>
+  screen.findByText(title, { selector: '[data-slot="toast-title"]' });
+
 const failPresetSave = () =>
   server.use(
     http.put("/api/presets/:id", () =>
@@ -93,6 +113,71 @@ describe("PersonalizePage", () => {
 
     expect(
       await screen.findByText("Could not reset your instructions"),
+    ).toBeInTheDocument();
+  });
+
+  it("adds new instructions after the ones already saved", async () => {
+    seedAppendText(" Be brief.");
+
+    render();
+    await typeInstructions(" Use bullets.");
+    fireEvent.click(page().getByRole("button", { name: "Save" }));
+
+    expect(await toastTitle("Saved")).toBeInTheDocument();
+    expect(desktop.appendTexts).toEqual({
+      "user-1": { [openedPreset().id]: " Be brief. Use bullets." },
+    });
+    expect(
+      roleText(`${openedPreset().prompt} Be brief. Use bullets.`),
+    ).toBeInTheDocument();
+  });
+
+  it("removes the saved instructions on reset and shows the original role", async () => {
+    seedAppendText(" Be brief.");
+
+    render();
+    fireEvent.click(await page().findByRole("button", { name: "Reset" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes, Reset" }));
+
+    expect(await toastTitle("Reset complete")).toBeInTheDocument();
+    expect(desktop.appendTexts).toEqual({
+      "user-1": { [openedPreset().id]: "" },
+    });
+    expect(roleText(openedPreset().prompt)).toBeInTheDocument();
+    expect(page().getByRole("button", { name: "Reset" })).toBeDisabled();
+  });
+
+  it("shows the role and saved instructions of the preset the user picks", async () => {
+    const [, second] = defaultPresetRows();
+    if (!second) throw new Error("Need two default presets");
+    desktop.appendTexts = { "user-1": { [second.id]: " Ask about budget." } };
+
+    render();
+    fireEvent.click(
+      await page().findByRole("button", { name: new RegExp(second.title) }),
+    );
+
+    expect(
+      await page().findByRole("heading", { level: 1, name: second.title }),
+    ).toBeInTheDocument();
+    expect(roleText(`${second.prompt} Ask about budget.`)).toBeInTheDocument();
+  });
+
+  it("says the presets could not load, not that there are none, and loads them on Try again", async () => {
+    failPresetLoadOnce();
+
+    render();
+
+    expect(
+      await page().findByText("Could not load your presets."),
+    ).toBeInTheDocument();
+    expect(page().queryByText("No presets found")).not.toBeInTheDocument();
+    fireEvent.click(page().getByRole("button", { name: "Try again" }));
+    expect(
+      await page().findByRole("heading", {
+        level: 1,
+        name: openedPreset().title,
+      }),
     ).toBeInTheDocument();
   });
 });

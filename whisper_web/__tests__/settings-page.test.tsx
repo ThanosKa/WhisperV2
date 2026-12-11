@@ -60,13 +60,18 @@ describe("SettingsPage", () => {
     expect(
       (await detail(/account id/i)).getByText("user-1"),
     ).toBeInTheDocument();
+  });
+
+  it("says the user signed in through the desktop app and that sessions stay on this computer", async () => {
+    render(<SettingsPage />);
+
     expect(
-      (await detail(/sign-in method/i)).getByText(/whisper web account/i),
+      (await detail(/sign-in method/i)).getByText("Whisper desktop app"),
     ).toBeInTheDocument();
     expect(
-      (await detail(/data storage/i)).getByText(/synced securely/i),
+      (await detail(/data storage/i)).getByText("On this computer"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/cloud authenticated/i)).toBeInTheDocument();
+    expect(screen.queryByText(/cloud|synced|web account/i)).toBeNull();
   });
 
   it("shows initials of the first and last name in the avatar", async () => {

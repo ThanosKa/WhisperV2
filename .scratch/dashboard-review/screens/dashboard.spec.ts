@@ -121,7 +121,7 @@ const VISITS: Visit[] = [
     scenario: "full",
     path: "/",
     landsAt: /\/personalize\/?$/,
-    ready: textVisible("Brainstorm"),
+    ready: textVisible("Customer Support"),
   },
   {
     name: "root--signed-out",
@@ -200,7 +200,7 @@ const VISITS: Visit[] = [
     name: "personalize--default",
     scenario: "full",
     path: "/personalize/",
-    ready: textVisible("Brainstorm"),
+    ready: textVisible("Customer Support"),
   },
   {
     name: "settings--default",

@@ -57,6 +57,11 @@ const windowHeight = z.object({ height: z.number() });
 
 const invoke = {
   "settings:get-app-version": { payload: none, result: result<string>() },
+  "settings:get-error-reports": { payload: none, result: result<boolean>() },
+  "settings:set-error-reports": {
+    payload: z.object({ enabled: z.boolean() }),
+    result: result<boolean>(),
+  },
   "settings:open-data-folder": { payload: none, result: result<Outcome>() },
   "shortcuts:toggle-all-windows-visibility": {
     payload: none,

@@ -8,6 +8,7 @@ import {
   type SendChannel,
   type SendParsedPayload,
 } from "@/shared/ipc-channels";
+import { recordStep } from "@/main/error-reports/steps";
 import { logger } from "@/main/logger/logger";
 
 const log = logger.child({ module: "Ipc" });
@@ -54,6 +55,7 @@ function handleChannel<C extends InvokeChannel>({
       logRefused({ channel, issues: parsed.error.issues });
       throw new Error(`Invalid payload on IPC channel ${channel}`);
     }
+    recordStep({ channel, payload: parsed.data });
     return handler(parsed.data);
   });
 }

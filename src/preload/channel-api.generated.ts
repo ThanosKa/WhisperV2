@@ -4,6 +4,8 @@ import { invoke, invokeWith, send, sendWith } from "./channel-call";
 export const channelApi = {
   settings: {
     getAppVersion: invoke("settings:get-app-version"),
+    getErrorReports: invoke("settings:get-error-reports"),
+    setErrorReports: invokeWith("settings:set-error-reports"),
     openDataFolder: invoke("settings:open-data-folder"),
     checkForUpdates: invoke("settings:check-for-updates"),
     installUpdate: invoke("settings:install-update"),

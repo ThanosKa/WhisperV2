@@ -9,6 +9,7 @@ const EnvSchema = z.object({
   SONIOX_WS_URL: z.url().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
   ELECTRON_RENDERER_URL: z.url().optional(),
+  SEND_ERROR_REPORTS_IN_DEV: z.stringbool().default(false),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

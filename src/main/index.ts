@@ -49,11 +49,29 @@ import { logger } from "./logger/logger";
 import { registerIpc } from "./register-ipc";
 import { startDashboard } from "./dashboard/start-dashboard";
 import { whisperAppFetch } from "./whisper-app/whisper-app-fetch";
+import {
+  BUILD_DSN,
+  startDecision,
+  startErrorReports,
+} from "./error-reports/error-reports";
+import { userIdOf } from "./auth/current-user";
+import os from "os";
 
 const log = logger.child({ module: "Main" });
 const shutdownLog = logger.child({ module: "Shutdown" });
 
 const isDevelopment = env.NODE_ENV === "development";
+
+const errorReports = startErrorReports({
+  start: startDecision({
+    isPackaged: app.isPackaged,
+    sendInDev: env.SEND_ERROR_REPORTS_IN_DEV,
+    dsn: BUILD_DSN,
+  }),
+  store: new Store({ name: "error-reports", defaults: { enabled: true } }),
+  homeDir: os.homedir(),
+  log: logger.child({ module: "ErrorReports" }),
+});
 
 const deepLinks = setupDeepLinks({
   app,
@@ -183,7 +201,9 @@ void app.whenReady().then(async () => {
         windows,
       }),
     });
-    auth.subscribe(() => {
+    errorReports.setUserId(userIdOf(auth.currentUser()));
+    auth.subscribe((user) => {
+      errorReports.setUserId(userIdOf(user));
       askService.newChat();
       account.refresh();
     });
@@ -216,6 +236,7 @@ void app.whenReady().then(async () => {
       shortcutsService,
       aiSettings,
       credits,
+      errorReports,
       askService,
       listenService: listen,
       dashboardUrl,

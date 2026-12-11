@@ -1,5 +1,6 @@
 import type { GlobalShortcut } from "electron";
 import type { AskService } from "@/main/ask/ask-service";
+import { recordShortcutStep } from "@/main/error-reports/steps";
 import { logger } from "@/main/logger/logger";
 import type { Direction, Windows } from "@/main/window/window-manager";
 import {
@@ -63,7 +64,11 @@ export function createShortcutsService({
   function bind(action: KeybindAction) {
     const keys = accelerator(KEYBINDS[action]);
     try {
-      if (!globalShortcut.register(keys, onPress[action]))
+      const press = () => {
+        recordShortcutStep({ action });
+        onPress[action]();
+      };
+      if (!globalShortcut.register(keys, press))
         log.warn({ action, accelerator: keys }, "Shortcut held by another app");
     } catch (err) {
       log.error({ err, action, accelerator: keys }, "Shortcut not registered");

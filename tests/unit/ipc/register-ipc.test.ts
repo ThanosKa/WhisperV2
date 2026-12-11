@@ -56,6 +56,7 @@ beforeEach(async () => {
     askService,
     aiSettings,
     credits: { get: () => null },
+    errorReports: { enabled: () => true, setEnabled: ({ enabled }) => enabled },
     listenService,
     dashboardUrl: null,
   });

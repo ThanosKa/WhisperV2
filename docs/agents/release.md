@@ -29,9 +29,13 @@ The feed's minimum must stay `22.0.0`. Without it an older Mac is offered an upd
 ## CI
 
 - `.github/workflows/build.yml` ("Build and Release") never runs on pull requests. On a **push to `main`**, a first job compares `version` in `package.json` with the previous commit. Only when it changed does it build and publish a release, on `macos-latest`, `windows-latest` and `ubuntu-latest` in parallel. macOS runs `pnpm run release:mac`; Windows and Linux run `pnpm run build:all && pnpm exec electron-builder --<os> --publish always`.
-- Secrets: `RELEASE_TOKEN` (as `GH_TOKEN`), `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`. They are repository secrets of `ThanosKa/WhisperV2`, where the workflow runs, not of `ThanosKa/whisper-desktop`, which only receives the releases.
+- Secrets: `RELEASE_TOKEN` (as `GH_TOKEN`), `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `ERROR_REPORTS_DSN` (see Error reports). They are repository secrets of `ThanosKa/WhisperV2`, where the workflow runs, not of `ThanosKa/whisper-desktop`, which only receives the releases.
 - `.github/workflows/ci.yml` ("CI", `ubuntu-latest`) runs on pull requests only. Into `dev`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`. Into `main`: `pnpm check`, `pnpm test:integration`, `pnpm build`. It never runs on a push and never runs the Electron suite.
 - Node comes from `.nvmrc`; pnpm from `packageManager` in `package.json`.
+
+## Error reports
+
+A release build sends error reports only if it was built with the DSN of the Better Stack Errors app "Whisper Desktop" (personal team; the app's Ingest tab, `https://<token>@<host>/<app id>`). electron-vite bakes `MAIN_VITE_ERROR_REPORTS_DSN` into `out/main/` at build time; `build.yml` passes it from the repository secret `ERROR_REPORTS_DSN` to all three builds. A build without it sends nothing and logs `Error reports are off in this build` (`reason: "no-dsn"`) once at start. For a local build, put `MAIN_VITE_ERROR_REPORTS_DSN=...` in `.env` or the shell. `pnpm dev` sends nothing unless `.env` also sets `SEND_ERROR_REPORTS_IN_DEV=true`. Source maps are not uploaded.
 
 ## Where releases go
 

@@ -1,24 +1,13 @@
 "use client";
 
-import Image from "next/image";
+import { type LucideIcon } from "lucide-react";
 
 export function SidebarIcon({
-  icon,
-  alt,
-  className = "h-[18px] w-[18px] transition-transform duration-200",
+  icon: Icon,
+  className = "size-[18px] text-sidebar-foreground transition-transform duration-200",
 }: {
-  icon: string;
-  alt: string;
-  className?: string | undefined;
+  icon: LucideIcon;
+  className?: string;
 }) {
-  return (
-    <Image
-      src={icon}
-      alt={alt}
-      width={18}
-      height={18}
-      className={className}
-      loading="lazy"
-    />
-  );
+  return <Icon aria-hidden="true" strokeWidth={1.5} className={className} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import Image from "next/image";
+import { Activity, BookOpen, PanelLeft, Search, Settings } from "lucide-react";
 import { useState } from "react";
 import { useSignIn } from "@/lib/signed-in-user";
 import { normalizePathname } from "@/lib/path";
@@ -19,11 +19,11 @@ type SidebarProps = {
   onSearchClick?: () => void;
 };
 
-export const Sidebar = ({
+export function Sidebar({
   isCollapsed,
   onToggle,
   onSearchClick,
-}: SidebarProps) => {
+}: SidebarProps) {
   const pathname = usePathname();
   const normalizedPath = normalizePathname(pathname);
   const router = useRouter();
@@ -52,27 +52,27 @@ export const Sidebar = ({
       kind: "action",
       name: "Search",
       action: onSearchClick,
-      icon: "/search.svg",
+      icon: Search,
       ariaLabel: "Open search",
     },
     {
       kind: "link",
       name: "My Activity",
       href: "/activity",
-      icon: "/activity.svg",
+      icon: Activity,
       ariaLabel: "View my activity",
     },
     {
       kind: "link",
       name: "Personalize",
       href: "/personalize",
-      icon: "/book.svg",
+      icon: BookOpen,
       ariaLabel: "Personalization settings",
     },
     {
       kind: "settings",
       name: "Settings",
-      icon: "/setting.svg",
+      icon: Settings,
       ariaLabel: "Settings menu",
     },
   ];
@@ -117,11 +117,9 @@ export const Sidebar = ({
               className="absolute inset-0 flex items-center justify-center rounded-md text-ink-subtle opacity-0 scale-90 transition-all duration-300 ease-out hover:text-ink-body group-hover:opacity-100 group-hover:scale-100 focus:outline-hidden"
               aria-label="Open sidebar"
             >
-              <Image
-                src="/unfold.svg"
-                alt="Open"
-                width={18}
-                height={18}
+              <PanelLeft
+                aria-hidden="true"
+                strokeWidth={1.5}
                 className="h-4.5 w-4.5"
               />
             </button>
@@ -137,12 +135,10 @@ export const Sidebar = ({
               className="h-6 w-6 rounded-sm p-1 text-ink-subtle transition-colors hover:bg-sidebar-hover hover:text-ink-body focus:outline-hidden"
               aria-label="Close sidebar"
             >
-              <Image
-                src="/unfold.svg"
-                alt="Close"
-                width={16}
-                height={16}
-                className="transform rotate-180"
+              <PanelLeft
+                aria-hidden="true"
+                strokeWidth={1.5}
+                className="h-4 w-4 rotate-180"
               />
             </button>
           </>
@@ -178,11 +174,9 @@ export const Sidebar = ({
             aria-label="Open sidebar"
           >
             <div className="w-[36px] h-[36px] flex items-center justify-center bg-sidebar-hover rounded-sidebar-toggle">
-              <Image
-                src="/unfold.svg"
-                alt="Open"
-                width={18}
-                height={18}
+              <PanelLeft
+                aria-hidden="true"
+                strokeWidth={1.5}
                 className="h-4.5 w-4.5"
               />
             </div>
@@ -230,4 +224,4 @@ export const Sidebar = ({
       </div>
     </nav>
   );
-};
+}

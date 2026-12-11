@@ -102,42 +102,40 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
     <>
       <div className="min-h-screen bg-linear-to-br from-session-canvas via-info-wash/30 to-session-well text-session-ink">
         <div className="mx-auto flex max-w-4xl flex-col gap-10 px-6 pb-16 pt-8">
-          <section className="rounded-lg border border-session-line bg-surface px-6 py-6">
-            <div className="space-y-8">
-              <SessionHeader
-                session={session}
-                deleting={sessionDelete.deletingId !== null}
-                onDelete={() => sessionDelete.ask(session.id)}
-                onRenamed={(renamed) =>
-                  setLoad({
-                    kind: "loaded",
-                    details: { ...details, session: renamed },
-                  })
-                }
-                onNotFound={() => setLoad({ kind: "notFound" })}
-              />
+          <section className="space-y-8 rounded-lg border border-session-line bg-surface px-6 py-6">
+            <SessionHeader
+              session={session}
+              deleting={sessionDelete.deletingId !== null}
+              onDelete={() => sessionDelete.ask(session.id)}
+              onRenamed={(renamed) =>
+                setLoad({
+                  kind: "loaded",
+                  details: { ...details, session: renamed },
+                })
+              }
+              onNotFound={() => setLoad({ kind: "notFound" })}
+            />
 
-              {isMeeting &&
-                (transcripts.length > 0 || askMessages.length > 0) && (
-                  <div>
-                    <TranscriptViewer
-                      onClick={() => setShowTranscriptSidebar(true)}
-                      transcriptCount={transcripts.length}
-                      messageCount={pairs.length}
-                    />
-                  </div>
-                )}
-
-              {isMeeting && (
-                <SessionSummary
-                  isActiveSession={isActiveSession}
-                  insights={details.insights}
-                  summary={details.summary}
-                />
+            {isMeeting &&
+              (transcripts.length > 0 || askMessages.length > 0) && (
+                <div>
+                  <TranscriptViewer
+                    onClick={() => setShowTranscriptSidebar(true)}
+                    transcriptCount={transcripts.length}
+                    messageCount={pairs.length}
+                  />
+                </div>
               )}
 
-              {askMessages.length > 0 && <QaList pairs={pairs} />}
-            </div>
+            {isMeeting && (
+              <SessionSummary
+                isActiveSession={isActiveSession}
+                insights={details.insights}
+                summary={details.summary}
+              />
+            )}
+
+            {askMessages.length > 0 && <QaList pairs={pairs} />}
           </section>
         </div>
       </div>

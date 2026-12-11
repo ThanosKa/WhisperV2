@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ShieldCheck, User, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { normalizePathname } from "@/lib/path";
@@ -11,7 +12,7 @@ type SettingsTab = {
   name: string;
   heading: string;
   href: string;
-  icon: string;
+  icon: LucideIcon;
   ariaLabel: string;
   matchStrategy?: "exact" | "startsWith";
 };
@@ -25,7 +26,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
     name: "Personal Profile",
     heading: "Personal Settings",
     href: "/settings",
-    icon: "/user.svg",
+    icon: User,
     ariaLabel: "Personal profile settings",
     matchStrategy: "exact",
   },
@@ -34,7 +35,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
     name: "Data & Privacy",
     heading: "Data & Privacy",
     href: "/settings/privacy",
-    icon: "/privacy.svg",
+    icon: ShieldCheck,
     ariaLabel: "Data and privacy settings",
   },
 ];

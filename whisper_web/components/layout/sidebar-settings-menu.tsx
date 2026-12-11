@@ -50,8 +50,7 @@ export function SidebarSettingsMenu({
               >
                 <SidebarIcon
                   icon={subItem.icon}
-                  alt={`${subItem.name} icon`}
-                  className="h-4 w-4 shrink-0"
+                  className="size-4 shrink-0 text-sidebar-foreground"
                 />
                 <span className="whitespace-nowrap">{subItem.name}</span>
               </Link>

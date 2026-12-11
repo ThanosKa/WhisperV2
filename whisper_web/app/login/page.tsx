@@ -7,13 +7,11 @@ import { CouldNotReachDesktop, GoTo, useSignIn } from "@/lib/signed-in-user";
 function Welcome({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-canvas flex flex-col items-center justify-center">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-ink">Welcome to Whisper</h1>
-      </div>
-      <div className="w-full max-w-sm">
-        <div className="bg-surface p-8 rounded-lg shadow-md border border-line">
-          {children}
-        </div>
+      <h1 className="mb-8 text-center text-3xl font-bold text-ink">
+        Welcome to Whisper
+      </h1>
+      <div className="w-full max-w-sm rounded-lg border border-line bg-surface p-8 shadow-md">
+        {children}
       </div>
     </div>
   );

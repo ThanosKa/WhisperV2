@@ -21,6 +21,34 @@ const getGreeting = () => {
   return "Good evening";
 };
 
+function ActivityTabs({
+  active,
+  onPick,
+}: {
+  active: ActivityTab;
+  onPick: (tab: ActivityTab) => void;
+}) {
+  return (
+    <div className="mb-8 flex justify-center">
+      <div className="rounded-lg bg-well p-1">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => onPick(tab.id)}
+            className={`rounded-md px-6 py-2 font-medium transition-colors ${
+              active === tab.id
+                ? "bg-surface text-ink shadow-xs"
+                : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ActivityPage() {
   const userInfo = useSignedInUser();
   const activity = useActivitySessions();
@@ -43,23 +71,7 @@ export default function ActivityPage() {
             Your Past Activity
           </h2>
 
-          <div className="flex justify-center mb-8">
-            <div className="bg-well p-1 rounded-lg">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => activity.setActiveTab(tab.id)}
-                  className={`px-6 py-2 rounded-md font-medium transition-colors ${
-                    activeTab === tab.id
-                      ? "bg-surface text-ink shadow-xs"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ActivityTabs active={activeTab} onPick={activity.setActiveTab} />
 
           <SessionList
             type={activeTab}

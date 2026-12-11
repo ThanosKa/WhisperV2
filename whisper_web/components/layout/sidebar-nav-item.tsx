@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarIcon } from "./sidebar-icon";
 import { SidebarSettingsMenu } from "./sidebar-settings-menu";
@@ -14,18 +14,18 @@ export type NavigationItem =
   | {
       kind: "action";
       name: string;
-      icon: string;
+      icon: LucideIcon;
       ariaLabel: string;
       action: (() => void) | undefined;
     }
   | {
       kind: "link";
       name: string;
-      icon: string;
+      icon: LucideIcon;
       ariaLabel: string;
       href: string;
     }
-  | { kind: "settings"; name: string; icon: string; ariaLabel: string };
+  | { kind: "settings"; name: string; icon: LucideIcon; ariaLabel: string };
 
 const BASE_BUTTON_CLASSES = `
       group flex items-center rounded-lg px-[12px] py-[10px] text-[14px] text-sidebar-foreground w-full relative
@@ -76,7 +76,7 @@ export function SidebarNavItem({
           style={{ willChange: "background-color, color" }}
         >
           <div className="shrink-0 flex items-center justify-center w-5 h-5">
-            <SidebarIcon icon={item.icon} alt={`${item.name} icon`} />
+            <SidebarIcon icon={item.icon} />
           </div>
 
           <div
@@ -108,7 +108,7 @@ export function SidebarNavItem({
           style={{ willChange: "background-color, color" }}
         >
           <div className="shrink-0 flex items-center justify-center w-5 h-5">
-            <SidebarIcon icon={item.icon} alt={`${item.name} icon`} />
+            <SidebarIcon icon={item.icon} />
           </div>
 
           <div
@@ -158,7 +158,7 @@ export function SidebarNavItem({
         style={{ willChange: "background-color, color" }}
       >
         <div className="shrink-0 flex items-center justify-center w-5 h-5">
-          <SidebarIcon icon={item.icon} alt={`${item.name} icon`} />
+          <SidebarIcon icon={item.icon} />
         </div>
 
         <div

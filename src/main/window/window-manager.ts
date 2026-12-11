@@ -1,4 +1,4 @@
-import { BrowserWindow, screen, app, shell } from "electron";
+import { BrowserWindow, app, screen } from "electron";
 import type {
   BrowserWindowConstructorOptions,
   Display,
@@ -6,819 +6,96 @@ import type {
 } from "electron";
 import path from "node:path";
 import { env } from "@/main/config/env";
-import { logger } from "@/main/logger/logger";
 import { sendEvent } from "@/main/ipc/send-event";
+import { logger } from "@/main/logger/logger";
 import type {
   EventArgs,
   EventChannel,
   HeaderKind,
 } from "@/shared/ipc-channels";
-import { apiBaseUrlArgument } from "@/shared/preload-arguments";
 import type { DisplayList, Outcome } from "@/shared/ipc-types";
-import { WindowAnimator } from "./window-animator";
-import { WINDOW_CATALOG } from "./window-catalog";
+import { apiBaseUrlArgument } from "@/shared/preload-arguments";
 import {
   FEATURE_WINDOW_NAMES,
-  isWindowName,
   type FeatureWindowName,
   type WindowName,
 } from "@/shared/window-name";
-import * as layout from "./window-layout";
-import type { Direction, Position, WindowLayout } from "./window-layout";
+import { createMotion } from "./motion";
+import {
+  carriedToScreen,
+  fittedHeight,
+  keptOnScreen,
+  panelFrames,
+  planSpot,
+  resizedHeader,
+  settingsSpot,
+  snappedHeader,
+  startingHeader,
+  steppedHeader,
+  toastFrame,
+  type Direction,
+  type PanelFrames,
+  type Point,
+  type Size,
+} from "./placement";
+import { WINDOW_CATALOG } from "./window-catalog";
 import { loadPage, pageLocation } from "./window-pages";
 import { createWindowRegistry } from "./window-registry";
 
 const log = logger.child({ module: "WindowManager" });
 
-const PRELOAD_PATH = path.join(__dirname, "../preload/preload.js");
-const HIDE_DELAY_MS = 200;
+const PRELOAD = path.join(__dirname, "../preload/preload.js");
+const POPOVER_LINGER_MS = 200;
+const SCREENSHOT_PAINT_MS = 100;
 const SCREENSHOT_SIZE = { width: 400, height: 300 };
 
-type Visibility = { listen?: boolean; ask?: boolean };
-type Timer = ReturnType<typeof setTimeout>;
+type Panel = "listen" | "ask";
+type Popover = "settings" | "plan" | "screenshot";
+type StrandedSession = EventArgs["recovery:show-toast"][0];
 
-let isContentProtectionOn = true;
-const lastVisibleWindows = new Set<WindowName>(["header"]);
-let currentHeaderState: HeaderKind | null = null;
+const PANELS = ["ask", "listen"] as const satisfies readonly Panel[];
+const PANEL_ENTRY: Record<Panel, Point> = {
+  listen: { x: -50, y: 0 },
+  ask: { x: 0, y: -20 },
+};
+const MAIN_WINDOWS: FeatureWindowName[] = ["listen", "ask", "settings", "plan"];
+
+export type OverlayHooks = {
+  registerShortcuts: () => void;
+  closeAskIfEmpty: () => void;
+};
 
 const registry = createWindowRegistry();
-const animator = new WindowAnimator((name) => registry.get(name));
-const hideTimers = new Map<FeatureWindowName, Timer>();
+const motion = createMotion();
+const lingering = new Map<Popover, NodeJS.Timeout>();
 
-const failureReason = (e: unknown): string =>
-  (e instanceof Error && e.message) || "unknown";
+let hooks: OverlayHooks | null = null;
+let headerKind: HeaderKind | null = null;
+let contentProtected = true;
+let shownBeforeHide: WindowName[] = ["header"];
 
-const displayNearest = (bounds: Rectangle): Display =>
+const failure = (err: unknown): Outcome => ({
+  success: false,
+  error: (err instanceof Error && err.message) || "unknown",
+});
+
+const displayAt = (frame: Rectangle): Display =>
   screen.getDisplayNearestPoint({
-    x: bounds.x + bounds.width / 2,
-    y: bounds.y + bounds.height / 2,
+    x: frame.x + frame.width / 2,
+    y: frame.y + frame.height / 2,
   });
 
-const displayOf = (win: BrowserWindow | null): Display =>
-  win ? displayNearest(win.getBounds()) : screen.getPrimaryDisplay();
-
-function notifyWindowVisibility({
-  name,
-  visible,
-}: {
-  name: WindowName;
-  visible: boolean;
-}) {
-  if (name !== "listen") return;
-  const header = registry.get("header");
-  if (!header) return;
-  try {
-    sendEvent({
-      webContents: header.webContents,
-      channel: "listen:window-visibility",
-      args: [visible],
-    });
-  } catch (e) {
-    log.warn({ err: e, name }, "Failed to notify window visibility");
-  }
-}
-
-function cancelHide(name: FeatureWindowName) {
-  const timer = hideTimers.get(name);
-  if (timer) clearTimeout(timer);
-  hideTimers.delete(name);
-}
-
-function scheduleHide({
-  name,
-  win,
-}: {
-  name: FeatureWindowName;
-  win: BrowserWindow;
-}) {
-  cancelHide(name);
-  hideTimers.set(
-    name,
-    setTimeout(() => {
-      hideTimers.delete(name);
-      if (win.isDestroyed()) return;
-      win.setAlwaysOnTop(false);
-      win.hide();
-    }, HIDE_DELAY_MS),
-  );
-}
-
-function bringToFront(win: BrowserWindow) {
-  win.show();
-  win.setAlwaysOnTop(true);
-  win.moveTop();
-}
-
-function visibleFeatureWindows(): Visibility {
-  const visible: Visibility = {};
-  if (registry.get("listen")?.isVisible()) visible.listen = true;
-  if (registry.get("ask")?.isVisible()) visible.ask = true;
-  return visible;
-}
-
-function featureLayout({
-  visibility,
-  header,
-}: {
-  visibility: Visibility;
-  header?: Rectangle;
-}): WindowLayout {
-  const headerBounds = header ?? registry.get("header")?.getBounds();
-  if (!headerBounds) return {};
-  const sizeIf = (name: "ask" | "listen") =>
-    (visibility[name] && registry.get(name)?.getBounds()) || null;
-  return layout.featureWindowLayout({
-    header: headerBounds,
-    workArea: displayNearest(headerBounds).workArea,
-    ask: sizeIf("ask"),
-    listen: sizeIf("listen"),
-  });
-}
-
-function updateChildWindowLayouts(animated = true) {
-  const visibility = visibleFeatureWindows();
-  if (Object.keys(visibility).length === 0) return;
-  animator.animateLayout({ layout: featureLayout({ visibility }), animated });
-}
-
-function positionOnDisplay({
-  win,
-  displayId,
-}: {
-  win: BrowserWindow;
-  displayId: number;
-}): Position | null {
-  const target = screen.getAllDisplays().find((d) => d.id === displayId);
-  if (!target) return null;
-  const bounds = win.getBounds();
-  const current = displayNearest(bounds);
-  if (current.id === target.id) return { x: bounds.x, y: bounds.y };
-  return layout.positionOnDisplay({
-    bounds,
-    from: current.workArea,
-    to: target.workArea,
-  });
-}
-
-const showSettingsWindow = () => {
-  handleWindowVisibilityRequest({ name: "settings", shouldBeVisible: true });
-};
-
-const hideSettingsWindow = () => {
-  handleWindowVisibilityRequest({ name: "settings", shouldBeVisible: false });
-};
-
-const showScreenshot = ({
-  win,
-  position,
-}: {
-  win: BrowserWindow;
-  position: Position | undefined;
-}) => {
-  if (position) {
-    win.setBounds({ x: position.x, y: position.y, ...SCREENSHOT_SIZE });
-  }
-  bringToFront(win);
-};
-
-const showScreenshotWindow = ({
-  base64Data,
-  position,
-}: {
-  base64Data: string;
-  position?: Position | undefined;
-}) => {
-  const screenshotWin = registry.get("screenshot");
-  if (!screenshotWin) {
-    const header = registry.get("header");
-    if (!header) return;
-    const created = createFeatureWindow({ header, name: "screenshot" });
-    created.webContents.once("did-finish-load", () => {
-      if (!created.isDestroyed())
-        sendEvent({
-          webContents: created.webContents,
-          channel: "screenshot:data",
-          args: [base64Data],
-        });
-    });
-    setTimeout(() => {
-      const win = registry.get("screenshot");
-      if (win) showScreenshot({ win, position });
-    }, 100);
-    return;
-  }
-
-  cancelHide("screenshot");
-  sendEvent({
-    webContents: screenshotWin.webContents,
-    channel: "screenshot:data",
-    args: [base64Data],
-  });
-  showScreenshot({ win: screenshotWin, position });
-};
-
-const hideScreenshotWindow = () => {
-  const win = registry.get("screenshot");
-  if (win) scheduleHide({ name: "screenshot", win });
-};
-
-const cancelHideScreenshotWindow = () => cancelHide("screenshot");
-
-const hidePlanWindow = () => {
-  const win = registry.get("plan");
-  if (win) scheduleHide({ name: "plan", win });
-};
-
-const cancelHidePlanWindow = () => cancelHide("plan");
-
-const showPlanWindow = (visible: boolean) => {
-  const plan = registry.get("plan");
-  if (!plan) {
-    log.warn("Plan window not found or destroyed");
-    return;
-  }
-  if (!visible) {
-    hidePlanWindow();
-    return;
-  }
-
-  cancelHide("plan");
-  const header = registry.get("header");
-  if (!header) {
-    log.warn("Could not calculate plan window position");
-    return;
-  }
-  const pos = layout.planPosition({
-    header: header.getBounds(),
-    plan: plan.getBounds(),
-    workArea: displayOf(header).workArea,
-  });
-  plan.setPosition(pos.x, pos.y);
-  plan.showInactive();
-  plan.setAlwaysOnTop(true);
-  plan.moveTop();
-};
-
-const showRecoveryToastIn = ({
-  win,
-  sessionInfo,
-  headerBounds,
-}: {
-  win: BrowserWindow;
-  sessionInfo: EventArgs["recovery:show-toast"][0];
-  headerBounds: Rectangle | undefined;
-}) => {
-  const header = headerBounds ?? registry.get("header")?.getBounds();
-  if (header) win.setBounds(layout.recoveryToastBounds({ header }));
-  sendEvent({
-    webContents: win.webContents,
-    channel: "recovery:show-toast",
-    args: [sessionInfo],
-  });
-  bringToFront(win);
-};
-
-const showRecoveryToast = ({
-  sessionInfo,
-  headerBounds,
-}: {
-  sessionInfo: EventArgs["recovery:show-toast"][0];
-  headerBounds?: Rectangle | undefined;
-}) => {
-  const toastWin = registry.get("recoveryToast");
-  if (toastWin) {
-    showRecoveryToastIn({ win: toastWin, sessionInfo, headerBounds });
-    return;
-  }
-  const header = registry.get("header");
-  if (!header) return;
-  const created = createFeatureWindow({ header, name: "recoveryToast" });
-  created.webContents.once("did-finish-load", () => {
-    if (created.isDestroyed()) return;
-    showRecoveryToastIn({ win: created, sessionInfo, headerBounds });
-  });
-};
-
-const moveWindowStep = (direction: Direction) => {
-  const header = registry.get("header");
-  if (!header) return;
-  const bounds = header.getBounds();
-  const targetPosition = layout.stepPosition({
-    header: bounds,
-    direction,
-    workArea: displayOf(header).workArea,
-  });
-  const childLayout = featureLayout({
-    visibility: visibleFeatureWindows(),
-    header: { ...bounds, ...targetPosition },
-  });
-
-  animator.animateWindowPosition({ win: header, targetPosition });
-  animator.animateLayout({ layout: childLayout });
-};
-
-const moveToEdge = ({ direction }: { direction: Direction }) => {
-  const header = registry.get("header");
-  if (!header) return;
-  animator.animateWindowPosition({
-    win: header,
-    targetPosition: layout.edgePosition({
-      header: header.getBounds(),
-      direction,
-      workArea: displayOf(header).workArea,
-    }),
-    onComplete: () => updateChildWindowLayouts(true),
-  });
-};
-
-const moveHeaderToDisplay = ({ displayId }: { displayId: number }) => {
-  const header = registry.get("header");
-  if (!header) return;
-  const targetPosition = positionOnDisplay({ win: header, displayId });
-  if (!targetPosition) return;
-  animator.animateWindowPosition({
-    win: header,
-    targetPosition,
-    onComplete: () => updateChildWindowLayouts(true),
-  });
-};
-
-function animateResize({
-  win,
-  targetBounds,
-}: {
-  win: BrowserWindow;
-  targetBounds: Rectangle;
-}) {
-  const wasResizable = win.isResizable();
-  if (!wasResizable) win.setResizable(true);
-
-  animator.animateWindowBounds({
-    win,
-    targetBounds,
-    onComplete: () => {
-      if (!wasResizable) win.setResizable(false);
-      updateChildWindowLayouts(true);
-    },
-  });
-}
-
-const resizeHeaderWindow = ({
-  width,
-  height,
-}: {
-  width: number;
-  height: number;
-}) => {
-  const header = registry.get("header");
-  if (!header || animator.isAnimating) return;
-  animateResize({
-    win: header,
-    targetBounds: layout.headerResize({
-      header: header.getBounds(),
-      workArea: displayOf(header).workArea,
-      width,
-      height,
-    }),
-  });
-};
-
-const getHeaderPosition = (): Rectangle =>
-  registry.get("header")?.getBounds() ?? { x: 0, y: 0, width: 0, height: 0 };
-
-const moveHeaderTo = ({ newX, newY }: { newX: number; newY: number }) => {
-  const header = registry.get("header");
-  if (!header) return;
-  const position = layout.clampToWorkArea({
-    position: { x: newX, y: newY },
-    size: header.getBounds(),
-    workArea: displayOf(header).workArea,
-  });
-  header.setPosition(position.x, position.y);
-};
-
-const adjustWindowHeight = ({
-  winName,
-  targetHeight,
-}: {
-  winName: WindowName;
-  targetHeight: number;
-}) => {
-  const win = registry.get(winName);
-  if (!win) return;
-  animateResize({
-    win,
-    targetBounds: layout.heightAdjustment({
-      bounds: win.getBounds(),
-      targetHeight,
-      minHeight: win.getMinimumSize()[1] ?? 0,
-      maxHeight: win.getMaximumSize()[1] ?? 0,
-      workArea: displayOf(win).workArea,
-      header: registry.get("header")?.getBounds() ?? null,
-    }),
-  });
-};
-
-function setWindowVisibility({
-  name,
-  visible,
-}: {
-  name: string;
-  visible: boolean;
-}): Outcome {
-  try {
-    if (!isWindowName(name)) {
-      log.warn({ name }, "Window not found or destroyed");
-      return { success: true };
-    }
-    handleWindowVisibilityRequest({ name, shouldBeVisible: visible });
-    return { success: true };
-  } catch (e) {
-    log.error({ err: e, name }, "Failed to set window visibility");
-    return { success: false, error: failureReason(e) };
-  }
-}
-
-function isWindowVisible(name: string): boolean {
-  return isWindowName(name) && (registry.get(name)?.isVisible() ?? false);
-}
-
-function changeAllWindowsVisibility({
-  targetVisibility,
-}: {
-  targetVisibility: boolean;
-}) {
-  const header = registry.get("header");
-  if (!header || header.isVisible() === targetVisibility) return;
-
-  if (targetVisibility) {
-    for (const name of lastVisibleWindows) {
-      const win = registry.get(name);
-      if (!win) continue;
-      win.show();
-      notifyWindowVisibility({ name, visible: true });
-    }
-    return;
-  }
-
-  lastVisibleWindows.clear();
-  for (const name of registry.names()) {
-    if (registry.get(name)?.isVisible()) lastVisibleWindows.add(name);
-  }
-  for (const name of lastVisibleWindows) {
-    if (name === "header") continue;
-    const win = registry.get(name);
-    if (!win) continue;
-    win.hide();
-    notifyWindowVisibility({ name, visible: false });
-  }
-  header.hide();
-}
-
-const slideOffset = ({
-  name,
-  bounds,
-}: {
-  name: "listen" | "ask";
-  bounds: Rectangle;
-}): Rectangle =>
-  name === "listen"
-    ? { ...bounds, x: bounds.x - 50 }
-    : { ...bounds, y: bounds.y - 20 };
-
-function showFeatureWindow({
-  name,
-  win,
-}: {
-  name: "listen" | "ask";
-  win: BrowserWindow;
-}) {
-  const other = name === "listen" ? "ask" : "listen";
-  const targetLayout = featureLayout({
-    visibility: {
-      [name]: true,
-      [other]: registry.get(other)?.isVisible() ?? false,
-    },
-  });
-  const targetBounds = targetLayout[name];
-  if (!targetBounds) return;
-
-  win.setOpacity(0);
-  win.setBounds(slideOffset({ name, bounds: targetBounds }));
-  win.show();
-
-  animator.fade({ win, to: 1 });
-  animator.animateLayout({ layout: targetLayout });
-  notifyWindowVisibility({ name, visible: true });
-}
-
-function hideFeatureWindow({
-  name,
-  win,
-}: {
-  name: "listen" | "ask";
-  win: BrowserWindow;
-}) {
-  const other = name === "listen" ? "ask" : "listen";
-  const otherLayout = featureLayout({
-    visibility: { [other]: registry.get(other)?.isVisible() ?? false },
-  });
-
-  animator.fade({
-    win,
-    to: 0,
-    onComplete: () => {
-      win.hide();
-      notifyWindowVisibility({ name, visible: false });
-    },
-  });
-  animator.animateWindowPosition({
-    win,
-    targetPosition: slideOffset({ name, bounds: win.getBounds() }),
-  });
-  animator.animateLayout({ layout: otherLayout });
-}
-
-function handleWindowVisibilityRequest({
-  name,
-  shouldBeVisible,
-}: {
-  name: WindowName;
-  shouldBeVisible: boolean;
-}) {
-  log.info({ name, shouldBeVisible }, "Request: set window visibility");
-  const win = registry.get(name);
-  if (!win) {
-    log.warn({ name }, "Window not found or destroyed");
-    return;
-  }
-
-  if (name === "settings") {
-    if (!shouldBeVisible) {
-      scheduleHide({ name, win });
-      return;
-    }
-    cancelHide(name);
-    const header = registry.get("header");
-    if (!header) {
-      log.warn("Could not calculate settings window position");
-      return;
-    }
-    win.setBounds(
-      layout.settingsPosition({
-        header: header.getBounds(),
-        settings: win.getBounds(),
-        workArea: displayOf(header).workArea,
-      }),
-    );
-    bringToFront(win);
-    return;
-  }
-
-  if (win.isVisible() === shouldBeVisible) {
-    notifyWindowVisibility({ name, visible: shouldBeVisible });
-    return;
-  }
-
-  if (name === "listen" || name === "ask") {
-    if (shouldBeVisible) showFeatureWindow({ name, win });
-    else hideFeatureWindow({ name, win });
-  }
-}
-
-const setContentProtection = (status: boolean) => {
-  isContentProtectionOn = status;
-  log.info({ enabled: isContentProtectionOn }, "Content protection toggled");
-  for (const name of registry.names()) {
-    registry.get(name)?.setContentProtection(isContentProtectionOn);
-  }
-};
-
-const getContentProtectionStatus = () => isContentProtectionOn;
-
-const toggleContentProtection = () => {
-  const newStatus = !getContentProtectionStatus();
-  setContentProtection(newStatus);
-  return newStatus;
-};
-
-const openPersonalizePage = ({
-  dashboardUrl,
-}: {
-  dashboardUrl: string | null;
-}) => {
-  if (!dashboardUrl) {
-    log.warn("Dashboard not started, not opening the personalization page");
-    return;
-  }
-  const personalizeUrl = `${dashboardUrl}/personalize`;
-  void shell.openExternal(personalizeUrl);
-  log.info({ personalizeUrl }, "Opening personalization page");
-};
-
-function listDisplays(): DisplayList {
-  try {
-    const primaryId = screen.getPrimaryDisplay().id;
-    const displays = screen.getAllDisplays().map((d, index) => ({
-      id: d.id,
-      name: `Monitor ${index + 1}${d.id === primaryId ? " (Primary)" : ""}`,
-      isPrimary: d.id === primaryId,
-      bounds: d.bounds,
-      workArea: d.workArea,
-      scaleFactor: d.scaleFactor,
-    }));
-    return { currentDisplayId: displayOf(registry.get("header")).id, displays };
-  } catch (e) {
-    log.error({ err: e }, "Failed to list displays");
-    return { currentDisplayId: null, displays: [] };
-  }
-}
-
-function moveToDisplay(displayId: number): Outcome {
-  try {
-    moveHeaderToDisplay({ displayId });
-    return { success: true };
-  } catch (e) {
-    log.error({ err: e, displayId }, "Failed to move to display");
-    return { success: false, error: failureReason(e) };
-  }
-}
-
-function createWindow({
-  name,
-  options,
-}: {
-  name: WindowName;
-  options: BrowserWindowConstructorOptions;
-}): BrowserWindow {
-  const spec = WINDOW_CATALOG[name];
-  const win = new BrowserWindow({
-    ...spec.options,
-    ...options,
-    webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true,
-      preload: PRELOAD_PATH,
-      additionalArguments: [apiBaseUrlArgument(env.API_BASE_URL)],
-      ...spec.webPreferences,
-    },
-  });
-  win.setContentProtection(isContentProtectionOn);
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  if (process.platform === "darwin") win.setWindowButtonVisibility(false);
-
-  const location = pageLocation({
-    page: spec,
-    rendererUrl: env.ELECTRON_RENDERER_URL,
-  });
-  loadPage({ win, location }).catch((err: unknown) =>
-    log.error(
-      { err, window: name, location },
-      "Failed to load the window page",
-    ),
-  );
-  if (spec.devTools && !app.isPackaged) {
-    win.webContents.openDevTools({ mode: "detach" });
-  }
-  registry.add({ name, win });
-  return win;
-}
-
-function createFeatureWindow({
-  header,
-  name,
-}: {
-  header: BrowserWindow;
-  name: FeatureWindowName;
-}): BrowserWindow {
-  const open = registry.get(name);
-  if (open) return open;
-
-  const win = createWindow({
-    name,
-    options: WINDOW_CATALOG[name].parent === "header" ? { parent: header } : {},
-  });
-  if (name === "ask") {
-    win.on("blur", () => {
-      const focused = BrowserWindow.getFocusedWindow();
-      if (!focused || !registry.includes(focused)) askService?.closeIfEmpty();
-    });
-  }
-  return win;
-}
-
-const DEFAULT_FEATURE_WINDOWS: FeatureWindowName[] = [
-  "listen",
-  "ask",
-  "settings",
-  "plan",
-];
-
-function createFeatureWindows({
-  header,
-  names = DEFAULT_FEATURE_WINDOWS,
-}: {
-  header: BrowserWindow;
-  names?: FeatureWindowName[];
-}) {
-  for (const name of names) createFeatureWindow({ header, name });
-}
-
-function destroyFeatureWindows() {
-  for (const name of FEATURE_WINDOW_NAMES) {
-    cancelHide(name);
-    registry.get(name)?.destroy();
-    registry.remove(name);
-  }
-}
-
-type WindowsDependencies = {
-  shortcuts: { registerShortcuts: () => void };
-  ask: { closeIfEmpty: () => void };
-};
-let shortcuts: WindowsDependencies["shortcuts"] | null = null;
-let askService: WindowsDependencies["ask"] | null = null;
-
-function createWindows(dependencies: WindowsDependencies) {
-  shortcuts = dependencies.shortcuts;
-  askService = dependencies.ask;
-
-  const header = createWindow({
-    name: "header",
-    options: layout.initialHeaderBounds({
-      workArea: screen.getPrimaryDisplay().workArea,
-    }),
-  });
-
-  header.on("moved", () => {
-    if (animator.isAnimating) return;
-    updateChildWindowLayouts(false);
-  });
-  header.webContents.once("dom-ready", () => {
-    shortcuts?.registerShortcuts();
-  });
-
-  if (currentHeaderState === "main") {
-    createFeatureWindows({
-      header,
-      names: ["listen", "ask", "settings", "plan", "recoveryToast"],
-    });
-  }
-
-  header.on("resize", () => updateChildWindowLayouts(false));
-}
-
-function watchDisplays() {
-  screen.on("display-removed", (_event, oldDisplay) => {
-    log.info({ displayId: oldDisplay.id }, "Display removed");
-    const header = registry.get("header");
-    if (!header || displayOf(header).id !== oldDisplay.id) return;
-
-    const position = positionOnDisplay({
-      win: header,
-      displayId: screen.getPrimaryDisplay().id,
-    });
-    if (!position) return;
-    header.setPosition(position.x, position.y, false);
-    updateChildWindowLayouts(false);
-  });
-
-  screen.on("display-metrics-changed", () => {
-    updateChildWindowLayouts(false);
-  });
-}
-
-const handleHeaderStateChanged = (state: HeaderKind) => {
-  log.info({ state }, "Header state changed");
-  currentHeaderState = state;
-
-  if (state === "main") {
-    const header = registry.get("header");
-    if (header) createFeatureWindows({ header });
-  } else {
-    destroyFeatureWindows();
-  }
-  log.info("Reregistering shortcuts due to header state change");
-  shortcuts?.registerShortcuts();
-};
-
-function forceShowPermissionOnboarding(): Outcome {
-  try {
-    const header = registry.get("header");
-    if (!header) {
-      return { success: false, error: "Header window not available" };
-    }
-    sendEvent({
-      webContents: header.webContents,
-      channel: "settings:show-permission-onboarding",
-      args: [],
-    });
-    return { success: true };
-  } catch (e) {
-    log.error({ err: e }, "Failed to force show permission onboarding");
-    return { success: false, error: failureReason(e) };
-  }
-}
+const workAreaOf = (win: BrowserWindow): Rectangle =>
+  displayAt(win.getBounds()).workArea;
+
+const isPanel = (name: WindowName): name is Panel =>
+  name === "listen" || name === "ask";
+
+const offset = ({ frame, by }: { frame: Rectangle; by: Point }): Rectangle => ({
+  ...frame,
+  x: frame.x + by.x,
+  y: frame.y + by.y,
+});
 
 function send<C extends EventChannel>({
   window,
@@ -837,10 +114,564 @@ function send<C extends EventChannel>({
   sendEvent({ webContents: win.webContents, channel, args });
 }
 
-function appDisplayId(): number | null {
-  const ask = registry.get("ask");
-  const refWin = ask && ask.isVisible() ? ask : registry.get("header");
-  return refWin ? displayNearest(refWin.getBounds()).id : null;
+function tellHeaderShown({
+  window,
+  shown,
+}: {
+  window: WindowName;
+  shown: boolean;
+}) {
+  if (window === "listen")
+    send({
+      window: "header",
+      channel: "listen:window-visibility",
+      args: [shown],
+    });
+}
+
+function raise(win: BrowserWindow) {
+  win.show();
+  win.setAlwaysOnTop(true);
+  win.moveTop();
+}
+
+function buildWindow({
+  name,
+  options,
+}: {
+  name: WindowName;
+  options: BrowserWindowConstructorOptions;
+}): BrowserWindow {
+  const spec = WINDOW_CATALOG[name];
+  const win = new BrowserWindow({
+    ...spec.options,
+    ...options,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: PRELOAD,
+      additionalArguments: [apiBaseUrlArgument(env.API_BASE_URL)],
+      ...spec.webPreferences,
+    },
+  });
+  win.setContentProtection(contentProtected);
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  if (process.platform === "darwin") win.setWindowButtonVisibility(false);
+
+  const location = pageLocation({
+    page: spec,
+    rendererUrl: env.ELECTRON_RENDERER_URL,
+  });
+  loadPage({ win, location }).catch((err: unknown) =>
+    log.error(
+      { err, window: name, location },
+      "Failed to load the window page",
+    ),
+  );
+  if (spec.devTools && !app.isPackaged)
+    win.webContents.openDevTools({ mode: "detach" });
+  registry.add({ name, win });
+  return win;
+}
+
+function featureWindow({
+  name,
+  header,
+}: {
+  name: FeatureWindowName;
+  header: BrowserWindow;
+}): BrowserWindow {
+  const open = registry.get(name);
+  if (open) return open;
+  const win = buildWindow({
+    name,
+    options: WINDOW_CATALOG[name].parent === "header" ? { parent: header } : {},
+  });
+  if (name === "ask") {
+    win.on("blur", () => {
+      const focused = BrowserWindow.getFocusedWindow();
+      if (!focused || !registry.includes(focused)) hooks?.closeAskIfEmpty();
+    });
+  }
+  return win;
+}
+
+function closeFeatureWindows() {
+  for (const name of FEATURE_WINDOW_NAMES) {
+    if (name === "settings" || name === "plan" || name === "screenshot")
+      keepPopover(name);
+    registry.get(name)?.destroy();
+    registry.remove(name);
+  }
+}
+
+function panelTargets({
+  shown,
+  header,
+}: {
+  shown: Record<Panel, boolean>;
+  header?: Rectangle;
+}): PanelFrames {
+  const frame = header ?? registry.get("header")?.getBounds();
+  if (!frame) return {};
+  const sizeOf = (panel: Panel): Size | null =>
+    (shown[panel] && registry.get(panel)?.getBounds()) || null;
+  return panelFrames({
+    header: frame,
+    screen: displayAt(frame).workArea,
+    listen: sizeOf("listen"),
+    ask: sizeOf("ask"),
+  });
+}
+
+const shownPanels = (): Record<Panel, boolean> => ({
+  listen: registry.get("listen")?.isVisible() ?? false,
+  ask: registry.get("ask")?.isVisible() ?? false,
+});
+
+function placePanels({
+  frames,
+  animate,
+}: {
+  frames: PanelFrames;
+  animate: boolean;
+}) {
+  for (const panel of PANELS) {
+    const win = registry.get(panel);
+    const to = frames[panel];
+    if (!win || !to) continue;
+    if (animate) motion.slide({ win, to });
+    else win.setBounds(to);
+  }
+}
+
+function followHeader({ animate }: { animate: boolean }) {
+  placePanels({ frames: panelTargets({ shown: shownPanels() }), animate });
+}
+
+function showPanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
+  const frames = panelTargets({ shown: { ...shownPanels(), [panel]: true } });
+  const target = frames[panel];
+  if (!target) return;
+  win.setOpacity(0);
+  win.setBounds(offset({ frame: target, by: PANEL_ENTRY[panel] }));
+  win.show();
+  motion.fade({ win, to: 1 });
+  placePanels({ frames, animate: true });
+  tellHeaderShown({ window: panel, shown: true });
+}
+
+function hidePanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
+  const others = panelTargets({ shown: { ...shownPanels(), [panel]: false } });
+  motion.fade({
+    win,
+    to: 0,
+    onDone: () => {
+      win.hide();
+      tellHeaderShown({ window: panel, shown: false });
+    },
+  });
+  motion.slide({
+    win,
+    to: offset({ frame: win.getBounds(), by: PANEL_ENTRY[panel] }),
+  });
+  placePanels({ frames: others, animate: true });
+}
+
+function setVisibility({
+  window,
+  visible,
+}: {
+  window: WindowName;
+  visible: boolean;
+}) {
+  log.info({ window, visible }, "Window visibility requested");
+  if (window === "settings") {
+    if (visible) showSettings();
+    else hidePopoverSoon("settings");
+    return;
+  }
+  const win = registry.get(window);
+  if (!win) {
+    log.warn({ window }, "No open window to show or hide");
+    return;
+  }
+  if (!isPanel(window)) return;
+  if (win.isVisible() === visible) {
+    tellHeaderShown({ window, shown: visible });
+    return;
+  }
+  if (visible) showPanel({ panel: window, win });
+  else hidePanel({ panel: window, win });
+}
+
+function slideResizing({ win, to }: { win: BrowserWindow; to: Rectangle }) {
+  const fixedSize = !win.isResizable();
+  if (fixedSize) win.setResizable(true);
+  motion.slide({
+    win,
+    to,
+    onDone: () => {
+      if (fixedSize) win.setResizable(false);
+      followHeader({ animate: true });
+    },
+  });
+}
+
+export function fitPanelHeight({
+  panel,
+  height,
+}: {
+  panel: Panel;
+  height: number;
+}) {
+  const win = registry.get(panel);
+  if (!win) return;
+  const [, min = 0] = win.getMinimumSize();
+  const [, max = 0] = win.getMaximumSize();
+  slideResizing({
+    win,
+    to: fittedHeight({
+      frame: win.getBounds(),
+      height,
+      limits: { min, max },
+      screen: workAreaOf(win),
+      header: registry.get("header")?.getBounds() ?? null,
+    }),
+  });
+}
+
+export function keepPopover(name: Popover) {
+  clearTimeout(lingering.get(name));
+  lingering.delete(name);
+}
+
+export function hidePopoverSoon(name: Popover) {
+  const win = registry.get(name);
+  if (!win) return;
+  keepPopover(name);
+  lingering.set(
+    name,
+    setTimeout(() => {
+      lingering.delete(name);
+      if (win.isDestroyed()) return;
+      win.setAlwaysOnTop(false);
+      win.hide();
+    }, POPOVER_LINGER_MS),
+  );
+}
+
+export function showSettings() {
+  const win = registry.get("settings");
+  if (!win) {
+    log.warn("No settings window to show");
+    return;
+  }
+  keepPopover("settings");
+  const header = registry.get("header");
+  if (!header) {
+    log.warn("No header to place the settings window under");
+    return;
+  }
+  win.setBounds(
+    settingsSpot({
+      header: header.getBounds(),
+      settings: win.getBounds(),
+      screen: workAreaOf(header),
+    }),
+  );
+  raise(win);
+}
+
+export function showPlan() {
+  const win = registry.get("plan");
+  if (!win) {
+    log.warn("No plan window to show");
+    return;
+  }
+  keepPopover("plan");
+  const header = registry.get("header");
+  if (!header) {
+    log.warn("No header to place the plan window under");
+    return;
+  }
+  const spot = planSpot({
+    header: header.getBounds(),
+    plan: win.getBounds(),
+    screen: workAreaOf(header),
+  });
+  win.setPosition(spot.x, spot.y);
+  win.showInactive();
+  win.setAlwaysOnTop(true);
+  win.moveTop();
+}
+
+export function showScreenshot({
+  image,
+  position,
+}: {
+  image: string;
+  position?: Point | undefined;
+}) {
+  const present = (win: BrowserWindow) => {
+    if (position) win.setBounds({ ...position, ...SCREENSHOT_SIZE });
+    raise(win);
+  };
+  const open = registry.get("screenshot");
+  if (open) {
+    keepPopover("screenshot");
+    send({ window: "screenshot", channel: "screenshot:data", args: [image] });
+    present(open);
+    return;
+  }
+  const header = registry.get("header");
+  if (!header) return;
+  const win = featureWindow({ name: "screenshot", header });
+  win.webContents.once("did-finish-load", () => {
+    if (!win.isDestroyed())
+      sendEvent({
+        webContents: win.webContents,
+        channel: "screenshot:data",
+        args: [image],
+      });
+  });
+  setTimeout(() => {
+    const painted = registry.get("screenshot");
+    if (painted) present(painted);
+  }, SCREENSHOT_PAINT_MS);
+}
+
+export function showRecoveryToast({
+  session,
+  headerBounds,
+}: {
+  session: StrandedSession;
+  headerBounds?: Rectangle | undefined;
+}) {
+  const present = (win: BrowserWindow) => {
+    const header = headerBounds ?? registry.get("header")?.getBounds();
+    if (header) win.setBounds(toastFrame({ header }));
+    sendEvent({
+      webContents: win.webContents,
+      channel: "recovery:show-toast",
+      args: [session],
+    });
+    raise(win);
+  };
+  const open = registry.get("recoveryToast");
+  if (open) {
+    present(open);
+    return;
+  }
+  const header = registry.get("header");
+  if (!header) return;
+  const win = featureWindow({ name: "recoveryToast", header });
+  win.webContents.once("did-finish-load", () => {
+    if (!win.isDestroyed()) present(win);
+  });
+}
+
+export function headerBounds(): Rectangle {
+  return (
+    registry.get("header")?.getBounds() ?? { x: 0, y: 0, width: 0, height: 0 }
+  );
+}
+
+export function dragHeaderTo(point: Point) {
+  const header = registry.get("header");
+  if (!header) return;
+  const spot = keptOnScreen({
+    point,
+    size: header.getBounds(),
+    screen: workAreaOf(header),
+  });
+  header.setPosition(spot.x, spot.y);
+}
+
+export function resizeHeader(size: Size) {
+  const header = registry.get("header");
+  if (!header || motion.isSliding()) return;
+  slideResizing({
+    win: header,
+    to: resizedHeader({
+      header: header.getBounds(),
+      size,
+      screen: workAreaOf(header),
+    }),
+  });
+}
+
+function slideHeaderTo({
+  header,
+  point,
+}: {
+  header: BrowserWindow;
+  point: Point;
+}) {
+  motion.slide({
+    win: header,
+    to: { ...header.getBounds(), ...point },
+    onDone: () => followHeader({ animate: true }),
+  });
+}
+
+export function stepHeader(direction: Direction) {
+  const header = registry.get("header");
+  if (!header) return;
+  const from = header.getBounds();
+  const point = steppedHeader({
+    header: from,
+    direction,
+    screen: workAreaOf(header),
+  });
+  motion.slide({ win: header, to: { ...from, ...point } });
+  placePanels({
+    frames: panelTargets({
+      shown: shownPanels(),
+      header: { ...from, ...point },
+    }),
+    animate: true,
+  });
+}
+
+function snapHeader(direction: Direction) {
+  const header = registry.get("header");
+  if (!header) return;
+  slideHeaderTo({
+    header,
+    point: snappedHeader({
+      header: header.getBounds(),
+      direction,
+      screen: workAreaOf(header),
+    }),
+  });
+}
+
+function spotOnDisplay({
+  header,
+  id,
+}: {
+  header: BrowserWindow;
+  id: number;
+}): Point | null {
+  const target = screen.getAllDisplays().find((display) => display.id === id);
+  if (!target) return null;
+  const frame = header.getBounds();
+  const current = displayAt(frame);
+  if (current.id === target.id) return { x: frame.x, y: frame.y };
+  return carriedToScreen({
+    frame,
+    from: current.workArea,
+    to: target.workArea,
+  });
+}
+
+export function moveHeaderToDisplay(id: number): Outcome {
+  try {
+    const header = registry.get("header");
+    const point = header ? spotOnDisplay({ header, id }) : null;
+    if (header && point) slideHeaderTo({ header, point });
+    return { success: true };
+  } catch (err) {
+    log.error({ err, displayId: id }, "Failed to move to display");
+    return failure(err);
+  }
+}
+
+export function displayList(): DisplayList {
+  try {
+    const primaryId = screen.getPrimaryDisplay().id;
+    const header = registry.get("header");
+    return {
+      currentDisplayId: (header
+        ? displayAt(header.getBounds())
+        : screen.getPrimaryDisplay()
+      ).id,
+      displays: screen.getAllDisplays().map((display, index) => ({
+        id: display.id,
+        name: `Monitor ${index + 1}${display.id === primaryId ? " (Primary)" : ""}`,
+        isPrimary: display.id === primaryId,
+        bounds: display.bounds,
+        workArea: display.workArea,
+        scaleFactor: display.scaleFactor,
+      })),
+    };
+  } catch (err) {
+    log.error({ err }, "Failed to list displays");
+    return { currentDisplayId: null, displays: [] };
+  }
+}
+
+export function followDisplays() {
+  screen.on("display-removed", (_event, removed) => {
+    log.info({ displayId: removed.id }, "Display removed");
+    const header = registry.get("header");
+    if (!header || displayAt(header.getBounds()).id !== removed.id) return;
+    const point = spotOnDisplay({ header, id: screen.getPrimaryDisplay().id });
+    if (!point) return;
+    header.setPosition(point.x, point.y, false);
+    followHeader({ animate: false });
+  });
+  screen.on("display-metrics-changed", () => followHeader({ animate: false }));
+}
+
+export function openOverlay(overlayHooks: OverlayHooks) {
+  hooks = overlayHooks;
+  const header = buildWindow({
+    name: "header",
+    options: startingHeader({ screen: screen.getPrimaryDisplay().workArea }),
+  });
+  header.on("moved", () => {
+    if (!motion.isSliding()) followHeader({ animate: false });
+  });
+  header.on("resize", () => followHeader({ animate: false }));
+  header.webContents.once("dom-ready", () => hooks?.registerShortcuts());
+  if (headerKind === "main")
+    for (const name of MAIN_WINDOWS) featureWindow({ name, header });
+}
+
+export function setHeaderKind(kind: HeaderKind) {
+  log.info({ kind }, "Header state changed");
+  headerKind = kind;
+  const header = registry.get("header");
+  if (kind !== "main") closeFeatureWindows();
+  else if (header)
+    for (const name of MAIN_WINDOWS) featureWindow({ name, header });
+  hooks?.registerShortcuts();
+}
+
+export const contentProtection = {
+  isOn: (): boolean => contentProtected,
+  toggle(): boolean {
+    contentProtected = !contentProtected;
+    log.info({ enabled: contentProtected }, "Content protection toggled");
+    for (const name of registry.names())
+      registry.get(name)?.setContentProtection(contentProtected);
+    return contentProtected;
+  },
+};
+
+function toggleAllVisibility({ visible }: { visible: boolean }) {
+  const header = registry.get("header");
+  if (!header || header.isVisible() === visible) return;
+  if (visible) {
+    for (const name of shownBeforeHide) {
+      const win = registry.get(name);
+      if (!win) continue;
+      win.show();
+      tellHeaderShown({ window: name, shown: true });
+    }
+    return;
+  }
+  shownBeforeHide = registry
+    .names()
+    .filter((name) => registry.get(name)?.isVisible());
+  for (const name of shownBeforeHide) {
+    if (name === "header") continue;
+    registry.get(name)?.hide();
+    tellHeaderShown({ window: name, shown: false });
+  }
+  header.hide();
 }
 
 function focus({ window }: { window: WindowName }): boolean {
@@ -851,7 +682,7 @@ function focus({ window }: { window: WindowName }): boolean {
   return true;
 }
 
-const windows = {
+export const windows = {
   send,
   broadcast<C extends EventChannel>({
     channel,
@@ -862,25 +693,22 @@ const windows = {
   }): void {
     for (const window of registry.names()) send({ window, channel, args });
   },
-  openWindowNames: registry.names,
+  openWindowNames: (): WindowName[] => registry.names(),
   isOpen: ({ window }: { window: WindowName }): boolean =>
     registry.get(window) !== null,
   isVisible: ({ window }: { window: WindowName }): boolean =>
     registry.get(window)?.isVisible() ?? false,
-  setVisibility: ({
-    window,
-    visible,
-  }: {
-    window: WindowName;
-    visible: boolean;
-  }): void =>
-    handleWindowVisibilityRequest({ name: window, shouldBeVisible: visible }),
-  toggleAllVisibility: ({ visible }: { visible: boolean }): void =>
-    changeAllWindowsVisibility({ targetVisibility: visible }),
+  setVisibility,
+  toggleAllVisibility,
   moveStep: ({ direction }: { direction: Direction }): void =>
-    moveWindowStep(direction),
-  moveToEdge,
-  appDisplayId,
+    stepHeader(direction),
+  moveToEdge: ({ direction }: { direction: Direction }): void =>
+    snapHeader(direction),
+  appDisplayId(): number | null {
+    const ask = registry.get("ask");
+    const anchor = ask?.isVisible() ? ask : registry.get("header");
+    return anchor ? displayAt(anchor.getBounds()).id : null;
+  },
   focus,
   focusApp: (): boolean =>
     focus({ window: "header" }) ||
@@ -889,19 +717,17 @@ const windows = {
     const win = registry.get(window);
     if (win) void win.webContents.loadURL(url);
   },
-  reload: ({ window }: { window: WindowName }): void => {
-    registry.get(window)?.webContents.reloadIgnoringCache();
-  },
+  reload: ({ window }: { window: WindowName }): void =>
+    registry.get(window)?.webContents.reloadIgnoringCache(),
   setIgnoreMouseEvents: ({
     window,
     ignore,
   }: {
     window: WindowName;
     ignore: boolean;
-  }): void => {
-    registry.get(window)?.setIgnoreMouseEvents(ignore, { forward: true });
-  },
-  destroyAll: (): void => {
+  }): void =>
+    registry.get(window)?.setIgnoreMouseEvents(ignore, { forward: true }),
+  destroyAll(): void {
     for (const window of registry.names()) {
       log.info({ window }, "Destroying window");
       registry.get(window)?.destroy();
@@ -911,32 +737,3 @@ const windows = {
 
 export type Windows = typeof windows;
 export type { Direction, WindowName };
-
-export {
-  createWindows,
-  windows,
-  toggleContentProtection,
-  resizeHeaderWindow,
-  watchDisplays,
-  getContentProtectionStatus,
-  showSettingsWindow,
-  hideSettingsWindow,
-  showScreenshotWindow,
-  hideScreenshotWindow,
-  cancelHideScreenshotWindow,
-  showPlanWindow,
-  hidePlanWindow,
-  cancelHidePlanWindow,
-  showRecoveryToast,
-  openPersonalizePage,
-  moveWindowStep,
-  handleHeaderStateChanged,
-  getHeaderPosition,
-  moveHeaderTo,
-  adjustWindowHeight,
-  listDisplays,
-  moveToDisplay,
-  forceShowPermissionOnboarding,
-  setWindowVisibility,
-  isWindowVisible,
-};

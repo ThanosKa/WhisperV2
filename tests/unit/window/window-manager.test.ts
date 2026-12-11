@@ -43,13 +43,11 @@ describe("windowManager", () => {
 
     windowManager = await import("@/main/window/window-manager");
     shortcutRegistrations = 0;
-    windowManager.createWindows({
-      shortcuts: {
-        registerShortcuts: () => {
-          shortcutRegistrations++;
-        },
+    windowManager.openOverlay({
+      registerShortcuts: () => {
+        shortcutRegistrations++;
       },
-      ask: { closeIfEmpty: () => undefined },
+      closeAskIfEmpty: () => undefined,
     });
   });
 
@@ -60,7 +58,7 @@ describe("windowManager", () => {
   });
 
   test("the Ask window loads its React page from the built files", () => {
-    windowManager.handleHeaderStateChanged("main");
+    windowManager.setHeaderKind("main");
 
     expect(windowWithView("ask").loadFile.mock.calls).toEqual([
       [expect.stringMatching(/\/renderer\/ask\/index\.html$/)],
@@ -68,8 +66,8 @@ describe("windowManager", () => {
   });
 
   test("registers the shortcuts again on each header state change", () => {
-    windowManager.handleHeaderStateChanged("main");
-    windowManager.handleHeaderStateChanged("permission");
+    windowManager.setHeaderKind("main");
+    windowManager.setHeaderKind("permission");
 
     expect(shortcutRegistrations).toBe(2);
   });
@@ -87,7 +85,7 @@ describe("windowManager", () => {
   });
 
   describe("quitting during an animation", () => {
-    beforeEach(() => windowManager.handleHeaderStateChanged("main"));
+    beforeEach(() => windowManager.setHeaderKind("main"));
 
     test("a window destroyed during its fade-out does not throw when the fade ends", () => {
       const listen = windowWithView("listen");
@@ -104,10 +102,7 @@ describe("windowManager", () => {
 
     test("a window destroyed while its height animates does not throw when the animation ends", () => {
       const listen = windowWithView("listen");
-      windowManager.adjustWindowHeight({
-        winName: "listen",
-        targetHeight: 450,
-      });
+      windowManager.fitPanelHeight({ panel: "listen", height: 450 });
       vi.advanceTimersByTime(50);
       listen.destroy();
 
@@ -116,15 +111,12 @@ describe("windowManager", () => {
 
     test("a window destroyed while its height animates leaves the next move free to run", () => {
       const listen = windowWithView("listen");
-      windowManager.adjustWindowHeight({
-        winName: "listen",
-        targetHeight: 450,
-      });
+      windowManager.fitPanelHeight({ panel: "listen", height: 450 });
       vi.advanceTimersByTime(50);
       listen.destroy();
       vi.advanceTimersByTime(400);
 
-      windowManager.resizeHeaderWindow({ width: 500, height: 60 });
+      windowManager.resizeHeader({ width: 500, height: 60 });
       vi.advanceTimersByTime(400);
 
       expect(header().getBounds()).toMatchObject({ width: 500, height: 60 });
@@ -159,10 +151,10 @@ describe("windowManager", () => {
 
   describe("display changes", () => {
     test("opening the windows a second time listens to display changes only once", () => {
-      windowManager.watchDisplays();
-      windowManager.createWindows({
-        shortcuts: { registerShortcuts: () => undefined },
-        ask: { closeIfEmpty: () => undefined },
+      windowManager.followDisplays();
+      windowManager.openOverlay({
+        registerShortcuts: () => undefined,
+        closeAskIfEmpty: () => undefined,
       });
 
       const events = electronMock.screen.on.mock.calls.map(([event]) => event);
@@ -174,7 +166,7 @@ describe("windowManager", () => {
   });
 
   describe("windows.send", () => {
-    beforeEach(() => windowManager.handleHeaderStateChanged("main"));
+    beforeEach(() => windowManager.setHeaderKind("main"));
 
     test("sends the event to the named window", () => {
       windowManager.windows.send({
@@ -249,10 +241,10 @@ describe("windowManager", () => {
     });
   });
 
-  describe("showScreenshotWindow", () => {
+  describe("showScreenshot", () => {
     test("sends the image to a new Screenshot window once, after its page has loaded", () => {
-      windowManager.showScreenshotWindow({
-        base64Data: "IMAGE",
+      windowManager.showScreenshot({
+        image: "IMAGE",
         position: { x: 10, y: 20 },
       });
       const screenshotWin = created.at(-1);
@@ -275,8 +267,8 @@ describe("windowManager", () => {
     });
 
     test("loads the React page from the built files", () => {
-      windowManager.showScreenshotWindow({
-        base64Data: "IMAGE",
+      windowManager.showScreenshot({
+        image: "IMAGE",
         position: { x: 10, y: 20 },
       });
 
@@ -291,8 +283,8 @@ describe("windowManager", () => {
       const before = created.length;
 
       expect(() =>
-        windowManager.showScreenshotWindow({
-          base64Data: "IMAGE",
+        windowManager.showScreenshot({
+          image: "IMAGE",
           position: { x: 10, y: 20 },
         }),
       ).not.toThrow();
@@ -315,7 +307,7 @@ describe("windowManager", () => {
     };
 
     test("loads the React page from the built files when no dev server runs", () => {
-      windowManager.showRecoveryToast({ sessionInfo });
+      windowManager.showRecoveryToast({ session: sessionInfo });
 
       expect(toast().loadFile.mock.calls).toEqual([
         [expect.stringMatching(/\/renderer\/recovery-toast\/index\.html$/)],
@@ -324,7 +316,7 @@ describe("windowManager", () => {
     });
 
     test("sends the session to a new toast window once its page has loaded, and shows it", () => {
-      windowManager.showRecoveryToast({ sessionInfo });
+      windowManager.showRecoveryToast({ session: sessionInfo });
       vi.advanceTimersByTime(1000);
       expect(toast().webContents.send).not.toHaveBeenCalled();
 
@@ -338,11 +330,11 @@ describe("windowManager", () => {
     });
 
     test("sends the session at once to a toast window that has loaded", () => {
-      windowManager.showRecoveryToast({ sessionInfo });
+      windowManager.showRecoveryToast({ session: sessionInfo });
       toast().webContents.emit("did-finish-load");
       const next = { ...sessionInfo, title: "Retro" };
 
-      windowManager.showRecoveryToast({ sessionInfo: next });
+      windowManager.showRecoveryToast({ session: next });
 
       expect(toast().webContents.send.mock.calls).toEqual([
         ["recovery:show-toast", sessionInfo],
@@ -369,14 +361,14 @@ describe("windowManager with the renderer dev server", () => {
 
   test("every window loads its React page from the dev server", async () => {
     const windowManager = await import("@/main/window/window-manager");
-    windowManager.createWindows({
-      shortcuts: { registerShortcuts: () => undefined },
-      ask: { closeIfEmpty: () => undefined },
+    windowManager.openOverlay({
+      registerShortcuts: () => undefined,
+      closeAskIfEmpty: () => undefined,
     });
-    windowManager.handleHeaderStateChanged("main");
+    windowManager.setHeaderKind("main");
 
     windowManager.showRecoveryToast({
-      sessionInfo: {
+      session: {
         id: StrandedSessionId,
         title: "Standup",
         started_at: null,

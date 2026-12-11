@@ -15,7 +15,7 @@ import Store from "electron-store";
 import { autoUpdater } from "electron-updater";
 import { startAutoUpdate } from "./updates/auto-update";
 import { setupDeepLinks } from "./deep-links";
-import { createWindows, watchDisplays, windows } from "./window/window-manager";
+import { followDisplays, openOverlay, windows } from "./window/window-manager";
 import path from "path";
 import type Database from "better-sqlite3";
 import { BackupError, NewerDatabaseError, openDatabase } from "./db/database";
@@ -221,12 +221,14 @@ void app.whenReady().then(async () => {
       dashboardUrl,
     });
 
-    watchDisplays();
-    createWindows({ shortcuts: shortcutsService, ask: askService });
+    const overlayHooks = {
+      registerShortcuts: () => shortcutsService.registerShortcuts(),
+      closeAskIfEmpty: () => askService.closeIfEmpty(),
+    };
+    followDisplays();
+    openOverlay(overlayHooks);
     app.on("activate", () => {
-      if (windows.openWindowNames().length === 0) {
-        createWindows({ shortcuts: shortcutsService, ask: askService });
-      }
+      if (windows.openWindowNames().length === 0) openOverlay(overlayHooks);
     });
 
     deepLinks.start({ auth, dashboardUrl });

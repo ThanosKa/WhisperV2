@@ -18,7 +18,8 @@ import { setupDeepLinks } from "./deep-links";
 import { followDisplays, openOverlay, windows } from "./window/window-manager";
 import path from "path";
 import type Database from "better-sqlite3";
-import { BackupError, NewerDatabaseError, openDatabase } from "./db/database";
+import { openDatabase } from "./db/database";
+import { createShutdown, reportStartupFailure } from "./app-lifecycle";
 import { createRepositories } from "./db/create-repositories";
 import { createAskService } from "./ask/ask-service";
 import { createScreenCapture } from "./ask/screen-capture";
@@ -82,13 +83,12 @@ const deepLinks = setupDeepLinks({
   defaultApp: Boolean(process.defaultApp),
 });
 
-let isShuttingDown = false;
-let listenService: ListenService | null = null;
-let database: Database.Database | null = null;
-
 const RELEASE_URL =
   "https://github.com/ThanosKa/whisper-desktop/releases/latest";
-
+const toClose: {
+  listen: ListenService | null;
+  database: Database.Database | null;
+} = { listen: null, database: null };
 void app.whenReady().then(async () => {
   startAutoUpdate({
     updater: autoUpdater,
@@ -104,10 +104,11 @@ void app.whenReady().then(async () => {
   });
 
   try {
-    database = openDatabase({
+    const database = openDatabase({
       path: path.join(app.getPath("userData"), "whisper.db"),
     });
 
+    toClose.database = database;
     const repositories = createRepositories({ db: database });
     const fetchWhisperApp = whisperAppFetch({
       fetch: (input, init) => fetch(input, init),
@@ -186,7 +187,7 @@ void app.whenReady().then(async () => {
       windows,
       currentUser: auth.currentUser,
     });
-    listenService = listen;
+    toClose.listen = listen;
     const askService = createAskService({
       repositories,
       agent,
@@ -264,78 +265,24 @@ void app.whenReady().then(async () => {
       }
     })();
   } catch (err) {
-    if (err instanceof NewerDatabaseError) {
-      log.error({ err }, "Database is from a newer build");
-      const { response } = await dialog.showMessageBox({
-        type: "warning",
-        title: "Update Whisper",
-        message: "Update Whisper to open your conversations",
-        detail:
-          "Your conversations were saved by a newer version of Whisper. Install the latest version to open them.",
-        buttons: ["Open download page", "Quit"],
-        defaultId: 0,
-        cancelId: 1,
-      });
-      if (response === 0) {
-        await shell
-          .openExternal(RELEASE_URL)
-          .catch((openErr: unknown) =>
-            log.warn({ err: openErr }, "Could not open the download page"),
-          );
-      }
-      app.quit();
-      return;
-    }
-    if (err instanceof BackupError) {
-      log.error({ err }, "Database backup before migrating failed");
-      dialog.showErrorBox(
-        "Not enough disk space",
-        "Whisper needs to make a copy of your conversations before it updates them, and the copy could not be saved. Free some disk space, then open Whisper again.",
-      );
-      app.quit();
-      return;
-    }
-    log.error(
-      { err },
-      "Database initialization failed - some features may not work",
-    );
-    dialog.showErrorBox(
-      "Application Error",
-      "A critical error occurred during startup. Some features might be disabled. Please restart the application.",
-    );
+    await reportStartupFailure({
+      err,
+      dialogs: {
+        ask: (question) => dialog.showMessageBox(question),
+        fail: ({ title, content }) => dialog.showErrorBox(title, content),
+      },
+      openReleasePage: () => shell.openExternal(RELEASE_URL),
+      quit: () => app.quit(),
+      log,
+    });
   }
 });
-
-const onBeforeQuit = async ({ event }: { event: Electron.Event }) => {
-  if (isShuttingDown) {
-    shutdownLog.info("Shutdown already in progress, allowing quit");
-    return;
-  }
-
-  shutdownLog.info("App is about to quit. Starting graceful shutdown");
-
-  isShuttingDown = true;
-
-  event.preventDefault();
-
-  try {
-    await listenService?.stopAudioCapture();
-    shutdownLog.info("Audio capture stopped");
-
-    try {
-      database?.close();
-      shutdownLog.info("Database connections closed");
-    } catch (closeError) {
-      shutdownLog.warn({ err: closeError }, "Error closing database");
-    }
-
-    shutdownLog.info("Graceful shutdown completed successfully");
-  } catch (error) {
-    shutdownLog.error({ err: error }, "Error during graceful shutdown");
-  } finally {
-    shutdownLog.info("Exiting application");
-    app.exit(0);
-  }
-};
-
-app.on("before-quit", (event) => void onBeforeQuit({ event }));
+const onBeforeQuit = createShutdown({
+  stopCapture: async () => {
+    await toClose.listen?.stopAudioCapture();
+  },
+  closeDatabase: () => toClose.database?.close(),
+  exit: () => app.exit(0),
+  log: shutdownLog,
+});
+app.on("before-quit", (event) => void onBeforeQuit(event));

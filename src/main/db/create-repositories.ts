@@ -4,7 +4,6 @@ import { createAskChats } from "./ask-chats";
 import { createConversations, deleteConversations } from "./conversations";
 import { createPresetRepository } from "./repositories/preset";
 import { createSessionRepository } from "./repositories/session";
-import { createUserRepository } from "./repositories/user";
 
 export function createRepositories({ db }: { db: Database.Database }) {
   const conversations = createConversations({ db });
@@ -16,7 +15,6 @@ export function createRepositories({ db }: { db: Database.Database }) {
         return { success: true };
       },
     },
-    user: createUserRepository({ db }),
     preset: createPresetRepository({ db }),
     conversations,
     askChats: createAskChats({ db }),

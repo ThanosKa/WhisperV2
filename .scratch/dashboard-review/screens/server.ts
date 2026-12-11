@@ -22,7 +22,7 @@ const log = pino({
 
 const desktopOf = (scenario: Scenario) => {
   const state = fixtureState();
-  if (scenario === "empty") return { ...state, sessions: [], presets: [], content: {} };
+  if (scenario === "empty") return { ...state, sessions: [], content: {} };
   if (scenario === "signedout") return { ...state, user: null };
   return state;
 };

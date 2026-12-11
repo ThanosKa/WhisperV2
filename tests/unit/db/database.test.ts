@@ -15,6 +15,8 @@ import {
 } from "@/main/db/database";
 import { migrations } from "@/main/db/migrations/migrations";
 import { deleteOrphanedConversationRows } from "@/main/db/migrations/003-delete-orphaned-conversation-rows";
+import { dropDeadTablesAndColumns } from "@/main/db/migrations/005-drop-dead-tables-and-columns";
+import { createPresetRepository } from "@/main/db/repositories/preset";
 import { tableColumns } from "@/main/db/table-columns";
 
 const FIXTURES = path.join(import.meta.dirname, "../../fixtures/db");
@@ -32,7 +34,9 @@ const fixtures = [
 
 const NameSchema = z.array(z.object({ name: z.string() }).loose());
 
-const DROPPED_TABLES = ["permissions", "provider_settings", "shortcuts"];
+const SETTINGS_TABLES = ["permissions", "provider_settings", "shortcuts"];
+const DROPPED_TABLES = [...SETTINGS_TABLES, "prompt_presets", "users"];
+const DROPPED_COLUMNS = ["sync_state"];
 
 let dir: string;
 let opened: Database.Database[];
@@ -104,7 +108,10 @@ type Contents = Record<
   { select: string; count: number; checksum: string }
 >;
 
-const contents = (db: Database.Database, like?: Contents): Contents => {
+const contents = (
+  db: Database.Database,
+  like?: Record<string, { select: string }>,
+): Contents => {
   const selects: (readonly [table: string, select: string])[] = like
     ? Object.entries(like).map(
         ([table, { select }]) => [table, select] as const,
@@ -133,9 +140,22 @@ const contents = (db: Database.Database, like?: Contents): Contents => {
   );
 };
 
-const withoutDropped = (all: Contents): Contents =>
-  Object.fromEntries(
-    Object.entries(all).filter(([table]) => !DROPPED_TABLES.includes(table)),
+const keptContents = (db: Database.Database): Contents =>
+  contents(
+    db,
+    Object.fromEntries(
+      tables(db)
+        .filter((table) => !DROPPED_TABLES.includes(table))
+        .map((table) => [
+          table,
+          {
+            select: columns(db, table)
+              .filter((column) => !DROPPED_COLUMNS.includes(column))
+              .map((column) => `"${column}"`)
+              .join(", "),
+          },
+        ]),
+    ),
   );
 
 type ReleaseClient = {
@@ -190,12 +210,10 @@ describe("a new database", () => {
       "ask_chat_messages",
       "ask_chats",
       "preset_append_overrides",
-      "prompt_presets",
       "session_insights",
       "sessions",
       "summaries",
       "transcripts",
-      "users",
     ]);
     expect(indexes(db)).toContain("idx_session_insights_session");
   });
@@ -204,15 +222,6 @@ describe("a new database", () => {
     const db = open(":memory:");
 
     expect(db.pragma("foreign_keys", { simple: true })).toBe(1);
-  });
-
-  test("a fresh database has no users and no preset rows (auth owns the user, presets are code)", () => {
-    const db = open(":memory:");
-
-    expect(db.prepare("SELECT uid FROM users").pluck().all()).toEqual([]);
-    expect(db.prepare("SELECT id FROM prompt_presets").pluck().all()).toEqual(
-      [],
-    );
   });
 
   test("a fresh file gets no backup", () => {
@@ -225,7 +234,7 @@ describe("a new database", () => {
 describe.each(fixtures)("a database left by %s", (fixture) => {
   test("migrates without losing or changing a row of a kept table", () => {
     const file = restore(fixture);
-    const kept = withoutDropped(readOnly(file, contents));
+    const kept = readOnly(file, keptContents);
 
     const db = open(file);
 
@@ -235,16 +244,22 @@ describe.each(fixtures)("a database left by %s", (fixture) => {
     expect(db.pragma("foreign_key_check")).toEqual([]);
   });
 
-  test("loses the tables nothing reads", () => {
+  test("loses the tables and columns nothing reads", () => {
     const file = restore(fixture);
     expect(readOnly(file, tables)).toEqual(
       expect.arrayContaining(DROPPED_TABLES),
     );
+    expect(readOnly(file, shape)).toContain("sessions.sync_state");
 
     const db = open(file);
 
     expect(
       tables(db).filter((table) => DROPPED_TABLES.includes(table)),
+    ).toEqual([]);
+    expect(
+      shape(db).filter((column) =>
+        DROPPED_COLUMNS.includes(column.split(".")[1] ?? ""),
+      ),
     ).toEqual([]);
   });
 
@@ -258,7 +273,7 @@ describe.each(fixtures)("a database left by %s", (fixture) => {
     readOnly(file, (db) => {
       expect(userVersion(db)).toBe(LATEST_VERSION);
       expect(contents(db, migrated)).toEqual(migrated);
-      for (const table of DROPPED_TABLES) {
+      for (const table of SETTINGS_TABLES) {
         expect(
           db.prepare(`SELECT COUNT(*) FROM "${table}"`).pluck().get(),
         ).toBe(0);
@@ -331,6 +346,47 @@ describe("an existing database", () => {
   });
 });
 
+describe("a database whose users saved preset text", () => {
+  test("keeps each user's text once the preset rows are dropped", () => {
+    const db = open(restore("seeded-v1.7.0.sql"));
+    const presets = createPresetRepository({ db });
+
+    expect(
+      presets
+        .getPresets({ userId: "user-1" })
+        .map(({ id, append_text }) => [id, append_text]),
+    ).toEqual([
+      ["customer-support", ""],
+      ["meetings", ""],
+      ["recruiting", ""],
+      ["sales", "Mention the discount."],
+      ["school", ""],
+    ]);
+    expect(
+      db
+        .prepare(
+          "SELECT preset_id, uid FROM preset_append_overrides ORDER BY preset_id",
+        )
+        .raw()
+        .all(),
+    ).toEqual([
+      ["meetings", "default_user"],
+      ["sales", "user-1"],
+    ]);
+  });
+});
+
+describe("dropping the dead tables and columns", () => {
+  test("changes nothing when run again on a migrated database", () => {
+    const db = open(restore("seeded-v1.7.0.sql"));
+    const before = { shape: shape(db), contents: contents(db) };
+
+    dropDeadTablesAndColumns.up(db);
+
+    expect({ shape: shape(db), contents: contents(db) }).toEqual(before);
+  });
+});
+
 describe("a database an older build deleted conversations in", () => {
   const ORPHANS = `
     INSERT INTO transcripts (id, session_id, speaker, text) VALUES ('gone-line', 'deleted', 'Me', 'hello');
@@ -340,10 +396,9 @@ describe("a database an older build deleted conversations in", () => {
       VALUES ('gone-insight', 'deleted', 1, '{"summary":["what was said"]}', 1);
   `;
 
-  const presetsAsOnAFreshInstall = (file: string) => {
+  const addPresetOverride = (file: string) => {
     const db = new Database(file);
     db.exec(`
-      DELETE FROM prompt_presets;
       INSERT INTO preset_append_overrides (preset_id, uid, append_text, updated_at)
         VALUES ('sales', 'ann', 'Ask about the budget.', 1);
     `);
@@ -358,8 +413,8 @@ describe("a database an older build deleted conversations in", () => {
 
   test("loses the rows a deleted conversation left behind, and nothing else (B09)", () => {
     const file = restore("seeded-v1.7.0.sql");
-    presetsAsOnAFreshInstall(file);
-    const kept = withoutDropped(readOnly(file, contents));
+    addPresetOverride(file);
+    const kept = readOnly(file, keptContents);
     addOrphans(file);
 
     const db = open(file);
@@ -391,7 +446,7 @@ describe("a database a dev build left at version 1", () => {
     migrations[0]?.up(v1);
     v1.pragma("user_version = 1");
     v1.close();
-    const kept = withoutDropped(readOnly(file, contents));
+    const kept = readOnly(file, keptContents);
 
     const db = open(file);
 
@@ -447,7 +502,7 @@ describe("a database a newer build migrated", () => {
 
   test("is refused, untouched, when a column this build reads is gone", () => {
     const file = fromNewerBuild((db) =>
-      db.exec("ALTER TABLE sessions DROP COLUMN sync_state"),
+      db.exec("ALTER TABLE sessions DROP COLUMN title"),
     );
     const before = readOnly(file, (db) => ({
       shape: shape(db),
@@ -455,7 +510,7 @@ describe("a database a newer build migrated", () => {
     }));
 
     expect(() => open(file)).toThrow(NewerDatabaseError);
-    expect(() => open(file)).toThrow(/sessions\.sync_state/);
+    expect(() => open(file)).toThrow(/sessions\.title/);
 
     readOnly(file, (db) => {
       expect(userVersion(db)).toBe(LATEST_VERSION + 5);
@@ -466,10 +521,9 @@ describe("a database a newer build migrated", () => {
 
   test("opens without writing a row, even the defaults", () => {
     const file = fromNewerBuild((db) =>
-      db.exec(`
-        DELETE FROM users WHERE uid = 'default_user';
-        INSERT INTO sessions (id, uid, session_type) VALUES ('s-empty', 'default_user', 'listen');
-      `),
+      db.exec(
+        "INSERT INTO sessions (id, uid, session_type) VALUES ('s-empty', 'default_user', 'listen')",
+      ),
     );
     const before = readOnly(file, (db) => contents(db));
 

@@ -23,7 +23,6 @@ beforeEach(async () => {
     apiBaseUrl: whisperApp.baseUrl,
     fetch: whisperApp.fetch,
     openBrowser: async () => undefined,
-    users: { findOrCreate: () => null },
     sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
   });
   const { askService, aiSettings, close: closeAsk } = createAskSetup();

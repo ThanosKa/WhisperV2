@@ -25,10 +25,9 @@ type SessionSeed = {
 
 export type DashboardDriver = {
   data: DashboardData;
-  signIn: (user: { uid: string; name: string }) => void;
+  signIn: (user: { uid: string; name: string; plan?: string }) => void;
   signOut: () => void;
   seedSession: (session: SessionSeed) => void;
-  seedPreset: (preset: { id: string; uid: string; title: string }) => void;
   addAiMessage: (m: {
     sessionId: string;
     role: string;
@@ -66,7 +65,6 @@ const sqliteDashboard = (): DashboardDriver => {
     signIn: desktop.signIn,
     signOut: desktop.signOut,
     seedSession: desktop.seedSession,
-    seedPreset: desktop.seedPreset,
     addAiMessage: ({ sessionId, role, content }) =>
       void repositories.conversations.record.askTurn({
         sessionId: SessionIdSchema.parse(sessionId),
@@ -108,7 +106,6 @@ const memoryDashboard = (): DashboardDriver => {
     user: null,
     sessions: [],
     content: {},
-    presets: [],
     appendTexts: {},
   };
   let clock = 0;
@@ -116,13 +113,12 @@ const memoryDashboard = (): DashboardDriver => {
   const contentOf = (sessionId: string) => (desktop.content[sessionId] ??= {});
   return {
     data: createMemoryDashboardData(desktop),
-    signIn: ({ uid, name }) => {
+    signIn: ({ uid, name, plan }) => {
       desktop.user = {
         uid,
         display_name: name,
         email: `${uid}@example.com`,
-        created_at: 0,
-        auto_update_enabled: 1,
+        plan: plan ?? null,
       };
     },
     signOut: () => {
@@ -136,20 +132,7 @@ const memoryDashboard = (): DashboardDriver => {
         session_type: type,
         started_at: startedAt,
         ended_at: endedAt,
-        sync_state: "clean",
         updated_at: startedAt,
-      });
-    },
-    seedPreset: ({ id, uid, title }) => {
-      desktop.presets.push({
-        id,
-        uid,
-        title,
-        prompt: `${title} prompt`,
-        is_default: 0,
-        created_at: 0,
-        sync_state: "clean",
-        append_text: "",
       });
     },
     addAiMessage: ({ sessionId, role, content }) => {
@@ -166,7 +149,6 @@ const memoryDashboard = (): DashboardDriver => {
           tokens: null,
           model: null,
           created_at: at,
-          sync_state: "clean",
         },
       ];
     },
@@ -184,7 +166,6 @@ const memoryDashboard = (): DashboardDriver => {
           text,
           lang: null,
           created_at: at,
-          sync_state: "clean",
         },
       ];
     },
@@ -205,7 +186,6 @@ const memoryDashboard = (): DashboardDriver => {
         action_json: actionJson,
         tokens_used: null,
         updated_at: 0,
-        sync_state: "clean",
       };
     },
     saveInsight: ({ sessionId, analysisRound, payload }) => {

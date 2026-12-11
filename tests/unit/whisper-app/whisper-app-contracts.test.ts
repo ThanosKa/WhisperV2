@@ -89,7 +89,6 @@ describe("auth, WhisperAPP src/app/api/auth", () => {
       openBrowser: async (url) => {
         opened.push(url);
       },
-      users: { findOrCreate: () => undefined },
       sessions: { endAllActiveSessions: () => ({ changes: 0 }) },
     });
 

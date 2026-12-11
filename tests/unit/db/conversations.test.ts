@@ -280,11 +280,9 @@ describe("a user's conversations", () => {
   });
 
   test("removing a conversation removes everything it recorded, insights included, and nothing else (B09)", () => {
-    db.exec(`
-      INSERT INTO users (uid, display_name, email) VALUES ('ann', 'Ann', 'ann@example.org');
-      INSERT INTO prompt_presets (id, uid, title, prompt, is_default) VALUES ('mine', 'ann', 'Mine', 'Ask why.', 0);
-      INSERT INTO preset_append_overrides (preset_id, uid, append_text) VALUES ('sales', 'ann', 'Ask about the budget.');
-    `);
+    db.exec(
+      "INSERT INTO preset_append_overrides (preset_id, uid, append_text) VALUES ('sales', 'ann', 'Ask about the budget.')",
+    );
     const sessionId = seed({ id: "removed", title: "Removed", startedAt: 1 });
     fill(sessionId);
     fill(seed({ id: "kept", startedAt: 2 }));

@@ -214,12 +214,8 @@ describe("each turn", () => {
 describe("the analysis preset", () => {
   const sales = {
     id: "sales",
-    uid: "",
     title: "Sales",
     prompt: "You are a real-time AI sales assistant.",
-    is_default: 1,
-    created_at: null,
-    sync_state: null,
     append_text: "",
   };
 

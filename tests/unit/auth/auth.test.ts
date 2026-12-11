@@ -6,7 +6,6 @@ import type Store from "electron-store";
 import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
-import { createUserRepository } from "@/main/db/repositories/user";
 import { startAuth } from "@/main/auth/auth";
 import type { CurrentUser } from "@/main/auth/current-user";
 import {
@@ -64,7 +63,6 @@ const launch = () =>
     openBrowser: async (url) => {
       opened.push(url);
     },
-    users: createUserRepository({ db }),
     sessions: createSessionRepository({ db }),
   });
 
@@ -93,7 +91,7 @@ describe("auth", () => {
     expect(whisperApp.requests).toEqual([]);
   });
 
-  test("sign-in opens the session page, then stores the user from WhisperAPP", async () => {
+  test("sign-in opens the session page, then signs in the user from WhisperAPP", async () => {
     const auth = await launch();
 
     const sessionUuid = await signInThroughBrowser({ auth, profile: ann });
@@ -103,13 +101,6 @@ describe("auth", () => {
       kind: "signedIn",
       sessionUuid,
       profile: ann,
-    });
-    expect(
-      createUserRepository({ db }).getById({ userId: "ann" }),
-    ).toMatchObject({
-      uid: "ann",
-      display_name: "Ann",
-      email: "ann@example.com",
     });
   });
 

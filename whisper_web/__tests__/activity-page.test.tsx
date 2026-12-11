@@ -38,7 +38,6 @@ const askMessage = ({
   tokens: null,
   model: null,
   created_at: 0,
-  sync_state: "clean",
 });
 
 const card = async (title: string) => {

@@ -39,12 +39,8 @@ const json = (body: unknown, method = "POST"): RequestInit => ({
 const Rows = z.array(z.looseObject({ id: z.string() }));
 const PresetSchema = z.strictObject({
   id: z.string(),
-  uid: z.string(),
   title: z.string(),
   prompt: z.string(),
-  is_default: z.literal(1),
-  created_at: z.null(),
-  sync_state: z.null(),
   append_text: z.string(),
 });
 const idsOf = (body: unknown) => Rows.parse(body).map((row) => row.id);
@@ -135,6 +131,14 @@ describe.each(DASHBOARDS)(
           },
         });
       });
+
+      test("signed in carries the plan WhisperAPP gave at sign-in", async () => {
+        desktop.signIn({ uid: "ann", name: "Ann", plan: "pro" });
+
+        expect(await call("/api/me")).toMatchObject({
+          body: { user: { uid: "ann", plan: "pro" } },
+        });
+      });
     });
 
     describe("conversations", () => {
@@ -155,7 +159,6 @@ describe.each(DASHBOARDS)(
           session_type: "listen",
           started_at: T0 + 3 * HOUR,
           ended_at: T0 + 3 * HOUR + 1800,
-          sync_state: "clean",
           updated_at: T0 + 3 * HOUR,
         });
       });
@@ -594,26 +597,6 @@ describe.each(DASHBOARDS)(
         ).toEqual({ status: 500, body: { error: "Internal Server Error" } });
         expect(presetNotices).toEqual([]);
       });
-
-      test("update of the user's own custom preset is a 500", async () => {
-        desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedPreset({ id: "p-ann", uid: "ann", title: "Mine" });
-
-        expect(
-          await call(
-            "/api/presets/p-ann",
-            json(
-              {
-                title: "Mine",
-                prompt: "Mine prompt Be brief.",
-                append_text: "",
-              },
-              "PUT",
-            ),
-          ),
-        ).toEqual({ status: 500, body: { error: "Internal Server Error" } });
-        expect(presetNotices).toEqual([]);
-      });
     });
 
     describe("pins from the old fake", () => {
@@ -635,11 +618,6 @@ describe.each(DASHBOARDS)(
 
       test("M1 M2: signed out, lists are empty, details are 404 and presets are the defaults", async () => {
         seedTwoUsers();
-        desktop.seedPreset({
-          id: "p-ann",
-          uid: "ann",
-          title: "Mine",
-        });
         desktop.signOut();
         expect(
           itemIdsOf((await call("/api/conversations/meetings")).body),
@@ -649,7 +627,6 @@ describe.each(DASHBOARDS)(
         ).toEqual([]);
         expect((await call("/api/conversations/m1")).status).toBe(404);
         expect(idsOf((await call("/api/presets")).body)).toContain("meetings");
-        expect(idsOf((await call("/api/presets")).body)).not.toContain("p-ann");
       });
 
       test("M6: rename of a missing session is a 404", async () => {
@@ -668,41 +645,13 @@ describe.each(DASHBOARDS)(
         expect(presetNotices).toEqual([]);
       });
 
-      test("M11: another user's preset cannot change", async () => {
-        desktop.signIn({ uid: "bob", name: "Bob" });
-        desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedPreset({
-          id: "p-bob",
-          uid: "bob",
-          title: "Bobs",
-        });
-        expect(
-          (
-            await call(
-              "/api/presets/p-bob",
-              json({ title: "t", prompt: "p" }, "PUT"),
-            )
-          ).status,
-        ).toBe(500);
-      });
-
       test("M13: presets are the 5 defaults in DEFAULT_PRESETS order, with this user's append text and not another user's", async () => {
         desktop.signIn({ uid: "bob", name: "Bob" });
-        desktop.seedPreset({
-          id: "p-bob",
-          uid: "bob",
-          title: "A bobs",
-        });
         await call(
           "/api/presets/sales",
           json({ append_text: "Bob note" }, "PUT"),
         );
         desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedPreset({
-          id: "p-ann",
-          uid: "ann",
-          title: "A mine",
-        });
         await call(
           "/api/presets/meetings",
           json({ append_text: "Ann note" }, "PUT"),

@@ -2,10 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
-import {
-  createUserRepository,
-  mergeCloudPlan,
-} from "@/main/db/repositories/user";
 import { createPresetRepository } from "@/main/db/repositories/preset";
 import { createRepositories } from "@/main/db/create-repositories";
 
@@ -19,18 +15,9 @@ afterEach(() => {
   db.close();
 });
 
-const newUser = (uid: string) => ({
-  uid,
-  displayName: `Name of ${uid}`,
-  email: `${uid}@example.com`,
-});
-
 describe("session repository", () => {
   test("a user only gets their own sessions back", () => {
-    const users = createUserRepository({ db });
     const sessions = createSessionRepository({ db });
-    users.findOrCreate(newUser("ann"));
-    users.findOrCreate(newUser("bob"));
     const annId = sessions.create({ userId: "ann", type: "ask" });
     sessions.create({ userId: "bob", type: "listen" });
 
@@ -133,72 +120,7 @@ describe("session repository", () => {
   });
 });
 
-describe("user repository", () => {
-  test("findOrCreate stores the user and getById reads it back for that id only", () => {
-    const users = createUserRepository({ db });
-    users.findOrCreate(newUser("ann"));
-
-    expect(users.getById({ userId: "ann" })).toMatchObject({
-      uid: "ann",
-      display_name: "Name of ann",
-      email: "ann@example.com",
-    });
-    expect(users.getById({ userId: "bob" })).toBeUndefined();
-    expect(users.getById({ userId: null })).toBeNull();
-  });
-
-  test("mergeCloudPlan adds the plan to a local row, or builds a row from the cloud profile", () => {
-    const row = {
-      uid: "ann",
-      display_name: "Ann",
-      email: "a@x.com",
-      created_at: 1,
-      auto_update_enabled: 1,
-    };
-
-    expect(
-      mergeCloudPlan({
-        row,
-        cloud: { uid: "ann", plan: "pro" },
-      }),
-    ).toEqual({ ...row, plan: "pro" });
-    expect(
-      mergeCloudPlan({
-        row: undefined,
-        cloud: {
-          uid: "ann",
-          displayName: "Ann",
-          email: "a@x.com",
-          plan: "pro",
-        },
-      }),
-    ).toEqual({
-      uid: "ann",
-      display_name: "Ann",
-      email: "a@x.com",
-      plan: "pro",
-    });
-    expect(mergeCloudPlan({ row, cloud: { uid: "ann" } })).toBe(row);
-    expect(mergeCloudPlan({ row, cloud: null })).toBe(row);
-  });
-});
-
 describe("preset repository", () => {
-  const addCustom = ({
-    id,
-    uid,
-    title,
-  }: {
-    id: string;
-    uid: string;
-    title: string;
-  }) =>
-    db
-      .prepare(
-        "INSERT INTO prompt_presets (id, uid, title, prompt, is_default, append_text) VALUES (?, ?, ?, 'prompt', 0, '')",
-      )
-      .run(id, uid, title);
-
   const appendTextFor = ({
     id,
     userId,
@@ -279,33 +201,5 @@ describe("preset repository", () => {
         ?.title;
     expect(titleFor("ann")).toBe("Sales");
     expect(titleFor("bob")).toBe("Sales");
-  });
-
-  test("a default preset's prompt is the shipped text, whatever an older release stored (B12)", () => {
-    db.prepare(
-      "INSERT OR REPLACE INTO prompt_presets (id, uid, title, prompt, is_default) VALUES ('sales', '', 'Sales', 'old', 1)",
-    ).run();
-
-    const sales = createPresetRepository({ db })
-      .getPresets({ userId: "ann" })
-      .find((preset) => preset.id === "sales");
-
-    expect(sales?.prompt).toMatch(/^You are a real-time AI sales assistant/);
-  });
-
-  test("a custom preset row is never offered (B21)", () => {
-    addCustom({ id: "a1", uid: "ann", title: "Ann preset" });
-
-    expect(
-      createPresetRepository({ db })
-        .getPresets({ userId: "ann" })
-        .map((preset) => preset.id),
-    ).toEqual([
-      "customer-support",
-      "meetings",
-      "recruiting",
-      "sales",
-      "school",
-    ]);
   });
 });

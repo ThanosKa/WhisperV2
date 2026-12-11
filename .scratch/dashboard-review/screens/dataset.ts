@@ -3,7 +3,6 @@ import { SessionIdSchema } from "@desktop/shared/session-id";
 import type { MemoryDesktop } from "@desktop-tests/support/memory-dashboard-data";
 
 type DesktopUser = NonNullable<MemoryDesktop["user"]>;
-type PromptPreset = MemoryDesktop["presets"][number];
 type Session = MemoryDesktop["sessions"][number];
 
 export const FIXTURE_NOW = 1_768_478_400;
@@ -14,42 +13,8 @@ const fixtureUser = (): DesktopUser => ({
   uid: FIXTURE_UID,
   display_name: "Dev User",
   email: "dev@example.com",
-  created_at: FIXTURE_NOW - 86_400,
-  auto_update_enabled: 1,
+  plan: null,
 });
-
-const fixturePresets = (): PromptPreset[] => [
-  {
-    id: "preset-1",
-    uid: FIXTURE_UID,
-    title: "Brainstorm",
-    prompt: "You are a creative assistant",
-    append_text: "",
-    is_default: 1,
-    created_at: FIXTURE_NOW - 5000,
-    sync_state: "clean",
-  },
-  {
-    id: "preset-2",
-    uid: FIXTURE_UID,
-    title: "Summarize",
-    prompt: "Summarize the following content",
-    append_text: "",
-    is_default: 0,
-    created_at: FIXTURE_NOW - 4500,
-    sync_state: "clean",
-  },
-  {
-    id: "preset-3",
-    uid: FIXTURE_UID,
-    title: "Code Review",
-    prompt: "Review the code and suggest improvements",
-    append_text: "Focus on performance",
-    is_default: 0,
-    created_at: FIXTURE_NOW - 4000,
-    sync_state: "clean",
-  },
-];
 
 const MEETING_TITLES = [
   "Product Roadmap Review",
@@ -106,7 +71,6 @@ const aiMessages = ({
       tokens: null,
       model: null,
       created_at: sentAt,
-      sync_state: "clean",
     };
   };
   const numbers = [1, 2, 3, 4, 5];
@@ -140,7 +104,6 @@ const fixtureSessions = () => {
       session_type: isListen ? "listen" : "ask",
       started_at: start,
       ended_at: isListen ? start + 1800 + ((i * 617) % 1800) : null,
-      sync_state: "clean",
       updated_at: start + 60,
     };
     sessions.push(session);
@@ -162,7 +125,6 @@ const fixtureSessions = () => {
       lang: null,
       text,
       created_at: start + (n - 1) * 120 + 61,
-      sync_state: "clean",
     });
     content[id] = {
       transcripts: isListen
@@ -233,7 +195,6 @@ const fixtureSessions = () => {
                 ])
               : getMeetingActions({ i }),
             updated_at: start + 210,
-            sync_state: "clean",
           }
         : null,
       insights: null,
@@ -246,7 +207,6 @@ export const fixtureState = (): MemoryDesktop => {
   const { sessions, content } = fixtureSessions();
   return {
     user: fixtureUser(),
-    presets: fixturePresets(),
     sessions,
     content,
   };

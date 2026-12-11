@@ -1,12 +1,14 @@
 import type { Repositories } from "@/main/db/create-repositories";
 import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
-import { mergeCloudPlan } from "@/main/db/repositories/user";
 import type { Logger } from "@/main/logger/logger";
-import type { DashboardData } from "@/main/dashboard/dashboard-data";
+import type {
+  DashboardData,
+  DashboardProfile,
+} from "@/main/dashboard/dashboard-data";
 import type { SessionId } from "@/shared/session-id";
 
 type CurrentUserDataInputs = {
-  repositories: Pick<Repositories, "session" | "user" | "preset"> & {
+  repositories: Pick<Repositories, "session" | "preset"> & {
     ask: Pick<Repositories["ask"], "getAllAiMessagesBySessionId">;
     stt: Pick<Repositories["stt"], "getAllTranscriptsBySessionId">;
     summary: Pick<
@@ -77,15 +79,16 @@ export function createCurrentUserData({
     };
   };
 
-  const userProfile = () => {
+  const userProfile = (): DashboardProfile | null => {
     const user = currentUser();
     if (user.kind !== "signedIn") return null;
-    return (
-      mergeCloudPlan({
-        row: repositories.user.getById({ userId: user.profile.uid }),
-        cloud: user.profile,
-      }) ?? null
-    );
+    const { uid, displayName, email, plan } = user.profile;
+    return {
+      uid,
+      display_name: displayName ?? "",
+      email: email ?? "",
+      plan: plan ?? null,
+    };
   };
 
   const presets = () =>

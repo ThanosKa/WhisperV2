@@ -13,25 +13,13 @@ const NOW = Math.floor(Date.now() / 1000);
 
 type DesktopUser = NonNullable<MemoryDesktop["user"]>;
 
-export const makeUser = ({
-  plan,
-  ...fields
-}: {
-  uid?: string;
-  display_name?: string;
-  email?: string;
-  plan?: string;
-} = {}): DesktopUser => {
-  const row = {
-    uid: "user-1",
-    display_name: "Test User",
-    email: "test@example.com",
-    created_at: NOW - 86_400,
-    auto_update_enabled: 1,
-    ...fields,
-  };
-  return plan ? { ...row, plan } : row;
-};
+export const makeUser = (fields: Partial<DesktopUser> = {}): DesktopUser => ({
+  uid: "user-1",
+  display_name: "Test User",
+  email: "test@example.com",
+  plan: null,
+  ...fields,
+});
 
 export const makeMeeting = ({
   id,
@@ -52,7 +40,6 @@ export const makeMeeting = ({
     session_type: "listen",
     started_at: startedAt,
     ended_at: startedAt + minutes * 60,
-    sync_state: "clean",
     updated_at: startedAt + minutes * 60,
   };
 };
@@ -72,7 +59,6 @@ export const makeQuestion = ({
   session_type: "ask",
   started_at: NOW - hoursAgo * 3600,
   ended_at: null,
-  sync_state: "clean",
   updated_at: NOW - hoursAgo * 3600,
 });
 
@@ -81,7 +67,6 @@ type Desktop = MemoryDesktop & { mode: "electron" | "web" };
 const initialState = (): Desktop => ({
   mode: "electron",
   user: makeUser(),
-  presets: [],
   appendTexts: {},
   sessions: [],
   content: {},

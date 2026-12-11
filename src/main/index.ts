@@ -122,7 +122,6 @@ void app.whenReady().then(async () => {
       apiBaseUrl: env.API_BASE_URL,
       fetch: fetchWhisperApp,
       openBrowser: (url) => shell.openExternal(url),
-      users: repositories.user,
       sessions: repositories.session,
     });
     const whisperApp = {

@@ -14,7 +14,6 @@ export const SessionRowSchema = z.object({
   session_type: z.string().nullable(),
   started_at: z.number().nullable(),
   ended_at: z.number().nullable(),
-  sync_state: z.string().nullable(),
   updated_at: z.number().nullable(),
 });
 
@@ -77,7 +76,7 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     }
     const uid = userId;
     const query =
-      "SELECT id, uid, title, session_type, started_at, ended_at, sync_state, updated_at FROM sessions WHERE uid = ? ORDER BY started_at DESC";
+      "SELECT id, uid, title, session_type, started_at, ended_at, updated_at FROM sessions WHERE uid = ? ORDER BY started_at DESC";
     return z.array(SessionRowSchema).parse(db.prepare(query).all(uid));
   }
 

@@ -17,11 +17,11 @@ beforeEach(async () => {
   vi.resetModules();
   created = installFakeElectronWindows();
   const windowManager = await import("@/main/window/window-manager");
-  windowManager.createWindows({
-    shortcuts: { registerShortcuts: () => undefined },
-    ask: { closeIfEmpty: () => undefined },
+  windowManager.openOverlay({
+    registerShortcuts: () => undefined,
+    closeAskIfEmpty: () => undefined,
   });
-  windowManager.handleHeaderStateChanged("main");
+  windowManager.setHeaderKind("main");
   const { registerWindowIpc } = await import("@/main/window/window-ipc");
   registerWindowIpc({ dashboardUrl: "http://localhost:4321" });
 });

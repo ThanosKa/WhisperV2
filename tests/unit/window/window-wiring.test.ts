@@ -23,11 +23,15 @@ describe("window wiring", () => {
     shortcutRegistrations = 0;
     askCloseRequests = 0;
     windowManager = await import("@/main/window/window-manager");
-    windowManager.createWindows({
-      shortcuts: { registerShortcuts: () => void shortcutRegistrations++ },
-      ask: { closeIfEmpty: () => void askCloseRequests++ },
+    windowManager.openOverlay({
+      registerShortcuts: () => {
+        shortcutRegistrations += 1;
+      },
+      closeAskIfEmpty: () => {
+        askCloseRequests += 1;
+      },
     });
-    windowManager.handleHeaderStateChanged("main");
+    windowManager.setHeaderKind("main");
     shortcutRegistrations = 0;
   });
 
@@ -79,22 +83,22 @@ describe("window wiring", () => {
   });
 
   test("leaving the main header state closes every window but the header", () => {
-    windowManager.handleHeaderStateChanged("permission");
+    windowManager.setHeaderKind("permission");
 
     expect(created.filter((win) => !win.isDestroyed())).toEqual([header()]);
     expect(windowManager.windows.openWindowNames()).toEqual(["header"]);
   });
 
   test("content protection covers every window, and windows opened later", () => {
-    expect(windowManager.getContentProtectionStatus()).toBe(true);
+    expect(windowManager.contentProtection.isOn()).toBe(true);
 
-    expect(windowManager.toggleContentProtection()).toBe(false);
-    windowManager.showScreenshotWindow({ base64Data: "IMAGE" });
+    expect(windowManager.contentProtection.toggle()).toBe(false);
+    windowManager.showScreenshot({ image: "IMAGE" });
 
     for (const win of created) {
       expect(win.setContentProtection).toHaveBeenLastCalledWith(false);
     }
-    expect(windowManager.getContentProtectionStatus()).toBe(false);
+    expect(windowManager.contentProtection.isOn()).toBe(false);
   });
 
   test("the app is on the header's display while Ask is hidden", () => {

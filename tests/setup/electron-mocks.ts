@@ -17,7 +17,7 @@ const createMocks = () => {
     {
       getAllWindows: vi.fn((): unknown[] => []),
       fromId: vi.fn((_id: number) => null),
-      getFocusedWindow: vi.fn(() => null),
+      getFocusedWindow: vi.fn((): object | null => null),
     },
   );
 

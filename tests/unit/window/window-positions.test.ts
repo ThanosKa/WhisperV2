@@ -148,12 +148,12 @@ describe("window positions, sizes, show order and animation timing", () => {
     });
     useDisplays([PRIMARY]);
     windowManager = await import("@/main/window/window-manager");
-    windowManager.watchDisplays();
-    windowManager.createWindows({
-      shortcuts: { registerShortcuts: () => undefined },
-      ask: { closeIfEmpty: () => undefined },
+    windowManager.followDisplays();
+    windowManager.openOverlay({
+      registerShortcuts: () => undefined,
+      closeAskIfEmpty: () => undefined,
     });
-    windowManager.handleHeaderStateChanged("main");
+    windowManager.setHeaderKind("main");
     for (const w of created) w.webContents.emit("did-finish-load");
     vi.advanceTimersByTime(1000);
     takeTimeline();
@@ -170,12 +170,12 @@ describe("window positions, sizes, show order and animation timing", () => {
   };
 
   test("each window is built with the same options", () => {
-    windowManager.showScreenshotWindow({
-      base64Data: "IMAGE",
+    windowManager.showScreenshot({
+      image: "IMAGE",
       position: { x: 30, y: 40 },
     });
     windowManager.showRecoveryToast({
-      sessionInfo: {
+      session: {
         id: StrandedSessionId,
         title: "Standup",
         started_at: null,
@@ -224,17 +224,17 @@ describe("window positions, sizes, show order and animation timing", () => {
   });
 
   test("Listen and Ask open above a header near the bottom of the screen", () => {
-    windowManager.moveHeaderTo({ newX: 200, newY: 900 });
+    windowManager.dragHeaderTo({ x: 200, y: 900 });
     showBoth();
     expect(state()).toMatchSnapshot();
   });
 
   test("on a short screen Listen and Ask go where there is more room", () => {
     useDisplays([SHORT_RIGHT]);
-    windowManager.moveHeaderTo({ newX: 1950, newY: 100 });
+    windowManager.dragHeaderTo({ x: 1950, y: 100 });
     showBoth();
     const nearTop = state();
-    windowManager.moveHeaderTo({ newX: 3000, newY: 600 });
+    windowManager.dragHeaderTo({ x: 3000, y: 600 });
     vi.advanceTimersByTime(400);
     windowManager.windows.setVisibility({ window: "ask", visible: false });
     vi.advanceTimersByTime(400);
@@ -245,7 +245,7 @@ describe("window positions, sizes, show order and animation timing", () => {
 
   test("with too little room above and below, Listen opens on the roomier side, above on a tie", () => {
     const listenTopFor = (header: { x: number; y: number }) => {
-      windowManager.moveHeaderTo({ newX: header.x, newY: header.y });
+      windowManager.dragHeaderTo({ x: header.x, y: header.y });
       windowManager.windows.setVisibility({ window: "listen", visible: true });
       vi.advanceTimersByTime(400);
       const top = win("listen").getBounds().y;
@@ -289,46 +289,46 @@ describe("window positions, sizes, show order and animation timing", () => {
   });
 
   test("Settings shows at once under the header and hides 200 ms later", () => {
-    windowManager.showSettingsWindow();
-    windowManager.hideSettingsWindow();
+    windowManager.showSettings();
+    windowManager.hidePopoverSoon("settings");
     vi.advanceTimersByTime(199);
     const beforeHide = state().settings;
     vi.advanceTimersByTime(1);
-    windowManager.showSettingsWindow();
-    windowManager.hideSettingsWindow();
-    windowManager.showSettingsWindow();
+    windowManager.showSettings();
+    windowManager.hidePopoverSoon("settings");
+    windowManager.showSettings();
     vi.advanceTimersByTime(400);
     expect({ beforeHide, end: state().settings }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
   });
 
   test("Plan shows under the header and hides 200 ms later unless cancelled", () => {
-    windowManager.moveHeaderTo({ newX: 1800, newY: 1040 });
-    windowManager.showPlanWindow(true);
-    windowManager.hidePlanWindow();
-    windowManager.cancelHidePlanWindow();
+    windowManager.dragHeaderTo({ x: 1800, y: 1040 });
+    windowManager.showPlan();
+    windowManager.hidePopoverSoon("plan");
+    windowManager.keepPopover("plan");
     vi.advanceTimersByTime(400);
     const kept = state().plan;
-    windowManager.showPlanWindow(false);
+    windowManager.hidePopoverSoon("plan");
     vi.advanceTimersByTime(400);
     expect({ kept, end: state().plan }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
   });
 
   test("Screenshot opens where asked and hides 200 ms later unless cancelled", () => {
-    windowManager.showScreenshotWindow({
-      base64Data: "IMAGE",
+    windowManager.showScreenshot({
+      image: "IMAGE",
       position: { x: 30, y: 40 },
     });
     vi.advanceTimersByTime(100);
-    windowManager.hideScreenshotWindow();
-    windowManager.cancelHideScreenshotWindow();
+    windowManager.hidePopoverSoon("screenshot");
+    windowManager.keepPopover("screenshot");
     vi.advanceTimersByTime(400);
-    windowManager.showScreenshotWindow({
-      base64Data: "IMAGE2",
+    windowManager.showScreenshot({
+      image: "IMAGE2",
       position: { x: 60, y: 70 },
     });
-    windowManager.hideScreenshotWindow();
+    windowManager.hidePopoverSoon("screenshot");
     vi.advanceTimersByTime(400);
     expect(takeTimeline()).toMatchSnapshot();
   });
@@ -337,7 +337,7 @@ describe("window positions, sizes, show order and animation timing", () => {
     showBoth();
     takeTimeline();
     for (const direction of ["left", "down", "right", "up"] as const) {
-      windowManager.moveWindowStep(direction);
+      windowManager.stepHeader(direction);
       vi.advanceTimersByTime(400);
     }
     expect(takeTimeline()).toMatchSnapshot();
@@ -345,9 +345,9 @@ describe("window positions, sizes, show order and animation timing", () => {
 
   test("a step never leaves the screen", () => {
     for (let i = 0; i < 15; i++) {
-      windowManager.moveWindowStep("left");
+      windowManager.stepHeader("left");
       vi.advanceTimersByTime(400);
-      windowManager.moveWindowStep("up");
+      windowManager.stepHeader("up");
       vi.advanceTimersByTime(400);
     }
     expect(state().header).toMatchSnapshot();
@@ -367,10 +367,10 @@ describe("window positions, sizes, show order and animation timing", () => {
   test("the header resizes around its center and stays on screen", () => {
     showBoth();
     takeTimeline();
-    windowManager.resizeHeaderWindow({ width: 500, height: 60 });
+    windowManager.resizeHeader({ width: 500, height: 60 });
     vi.advanceTimersByTime(400);
-    windowManager.moveHeaderTo({ newX: 1700, newY: 30 });
-    windowManager.resizeHeaderWindow({ width: 700, height: 47 });
+    windowManager.dragHeaderTo({ x: 1700, y: 30 });
+    windowManager.resizeHeader({ width: 700, height: 47 });
     vi.advanceTimersByTime(400);
     expect(takeTimeline()).toMatchSnapshot();
   });
@@ -378,7 +378,7 @@ describe("window positions, sizes, show order and animation timing", () => {
   test("a resize while another window animates is skipped", () => {
     windowManager.windows.setVisibility({ window: "listen", visible: true });
     vi.advanceTimersByTime(100);
-    windowManager.resizeHeaderWindow({ width: 500, height: 60 });
+    windowManager.resizeHeader({ width: 500, height: 60 });
     vi.advanceTimersByTime(400);
     expect(state().header).toMatchSnapshot();
   });
@@ -387,23 +387,23 @@ describe("window positions, sizes, show order and animation timing", () => {
     showBoth();
     const heights: Record<string, unknown> = {};
     for (const targetHeight of [100, 450, 900]) {
-      windowManager.adjustWindowHeight({ winName: "listen", targetHeight });
+      windowManager.fitPanelHeight({ panel: "listen", height: targetHeight });
       vi.advanceTimersByTime(400);
       heights[targetHeight] = state();
     }
-    windowManager.moveHeaderTo({ newX: 800, newY: 700 });
+    windowManager.dragHeaderTo({ x: 800, y: 700 });
     vi.advanceTimersByTime(400);
-    windowManager.adjustWindowHeight({ winName: "listen", targetHeight: 480 });
+    windowManager.fitPanelHeight({ panel: "listen", height: 480 });
     vi.advanceTimersByTime(400);
     heights.nearBottom = state();
     expect(heights).toMatchSnapshot();
   });
 
   test("dragging the header is clamped to the screen", () => {
-    windowManager.moveHeaderTo({ newX: -50, newY: 5000 });
-    const clamped = windowManager.getHeaderPosition();
-    windowManager.moveHeaderTo({ newX: 100, newY: 200 });
-    expect({ clamped, moved: windowManager.getHeaderPosition() }).toEqual({
+    windowManager.dragHeaderTo({ x: -50, y: 5000 });
+    const clamped = windowManager.headerBounds();
+    windowManager.dragHeaderTo({ x: 100, y: 200 });
+    expect({ clamped, moved: windowManager.headerBounds() }).toEqual({
       clamped: { x: 0, y: 1033, width: 353, height: 47 },
       moved: { x: 100, y: 200, width: 353, height: 47 },
     });
@@ -412,12 +412,12 @@ describe("window positions, sizes, show order and animation timing", () => {
   test("moving to another display keeps the header's relative place", () => {
     useDisplays([PRIMARY, SHORT_RIGHT]);
     showBoth();
-    const listed = windowManager.listDisplays();
+    const listed = windowManager.displayList();
     takeTimeline();
-    windowManager.moveToDisplay(2);
+    windowManager.moveHeaderToDisplay(2);
     vi.advanceTimersByTime(400);
     const onSecond = state();
-    const listedAfter = windowManager.listDisplays();
+    const listedAfter = windowManager.displayList();
     expect({ listed, listedAfter, onSecond }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
   });
@@ -426,10 +426,10 @@ describe("window positions, sizes, show order and animation timing", () => {
     useDisplays([PRIMARY, STACKED_ABOVE]);
     showBoth();
     takeTimeline();
-    windowManager.moveToDisplay(STACKED_ABOVE.id);
+    windowManager.moveHeaderToDisplay(STACKED_ABOVE.id);
     vi.advanceTimersByTime(1000);
     expect({
-      listed: windowManager.listDisplays(),
+      listed: windowManager.displayList(),
       onAbove: state(),
     }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
@@ -438,7 +438,7 @@ describe("window positions, sizes, show order and animation timing", () => {
   test("removing the header's display puts it back on the primary display", () => {
     useDisplays([PRIMARY, SHORT_RIGHT]);
     showBoth();
-    windowManager.moveToDisplay(2);
+    windowManager.moveHeaderToDisplay(2);
     vi.advanceTimersByTime(400);
     takeTimeline();
     emitDisplayEvent("display-removed", PRIMARY);
@@ -448,7 +448,7 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect(takeTimeline()).toMatchSnapshot();
     expect(state()).toMatchSnapshot();
     useDisplays([PRIMARY]);
-    windowManager.moveToDisplay(1);
+    windowManager.moveHeaderToDisplay(1);
     vi.advanceTimersByTime(400);
     emitDisplayEvent("display-removed", SHORT_RIGHT);
     expect(takeTimeline()).toMatchSnapshot();
@@ -466,7 +466,7 @@ describe("window positions, sizes, show order and animation timing", () => {
 
   test("the recovery toast opens centered under the header", () => {
     windowManager.showRecoveryToast({
-      sessionInfo: {
+      session: {
         id: StrandedSessionId,
         title: "Standup",
         started_at: null,
@@ -474,7 +474,7 @@ describe("window positions, sizes, show order and animation timing", () => {
     });
     const underHeader = state()["recovery-toast"];
     windowManager.showRecoveryToast({
-      sessionInfo: {
+      session: {
         id: StrandedSessionId,
         title: "Standup",
         started_at: null,
@@ -489,7 +489,7 @@ describe("window positions, sizes, show order and animation timing", () => {
 
   test("Show / Hide hides every open window and brings the same ones back", () => {
     showBoth();
-    windowManager.showSettingsWindow();
+    windowManager.showSettings();
     takeTimeline();
     windowManager.windows.toggleAllVisibility({ visible: false });
     const hidden = state();

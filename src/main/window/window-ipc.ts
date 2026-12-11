@@ -1,6 +1,26 @@
 import { shell } from "electron";
-import * as windowManager from "./window-manager";
 import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
+import { logger } from "@/main/logger/logger";
+import {
+  contentProtection,
+  displayList,
+  dragHeaderTo,
+  fitPanelHeight,
+  headerBounds,
+  hidePopoverSoon,
+  keepPopover,
+  moveHeaderToDisplay,
+  resizeHeader,
+  setHeaderKind,
+  showPlan,
+  showRecoveryToast,
+  showScreenshot,
+  showSettings,
+  stepHeader,
+  windows,
+} from "./window-manager";
+
+const log = logger.child({ module: "WindowIpc" });
 
 export function registerWindowIpc({
   dashboardUrl,
@@ -8,57 +28,59 @@ export function registerWindowIpc({
   dashboardUrl: string | null;
 }) {
   return registerHandlers({
-    "settings:toggle-content-protection": () =>
-      windowManager.toggleContentProtection(),
-    "header:resize": (size) => windowManager.resizeHeaderWindow(size),
-    "settings:get-content-protection-status": () =>
-      windowManager.getContentProtectionStatus(),
-    "settings:show": () => windowManager.showSettingsWindow(),
-    "settings:hide": () => windowManager.hideSettingsWindow(),
-    "screenshot:show": ({ base64Data, position }) =>
-      windowManager.showScreenshotWindow({ base64Data, position }),
-    "screenshot:hide": () => windowManager.hideScreenshotWindow(),
-    "screenshot:cancel-hide": () => windowManager.cancelHideScreenshotWindow(),
-    "plan:set-visible": ({ visible }) => windowManager.showPlanWindow(visible),
-    "plan:hide": () => windowManager.hidePlanWindow(),
-    "plan:cancel-hide": () => windowManager.cancelHidePlanWindow(),
+    "header:notify-state": ({ state }) => setHeaderKind(state),
+    "header:get-position": () => headerBounds(),
+    "header:move-to": (point) => dragHeaderTo(point),
+    "header:resize": (size) => resizeHeader(size),
+    "settings:move-window-step": ({ direction }) => stepHeader(direction),
+    "settings:get-displays": () => displayList(),
+    "settings:move-to-display": ({ displayId }) =>
+      moveHeaderToDisplay(displayId),
 
-    "recovery:show-toast": ({ sessionInfo, headerBounds }) => {
-      windowManager.showRecoveryToast({ sessionInfo, headerBounds });
+    "listen:adjust-window-height": ({ height }) =>
+      fitPanelHeight({ panel: "listen", height }),
+    "ask:adjust-window-height": ({ height }) =>
+      fitPanelHeight({ panel: "ask", height }),
+    "listen:set-window-visibility": ({ visible }) => {
+      windows.setVisibility({ window: "listen", visible });
+      return { success: true };
+    },
+    "listen:is-window-visible": () => windows.isVisible({ window: "listen" }),
+
+    "settings:show": () => showSettings(),
+    "settings:hide": () => hidePopoverSoon("settings"),
+    "plan:set-visible": ({ visible }) =>
+      visible ? showPlan() : hidePopoverSoon("plan"),
+    "plan:hide": () => hidePopoverSoon("plan"),
+    "plan:cancel-hide": () => keepPopover("plan"),
+    "screenshot:show": ({ base64Data, position }) =>
+      showScreenshot({ image: base64Data, position }),
+    "screenshot:hide": () => hidePopoverSoon("screenshot"),
+    "screenshot:cancel-hide": () => keepPopover("screenshot"),
+    "recovery:show-toast": ({ sessionInfo, headerBounds: header }) => {
+      showRecoveryToast({ session: sessionInfo, headerBounds: header });
       return { success: true };
     },
 
-    "settings:open-personalize-page": () =>
-      windowManager.openPersonalizePage({ dashboardUrl }),
-    "settings:move-window-step": ({ direction }) =>
-      windowManager.moveWindowStep(direction),
+    "settings:toggle-content-protection": () => contentProtection.toggle(),
+    "settings:get-content-protection-status": () => contentProtection.isOn(),
+    "settings:show-permission-onboarding": () => {
+      if (!windows.isOpen({ window: "header" }))
+        return { success: false, error: "Header window not available" };
+      windows.send({
+        window: "header",
+        channel: "settings:show-permission-onboarding",
+        args: [],
+      });
+      return { success: true };
+    },
+    "settings:open-personalize-page": () => {
+      if (!dashboardUrl) {
+        log.warn("Dashboard not started, not opening the personalize page");
+        return;
+      }
+      void shell.openExternal(`${dashboardUrl}/personalize`);
+    },
     "app:open-external": (url) => shell.openExternal(url),
-
-    "header:notify-state": ({ state }) =>
-      windowManager.handleHeaderStateChanged(state),
-    "header:get-position": () => windowManager.getHeaderPosition(),
-    "header:move-to": ({ x, y }) =>
-      windowManager.moveHeaderTo({ newX: x, newY: y }),
-    "listen:adjust-window-height": ({ height }) =>
-      windowManager.adjustWindowHeight({
-        winName: "listen",
-        targetHeight: height,
-      }),
-    "ask:adjust-window-height": ({ height }) =>
-      windowManager.adjustWindowHeight({
-        winName: "ask",
-        targetHeight: height,
-      }),
-
-    "listen:set-window-visibility": ({ visible }) =>
-      windowManager.setWindowVisibility({ name: "listen", visible }),
-    "listen:is-window-visible": () => windowManager.isWindowVisible("listen"),
-
-    "settings:get-displays": () => windowManager.listDisplays(),
-    "settings:move-to-display": ({ displayId }) =>
-      windowManager.moveToDisplay(displayId),
-
-    "settings:show-permission-onboarding": () =>
-      windowManager.forceShowPermissionOnboarding(),
   } satisfies Partial<IpcHandlers>);
 }

@@ -1,7 +1,0 @@
-{
-  "search.useIgnoreFiles": true,
-  "editor.defaultFormatter": "oxc.oxc-vscode",
-  "editor.formatOnSave": true,
-  "oxc.enable.oxlint": true,
-  "oxc.enable.oxfmt": true
-}

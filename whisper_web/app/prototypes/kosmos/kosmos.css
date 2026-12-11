@@ -1,0 +1,56 @@
+/*
+ * The prototype's own Tailwind entry, imported only by ./layout.tsx. It builds
+ * utilities from this folder alone, so nothing here reaches the production CSS.
+ */
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@source "./";
+
+@custom-variant dark (&:is(.dark *));
+
+/* What `shadcn init` gives a project (the `shadcn` package's tailwind.css): data-* variants, accordion keyframes, scroll-fade. */
+@import "./_kosmos/shadcn-tailwind.css";
+
+/* Kosmos tokens and the five presets, generated from the registry JSON. */
+@import "./kosmos.generated.css";
+
+/*
+ * Not shipped by the @kosmos/tokens registry item, so a CLI install lacks them:
+ * the Kosmos keyframes the components animate with.
+ */
+@theme static {
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      translate: 0 0.35em;
+      filter: blur(8px);
+    }
+  }
+  @keyframes reveal-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0% 0;
+    }
+  }
+}
+
+/* Whisper keeps Inter; Kosmos fonts are the same under every preset. */
+html[data-kosmos-preset] {
+  --font-geist-sans: var(--font-inter);
+}
+
+@layer base {
+  html[data-kosmos-preset] * {
+    @apply border-border outline-ring/50;
+  }
+  html[data-kosmos-preset] body {
+    @apply bg-background text-foreground font-sans;
+  }
+}

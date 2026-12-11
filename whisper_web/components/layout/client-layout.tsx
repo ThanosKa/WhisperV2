@@ -26,6 +26,9 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   });
 
+  const isPrototypeWithOwnShell = pathname.startsWith("/prototypes");
+  if (isPrototypeWithOwnShell) return children;
+
   return (
     <SignInProvider>
       <div className="flex h-screen">

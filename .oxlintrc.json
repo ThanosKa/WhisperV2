@@ -32,7 +32,8 @@
     "tests/fixtures/db/release-client/**",
     "whisper_web/.next/**",
     "whisper_web/out/**",
-    "whisper_web/next-env.d.ts"
+    "whisper_web/next-env.d.ts",
+    "whisper_web/app/prototypes/**"
   ],
   "overrides": [
     {

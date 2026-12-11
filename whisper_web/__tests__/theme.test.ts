@@ -167,11 +167,15 @@ const OWN_VALUE = new RegExp(
   "g",
 );
 
+const kosmosPrototypeSourceDir = "_kosmos";
+
 function sourceFiles({ dir }: { dir: string }): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory())
-      return full === uiDir ? [] : sourceFiles({ dir: full });
+      return full === uiDir || entry.name === kosmosPrototypeSourceDir
+        ? []
+        : sourceFiles({ dir: full });
     return /\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")
       ? [full]
       : [];

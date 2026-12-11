@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "app/prototypes/kosmos/_kosmos/cli-tokens.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@/app/prototypes/kosmos/_kosmos/components",
+    "utils": "@/app/prototypes/kosmos/_kosmos/lib/cn",
+    "ui": "@/app/prototypes/kosmos/_kosmos/ui",
+    "lib": "@/app/prototypes/kosmos/_kosmos/lib",
+    "hooks": "@/app/prototypes/kosmos/_kosmos/hooks"
+  },
+  "registries": {
+    "@kosmos": "http://127.0.0.1:4870/r/{name}.json"
+  }
+}

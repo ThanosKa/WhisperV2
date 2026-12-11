@@ -75,7 +75,7 @@ const invoke = {
     result: result<PermissionResult>(),
   },
   "permissions:open-system-preferences": {
-    payload: z.object({ pane: z.string() }),
+    payload: z.object({ pane: z.literal("screen-recording") }),
     result: result<PermissionResult>(),
   },
 

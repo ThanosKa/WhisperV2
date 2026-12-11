@@ -4,18 +4,13 @@ import type { PermissionService } from "./permission-service";
 export function registerPermissionsIpc({
   permissionService,
 }: {
-  permissionService: Pick<
-    PermissionService,
-    | "checkSystemPermissions"
-    | "requestMicrophonePermission"
-    | "openSystemPreferences"
-  >;
+  permissionService: PermissionService;
 }) {
   return registerHandlers({
-    "permissions:check": () => permissionService.checkSystemPermissions(),
+    "permissions:check": () => permissionService.check(),
     "permissions:request-microphone": () =>
-      permissionService.requestMicrophonePermission(),
-    "permissions:open-system-preferences": ({ pane }) =>
-      permissionService.openSystemPreferences(pane),
+      permissionService.requestMicrophone(),
+    "permissions:open-system-preferences": () =>
+      permissionService.openScreenRecordingSettings(),
   } satisfies Partial<IpcHandlers>);
 }

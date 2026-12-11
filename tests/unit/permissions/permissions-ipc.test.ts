@@ -48,6 +48,15 @@ describe("registerPermissionsIpc", () => {
     expect(electronMock.shell.openExternal).not.toHaveBeenCalled();
   });
 
+  test("rejects a settings section other than screen recording", async () => {
+    register({ platform: "darwin" });
+
+    await expect(
+      invoke("permissions:open-system-preferences", { pane: "camera" }),
+    ).rejects.toThrow(/permissions:open-system-preferences/);
+    expect(electronMock.shell.openExternal).not.toHaveBeenCalled();
+  });
+
   describe("on macOS", () => {
     const onMac = () => register({ platform: "darwin" });
 

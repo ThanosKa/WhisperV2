@@ -1,18 +1,16 @@
-import type {
-  AudioStreams,
-  AudioStreamsEvents,
-  StartResult,
-  TranscriptEvent,
-} from "./stt/audio-streams";
-import type { InsightsService } from "./summary/insights-service";
-
-type AnalysisContext = {
-  analysisProfile: string | null;
-  selectedPresetId: string | null;
-  roleText: string;
-};
-import { createSessionSummary } from "./summary/session-summary";
-import { productionSttTiming } from "./stt/stt-timing";
+import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
+import type { ListenAgent } from "@/main/agent/listen-agent";
+import { speakerOf } from "@/main/db/conversations";
+import type { Repositories } from "@/main/db/create-repositories";
+import type { SessionRow } from "@/main/db/repositories/session";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
+import type { Presets } from "@/main/presets/presets";
+import type { Windows } from "@/main/window/window-manager";
+import type { AudioStream } from "@/shared/audio-stream";
+import type { RecoveryAction } from "@/shared/ipc-channels";
+import type { ListenResult, StrandedSessionInfo } from "@/shared/ipc-types";
+import type { SessionId } from "@/shared/session-id";
 import {
   sessionIdOf,
   step,
@@ -22,53 +20,17 @@ import {
   type ListenSession,
   type StrandedSession,
 } from "./listen-session";
-import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
-import type { Repositories } from "@/main/db/create-repositories";
-import { speakerOf } from "@/main/db/conversations";
-import type { SessionRow } from "@/main/db/repositories/session";
-import type { AudioStream } from "@/shared/audio-stream";
-import type { ListenAgent } from "@/main/agent/listen-agent";
-import type { Presets } from "@/main/presets/presets";
-import type { Windows } from "@/main/window/window-manager";
-import { logger } from "@/main/logger/logger";
 import type {
-  EventArgs,
-  EventChannel,
-  RecoveryAction,
-} from "@/shared/ipc-channels";
-import type { ListenResult, StrandedSessionInfo } from "@/shared/ipc-types";
-import { errorMessage } from "@/main/logger/errors";
-import type { SessionId } from "@/shared/session-id";
+  AudioStreams,
+  AudioStreamsEvents,
+  StartResult,
+  TranscriptEvent,
+} from "./stt/audio-streams";
+import { productionSttTiming } from "./stt/stt-timing";
+import type { InsightsService } from "./summary/insights-service";
+import { createSessionSummary } from "./summary/session-summary";
 
 export type { StrandedSession } from "./listen-session";
-
-const log = logger.child({ module: "ListenService" });
-
-const STT_MAX_RETRY = 10;
-const STT_RETRY_DELAY_MS = 300;
-const QUIT_WAIT_MS = productionSttTiming.finishTimeoutMs;
-
-type AudioContent = { data: string; mimeType?: string | undefined };
-
-type LeaseOutcome = Extract<
-  ListenEvent,
-  { kind: "leaseStarted" | "leaseRefused" | "cancelled" | "quotaExceeded" }
->;
-
-const startRefusal = (
-  result: Exclude<StartResult, { kind: "started" | "cancelled" }>,
-) => {
-  switch (result.kind) {
-    case "quotaExceeded":
-      return `STT lease refused: ${result.reason}`;
-    case "leaseLimit":
-      return "STT lease refused: too many open leases";
-    case "signedOut":
-      return "STT lease refused: missing or expired session";
-    case "failed":
-      return `STT lease failed: ${result.reason}`;
-  }
-};
 
 export type ListenServiceDependencies = {
   createAudioStreams: (events: AudioStreamsEvents) => AudioStreams;
@@ -93,11 +55,61 @@ export type ListenServiceDependencies = {
 
 export type ListenService = ReturnType<typeof createListenService>;
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+type AnalysisContext = {
+  analysisProfile: string | null;
+  selectedPresetId: string | null;
+  roleText: string;
+};
+
+type LeaseEvent = Extract<
+  ListenEvent,
+  { kind: "leaseStarted" | "leaseRefused" | "cancelled" | "quotaExceeded" }
+>;
+
+const log = logger.child({ module: "ListenService" });
+
+const LEASE_ATTEMPTS = 10;
+const BETWEEN_LEASE_ATTEMPTS_MS = 300;
+const QUIT_BUDGET_MS = productionSttTiming.finishTimeoutMs;
+const SHORTEST_KEPT_LINE = 3;
+const SYNC_HISTORY_AFTER_MS = 100;
+const RECALC_HEIGHT_AFTER_MS = 200;
+const UNTITLED = "Untitled Session";
+const MACOS_ONLY = "macOS audio capture only available on macOS";
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const offeredAs = (
+  row: Pick<SessionRow, "id" | "title" | "started_at">,
+): StrandedSessionInfo => ({
+  id: row.id,
+  title: row.title || UNTITLED,
+  started_at: row.started_at,
+});
+
+const strandedEvent = ({
+  action,
+  sessionId,
+}: {
+  action: RecoveryAction;
+  sessionId: string;
+}): ListenEvent => {
+  switch (action) {
+    case "resume":
+      return { kind: "resumeStranded", sessionId };
+    case "finalize":
+      return { kind: "finalizeStranded", sessionId };
+    default: {
+      const unknownAction: never = action;
+      return unknownAction;
+    }
+  }
+};
 
 export function createListenService({
   createAudioStreams,
-  insightsService,
+  insightsService: insights,
   repositories,
   presets,
   listenAgent,
@@ -105,342 +117,370 @@ export function createListenService({
   currentUser,
 }: ListenServiceDependencies) {
   let session: ListenSession = { kind: "idle" };
-  const currentSessionId = () => sessionIdOf(session);
-  const sessionSummary = createSessionSummary({ listenAgent, repositories });
-  const inFlight = new Set<Promise<void>>();
-  const finalizing = new Set<SessionId>();
-  const track = (work: Promise<void>): Promise<void> => {
-    const forget = () => inFlight.delete(work);
-    inFlight.add(work);
-    work.then(forget, forget);
-    return work;
+  const summaries = createSessionSummary({ listenAgent, repositories });
+  const summarizing = new Set<SessionId>();
+  const unsettled = new Set<Promise<void>>();
+
+  const openSessionId = () => sessionIdOf(session);
+
+  const outlive = (work: Promise<void>): void => {
+    unsettled.add(work);
+    void work.finally(() => unsettled.delete(work));
   };
 
-  const sendToListen = <C extends EventChannel>({
-    channel,
-    args,
+  const streams = createAudioStreams({
+    onTranscript: (event) => hear(event),
+    onSystemAudio: (data) =>
+      windows.send({
+        window: "listen",
+        channel: "audio:system-audio-data",
+        args: [{ data }],
+      }),
+    onQuotaExceeded: (reason) => {
+      log.info({ sessionId: openSessionId(), reason }, "STT stopped");
+      void feed({ kind: "quotaExceeded", reason });
+    },
+  });
+
+  function showLine({
+    event,
+    final,
   }: {
-    channel: C;
-    args: EventArgs[C];
-  }): void => {
-    windows.send({ window: "listen", channel, args });
-  };
-
-  async function findStrandedSession(): Promise<StrandedSession | null> {
-    try {
-      const uid = userIdOf(currentUser());
-      if (!uid) {
-        log.info("Recovery: no user, skipping check");
-        return null;
-      }
-
-      const found = repositories.session.findLatestUnfinishedListen({
-        userId: uid,
-      });
-      if (!found) {
-        log.info("Recovery: no unfinished sessions");
-        return null;
-      }
-
-      const transcripts = repositories.conversations.of(found.id).transcripts();
-      if (transcripts.length === 0) {
-        log.info(
-          { sessionId: found.id },
-          "Recovery: session found but no transcripts",
-        );
-        return null;
-      }
-
-      const insights = repositories.conversations.of(found.id).insights();
-
-      log.info(
-        {
-          sessionId: found.id,
-          transcripts: transcripts.length,
-          insightRounds: insights.length,
-        },
-        "Recovery: found stranded session",
-      );
-      return { session: found, transcripts, insights };
-    } catch (err) {
-      log.error({ err }, "Recovery: failed to look for a stranded session");
-      return null;
-    }
-  }
-
-  function notifyHeaderOfStrandedSession(stranded: SessionRow): void {
+    event: TranscriptEvent;
+    final: boolean;
+  }): void {
     windows.send({
-      window: "header",
-      channel: "listen:stranded-session-detected",
+      window: "listen",
+      channel: "listen:stt-update",
       args: [
         {
-          id: stranded.id,
-          title: stranded.title || "Untitled Session",
-          started_at: stranded.started_at,
+          speaker: speakerOf[event.stream],
+          text: event.text,
+          isPartial: !final,
+          isFinal: final,
+          timestamp: Date.now(),
         },
       ],
     });
   }
 
-  async function handleTranscriptionComplete({
-    stream,
-    text,
-  }: {
-    stream: AudioStream;
-    text: string;
-  }): Promise<void> {
-    const trimmedText = text.trim();
-    const sessionId = currentSessionId();
-    if (trimmedText.length < 3) {
+  function keepLine({ stream, text }: { stream: AudioStream; text: string }) {
+    const line = text.trim();
+    const sessionId = openSessionId();
+    if (line.length < SHORTEST_KEPT_LINE) {
       log.info(
-        { sessionId, stream, chars: trimmedText.length },
-        "Skipping very short transcription",
+        { sessionId, stream, chars: line.length },
+        "Line too short to keep",
       );
       return;
     }
-
-    log.info(
-      { sessionId, stream, chars: trimmedText.length },
-      "Forwarding meaningful utterance",
-    );
-    saveConversationTurn({ stream, transcription: trimmedText });
-    void insightsService.hear({ stream, text: trimmedText });
-  }
-
-  function saveConversationTurn({
-    stream,
-    transcription,
-  }: {
-    stream: AudioStream;
-    transcription: string;
-  }): void {
-    const sessionId = currentSessionId();
-    if (!sessionId) {
-      log.error({ stream }, "Cannot save turn: no active session id");
-      return;
-    }
-    if (transcription.trim() === "") return;
-
-    try {
-      repositories.session.touch(sessionId);
-      repositories.conversations.record.transcript({
-        sessionId,
-        stream,
-        text: transcription.trim(),
-      });
-      log.info({ sessionId, stream }, "Saved transcript");
-    } catch (error) {
-      log.error({ err: error, sessionId }, "Failed to save transcript");
-    }
-  }
-
-  async function askLease(): Promise<LeaseOutcome> {
-    for (let attempt = 1; attempt <= STT_MAX_RETRY; attempt++) {
-      if (session.kind !== "starting") return { kind: "cancelled" };
-      const result = await audioStreams.start();
-      switch (result.kind) {
-        case "started":
-          return { kind: "leaseStarted" };
-        case "cancelled":
-          return { kind: "cancelled" };
-        case "quotaExceeded":
-          log.info(
-            { sessionId: currentSessionId(), reason: result.reason },
-            "STT lease refused",
-          );
-          return { kind: "quotaExceeded", reason: result.reason };
-        case "leaseLimit":
-        case "signedOut":
-        case "failed":
-          log.warn(
-            {
-              refusal: startRefusal(result),
-              attempt,
-              sessionId: currentSessionId(),
-            },
-            "STT connection attempt failed",
-          );
-          if (attempt < STT_MAX_RETRY) await sleep(STT_RETRY_DELAY_MS);
+    if (sessionId === null) {
+      log.error({ stream }, "Line heard with no session open; not saved");
+    } else {
+      try {
+        repositories.session.touch(sessionId);
+        repositories.conversations.record.transcript({
+          sessionId,
+          stream,
+          text: line,
+        });
+        log.info({ sessionId, stream, chars: line.length }, "Line saved");
+      } catch (err) {
+        log.error({ err, sessionId, stream }, "Line not saved");
       }
     }
-    return { kind: "leaseRefused" };
+    void insights.hear({ stream, text: line });
   }
 
-  async function openSession(): Promise<ListenEvent> {
+  function hear(event: TranscriptEvent): void {
+    switch (event.kind) {
+      case "partial":
+        showLine({ event, final: false });
+        return;
+      case "final":
+        keepLine({ stream: event.stream, text: event.text });
+        if (event.shown) showLine({ event, final: true });
+        return;
+      default: {
+        const unknownEvent: never = event;
+        return unknownEvent;
+      }
+    }
+  }
+
+  function findStranded(): StrandedSession | null {
     try {
       const userId = userIdOf(currentUser());
-      const active = repositories.session.getOrCreateActive({
+      if (userId === null) {
+        log.info("Recovery: signed out, nothing to offer");
+        return null;
+      }
+      const row = repositories.session.findLatestUnfinishedListen({ userId });
+      if (!row) {
+        log.info("Recovery: no unfinished sessions");
+        return null;
+      }
+      const saved = repositories.conversations.of(row.id);
+      const transcripts = saved.transcripts();
+      if (transcripts.length === 0) {
+        log.info(
+          { sessionId: row.id },
+          "Recovery: session found but no transcripts",
+        );
+        return null;
+      }
+      const rounds = saved.insights();
+      log.info(
+        {
+          sessionId: row.id,
+          transcripts: transcripts.length,
+          insightRounds: rounds.length,
+        },
+        "Recovery: found stranded session",
+      );
+      return { session: row, transcripts, insights: rounds };
+    } catch (err) {
+      log.error({ err }, "Recovery: looking for a stranded session failed");
+      return null;
+    }
+  }
+
+  function openSession(): ListenEvent {
+    try {
+      const userId = userIdOf(currentUser());
+      const open = repositories.session.getOrCreateActive({
         userId,
         requestedType: "listen",
       });
       const sessionId =
-        active && finalizing.has(active)
+        open !== null && summarizing.has(open)
           ? repositories.session.create({ userId, type: "listen" })
-          : active;
-      if (!sessionId) {
+          : open;
+      if (sessionId === null) {
         log.error("No listen session opened: nobody is signed in");
         return { kind: "openFailed" };
       }
-      log.info({ sessionId }, "Listen session ensured");
-      insightsService.start({ sessionId });
-      insightsService.usePreset({ presetId: presets.selected() });
+      insights.start({ sessionId });
+      insights.usePreset({ presetId: presets.selected() });
+      log.info({ sessionId }, "Listen session open");
       return { kind: "sessionOpened", sessionId };
     } catch (err) {
-      log.error({ err }, "Failed to open a listen session in the database");
+      log.error({ err }, "Listen session could not be opened");
       return { kind: "openFailed" };
     }
   }
 
-  function restore({ session: row, transcripts, insights }: StrandedSession) {
-    insightsService.resume({
+  function restore({
+    session: row,
+    transcripts,
+    insights: rounds,
+  }: StrandedSession): void {
+    insights.resume({
       sessionId: row.id,
       transcripts,
-      latest: insights.at(-1)?.payload ?? null,
+      latest: rounds.at(-1)?.payload ?? null,
     });
-
-    if (transcripts.length > 0 && windows.isOpen({ window: "listen" })) {
-      transcripts.forEach((t) => {
-        sendToListen({
-          channel: "listen:stt-update",
-          args: [
-            {
-              speaker: t.speaker,
-              text: t.text,
-              isFinal: true,
-              isPartial: false,
-            },
-          ],
-        });
-      });
-      setTimeout(
-        () => sendToListen({ channel: "listen:force-height-recalc", args: [] }),
-        200,
-      );
-    }
-
-    if (transcripts.length > 0) {
-      sendToListen({
+    const said = transcripts.map(({ speaker, text }) => ({ speaker, text }));
+    if (said.length > 0) {
+      if (windows.isOpen({ window: "listen" })) {
+        for (const line of said)
+          windows.send({
+            window: "listen",
+            channel: "listen:stt-update",
+            args: [{ ...line, isFinal: true, isPartial: false }],
+          });
+        setTimeout(
+          () =>
+            windows.send({
+              window: "listen",
+              channel: "listen:force-height-recalc",
+              args: [],
+            }),
+          RECALC_HEIGHT_AFTER_MS,
+        );
+      }
+      windows.send({
+        window: "listen",
         channel: "listen:sync-conversation-history",
-        args: [transcripts.map((t) => ({ speaker: t.speaker, text: t.text }))],
+        args: [said],
       });
     }
     log.info(
       {
         sessionId: row.id,
         transcripts: transcripts.length,
-        insightRounds: insights.length,
+        insightRounds: rounds.length,
       },
-      "Recovery: restored stranded session",
+      "Recovery: stranded session restored",
     );
   }
 
-  async function finalize(sessionId: SessionId): Promise<void> {
-    finalizing.add(sessionId);
-    await sessionSummary.write({ sessionId });
+  async function leaseFrom(attempt: number): Promise<LeaseEvent> {
+    if (session.kind !== "starting") return { kind: "cancelled" };
+    const result: StartResult = await streams.start();
+    switch (result.kind) {
+      case "started":
+        return { kind: "leaseStarted" };
+      case "cancelled":
+        return { kind: "cancelled" };
+      case "quotaExceeded":
+        log.info(
+          { sessionId: openSessionId(), reason: result.reason },
+          "STT lease refused",
+        );
+        return { kind: "quotaExceeded", reason: result.reason };
+      case "leaseLimit":
+      case "signedOut":
+      case "failed":
+        log.warn(
+          {
+            refusal: result.kind,
+            ...(result.kind === "failed" ? { reason: result.reason } : {}),
+            attempt,
+            sessionId: openSessionId(),
+          },
+          "STT lease attempt failed",
+        );
+        if (attempt >= LEASE_ATTEMPTS) return { kind: "leaseRefused" };
+        await wait(BETWEEN_LEASE_ATTEMPTS_MS);
+        return leaseFrom(attempt + 1);
+      default: {
+        const unknownResult: never = result;
+        return unknownResult;
+      }
+    }
+  }
+
+  async function closeStreams(): Promise<ListenEvent> {
     try {
+      await streams.stop();
+    } catch (err) {
+      log.error(
+        { err, sessionId: openSessionId() },
+        "Soniox streams did not close cleanly",
+      );
+    }
+    return { kind: "streamsClosed" };
+  }
+
+  async function endSession(sessionId: SessionId): Promise<void> {
+    summarizing.add(sessionId);
+    try {
+      await summaries.write({ sessionId });
       repositories.session.end(sessionId);
       log.info({ sessionId }, "Session summarized and ended");
     } catch (err) {
-      log.error({ err, sessionId }, "Failed to mark the session as ended");
+      log.error({ err, sessionId }, "Session could not be marked as ended");
     } finally {
-      finalizing.delete(sessionId);
+      summarizing.delete(sessionId);
     }
   }
 
-  async function closeStreams(): Promise<void> {
-    try {
-      await audioStreams.stop();
-    } catch (err) {
-      log.error(
-        { err, sessionId: currentSessionId() },
-        "Failed to close the Soniox streams",
-      );
-    }
-    await dispatch({ kind: "streamsClosed" });
+  function replay(rounds: StrandedSession["insights"]): void {
+    if (!windows.isOpen({ window: "listen" })) return;
+    const { presetId } = insights.preset();
+    for (const { payload } of rounds)
+      windows.send({
+        window: "listen",
+        channel: "listen:insights",
+        args: [{ ...payload, presetId }],
+      });
   }
 
-  async function quitAndSettle(): Promise<"settled"> {
-    await dispatch({ kind: "quit" });
-    while (inFlight.size > 0) await Promise.allSettled(inFlight);
-    return "settled";
-  }
-
-  async function run(effect: ListenEffect): Promise<void> {
+  async function perform(effect: ListenEffect): Promise<ListenEvent | null> {
     switch (effect.kind) {
       case "openSession":
-        return dispatch(await openSession()).then(() => undefined);
+        return openSession();
       case "restore":
-        return restore(effect.stranded);
+        restore(effect.stranded);
+        return null;
       case "askLease":
-        return dispatch(await askLease()).then(() => undefined);
+        return leaseFrom(1);
       case "closeLease":
-        return track(closeStreams());
+        return closeStreams();
       case "capture":
-        return sendToListen({
+        windows.send({
+          window: "listen",
           channel: "listen:change-capture-state",
           args: [{ status: effect.status }],
         });
+        return null;
       case "stopSystemAudio":
-        return audioStreams.stopSystemAudio();
+        streams.stopSystemAudio();
+        return null;
       case "finalize":
-        void track(finalize(effect.sessionId));
-        return;
+        await endSession(effect.sessionId);
+        return null;
       case "showWindow":
-        return windows.setVisibility({
-          window: "listen",
-          visible: effect.visible,
-        });
+        windows.setVisibility({ window: "listen", visible: effect.visible });
+        return null;
       case "syncHistory":
         setTimeout(
           () =>
-            sendToListen({
+            windows.send({
+              window: "listen",
               channel: "listen:sync-conversation-history",
-              args: [insightsService.lines()],
+              args: [insights.lines()],
             }),
-          100,
+          SYNC_HISTORY_AFTER_MS,
         );
-        return;
+        return null;
       case "replayInsights":
-        if (!windows.isOpen({ window: "listen" })) return;
-        effect.insights.forEach((insight) => {
-          sendToListen({
-            channel: "listen:insights",
-            args: [
-              {
-                ...insight.payload,
-                presetId: insightsService.preset().presetId,
-              },
-            ],
-          });
-        });
-        return;
+        replay(effect.insights);
+        return null;
       case "tellWindow":
-        return sendToListen({
+        windows.send({
+          window: "listen",
           channel: "listen:session-state-changed",
           args: [effect.state],
         });
+        return null;
       case "tellHeader":
-        return windows.send({
+        windows.send({
           window: "header",
           channel: "listen:change-session-result",
           args: [effect.result],
         });
+        return null;
       case "tellTranscriptionStopped":
-        return windows.send({
+        windows.send({
           window: "listen",
           channel: "listen:transcription-stopped",
           args: [effect.reason],
         });
+        return null;
       case "offerStranded":
-        return notifyHeaderOfStrandedSession(effect.stranded.session);
+        windows.send({
+          window: "header",
+          channel: "listen:stranded-session-detected",
+          args: [offeredAs(effect.stranded.session)],
+        });
+        return null;
       case "resetConversation":
-        return insightsService.clear();
+        insights.clear();
+        return null;
+      default: {
+        const unknownEffect: never = effect;
+        return unknownEffect;
+      }
     }
   }
 
-  async function dispatch(event: ListenEvent): Promise<boolean> {
+  async function carryOut(effect: ListenEffect): Promise<void> {
+    try {
+      const followUp = await perform(effect);
+      if (followUp !== null) await feed(followUp);
+    } catch (err) {
+      log.error(
+        { err, effect: effect.kind, sessionId: openSessionId() },
+        "Listen effect failed",
+      );
+    }
+  }
+
+  async function feed(event: ListenEvent): Promise<boolean> {
     const next = step({ session, event });
-    if (!next) {
+    if (next === null) {
       log.info(
         { event: event.kind, state: session.kind },
         "Listen event ignored in this state",
@@ -452,107 +492,63 @@ export function createListenService({
         event: event.kind,
         from: session.kind,
         to: next.session.kind,
-        sessionId: sessionIdOf(next.session) ?? currentSessionId(),
+        sessionId: sessionIdOf(next.session) ?? openSessionId(),
       },
       "Listen session step",
     );
     session = next.session;
-    for (const effect of next.effects) {
-      try {
-        await run(effect);
-      } catch (err) {
-        log.error(
-          { err, effect: effect.kind, sessionId: currentSessionId() },
-          "Listen effect failed",
-        );
-      }
-    }
+    const effects = runEffects(next.effects);
+    outlive(effects);
+    await effects;
     return true;
   }
 
-  function outcomeOf<Args extends unknown[]>({
-    run,
-    successMessage,
-    failureMessage,
-  }: {
-    run: (...args: Args) => Promise<ListenResult | void>;
-    successMessage: string | null;
-    failureMessage: string;
-  }): (...args: Args) => Promise<ListenResult> {
-    return async (...args: Args) => {
-      try {
-        const result = await run(...args);
-        if (successMessage)
-          log.info({ sessionId: currentSessionId() }, successMessage);
-        return result ? result : { success: true };
-      } catch (e) {
-        log.error({ err: e, sessionId: currentSessionId() }, failureMessage);
-        return { success: false, error: errorMessage(e) };
-      }
-    };
-  }
-
-  function handleTranscript(event: TranscriptEvent): void {
-    const speaker = speakerOf[event.stream];
-    switch (event.kind) {
-      case "partial":
-        sendToListen({
-          channel: "listen:stt-update",
-          args: [
-            {
-              speaker,
-              text: event.text,
-              isPartial: true,
-              isFinal: false,
-              timestamp: Date.now(),
-            },
-          ],
-        });
-        return;
-      case "final":
-        void handleTranscriptionComplete({
-          stream: event.stream,
-          text: event.text,
-        });
-        if (!event.shown) return;
-        sendToListen({
-          channel: "listen:stt-update",
-          args: [
-            {
-              speaker,
-              text: event.text,
-              isPartial: false,
-              isFinal: true,
-              timestamp: Date.now(),
-            },
-          ],
-        });
-        return;
+  async function runEffects(effects: ListenEffect[]): Promise<void> {
+    for (const effect of effects) {
+      const work = carryOut(effect);
+      if (effect.kind === "finalize") outlive(work);
+      else await work;
     }
   }
 
-  const audioStreams = createAudioStreams({
-    onTranscript: handleTranscript,
-    onSystemAudio: (data) =>
-      sendToListen({ channel: "audio:system-audio-data", args: [{ data }] }),
-    onQuotaExceeded: (reason) => {
-      log.info({ sessionId: currentSessionId(), reason }, "STT stopped");
-      void dispatch({ kind: "quotaExceeded", reason });
-    },
-  });
+  async function quitAndDrain(): Promise<"drained"> {
+    await feed({ kind: "quit" });
+    while (unsettled.size > 0) await Promise.allSettled(unsettled);
+    return "drained";
+  }
+
+  async function answerFor({
+    work,
+    done,
+    failed,
+  }: {
+    work: () => Promise<ListenResult | void>;
+    done: string | null;
+    failed: string;
+  }): Promise<ListenResult> {
+    try {
+      const result = await work();
+      if (done !== null) log.info({ sessionId: openSessionId() }, done);
+      return result ?? { success: true };
+    } catch (err) {
+      log.error({ err, sessionId: openSessionId() }, failed);
+      return { success: false, error: errorMessage(err) };
+    }
+  }
+
   log.info("Service created");
 
   return {
     async bootstrapRecovery(): Promise<void> {
-      log.info("Recovery: bootstrap starting");
-      const stranded = await findStrandedSession();
-      if (stranded) await dispatch({ kind: "found", stranded });
+      log.info("Recovery: looking for a stranded session");
+      const stranded = findStranded();
+      if (stranded !== null) await feed({ kind: "found", stranded });
     },
 
     getStrandedSessionInfo(): StrandedSessionInfo | null {
-      if (session.kind !== "stranded") return null;
-      const { id, title, started_at } = session.stranded.session;
-      return { id, title: title || "Untitled Session", started_at };
+      return session.kind === "stranded"
+        ? offeredAs(session.stranded.session)
+        : null;
     },
 
     async handleRecoveryAction({
@@ -562,101 +558,104 @@ export function createListenService({
       action: RecoveryAction;
       sessionId: string;
     }): Promise<ListenResult> {
-      const event: ListenEvent =
-        action === "resume"
-          ? { kind: "resumeStranded", sessionId }
-          : { kind: "finalizeStranded", sessionId };
-      if (!(await dispatch(event))) {
+      if (!(await feed(strandedEvent({ action, sessionId })))) {
         log.warn(
           { state: session.kind, sessionId, action },
-          "Recovery action session mismatch",
+          "Recovery action for a session that is not the stranded one",
         );
         return { success: false, error: "Session mismatch" };
       }
-      if (action === "finalize" || currentSessionId() === sessionId)
-        return { success: true };
-      return { success: false, error: "STT resume failed after retries" };
+      if (action === "resume" && openSessionId() !== sessionId)
+        return { success: false, error: "STT resume failed after retries" };
+      return { success: true };
     },
 
     async act({ action }: { action: ListenAction }): Promise<void> {
       log.info({ action, state: session.kind }, "Listen action");
-      await dispatch({ kind: "act", action });
+      await feed({ kind: "act", action });
     },
 
-    sendAudio: outcomeOf({
-      run: async ({ stream, data }: AudioContent & { stream: AudioStream }) => {
-        audioStreams.sendAudio({ stream, data });
-        if (stream === "them")
-          sendToListen({
-            channel: "audio:system-audio-data",
-            args: [{ data }],
-          });
-      },
-      successMessage: null,
-      failureMessage: "Error sending audio",
-    }),
+    sendAudio({
+      stream,
+      data,
+    }: {
+      stream: AudioStream;
+      data: string;
+      mimeType?: string | undefined;
+    }): Promise<ListenResult> {
+      return answerFor({
+        work: async () => {
+          streams.sendAudio({ stream, data });
+          if (stream === "them")
+            windows.send({
+              window: "listen",
+              channel: "audio:system-audio-data",
+              args: [{ data }],
+            });
+        },
+        done: null,
+        failed: "Audio not sent",
+      });
+    },
 
-    handleStartMacosAudio: outcomeOf({
-      run: async () => {
-        if (process.platform !== "darwin") {
-          return {
-            success: false,
-            error: "macOS audio capture only available on macOS",
-          };
-        }
-        await audioStreams.startSystemAudio();
-        return { success: true, error: null };
-      },
-      successMessage: "macOS audio capture started",
-      failureMessage: "Error starting macOS audio capture",
-    }),
+    startSystemAudio(): Promise<ListenResult> {
+      return answerFor({
+        work: async () => {
+          if (process.platform !== "darwin")
+            return { success: false, error: MACOS_ONLY };
+          await streams.startSystemAudio();
+          return { success: true, error: null };
+        },
+        done: "macOS audio capture started",
+        failed: "macOS audio capture did not start",
+      });
+    },
 
-    handleStopMacosAudio: outcomeOf({
-      run: async () => audioStreams.stopSystemAudio(),
-      successMessage: "macOS audio capture stopped",
-      failureMessage: "Error stopping macOS audio capture",
-    }),
+    stopSystemAudio(): Promise<ListenResult> {
+      return answerFor({
+        work: async () => streams.stopSystemAudio(),
+        done: "macOS audio capture stopped",
+        failed: "macOS audio capture did not stop",
+      });
+    },
 
     isListening(): boolean {
-      return audioStreams.isListening();
+      return streams.isListening();
     },
 
     setAnalysisPreset({ presetId }: { presetId: string | null }) {
-      return Promise.resolve(insightsService.usePreset({ presetId }));
+      return Promise.resolve(insights.usePreset({ presetId }));
     },
 
     async stopAudioCapture(): Promise<void> {
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const timedOut = new Promise<"timedOut">((resolve) => {
-        timer = setTimeout(() => resolve("timedOut"), QUIT_WAIT_MS);
+      const outOfTime = new Promise<"outOfTime">((resolve) => {
+        timer = setTimeout(() => resolve("outOfTime"), QUIT_BUDGET_MS);
       });
-      const outcome = await Promise.race([quitAndSettle(), timedOut]);
+      const outcome = await Promise.race([quitAndDrain(), outOfTime]);
       clearTimeout(timer);
-      if (outcome === "timedOut")
+      if (outcome === "outOfTime")
         log.warn(
-          { pending: inFlight.size },
+          { pending: unsettled.size },
           "Quit did not wait for unfinished Listen work",
         );
     },
 
     getCurrentSessionData() {
+      const lines = insights.lines();
       return {
-        sessionId: currentSessionId(),
-        conversationHistory: insightsService.lines(),
-        totalTexts: insightsService.lines().length,
+        sessionId: openSessionId(),
+        conversationHistory: lines,
+        totalTexts: lines.length,
         analysisData: {
-          previousResult: insightsService.latest(),
-          conversationLength: insightsService.lines().length,
+          previousResult: insights.latest(),
+          conversationLength: lines.length,
         },
       };
     },
 
-    getConversationHistory(): string[] {
-      return insightsService.lines();
-    },
-
     getAnalysisContext(): AnalysisContext {
-      const { presetId, profile, role } = insightsService.preset();
+      const { presetId, profile, role } = insights.preset();
       return {
         analysisProfile: profile,
         selectedPresetId: presetId,

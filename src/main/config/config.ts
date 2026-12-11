@@ -1,101 +1,97 @@
-import os from "os";
-import path from "path";
-import fs from "fs";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { z } from "zod";
-import { logger } from "@/main/logger/logger";
 import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
 
-const log = logger.child({ module: "Config" });
+const log = logger.child({ module: "TuningConfig" });
 
-const SmartTriggerSchema = z.object({
-  enabled: z.boolean().optional(),
-  minTokenCount: z.number().optional(),
-  minCharCount: z.number().optional(),
-  maxWaitUtterances: z.number().optional(),
+export const USER_CONFIG_FILE = join(homedir(), ".whisper", "config.json");
+
+const setting = <T extends NonNullable<unknown>>({
+  key,
+  schema,
+  fallback,
+}: {
+  key: string;
+  schema: z.ZodType<T>;
+  fallback: NoInfer<T>;
+}) =>
+  schema
+    .catch(({ issues }) => {
+      log.warn(
+        { key, issues: issues.map((issue) => issue.message) },
+        "Ignoring invalid user config value",
+      );
+      return fallback;
+    })
+    .default(fallback);
+
+const tuningSchema = z.object({
+  sonioxWsUrl: setting({
+    key: "sonioxWsUrl",
+    schema: z.url(),
+    fallback: "wss://stt-rt.soniox.com/transcribe-websocket",
+  }),
+  analysisStep: setting({
+    key: "analysisStep",
+    schema: z.number(),
+    fallback: 1,
+  }),
+  maxUtteranceChars: setting({
+    key: "maxUtteranceChars",
+    schema: z.number(),
+    fallback: 200,
+  }),
+  recapStep: setting({ key: "recapStep", schema: z.number(), fallback: 15 }),
+  smartTrigger: setting({
+    key: "smartTrigger",
+    schema: z.object({
+      enabled: z.boolean().optional(),
+      minTokenCount: z.number().optional(),
+      minCharCount: z.number().optional(),
+      maxWaitUtterances: z.number().optional(),
+    }),
+    fallback: {
+      enabled: true,
+      minTokenCount: 12,
+      minCharCount: 80,
+      maxWaitUtterances: 6,
+    },
+  }),
 });
 
-const TuningConfigSchema = z.object({
-  sonioxWsUrl: z.url(),
-  analysisStep: z.number(),
-  maxUtteranceChars: z.number(),
-  recapStep: z.number(),
-  smartTrigger: SmartTriggerSchema,
-});
-
-export type TuningConfig = z.infer<typeof TuningConfigSchema>;
-
-const DEFAULTS: TuningConfig = {
-  sonioxWsUrl: "wss://stt-rt.soniox.com/transcribe-websocket",
-  analysisStep: 1,
-  maxUtteranceChars: 200,
-  recapStep: 15,
-  smartTrigger: {
-    enabled: true,
-    minTokenCount: 12,
-    minCharCount: 80,
-    maxWaitUtterances: 6,
-  },
-};
+export type TuningConfig = z.output<typeof tuningSchema>;
 
 export function tuningConfigFromUserConfig({
   userConfig,
 }: {
   userConfig: unknown;
 }): TuningConfig {
-  const file = z.record(z.string(), z.unknown()).safeParse(userConfig);
-  if (!file.success) return TuningConfigSchema.parse(DEFAULTS);
-
-  const applied: Record<string, unknown> = {};
-  for (const [key, schema] of Object.entries(TuningConfigSchema.shape)) {
-    if (!(key in file.data)) continue;
-    const value = schema.safeParse(file.data[key]);
-    if (value.success) {
-      applied[key] = value.data;
-    } else {
-      log.warn(
-        { key, issues: z.prettifyError(value.error) },
-        "Ignoring invalid user config value",
-      );
-    }
-  }
-  return TuningConfigSchema.parse({ ...DEFAULTS, ...applied });
+  const parsed = tuningSchema.safeParse(userConfig);
+  return parsed.success ? parsed.data : tuningSchema.parse({});
 }
 
-class Config {
-  private config: TuningConfig;
-
-  constructor() {
-    this.config = tuningConfigFromUserConfig({
-      userConfig: this.loadUserConfig(),
-    });
-  }
-
-  private loadUserConfig(): unknown {
-    try {
-      const userConfigPath = this.getUserConfigPath();
-      if (!fs.existsSync(userConfigPath)) return undefined;
-      const userConfig: unknown = JSON.parse(
-        fs.readFileSync(userConfigPath, "utf-8"),
-      );
-      log.info({ userConfigPath }, "User config loaded");
-      return userConfig;
-    } catch (error) {
-      log.warn({ error: errorMessage(error) }, "Failed to load user config");
-      return undefined;
-    }
-  }
-
-  private getUserConfigPath(): string {
-    const configDir = path.join(os.homedir(), ".whisper");
-    if (!fs.existsSync(configDir)) {
-      fs.mkdirSync(configDir, { recursive: true });
-    }
-    return path.join(configDir, "config.json");
-  }
-
-  get<K extends keyof TuningConfig>(key: K): TuningConfig[K] {
-    return this.config[key];
-  }
+export function readTuningConfig({ file }: { file: string }): TuningConfig {
+  return tuningConfigFromUserConfig({ userConfig: readUserConfig({ file }) });
 }
 
-export const config = new Config();
+function readUserConfig({ file }: { file: string }): unknown {
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (err) {
+    if (!(err instanceof Error && "code" in err && err.code === "ENOENT"))
+      log.warn({ file, error: errorMessage(err) }, "User config unreadable");
+    return undefined;
+  }
+  try {
+    const userConfig: unknown = JSON.parse(text);
+    log.info({ file }, "User config loaded");
+    return userConfig;
+  } catch (err) {
+    log.warn({ file, error: errorMessage(err) }, "User config is not JSON");
+    return undefined;
+  }
+}

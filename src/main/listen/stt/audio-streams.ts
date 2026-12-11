@@ -39,10 +39,7 @@ export type AudioStreamsEvents = {
 };
 
 export type SystemAudioCapture = {
-  start: (capture: {
-    onAudio: (data: string) => void;
-    stillWanted: () => boolean;
-  }) => Promise<boolean>;
+  start: (capture: { onAudio: (data: string) => void }) => Promise<boolean>;
   stop: () => void;
 };
 
@@ -761,7 +758,6 @@ export function createAudioStreams({
     startSystemAudio(): Promise<boolean> {
       if (!isListening()) return Promise.resolve(false);
       return systemAudio.start({
-        stillWanted: isListening,
         onAudio: (data) => {
           events.onSystemAudio(data);
           if (!isListening()) return;

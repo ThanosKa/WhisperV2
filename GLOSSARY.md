@@ -25,7 +25,7 @@ One named IPC message kind between a window and main, `feature:kebab-action` (`l
 _Avoid_: IPC event (for invoke and send), route, message type
 
 **PCM chunk**:
-100 ms of one audio stream as 16 kHz mono signed 16-bit PCM (`PCM_FORMAT`, `src/shared/pcm-format.ts`), base64 on its way from the renderer to main and raw from main to Soniox. On macOS the system audio skips the renderer: `SystemAudioDump` hands main raw stereo, which main cuts into mono chunks itself.
+100 ms of one audio stream as 16 kHz mono signed 16-bit PCM (`PCM_FORMAT`, `src/shared/pcm-format.ts`), base64 on its way from the renderer to main and raw from main to Soniox. On macOS the system audio skips the renderer: `SystemAudioDump` hands main raw PCM in this format, which main cuts into chunks itself.
 _Avoid_: frame (the echo canceller's 10 ms unit), buffer
 
 **Lease**:

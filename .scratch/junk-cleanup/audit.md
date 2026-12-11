@@ -2,7 +2,7 @@
 
 Tracked files nothing uses, in WhisperV2 and WhisperAPP, both on `dev`. Read-only audit: each item was checked by grepping the whole repo (scripts, configs, workflows, README, docs). The owner decides. WhisperAPP items live here because WhisperAPP keeps `.scratch/` out of git.
 
-WhisperV2 was forked from Glass by Pickle; the `public/assets/` images are that project's README pictures.
+WhisperV2 started as a fork of another open-source overlay app; the `public/assets/` images were that project's README pictures.
 
 When deleting: run each repo's checks (`CLAUDE.md`), fix any doc line the deletion makes false, one PR into `dev` per repo.
 

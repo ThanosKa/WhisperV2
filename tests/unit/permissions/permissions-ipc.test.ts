@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { desktopCapturer, shell, systemPreferences } from "electron";
 import { createPermissionService } from "@/main/permissions/permission-service";
 import { registerPermissionsIpc } from "@/main/permissions/permissions-ipc";
@@ -8,22 +8,29 @@ import {
   fromRenderer,
 } from "@/tests/support/from-renderer";
 
-beforeEach(() => {
+const SCREEN_RECORDING_PANE =
+  "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+
+const register = ({ platform }: { platform: NodeJS.Platform }) =>
   registerPermissionsIpc({
     permissionService: createPermissionService({
       systemPreferences,
       shell,
       desktopCapturer,
-      platform: "darwin",
+      platform,
     }),
   });
-});
 
 const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
+const openScreenRecording = () =>
+  invoke("permissions:open-system-preferences", { pane: "screen-recording" });
+
 describe("registerPermissionsIpc", () => {
   test("registers the three permission channels", () => {
+    register({ platform: "darwin" });
+
     expect(channelsRegisteredWith("handle")).toEqual([
       "permissions:check",
       "permissions:open-system-preferences",
@@ -33,6 +40,8 @@ describe("registerPermissionsIpc", () => {
   });
 
   test("rejects a settings section that is not a string", async () => {
+    register({ platform: "darwin" });
+
     await expect(
       invoke("permissions:open-system-preferences", { pane: 7 }),
     ).rejects.toThrow(/permissions:open-system-preferences/);
@@ -40,7 +49,20 @@ describe("registerPermissionsIpc", () => {
   });
 
   describe("on macOS", () => {
+    const onMac = () => register({ platform: "darwin" });
+
+    test("both permissions granted needs no setup", async () => {
+      onMac();
+
+      await expect(invoke("permissions:check")).resolves.toEqual({
+        microphone: "granted",
+        screen: "granted",
+        needsSetup: false,
+      });
+    });
+
     test("a missing screen permission asks for the setup", async () => {
+      onMac();
       electronMock.systemPreferences.getMediaAccessStatus.mockImplementation(
         (mediaType: string) => (mediaType === "screen" ? "denied" : "granted"),
       );
@@ -52,7 +74,51 @@ describe("registerPermissionsIpc", () => {
       });
     });
 
+    test("a status that cannot be read answers unknown and asks for the setup", async () => {
+      onMac();
+      electronMock.systemPreferences.getMediaAccessStatus.mockImplementation(
+        () => {
+          throw new Error("no access");
+        },
+      );
+
+      await expect(invoke("permissions:check")).resolves.toEqual({
+        microphone: "unknown",
+        screen: "unknown",
+        needsSetup: true,
+        error: "no access",
+      });
+    });
+
+    test("a microphone already granted answers granted without asking again", async () => {
+      onMac();
+
+      await expect(invoke("permissions:request-microphone")).resolves.toEqual({
+        success: true,
+        status: "granted",
+      });
+      expect(
+        electronMock.systemPreferences.askForMediaAccess,
+      ).not.toHaveBeenCalled();
+    });
+
+    test("a microphone the user allows answers granted", async () => {
+      onMac();
+      electronMock.systemPreferences.getMediaAccessStatus.mockReturnValue(
+        "not-determined",
+      );
+
+      await expect(invoke("permissions:request-microphone")).resolves.toEqual({
+        success: true,
+        status: "granted",
+      });
+      expect(
+        electronMock.systemPreferences.askForMediaAccess,
+      ).toHaveBeenCalledWith("microphone");
+    });
+
     test("a microphone the user refuses answers denied", async () => {
+      onMac();
       electronMock.systemPreferences.getMediaAccessStatus.mockReturnValue(
         "not-determined",
       );
@@ -64,16 +130,93 @@ describe("registerPermissionsIpc", () => {
       });
     });
 
-    test("the screen recording section opens its privacy pane", async () => {
-      await expect(
-        invoke("permissions:open-system-preferences", {
-          pane: "screen-recording",
-        }),
-      ).resolves.toEqual({ success: true });
-
-      expect(electronMock.shell.openExternal).toHaveBeenCalledWith(
-        "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+    test("a microphone prompt that fails answers its error", async () => {
+      onMac();
+      electronMock.systemPreferences.getMediaAccessStatus.mockReturnValue(
+        "not-determined",
       );
+      electronMock.systemPreferences.askForMediaAccess.mockRejectedValue(
+        new Error("prompt failed"),
+      );
+
+      await expect(invoke("permissions:request-microphone")).resolves.toEqual({
+        success: false,
+        error: "prompt failed",
+      });
+    });
+
+    test("the screen recording section asks to capture the screen once, then opens its privacy pane", async () => {
+      onMac();
+
+      await expect(openScreenRecording()).resolves.toEqual({ success: true });
+
+      expect(electronMock.desktopCapturer.getSources).toHaveBeenCalledWith(
+        expect.objectContaining({ types: ["screen"] }),
+      );
+      expect(electronMock.shell.openExternal).toHaveBeenCalledWith(
+        SCREEN_RECORDING_PANE,
+      );
+    });
+
+    test("a screen capture the system refuses still opens the privacy pane", async () => {
+      onMac();
+      electronMock.desktopCapturer.getSources.mockRejectedValue(
+        new Error("not allowed"),
+      );
+
+      await expect(openScreenRecording()).resolves.toEqual({ success: true });
+      expect(electronMock.shell.openExternal).toHaveBeenCalledWith(
+        SCREEN_RECORDING_PANE,
+      );
+    });
+
+    test("a privacy pane that does not open answers its error", async () => {
+      onMac();
+      electronMock.shell.openExternal.mockRejectedValue(
+        new Error("no handler"),
+      );
+
+      await expect(openScreenRecording()).resolves.toEqual({
+        success: false,
+        error: "no handler",
+      });
+    });
+  });
+
+  describe.each(["win32", "linux"] as const)("on %s", (platform) => {
+    test("both permissions read as granted and need no setup", async () => {
+      register({ platform });
+
+      await expect(invoke("permissions:check")).resolves.toEqual({
+        microphone: "granted",
+        screen: "granted",
+        needsSetup: false,
+      });
+      expect(
+        electronMock.systemPreferences.getMediaAccessStatus,
+      ).not.toHaveBeenCalled();
+    });
+
+    test("the microphone request succeeds without a prompt", async () => {
+      register({ platform });
+
+      await expect(invoke("permissions:request-microphone")).resolves.toEqual({
+        success: true,
+      });
+      expect(
+        electronMock.systemPreferences.askForMediaAccess,
+      ).not.toHaveBeenCalled();
+    });
+
+    test("the screen recording section is not supported", async () => {
+      register({ platform });
+
+      await expect(openScreenRecording()).resolves.toEqual({
+        success: false,
+        error: "Not supported on this platform",
+      });
+      expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
+      expect(electronMock.shell.openExternal).not.toHaveBeenCalled();
     });
   });
 });

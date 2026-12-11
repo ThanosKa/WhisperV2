@@ -1,6 +1,5 @@
 import { serialize } from "node:v8";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { ScreenshotResult } from "@/main/ask/screen-capture";
 import { answer, errorEvent, textEvent } from "@/tests/support/agent-events";
 import { SCREENSHOT, createAskSetup, lastQuestion } from "./ask-setup";
 
@@ -261,8 +260,6 @@ describe("an answer whose stream is cut at any byte", () => {
 
 describe("screen capture", () => {
   test("is on at startup: a typed question goes with a screenshot of the screen", async () => {
-    expect(ask.askService.getState().useScreenCapture).toBe(true);
-
     await typeInAsk({ userPrompt: "What is this?", useScreenCapture: true });
 
     expect(ask.screen.captures).toBe(1);
@@ -287,7 +284,7 @@ describe("screen capture", () => {
   });
 
   test("shows the question as waiting before the screenshot is taken", async () => {
-    const shot = Promise.withResolvers<ScreenshotResult>();
+    const shot = Promise.withResolvers<string | null>();
     ask.screen.result = shot.promise;
 
     const sending = typeInAsk({
@@ -300,13 +297,13 @@ describe("screen capture", () => {
       question: "What is this?",
       answer: { kind: "waiting" },
     });
-    shot.resolve({ success: true, base64: SCREENSHOT });
+    shot.resolve(SCREENSHOT);
     await sending;
   });
 
   test("an answer streamed into a thread of ten screenshots sends each screenshot once, not with every token", async () => {
     const screenshotBytes = 400_000;
-    ask.screen.result = { success: true, base64: "A".repeat(screenshotBytes) };
+    ask.screen.result = "A".repeat(screenshotBytes);
     for (let question = 1; question <= 10; question++) {
       answered("An", " answer");
       await typeInAsk({
@@ -348,10 +345,7 @@ describe("screen capture", () => {
   });
 
   test("a failed capture sends the question without a screenshot", async () => {
-    ask.screen.result = {
-      success: false,
-      error: "screen recording not allowed",
-    };
+    ask.screen.result = null;
 
     await typeInAsk({ userPrompt: "What is this?", useScreenCapture: true });
 
@@ -364,7 +358,7 @@ describe("screen capture", () => {
   test('Cmd+Enter with the Ask input open asks "Assist me" about the screen, with the transcript', async () => {
     ask.listen.history = ["them: can you see my slide?"];
 
-    await ask.askService.toggleAskWindow({ fromShortcut: true });
+    await ask.askService.nextStep();
 
     expect(ask.screen.captures).toBe(1);
     expect(ask.firstSent().presetId).toBe("whisper");
@@ -377,7 +371,7 @@ describe("screen capture", () => {
   test("Cmd+Enter sends no screenshot once capture is turned off", async () => {
     ask.askService.setUseScreenCapture({ useScreenCapture: false });
 
-    await ask.askService.toggleAskWindow({ fromShortcut: true });
+    await ask.askService.nextStep();
 
     expect(ask.screen.captures).toBe(0);
     expect(lastQuestion(ask.firstSent())).toEqual({
@@ -393,17 +387,13 @@ describe("closing Ask", () => {
     answered("Sunny");
     await typeInAsk({ userPrompt: "Weather?" });
 
-    await ask.askService.closeAskWindow();
+    ask.askService.close();
 
-    expect(ask.lastState()).toEqual({
-      thread: [],
-      showTextInput: true,
-      useScreenCapture: false,
-    });
+    expect(ask.lastState()).toEqual({ thread: [], showTextInput: true });
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
     ask.windows.open("ask", { visible: true });
-    await ask.askService.toggleAskWindow({ fromShortcut: true });
+    await ask.askService.nextStep();
     expect(ask.screen.captures).toBe(0);
   });
 
@@ -412,7 +402,7 @@ describe("closing Ask", () => {
     const sending = typeInAsk({ userPrompt: "Long answer please" });
     await vi.waitFor(() => expect(ask.answerText()).toBe("Half"));
 
-    await ask.askService.closeAskWindow();
+    ask.askService.close();
     await sending;
 
     expect(ask.lastState().thread).toEqual([]);
@@ -429,7 +419,7 @@ describe("closing Ask", () => {
     ask.askService.closeIfEmpty();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
 
-    await ask.askService.closeAskWindow();
+    ask.askService.close();
     ask.windows.open("ask", { visible: true });
     ask.askService.closeIfEmpty();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
@@ -440,14 +430,14 @@ describe("the Ask button", () => {
   test("shows a hidden Ask window with its input", async () => {
     ask.windows.setVisibility({ window: "ask", visible: false });
 
-    await ask.askService.toggleAskWindow();
+    ask.askService.toggle();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
     expect(ask.lastState()).toMatchObject({ showTextInput: true });
   });
 
   test("hides an empty Ask window", async () => {
-    await ask.askService.toggleAskWindow();
+    ask.askService.toggle();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
     expect(ask.states()).toEqual([]);
@@ -458,11 +448,11 @@ describe("the Ask button", () => {
     await typeInAsk({ userPrompt: "Hi" });
     expect(ask.lastState().showTextInput).toBe(false);
 
-    await ask.askService.toggleAskWindow();
+    ask.askService.toggle();
     expect(ask.lastState().showTextInput).toBe(true);
     expect(ask.answerText()).toBe("An answer");
 
-    await ask.askService.toggleAskWindow();
+    ask.askService.toggle();
     expect(ask.lastState().showTextInput).toBe(false);
     expect(ask.answerText()).toBe("An answer");
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
@@ -473,7 +463,7 @@ describe("Cmd+Enter without the Ask input open", () => {
   test("shows a hidden Ask window with its input, and asks nothing", async () => {
     ask.windows.setVisibility({ window: "ask", visible: false });
 
-    await ask.askService.toggleAskWindow({ fromShortcut: true });
+    await ask.askService.nextStep();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
     expect(ask.lastState()).toMatchObject({ thread: [], showTextInput: true });
@@ -484,7 +474,7 @@ describe("Cmd+Enter without the Ask input open", () => {
     answered("An answer");
     await typeInAsk({ userPrompt: "Hi" });
 
-    await ask.askService.toggleAskWindow({ fromShortcut: true });
+    await ask.askService.nextStep();
 
     expect(ask.lastState().showTextInput).toBe(true);
     expect(ask.lastState().thread).toHaveLength(1);
@@ -509,7 +499,7 @@ describe("what counts as an answer shown", () => {
     ask.answerWith([errorEvent("upstream")]);
     await typeInAsk({ userPrompt: "Hi" });
 
-    await ask.askService.toggleAskWindow();
+    ask.askService.toggle();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
     ask.windows.setVisibility({ window: "ask", visible: true });
@@ -525,7 +515,7 @@ describe("what counts as an answer shown", () => {
     ask.askService.interruptStream();
     await sending;
 
-    await ask.askService.toggleAskWindow();
+    ask.askService.toggle();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
   });

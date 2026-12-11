@@ -21,7 +21,7 @@ export type ShortcutsServiceDependencies = {
     | "moveToEdge"
     | "setIgnoreMouseEvents"
   >;
-  ask: Pick<AskService, "toggleAskWindow">;
+  ask: Pick<AskService, "nextStep">;
 };
 
 export type ShortcutsService = {
@@ -51,7 +51,7 @@ export function createShortcutsService({
       clickThrough = !clickThrough;
       windows.setIgnoreMouseEvents({ window: "header", ignore: clickThrough });
     },
-    nextStep: () => void ask.toggleAskWindow({ fromShortcut: true }),
+    nextStep: () => void ask.nextStep(),
     moveUp: step("up"),
     moveDown: step("down"),
     moveLeft: step("left"),

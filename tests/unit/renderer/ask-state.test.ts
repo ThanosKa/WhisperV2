@@ -52,7 +52,7 @@ const main = ({
   showTextInput?: boolean;
 }): AskAction => ({
   kind: "main-state",
-  state: { thread, showTextInput, useScreenCapture: true },
+  state: { thread, showTextInput },
 });
 
 const streaming = (

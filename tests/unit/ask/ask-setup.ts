@@ -5,7 +5,6 @@ import {
   type AskServiceDependencies,
 } from "@/main/ask/ask-service";
 import type { AskState, AskTurn } from "@/shared/ask-thread";
-import type { ScreenshotResult } from "@/main/ask/screen-capture";
 import type { CurrentUser } from "@/main/auth/current-user";
 import type { SessionId } from "@/shared/session-id";
 import { createAgentClient } from "@/main/agent/agent-client";
@@ -74,10 +73,10 @@ export function createAskSetup() {
   };
   const screen: {
     captures: number;
-    result: ScreenshotResult | Promise<ScreenshotResult>;
+    result: string | null | Promise<string | null>;
   } = {
     captures: 0,
-    result: { success: true, base64: SCREENSHOT },
+    result: SCREENSHOT,
   };
 
   const askService = createAskService({

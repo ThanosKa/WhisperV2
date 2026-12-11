@@ -6,6 +6,7 @@ import {
   desktopCapturer,
   dialog,
   globalShortcut,
+  nativeImage,
   session,
   shell,
   systemPreferences,
@@ -20,7 +21,7 @@ import type Database from "better-sqlite3";
 import { BackupError, NewerDatabaseError, openDatabase } from "./db/database";
 import { createRepositories } from "./db/create-repositories";
 import { createAskService } from "./ask/ask-service";
-import { captureScreenshot } from "./ask/screen-capture";
+import { createScreenCapture } from "./ask/screen-capture";
 import { createAgentClient } from "./agent/agent-client";
 import { createAiSettings } from "./agent/ai-settings";
 import { createCredits } from "./credits/credits";
@@ -175,7 +176,12 @@ void app.whenReady().then(async () => {
       windows,
       currentUser: auth.currentUser,
       listenHistory: listen,
-      captureScreen: () => captureScreenshot({ windows }),
+      captureScreen: createScreenCapture({
+        platform: process.platform,
+        capturer: desktopCapturer,
+        images: nativeImage,
+        windows,
+      }),
     });
     auth.subscribe(() => {
       askService.newChat();

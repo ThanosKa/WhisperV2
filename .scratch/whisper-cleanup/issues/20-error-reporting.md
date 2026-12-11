@@ -33,3 +33,5 @@ To check while building: Better Stack's docs list the Sentry JavaScript SDK but 
 ## Comments
 
 Opened 2026-11-28 at the owner's request, during steps 2 and 3.
+
+2026-12-12: built in WhisperV2 #93 (`src/main/error-reports/`, the Settings switch, the DSN from the `ERROR_REPORTS_DSN` secret through `MAIN_VITE_ERROR_REPORTS_DSN`, see `docs/agents/release.md`). The privacy policy sentence is in WhisperAPP #149. Still to do: the owner creates the "Whisper Desktop" Errors app and adds the secret. The first packaged build then shows whether Better Stack accepts Electron events and minidumps, which its docs do not cover.

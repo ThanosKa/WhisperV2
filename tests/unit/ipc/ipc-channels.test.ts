@@ -6,6 +6,8 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["settings:open-data-folder", undefined],
   ["settings:get-ai", undefined],
   ["settings:get-credits", undefined],
+  ["settings:get-error-reports", undefined],
+  ["settings:set-error-reports", { enabled: false }],
   [
     "settings:set-ai",
     {

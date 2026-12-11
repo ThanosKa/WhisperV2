@@ -26,6 +26,10 @@ files:
   - src/renderer/assets/**/*
   - package.json
   - "!**/node_modules/electron/**"
+  # @sentry/node's build-time plugins and their native parser; the running app never loads them.
+  - "!**/node_modules/@sentry/bundler-plugins/**"
+  - "!**/node_modules/oxc-parser/**"
+  - "!**/node_modules/@oxc-parser/**"
 
 # Additional resources to be copied into the app's resources directory
 extraResources:

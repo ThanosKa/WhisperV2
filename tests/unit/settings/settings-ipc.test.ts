@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { createAiSettings } from "@/main/agent/ai-settings";
 import { createCredits } from "@/main/credits/credits";
+import { startErrorReports } from "@/main/error-reports/error-reports";
 import { registerSettingsIpc } from "@/main/settings/settings-ipc";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import { electronMock } from "@/tests/setup/electron-mocks";
@@ -19,6 +20,7 @@ import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 let server: FakeWhisperApp;
 let credits: ReturnType<typeof createCredits>;
+let errorReportsSaved: Map<string, unknown>;
 
 beforeEach(() => {
   server = createFakeWhisperApp();
@@ -34,9 +36,21 @@ beforeEach(() => {
   };
   const windows = createWindowsRecorder();
   credits = createCredits({ ...whisperApp, windows });
+  errorReportsSaved = new Map();
   registerSettingsIpc({
     aiSettings: createAiSettings({ ...whisperApp, windows }),
     credits,
+    errorReports: startErrorReports({
+      start: { kind: "off", reason: "dev-build" },
+      store: {
+        get: (key) => errorReportsSaved.get(key),
+        set: (key, enabled) => {
+          errorReportsSaved.set(key, enabled);
+        },
+      },
+      homeDir: "/Users/ann",
+      log: { info: () => undefined },
+    }),
   });
 });
 
@@ -44,13 +58,15 @@ const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerSettingsIpc", () => {
-  test("registers the five Settings channels", () => {
+  test("registers the seven Settings channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "settings:get-ai",
       "settings:get-app-version",
       "settings:get-credits",
+      "settings:get-error-reports",
       "settings:open-data-folder",
       "settings:set-ai",
+      "settings:set-error-reports",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
@@ -64,6 +80,17 @@ describe("registerSettingsIpc", () => {
     expect(electronMock.shell.openPath).toHaveBeenCalledWith(
       "/mock/app/path/userData",
     );
+  });
+
+  test("answers the error reports switch, on by default, and saves a change", async () => {
+    await expect(invoke("settings:get-error-reports")).resolves.toBe(true);
+
+    await expect(
+      invoke("settings:set-error-reports", { enabled: false }),
+    ).resolves.toBe(false);
+
+    await expect(invoke("settings:get-error-reports")).resolves.toBe(false);
+    expect(errorReportsSaved.get("enabled")).toBe(false);
   });
 
   test("answers the last Credits balance, or none before it is read", async () => {

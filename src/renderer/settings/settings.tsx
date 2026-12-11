@@ -11,6 +11,7 @@ import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { DisplayList } from "@/shared/ipc-types";
 import { keyCaps, type KeybindAction } from "@/shared/keybinds";
+import { ErrorReportsSwitch } from "./error-reports-switch";
 import {
   accountLabel,
   accountOf,
@@ -274,6 +275,7 @@ export function Settings() {
           />
         </button>
       </div>
+      <ErrorReportsSwitch />
 
       <div className="relative z-1 flex flex-col gap-0.5 py-1">
         {SHORTCUT_NAMES.map(({ name, action }) => (

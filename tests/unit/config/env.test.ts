@@ -24,7 +24,17 @@ describe("parseEnv", () => {
       API_BASE_URL: "http://127.0.0.1:4010",
       SONIOX_WS_URL: "wss://stt.example.com/ws",
       NODE_ENV: "development",
+      SEND_ERROR_REPORTS_IN_DEV: false,
     });
+  });
+
+  test("sends error reports from a dev build only when SEND_ERROR_REPORTS_IN_DEV is true", () => {
+    expect(
+      parseEnv({ SEND_ERROR_REPORTS_IN_DEV: "true" }).SEND_ERROR_REPORTS_IN_DEV,
+    ).toBe(true);
+    expect(() => parseEnv({ SEND_ERROR_REPORTS_IN_DEV: "maybe" })).toThrow(
+      /SEND_ERROR_REPORTS_IN_DEV/,
+    );
   });
 
   test("treats an empty value as unset, as `process.env.X || default` did", () => {
@@ -35,6 +45,7 @@ describe("parseEnv", () => {
       }),
     ).toEqual({
       API_BASE_URL: "https://www.app-whisper.com",
+      SEND_ERROR_REPORTS_IN_DEV: false,
     });
   });
 

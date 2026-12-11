@@ -11,6 +11,14 @@ vi.mock("electron-store", async () => {
   return { default: ElectronStoreMock };
 });
 
+vi.mock("@sentry/electron/main", () => ({
+  init: vi.fn(),
+  addBreadcrumb: vi.fn(),
+  setUser: vi.fn(),
+}));
+
+vi.mock("@sentry/electron/renderer", () => ({ init: vi.fn() }));
+
 beforeEach(() => {
   mockStoreInstances.splice(0, mockStoreInstances.length);
 });

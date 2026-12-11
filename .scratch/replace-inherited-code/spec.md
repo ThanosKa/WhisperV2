@@ -1,6 +1,6 @@
 # Replace the code inherited from the first commit
 
-Status: open
+Status: resolved
 **Model:** Opus (rewrites code in core windows and services; needs judgment, not renames)
 
 ## Why
@@ -42,3 +42,15 @@ Also remove leftover names and config from the old project anywhere in code, con
 - Done module by module, one PR into `dev` each, largest first (`window-manager.ts`).
 
 ## Comments
+
+- 2026-12-12: done outside `whisper_web/`. Re-measured with `inherited-scan.sh` (in this folder; `--merged` scans the merge a PR would make). The count went from 167 lines in 28 files to 34 lines, all of them in `whisper_web/`, which the dashboard work rewrites (#87, #94 so far). Each rewritten module went in three commits: pin tests, then `git rm` of the old file, then the fresh file. A rewrite at the same path keeps blank lines and braces blamed on `533b9b9`.
+  - #85 `listen/stt/audio-streams.ts`; #95 the live analysis (`insights-service.ts`, `analysis-answer.ts`); #97 `listen-service.ts`.
+  - #86 permissions, tuning config and shortcuts.
+  - #89 `SystemAudioDump` built from our own Swift source; #98 our own echo canceller in place of the vendored speexdsp `aec.js`.
+  - #90 the window manager, `placement.ts` and `motion.ts`.
+  - #91 the Ask service, loop, panel state and screen capture.
+  - #92 a fresh `notarize.js`, `.vscode/settings.json` and `package.json`; `sharp` dropped; the old project's names removed.
+  - #96 `index.ts`: startup failure and quit moved to `app-lifecycle.ts`.
+- Old names: `git grep -i` for them now finds only dated `.scratch` logs, the real `has_migrated_to_firebase` column, `chromium-pickle-js` (an electron-builder dependency) and the generated fixture `tests/fixtures/db/seeded-dev-0.2.4.sql`. `.firebaserc` and the copied docs were already gone.
+- Not yet proven: the app runs as before. The unit and integration tests pass, but window movement and animation, permissions, Listen with system audio and echo cancellation, Ask, sign-in, shortcuts and notarization need the owner's Electron run.
+

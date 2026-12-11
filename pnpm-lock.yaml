@@ -215,9 +215,6 @@ importers:
       pino-pretty:
         specifier: ^13.2.0
         version: 13.2.0
-      sharp:
-        specifier: ^0.35.5
-        version: 0.35.5(@types/node@26.6.11)
       ws:
         specifier: ^8.23.0
         version: 8.23.0
@@ -4396,7 +4393,8 @@ snapshots:
       hono: 4.13.23
       zod: 4.6.7
 
-  '@img/colour@1.1.0': {}
+  '@img/colour@1.1.0':
+    optional: true
 
   '@img/sharp-darwin-arm64@0.35.5':
     optionalDependencies:
@@ -7365,6 +7363,7 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.5
       '@img/sharp-win32-x64': 0.35.5
       '@types/node': 26.6.11
+    optional: true
 
   shebang-command@2.0.0:
     dependencies:

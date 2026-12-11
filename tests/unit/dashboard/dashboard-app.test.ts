@@ -118,10 +118,10 @@ describe("the dashboard app", () => {
   test("logs a request that throws once, as an error", async () => {
     desktop.signIn({ uid: "ann", name: "Ann" });
 
-    const res = await buildApp().request("/api/presets/nope", {
+    const res = await buildApp().request("/api/presets/meetings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "x" }),
+      body: JSON.stringify({ prompt: "new" }),
     });
 
     expect(res.status).toBe(500);

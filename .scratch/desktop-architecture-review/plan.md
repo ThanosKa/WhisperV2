@@ -62,8 +62,6 @@ Two changes to the first plan:
 
 ## Problems found and not fixed here
 
-- `PUT /api/presets/<id>` answers 500 for an id that is not one of the five presets, where 404 is right. The dashboard run owns the route.
-- `src/main/dashboard/current-user-data.ts` logs the full uid. The dashboard run owns the file.
 - `pnpm release` on a new branch with no upstream fails at `git push`, so the release commit and tag stay local. The run never ran a release.
 - Two Electron screenshot baselines on `dev` are stale: `listen-darwin.png` still shows the old relay text, and `permission-setup-darwin.png` differs by antialiasing. Update both in the final full Electron run, after checking each diff by eye.
 - Ask loses `ask:screenshot` when the user asks before the Ask page has loaded.

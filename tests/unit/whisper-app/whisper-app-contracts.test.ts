@@ -316,7 +316,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
         "Then we decide next week",
         "Fine, I will draft it",
       ].entries())
-        await insights.addConversationTurn({
+        await insights.hear({
           stream: index % 2 === 0 ? "me" : "them",
           text,
         });

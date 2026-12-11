@@ -1,12 +1,20 @@
 import { describe, expect, test } from "vitest";
-import { parseAnalysisAnswer } from "@/main/listen/summary/insights-service";
+import {
+  nextAnalysis,
+  readAnswer,
+  type Analysis,
+} from "@/main/listen/summary/analysis-answer";
+
+const analysisOf = ({
+  answer,
+  latest,
+}: {
+  answer: string;
+  latest: Analysis | null;
+}) => nextAnalysis({ reading: readAnswer(answer), latest });
 
 const analysed = (sections: { type: string; items: string[] }[]) =>
-  parseAnalysisAnswer({
-    responseText: JSON.stringify({ sections }),
-    previousResult: null,
-    sessionId: null,
-  });
+  analysisOf({ answer: JSON.stringify({ sections }), latest: null });
 
 const FOLLOW_UPS = [
   "✉️ Draft a follow-up email",
@@ -64,13 +72,7 @@ describe("the questions an analysis offers", () => {
   });
 
   test("an answer that is not JSON offers the fixed questions", () => {
-    expect(
-      parseAnalysisAnswer({
-        responseText: "not json",
-        previousResult: null,
-        sessionId: null,
-      }),
-    ).toEqual({
+    expect(analysisOf({ answer: "not json", latest: null })).toEqual({
       summary: [],
       actions: ["✨ What should I say next?", "💬 Suggest follow-up questions"],
       followUps: FOLLOW_UPS,
@@ -84,8 +86,7 @@ describe("reading an answer", () => {
     actions: ["❓ Old question"],
     followUps: FOLLOW_UPS,
   };
-  const read = (responseText: string, previousResult = earlier) =>
-    parseAnalysisAnswer({ responseText, previousResult, sessionId: null });
+  const read = (answer: string) => analysisOf({ answer, latest: earlier });
 
   test("an empty answer keeps the earlier points and offers nothing", () => {
     expect(read("  ")).toEqual({

@@ -28,7 +28,15 @@ const questionAnswer = answered(
   sections({ type: "questions", items: ["Who owns the launch?"] }),
 );
 
-type Reply = ListenAnswer | "throw";
+type Reply = ListenAnswer | "throw" | Promise<ListenAnswer>;
+
+const held = () => {
+  let release: (answer: ListenAnswer) => void = () => {};
+  const answer = new Promise<ListenAnswer>((resolve) => {
+    release = resolve;
+  });
+  return { answer, release };
+};
 
 let db: Database.Database;
 let repositories: Repositories;
@@ -67,12 +75,12 @@ const build = ({
     windows,
     triggers,
   });
-  insights.setSessionId({ sessionId });
+  insights.start({ sessionId });
 };
 
 const say = async (count: number, from = 1) => {
   for (let index = from; index < from + count; index++)
-    await insights.addConversationTurn({
+    await insights.hear({
       stream: index % 2 === 1 ? "me" : "them",
       text: `line ${String(index).padStart(2, "0")}`,
     });
@@ -214,14 +222,13 @@ describe("what a round sends to the model", () => {
 describe("a resumed session", () => {
   test("analyses only the lines heard after it, and keeps its restored points until new ones come", async () => {
     build();
-    insights.hydrateConversation({
+    insights.resume({
+      sessionId,
       transcripts: [
         { speaker: "Me", text: " we start " },
         { speaker: null, text: null },
       ],
-    });
-    insights.hydrateInsights({
-      payload: {
+      latest: {
         summary: ["Restored point"],
         actions: [],
         followUps: [],
@@ -236,7 +243,7 @@ describe("a resumed session", () => {
       "me: line 03\nthem: line 04",
     ]);
     expect(shown().at(-1)?.summary).toEqual(["Restored point"]);
-    expect(insights.getConversationHistory()).toEqual([
+    expect(insights.lines()).toEqual([
       "me: we start",
       ": ",
       "me: line 03",
@@ -246,9 +253,10 @@ describe("a resumed session", () => {
 
   test("shows the restored analysis, with its sections, when the next answer is unreadable", async () => {
     build();
-    insights.hydrateConversation({ transcripts: [] });
-    insights.hydrateInsights({
-      payload: {
+    insights.resume({
+      sessionId,
+      transcripts: [],
+      latest: {
         summary: ["Restored point"],
         actions: ["❓ Old question"],
         followUps: [],
@@ -279,14 +287,11 @@ describe("a reset", () => {
     fallbackReply = questionAnswer;
     await say(2);
 
-    insights.resetConversationHistory();
+    insights.clear();
     fallbackReply = answered("not json");
     await say(2, 3);
 
-    expect(insights.getConversationHistory()).toEqual([
-      "me: line 03",
-      "them: line 04",
-    ]);
+    expect(insights.lines()).toEqual(["me: line 03", "them: line 04"]);
     expect(shown().at(-1)).toEqual({
       summary: [],
       actions: [FIXED_PROMPTS.sayNext, FIXED_PROMPTS.suggestFollowUps],
@@ -320,7 +325,7 @@ describe("the analysis preset", () => {
       },
     });
 
-    expect(await insights.setAnalysisPreset({ presetId: "sales" })).toEqual({
+    expect(insights.usePreset({ presetId: "sales" })).toEqual({
       success: true,
     });
     await say(2);
@@ -329,10 +334,10 @@ describe("the analysis preset", () => {
       presetId: "sales_analysis",
       role: "Sell well.\n\nAsk for budget. Be brief.",
     });
-    expect(insights.getCurrentContext()).toEqual({
-      analysisProfile: "sales_analysis",
-      selectedPresetId: "sales",
-      roleText: "Sell well.\n\nAsk for budget. Be brief.",
+    expect(insights.preset()).toEqual({
+      presetId: "sales",
+      profile: "sales_analysis",
+      role: "Sell well.\n\nAsk for budget. Be brief.",
     });
     expect(shown().at(-1)?.presetId).toBe("sales");
   });
@@ -341,17 +346,15 @@ describe("the analysis preset", () => {
     const words = Array.from({ length: 120 }, (_, index) => `w${index}`);
     build({ presets: { list: () => [preset(words.join("\n"))] } });
 
-    await insights.setAnalysisPreset({ presetId: "sales" });
+    insights.usePreset({ presetId: "sales" });
 
-    expect(insights.getCurrentContext().roleText).toBe(
-      words.slice(0, 100).join(" "),
-    );
+    expect(insights.preset().role).toBe(words.slice(0, 100).join(" "));
   });
 
   test("no preset sends the meeting profile with no role", async () => {
     build();
 
-    expect(await insights.setAnalysisPreset({ presetId: null })).toEqual({
+    expect(insights.usePreset({ presetId: null })).toEqual({
       success: false,
       error: "preset_not_found",
     });
@@ -361,5 +364,62 @@ describe("the analysis preset", () => {
       presetId: "meeting_analysis",
       role: "",
     });
+  });
+});
+
+describe("rounds that overlap", () => {
+  test("two rounds in flight save their own round numbers", async () => {
+    build({ triggers: { ...everyTwoTurns, analysisStep: 1 } });
+    const first = held();
+    replies = [first.answer];
+
+    const firstRound = insights.hear({ stream: "me", text: "line 01" });
+    await insights.hear({ stream: "them", text: "line 02" });
+    first.release(pointAnswer("Late point"));
+    await firstRound;
+
+    expect(saved().map((round) => round.analysis_round)).toEqual([1, 2]);
+  });
+
+  test("a round that ends after another meeting started is saved to its own session and not shown", async () => {
+    build({ triggers: { ...everyTwoTurns, analysisStep: 1 } });
+    const late = held();
+    replies = [late.answer];
+    const lateRound = insights.hear({ stream: "me", text: "line 01" });
+
+    const next = repositories.session.create({
+      userId: "user-1",
+      type: "listen",
+    });
+    if (typeof next !== "string") throw new Error("No session created");
+    insights.start({ sessionId: next });
+    late.release(pointAnswer("Late point"));
+    await lateRound;
+
+    expect(saved()).toEqual([
+      {
+        analysis_round: 1,
+        payload: expect.objectContaining({ summary: ["Late point"] }),
+      },
+    ]);
+    expect(repositories.conversations.of(next).insights()).toEqual([]);
+    expect(shown().map((update) => update.summary)).toEqual([[]]);
+  });
+
+  test("a round that ends after a reset is saved but not shown, and leaves the next round nothing to carry", async () => {
+    build({ triggers: { ...everyTwoTurns, analysisStep: 1 } });
+    const late = held();
+    replies = [late.answer];
+    const lateRound = insights.hear({ stream: "me", text: "line 01" });
+
+    insights.clear();
+    late.release(pointAnswer("Late point"));
+    await lateRound;
+    replies = [questionAnswer];
+    await insights.hear({ stream: "me", text: "line 02" });
+
+    expect(saved().map((round) => round.analysis_round)).toEqual([1, 2]);
+    expect(shown().map((update) => update.summary)).toEqual([[], [], []]);
+    expect(requests.at(-1)?.previousItems).toEqual([]);
   });
 });

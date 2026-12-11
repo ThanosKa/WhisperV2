@@ -58,7 +58,7 @@ const build = (
     windows,
     triggers,
   });
-  insights.setSessionId({ sessionId });
+  insights.start({ sessionId });
   return insights;
 };
 
@@ -68,7 +68,7 @@ const long = "detailed insight ".repeat(8).trim();
 
 const say = async (texts: string[]) => {
   for (const [index, text] of texts.entries()) {
-    await insights.addConversationTurn({
+    await insights.hear({
       stream: index % 2 === 0 ? "me" : "them",
       text,
     });
@@ -102,7 +102,7 @@ describe("with the smart trigger", () => {
     await say([long, medium]);
     expect(requests).toHaveLength(0);
 
-    await insights.addConversationTurn({ stream: "me", text: short });
+    await insights.hear({ stream: "me", text: short });
     expect(requests).toHaveLength(1);
   });
 
@@ -112,7 +112,7 @@ describe("with the smart trigger", () => {
     await say([short, short, short]);
     expect(requests).toHaveLength(0);
 
-    await insights.addConversationTurn({ stream: "them", text: long });
+    await insights.hear({ stream: "them", text: long });
     expect(requests).toHaveLength(1);
   });
 
@@ -138,7 +138,7 @@ describe("with the smart trigger", () => {
     await say([short, short, short, short, short]);
     expect(requests).toHaveLength(0);
 
-    await insights.addConversationTurn({ stream: "them", text: short });
+    await insights.hear({ stream: "them", text: short });
     expect(requests).toHaveLength(1);
   });
 
@@ -164,11 +164,11 @@ describe("without the smart trigger", () => {
       analysisStep: 2,
     });
 
-    await insights.addConversationTurn({ stream: "me", text: medium });
+    await insights.hear({ stream: "me", text: medium });
     expect(requests).toHaveLength(0);
-    await insights.addConversationTurn({ stream: "them", text: medium });
+    await insights.hear({ stream: "them", text: medium });
     expect(requests).toHaveLength(1);
-    await insights.addConversationTurn({ stream: "me", text: medium });
+    await insights.hear({ stream: "me", text: medium });
     expect(requests).toHaveLength(1);
   });
 });
@@ -177,11 +177,11 @@ describe("each turn", () => {
   test("an utterance shorter than five characters is left out", async () => {
     build();
 
-    await insights.addConversationTurn({ stream: "me", text: "ok" });
-    expect(insights.getConversationHistory()).toEqual([]);
+    await insights.hear({ stream: "me", text: "ok" });
+    expect(insights.lines()).toEqual([]);
 
-    await insights.addConversationTurn({ stream: "me", text: "great idea" });
-    expect(insights.getConversationHistory()).toEqual(["me: great idea"]);
+    await insights.hear({ stream: "me", text: "great idea" });
+    expect(insights.lines()).toEqual(["me: great idea"]);
   });
 
   test("an analysis is shown in the Listen window and saved for recovery", async () => {
@@ -226,21 +226,22 @@ describe("the analysis preset", () => {
   test("an unknown preset after a known one sends the meeting profile and no role (B21)", async () => {
     build(defaultTriggers, { list: () => [sales] });
 
-    expect(await insights.setAnalysisPreset({ presetId: "sales" })).toEqual({
+    expect(insights.usePreset({ presetId: "sales" })).toEqual({
       success: true,
     });
-    expect(
-      await insights.setAnalysisPreset({ presetId: "no-such-preset" }),
-    ).toEqual({ success: false, error: "preset_not_found" });
+    expect(insights.usePreset({ presetId: "no-such-preset" })).toEqual({
+      success: false,
+      error: "preset_not_found",
+    });
     await say([short, short, long]);
 
     expect(requests).toMatchObject([
       { presetId: "meeting_analysis", role: "" },
     ]);
-    expect(insights.getCurrentContext()).toEqual({
-      analysisProfile: "meeting_analysis",
-      selectedPresetId: null,
-      roleText: "",
+    expect(insights.preset()).toEqual({
+      presetId: null,
+      profile: "meeting_analysis",
+      role: "",
     });
   });
 });

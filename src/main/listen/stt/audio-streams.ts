@@ -1,14 +1,14 @@
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
-import {
-  type Lease,
-  type LeaseAnswer,
-  type LeaseClient,
-  type LeaseId,
-  type StreamSeconds,
-} from "./lease-client";
 import { audioStreams, type AudioStream } from "@/shared/audio-stream";
 import type { TranscriptionStop } from "@/shared/ipc-channels";
+import type {
+  Lease,
+  LeaseAnswer,
+  LeaseClient,
+  LeaseId,
+  StreamSeconds,
+} from "./lease-client";
 import {
   openSonioxStream,
   type SonioxStream,
@@ -25,9 +25,10 @@ import {
 
 const log = logger.child({ module: "AudioStreams" });
 
-type Refusal = Exclude<LeaseAnswer, { kind: "lease" }>;
-
-export type StartResult = { kind: "started" } | { kind: "cancelled" } | Refusal;
+export type StartResult =
+  | { kind: "started" }
+  | { kind: "cancelled" }
+  | Exclude<LeaseAnswer, { kind: "lease" }>;
 
 export type TranscriptEvent = UtteranceOutput & { stream: AudioStream };
 
@@ -38,10 +39,7 @@ export type AudioStreamsEvents = {
 };
 
 export type SystemAudioCapture = {
-  start: ({
-    onAudio,
-    stillWanted,
-  }: {
+  start: (capture: {
     onAudio: (data: string) => void;
     stillWanted: () => boolean;
   }) => Promise<boolean>;
@@ -59,42 +57,49 @@ export type AudioStreamsDependencies = {
 
 export type AudioStreams = ReturnType<typeof createAudioStreams>;
 
-type LiveLease = {
+type OpenLease = {
   lease: Lease;
-  streams: Record<AudioStream, SonioxStream>;
+  sockets: Record<AudioStream, SonioxStream>;
   endsAt: number;
 };
 
-type NextLease =
-  | { kind: "notAsked" }
-  | { kind: "asking" }
-  | { kind: "leased"; lease: Lease }
-  | { kind: "opening"; lease: Lease }
-  | { kind: "ready"; live: LiveLease }
-  | { kind: "quotaExceeded"; reason: TranscriptionStop }
+type Opening =
+  | { kind: "open"; open: OpenLease }
+  | { kind: "failed"; reason: string };
+
+type Successor =
+  | { kind: "notRequested" }
+  | { kind: "requesting" }
+  | { kind: "granted"; lease: Lease }
+  | { kind: "connecting"; lease: Lease }
+  | { kind: "connected"; open: OpenLease }
+  | { kind: "refused"; reason: TranscriptionStop }
   | { kind: "unavailable"; reason: string };
 
-type SwitchPhase = "early" | "openNext" | "switchWindow" | "hardSwitch";
+const stages = ["early", "connect", "switchAtPause", "switchNow"] as const;
+type Stage = (typeof stages)[number];
 
-const phaseRank: Record<SwitchPhase, number> = {
-  early: 0,
-  openNext: 1,
-  switchWindow: 2,
-  hardSwitch: 3,
+const reached = ({ stage, target }: { stage: Stage; target: Stage }) =>
+  stages.indexOf(stage) >= stages.indexOf(target);
+
+type Live = {
+  open: OpenLease;
+  successor: Successor;
+  stage: Stage;
+  timers: NodeJS.Timeout[];
 };
 
 type SwitchTrigger = "endpoint" | "hard" | "leaseRanOut";
 
-type Session = {
-  current: LiveLease;
-  next: NextLease;
-  phase: SwitchPhase;
-  timers: NodeJS.Timeout[];
+type Heard = Extract<UtteranceInput, { kind: "text" | "endpoint" }>;
+
+type Handover = { from: LeaseId; held: Heard[] };
+
+type Lane = {
+  utterance: Utterance;
+  silence: NodeJS.Timeout | null;
+  handover: Handover | null;
 };
-
-type QueuedEvent = { kind: "text"; text: string } | { kind: "endpoint" };
-
-type Drain = { leaseId: LeaseId; queue: QueuedEvent[] };
 
 const noSeconds: StreamSeconds = { me: 0, them: 0 };
 
@@ -111,63 +116,48 @@ export function createAudioStreams({
   systemAudio,
   events,
 }: AudioStreamsDependencies) {
-  let session: Session | null = null;
-  let generation = 0;
-  let endingLease: Promise<void> = Promise.resolve();
-  const utterances: Record<AudioStream, Utterance> = {
-    me: emptyUtterance,
-    them: emptyUtterance,
+  const lanes: Record<AudioStream, Lane> = {
+    me: { utterance: emptyUtterance, silence: null, handover: null },
+    them: { utterance: emptyUtterance, silence: null, handover: null },
   };
-  const silenceTimers: Record<AudioStream, NodeJS.Timeout | null> = {
-    me: null,
-    them: null,
-  };
-  const draining: Record<AudioStream, Drain | null> = { me: null, them: null };
-  const drainsInFlight = new Set<Promise<void>>();
+  const handovers = new Set<Promise<void>>();
+  let live: Live | null = null;
+  let run = 0;
+  let leaseEnds: Promise<void> = Promise.resolve();
 
-  const isListening = (): boolean => session !== null;
+  const liveLeaseId = (): LeaseId | null => live?.open.lease.leaseId ?? null;
 
-  const currentLeaseId = (): LeaseId | null =>
-    session?.current.lease.leaseId ?? null;
+  function clearSilence(lane: Lane): void {
+    if (lane.silence) clearTimeout(lane.silence);
+    lane.silence = null;
+  }
 
-  const stopSilenceTimer = (stream: AudioStream): void => {
-    const timer = silenceTimers[stream];
-    if (timer) clearTimeout(timer);
-    silenceTimers[stream] = null;
-  };
-
-  const assemble = ({
+  function feed({
     stream,
     input,
   }: {
     stream: AudioStream;
     input: UtteranceInput;
-  }): void => {
+  }): void {
+    const lane = lanes[stream];
     const step = assembleUtterance({
-      utterance: utterances[stream],
+      utterance: lane.utterance,
       input,
       maxChars: maxUtteranceChars,
     });
-    utterances[stream] = step.utterance;
-    switch (step.silenceTimer) {
-      case "restart":
-        stopSilenceTimer(stream);
-        silenceTimers[stream] = setTimeout(() => {
-          silenceTimers[stream] = null;
-          assemble({ stream, input: { kind: "silence" } });
-        }, timing.utteranceFlushAfterMs);
-        break;
-      case "stop":
-        stopSilenceTimer(stream);
-        break;
-      case "keep":
-        break;
+    lane.utterance = step.utterance;
+    if (step.silenceTimer !== "keep") clearSilence(lane);
+    if (step.silenceTimer === "restart") {
+      lane.silence = setTimeout(() => {
+        lane.silence = null;
+        feed({ stream, input: { kind: "silence" } });
+      }, timing.utteranceFlushAfterMs);
     }
     for (const output of step.outputs) {
       if (output.kind === "final" && output.cause === "split") {
         log.info(
           {
-            leaseId: currentLeaseId(),
+            leaseId: liveLeaseId(),
             stream,
             chars: output.text.length,
             limit: maxUtteranceChars,
@@ -177,94 +167,144 @@ export function createAudioStreams({
       }
       events.onTranscript({ ...output, stream });
     }
-  };
+  }
 
-  const forgetSplits = (): void => {
-    for (const stream of audioStreams) {
-      assemble({ stream, input: { kind: "forgetSplits" } });
+  const feedBoth = (input: UtteranceInput): void =>
+    audioStreams.forEach((stream) => feed({ stream, input }));
+
+  function hear({
+    leaseId,
+    stream,
+    input,
+  }: {
+    leaseId: LeaseId;
+    stream: AudioStream;
+    input: Heard;
+  }): void {
+    const lane = lanes[stream];
+    if (lane.handover?.from === leaseId) {
+      feed({ stream, input });
+      return;
     }
-  };
-
-  const flushBoth = (): void => {
-    for (const stream of audioStreams) {
-      assemble({ stream, input: { kind: "flush" } });
+    if (leaseId !== liveLeaseId()) return;
+    if (lane.handover) {
+      lane.handover.held.push(input);
+      return;
     }
-  };
+    feed({ stream, input });
+    if (
+      input.kind === "endpoint" &&
+      live &&
+      reached({ stage: live.stage, target: "switchAtPause" })
+    ) {
+      switchLease({ from: live, trigger: "endpoint" });
+    }
+  }
 
-  const secondsUsed = ({
+  function endHandover({
+    stream,
+    handover,
+  }: {
+    stream: AudioStream;
+    handover: Handover | null;
+  }): void {
+    const lane = lanes[stream];
+    if (!handover || lane.handover !== handover) return;
+    lane.handover = null;
+    feed({ stream, input: { kind: "flush" } });
+    handover.held.forEach((input) => feed({ stream, input }));
+  }
+
+  function handOver({
+    stream,
+    from,
+  }: {
+    stream: AudioStream;
+    from: OpenLease;
+  }): Promise<void> {
+    const lane = lanes[stream];
+    endHandover({ stream, handover: lane.handover });
+    const handover: Handover = { from: from.lease.leaseId, held: [] };
+    lane.handover = handover;
+    const done: Promise<void> = from.sockets[stream].finish().then(() => {
+      endHandover({ stream, handover });
+      handovers.delete(done);
+    });
+    handovers.add(done);
+    return done;
+  }
+
+  function secondsUsed({
     lease,
-    streams,
+    sockets,
   }: {
     lease: Lease;
-    streams: Record<AudioStream, SonioxStream | undefined>;
-  }): StreamSeconds => {
-    const used = (stream: SonioxStream | undefined) =>
-      Math.min(lease.leaseSeconds, Math.ceil(stream?.secondsOpen() ?? 0));
-    return { me: used(streams.me), them: used(streams.them) };
-  };
+    sockets: Record<AudioStream, SonioxStream | undefined>;
+  }): StreamSeconds {
+    const used = (stream: AudioStream) =>
+      Math.min(
+        lease.leaseSeconds,
+        Math.ceil(sockets[stream]?.secondsOpen() ?? 0),
+      );
+    return { me: used("me"), them: used("them") };
+  }
 
-  const endLease = ({
+  function endLease({
     lease,
     seconds,
-    reason,
+    why,
   }: {
     lease: Lease;
     seconds: StreamSeconds;
-    reason: string;
-  }): void => {
+    why: string;
+  }): void {
     const { leaseId } = lease;
+    const context = { leaseId, seconds, why };
     const ending = leaseClient.end({ leaseId, seconds }).then(
       (answer) => {
         switch (answer.kind) {
           case "ended":
-            log.info({ leaseId, seconds, reason }, "Lease ended early");
+            log.info(context, "Lease ended");
             return;
           case "leaseNotFound":
-            log.warn(
-              { leaseId, seconds, reason },
-              "Lease end refused: WhisperAPP has no such lease",
-            );
+            log.warn(context, "WhisperAPP has no such lease to end");
             return;
           case "signedOut":
-            log.warn(
-              { leaseId, seconds, reason },
-              "Lease end refused: the desktop session is signed out",
-            );
+            log.warn(context, "Lease not ended: the desktop is signed out");
             return;
           case "failed":
             log.warn(
-              { leaseId, seconds, reason, failure: answer.reason },
+              { ...context, failure: answer.reason },
               "Lease end failed",
             );
             return;
+          default: {
+            const _exhaustive: never = answer;
+            return _exhaustive;
+          }
         }
       },
       (err: unknown) => log.error({ err, leaseId }, "Lease end failed"),
     );
-    endingLease = endingLease.then(() => ending);
-  };
+    leaseEnds = leaseEnds.then(() => ending);
+  }
 
-  const closeLive = ({
-    live,
-    reason,
-  }: {
-    live: LiveLease;
-    reason: string;
-  }): void => {
-    const seconds = secondsUsed(live);
-    audioStreams.forEach((stream) => live.streams[stream].close());
-    endLease({ lease: live.lease, seconds, reason });
-  };
+  function closeLease({ open, why }: { open: OpenLease; why: string }): void {
+    const seconds = secondsUsed(open);
+    audioStreams.forEach((stream) => open.sockets[stream].close());
+    endLease({ lease: open.lease, seconds, why });
+  }
 
-  const requestLease = async (): Promise<LeaseAnswer> => {
-    await endingLease;
+  async function requestLease(): Promise<LeaseAnswer> {
+    await leaseEnds;
     const answer = await leaseClient.request();
     if (answer.kind === "lease") {
+      const { leaseId, leaseSeconds, quotaStatus } = answer.lease;
       log.info(
         {
-          leaseId: answer.lease.leaseId,
-          leaseSeconds: answer.lease.leaseSeconds,
-          audioSecondsRemaining: answer.lease.quotaStatus.audioSecondsRemaining,
+          leaseId,
+          leaseSeconds,
+          audioSecondsRemaining: quotaStatus.audioSecondsRemaining,
         },
         "Lease granted",
       );
@@ -272,97 +312,117 @@ export function createAudioStreams({
       log.warn({ answer }, "Lease refused");
     }
     return answer;
-  };
+  }
 
-  const releaseDrain = ({
-    stream,
-    drain,
-  }: {
-    stream: AudioStream;
-    drain: Drain;
-  }): void => {
-    if (draining[stream] !== drain) return;
-    draining[stream] = null;
-    assemble({ stream, input: { kind: "flush" } });
-    for (const event of drain.queue) {
-      switch (event.kind) {
-        case "text":
-          assemble({ stream, input: { kind: "text", text: event.text } });
-          break;
-        case "endpoint":
-          assemble({ stream, input: { kind: "endpoint" } });
-          break;
-      }
-    }
-  };
-
-  const drainStream = ({
-    old,
-    stream,
-  }: {
-    old: LiveLease;
-    stream: AudioStream;
-  }): Promise<void> => {
-    const earlier = draining[stream];
-    if (earlier) releaseDrain({ stream, drain: earlier });
-    const drain: Drain = { leaseId: old.lease.leaseId, queue: [] };
-    draining[stream] = drain;
-    const done: Promise<void> = old.streams[stream].finish().then(() => {
-      releaseDrain({ stream, drain });
-      drainsInFlight.delete(done);
-    });
-    drainsInFlight.add(done);
-    return done;
-  };
-
-  const finishAll = ({ live }: { live: LiveLease }): Promise<unknown> =>
-    Promise.all([
-      ...audioStreams.map((stream) => live.streams[stream].finish()),
-      ...drainsInFlight,
+  async function connect(lease: Lease): Promise<Opening> {
+    const { leaseId } = lease;
+    const endsAt = Date.now() + lease.leaseSeconds * 1000;
+    const socketFor = (stream: AudioStream) =>
+      openSonioxStream({
+        url: sonioxUrl,
+        apiKey: lease.keys[stream],
+        label: `${leaseId}:${stream}`,
+        timing,
+        events: {
+          onText: (text) =>
+            hear({ leaseId, stream, input: { kind: "text", text } }),
+          onEndpoint: () =>
+            hear({ leaseId, stream, input: { kind: "endpoint" } }),
+          onEnded: (ending) => socketEnded({ leaseId, stream, ending }),
+        },
+      });
+    const [me, them] = await Promise.allSettled([
+      socketFor("me"),
+      socketFor("them"),
     ]);
-
-  const clearTimers = ({ s }: { s: Session }): void => {
-    s.timers.forEach((timer) => clearTimeout(timer));
-    s.timers = [];
-  };
-
-  const abandonNext = ({ s, reason }: { s: Session; reason: string }): void => {
-    const { next } = s;
-    s.next = { kind: "unavailable", reason };
-    switch (next.kind) {
-      case "leased":
-        endLease({ lease: next.lease, seconds: noSeconds, reason });
-        return;
-      case "ready":
-        closeLive({ live: next.live, reason });
-        return;
-      case "notAsked":
-      case "asking":
-      case "opening":
-      case "quotaExceeded":
-      case "unavailable":
-        return;
+    const sockets = {
+      me: me.status === "fulfilled" ? me.value : undefined,
+      them: them.status === "fulfilled" ? them.value : undefined,
+    };
+    if (sockets.me?.isOpen() && sockets.them?.isOpen()) {
+      return {
+        kind: "open",
+        open: {
+          lease,
+          sockets: { me: sockets.me, them: sockets.them },
+          endsAt,
+        },
+      };
     }
-  };
+    const seconds = secondsUsed({ lease, sockets });
+    sockets.me?.close();
+    sockets.them?.close();
+    endLease({ lease, seconds, why: "streams failed to open" });
+    const refusal = [me, them].find((result) => result.status === "rejected");
+    return {
+      kind: "failed",
+      reason:
+        refusal?.reason instanceof Error
+          ? errorMessage(refusal.reason)
+          : "Soniox streams closed while opening",
+    };
+  }
 
-  const endSession = ({ s, reason }: { s: Session; reason: string }): void => {
-    if (session === s) session = null;
-    clearTimers({ s });
-    abandonNext({ s, reason });
-  };
+  function goLive(open: OpenLease): void {
+    const next: Live = {
+      open,
+      successor: { kind: "notRequested" },
+      stage: "early",
+      timers: [],
+    };
+    const before = ({ ms, run: due }: { ms: number; run: () => void }) =>
+      next.timers.push(
+        setTimeout(due, Math.max(0, open.endsAt - ms - Date.now())),
+      );
+    before({
+      ms: timing.nextLeaseBeforeEndMs,
+      run: () => void requestSuccessor(next),
+    });
+    before({
+      ms: timing.switchWindowMs + timing.openBeforeSwitchMs,
+      run: () => enterStage({ of: next, stage: "connect" }),
+    });
+    before({
+      ms: timing.switchWindowMs,
+      run: () => enterStage({ of: next, stage: "switchAtPause" }),
+    });
+    before({
+      ms: timing.hardSwitchBeforeEndMs,
+      run: () => enterStage({ of: next, stage: "switchNow" }),
+    });
+    live = next;
+  }
 
-  const switchLease = ({
-    s,
+  function dropSuccessor({ of, why }: { of: Live; why: string }): void {
+    const successor = of.successor;
+    of.successor = { kind: "unavailable", reason: why };
+    if (successor.kind === "granted") {
+      endLease({ lease: successor.lease, seconds: noSeconds, why });
+    } else if (successor.kind === "connected") {
+      closeLease({ open: successor.open, why });
+    }
+  }
+
+  function retire({ of, why }: { of: Live; why: string }): void {
+    if (live === of) live = null;
+    of.timers.forEach((timer) => clearTimeout(timer));
+    of.timers = [];
+    dropSuccessor({ of, why });
+  }
+
+  function switchLease({
+    from,
     trigger,
   }: {
-    s: Session;
+    from: Live;
     trigger: SwitchTrigger;
-  }): void => {
-    if (session !== s || s.next.kind !== "ready") return;
-    const old = s.current;
-    const next = s.next.live;
-    clearTimers({ s });
-    session = startSession({ current: next });
+  }): void {
+    if (live !== from || from.successor.kind !== "connected") return;
+    const old = from.open;
+    const next = from.successor.open;
+    from.timers.forEach((timer) => clearTimeout(timer));
+    from.timers = [];
+    goLive(next);
     log.info(
       {
         from: old.lease.leaseId,
@@ -373,210 +433,176 @@ export function createAudioStreams({
       "Moved both audio streams to the next lease",
     );
     void Promise.all(
-      audioStreams.map((stream) => drainStream({ old, stream })),
+      audioStreams.map((stream) => handOver({ stream, from: old })),
     ).then(() =>
       endLease({
         lease: old.lease,
         seconds: secondsUsed(old),
-        reason: `switched (${trigger})`,
+        why: `switched (${trigger})`,
       }),
     );
-  };
+  }
 
-  const openNext = async ({ s }: { s: Session }): Promise<void> => {
-    if (session !== s || s.next.kind !== "leased") return;
-    const { lease } = s.next;
-    s.next = { kind: "opening", lease };
-    try {
-      const next = await openLease({ lease });
-      if (session !== s) {
-        closeLive({ live: next, reason: "superseded while opening" });
-        return;
-      }
-      s.next = { kind: "ready", live: next };
-      log.info(
-        { leaseId: s.current.lease.leaseId, nextLeaseId: lease.leaseId },
-        "Next lease's streams open",
-      );
-      if (s.phase === "hardSwitch") switchLease({ s, trigger: "hard" });
-    } catch (err) {
+  async function connectSuccessor(of: Live): Promise<void> {
+    if (live !== of || of.successor.kind !== "granted") return;
+    const { lease } = of.successor;
+    of.successor = { kind: "connecting", lease };
+    const opening = await connect(lease);
+    const context = {
+      leaseId: of.open.lease.leaseId,
+      nextLeaseId: lease.leaseId,
+    };
+    if (opening.kind === "failed") {
       log.warn(
-        { err, leaseId: s.current.lease.leaseId, nextLeaseId: lease.leaseId },
+        { ...context, reason: opening.reason },
         "Next lease's streams failed to open",
       );
-      if (session === s) {
-        s.next = { kind: "unavailable", reason: errorMessage(err) };
+      if (live === of) {
+        of.successor = { kind: "unavailable", reason: opening.reason };
       }
+      return;
     }
-  };
+    if (live !== of) {
+      closeLease({ open: opening.open, why: "superseded while opening" });
+      return;
+    }
+    of.successor = { kind: "connected", open: opening.open };
+    log.info(context, "Next lease's streams open");
+    if (of.stage === "switchNow") switchLease({ from: of, trigger: "hard" });
+  }
 
-  const askNext = async ({ s }: { s: Session }): Promise<void> => {
-    if (session !== s || s.next.kind !== "notAsked") return;
-    s.next = { kind: "asking" };
+  async function requestSuccessor(of: Live): Promise<void> {
+    if (live !== of || of.successor.kind !== "notRequested") return;
+    of.successor = { kind: "requesting" };
     const answer = await requestLease();
-    if (session !== s) {
+    if (live !== of) {
       if (answer.kind === "lease") {
         endLease({
           lease: answer.lease,
           seconds: noSeconds,
-          reason: "superseded while asking",
+          why: "superseded while asking",
         });
       }
       return;
     }
     switch (answer.kind) {
       case "lease":
-        s.next = { kind: "leased", lease: answer.lease };
-        if (phaseRank[s.phase] >= phaseRank.openNext) await openNext({ s });
+        of.successor = { kind: "granted", lease: answer.lease };
+        if (reached({ stage: of.stage, target: "connect" })) {
+          await connectSuccessor(of);
+        }
         return;
       case "quotaExceeded":
-        s.next = answer;
+        of.successor = { kind: "refused", reason: answer.reason };
         log.info(
-          { leaseId: s.current.lease.leaseId, reason: answer.reason },
-          "Next lease refused; the current one runs to its end",
+          { leaseId: of.open.lease.leaseId, reason: answer.reason },
+          "Next lease refused; the live one runs to its end",
         );
         return;
       case "signedOut":
-        s.next = { kind: "unavailable", reason: "signed out" };
+        of.successor = { kind: "unavailable", reason: "signed out" };
         return;
       case "leaseLimit":
       case "failed": {
         const lastTry =
-          s.current.endsAt -
+          of.open.endsAt -
           timing.hardSwitchBeforeEndMs -
           timing.openBeforeSwitchMs;
         if (Date.now() + timing.reconnectRetryMs >= lastTry) {
-          s.next = { kind: "unavailable", reason: answer.kind };
+          of.successor = { kind: "unavailable", reason: answer.kind };
           return;
         }
-        s.next = { kind: "notAsked" };
-        s.timers.push(
-          setTimeout(() => void askNext({ s }), timing.reconnectRetryMs),
+        of.successor = { kind: "notRequested" };
+        of.timers.push(
+          setTimeout(() => void requestSuccessor(of), timing.reconnectRetryMs),
         );
         return;
       }
+      default: {
+        const _exhaustive: never = answer;
+        return _exhaustive;
+      }
     }
-  };
-
-  const enterPhase = ({
-    s,
-    phase,
-  }: {
-    s: Session;
-    phase: SwitchPhase;
-  }): void => {
-    if (session !== s) return;
-    s.phase = phase;
-    switch (phase) {
-      case "early":
-      case "switchWindow":
-        return;
-      case "openNext":
-        if (s.next.kind === "leased") void openNext({ s });
-        return;
-      case "hardSwitch":
-        if (s.next.kind === "ready") {
-          switchLease({ s, trigger: "hard" });
-        } else if (s.next.kind !== "quotaExceeded") {
-          log.warn(
-            { leaseId: s.current.lease.leaseId, next: s.next.kind },
-            "No next lease ready at the hard switch",
-          );
-        }
-        return;
-    }
-  };
-
-  function startSession({ current }: { current: LiveLease }): Session {
-    const s: Session = {
-      current,
-      next: { kind: "notAsked" },
-      phase: "early",
-      timers: [],
-    };
-    const at = ({ time, run }: { time: number; run: () => void }) => {
-      s.timers.push(setTimeout(run, Math.max(0, time - Date.now())));
-    };
-    const { endsAt } = current;
-    at({
-      time: endsAt - timing.nextLeaseBeforeEndMs,
-      run: () => void askNext({ s }),
-    });
-    at({
-      time: endsAt - timing.switchWindowMs - timing.openBeforeSwitchMs,
-      run: () => enterPhase({ s, phase: "openNext" }),
-    });
-    at({
-      time: endsAt - timing.switchWindowMs,
-      run: () => enterPhase({ s, phase: "switchWindow" }),
-    });
-    at({
-      time: endsAt - timing.hardSwitchBeforeEndMs,
-      run: () => enterPhase({ s, phase: "hardSwitch" }),
-    });
-    return s;
   }
 
-  const disconnect = ({ s, reason }: { s: Session; reason: string }): void => {
-    if (session !== s) return;
-    endSession({ s, reason });
-    forgetSplits();
-    closeLive({ live: s.current, reason });
-    log.warn({ leaseId: s.current.lease.leaseId, reason }, "STT disconnected");
-  };
+  function enterStage({ of, stage }: { of: Live; stage: Stage }): void {
+    if (live !== of) return;
+    of.stage = stage;
+    if (stage === "connect" && of.successor.kind === "granted") {
+      void connectSuccessor(of);
+    }
+    if (stage !== "switchNow") return;
+    if (of.successor.kind === "connected") {
+      switchLease({ from: of, trigger: "hard" });
+    } else if (of.successor.kind !== "refused") {
+      log.warn(
+        { leaseId: of.open.lease.leaseId, successor: of.successor.kind },
+        "No next lease ready at the hard switch",
+      );
+    }
+  }
 
-  const stopQuotaExceeded = async ({
-    s,
+  const finishBoth = (open: OpenLease): Promise<unknown> =>
+    Promise.all([
+      ...audioStreams.map((stream) => open.sockets[stream].finish()),
+      ...handovers,
+    ]);
+
+  function disconnect({ of, why }: { of: Live; why: string }): void {
+    if (live !== of) return;
+    retire({ of, why });
+    feedBoth({ kind: "forgetSplits" });
+    closeLease({ open: of.open, why });
+    log.warn({ leaseId: of.open.lease.leaseId, why }, "STT disconnected");
+  }
+
+  async function stopForQuota({
+    of,
     reason,
   }: {
-    s: Session;
+    of: Live;
     reason: TranscriptionStop;
-  }): Promise<void> => {
-    const started = generation;
-    endSession({ s, reason });
+  }): Promise<void> {
+    const mine = run;
+    retire({ of, why: reason });
     log.info(
-      { leaseId: s.current.lease.leaseId, reason },
+      { leaseId: of.open.lease.leaseId, reason },
       "Lease ran out and no next lease was granted",
     );
-    await finishAll({ live: s.current });
-    flushBoth();
-    if (started !== generation) return;
-    events.onQuotaExceeded(reason);
-  };
+    await finishBoth(of.open);
+    feedBoth({ kind: "flush" });
+    if (mine === run) events.onQuotaExceeded(reason);
+  }
 
-  const restartOnNewLease = async ({
-    s,
-    reason,
+  async function renew({
+    of,
+    why,
     endOld,
   }: {
-    s: Session;
-    reason: string;
+    of: Live;
+    why: string;
     endOld: boolean;
-  }): Promise<void> => {
-    const started = generation;
-    endSession({ s, reason });
+  }): Promise<void> {
+    const mine = run;
     log.warn(
-      { leaseId: s.current.lease.leaseId, next: s.next.kind, reason },
+      { leaseId: of.open.lease.leaseId, successor: of.successor.kind, why },
       "Restarting both audio streams on a new lease",
     );
-    await finishAll({ live: s.current });
+    retire({ of, why });
+    await finishBoth(of.open);
     if (endOld) {
-      endLease({
-        lease: s.current.lease,
-        seconds: secondsUsed(s.current),
-        reason,
-      });
+      endLease({ lease: of.open.lease, seconds: secondsUsed(of.open), why });
     }
-    flushBoth();
-    if (started !== generation) return;
+    feedBoth({ kind: "flush" });
+    if (mine !== run) return;
 
     const answer = await requestLease();
-    if (started !== generation) {
+    if (mine !== run) {
       if (answer.kind === "lease") {
         endLease({
           lease: answer.lease,
           seconds: noSeconds,
-          reason: "closed while renewing",
+          why: "closed while renewing",
         });
       }
       return;
@@ -586,89 +612,46 @@ export function createAudioStreams({
       return;
     }
     if (answer.kind !== "lease") return;
-    try {
-      const next = await openLease({ lease: answer.lease });
-      if (started !== generation) {
-        closeLive({ live: next, reason: "closed while renewing" });
-        return;
-      }
-      session = startSession({ current: next });
-      forgetSplits();
-    } catch (err) {
-      log.error({ err }, "STT could not continue on a new lease");
+    const opening = await connect(answer.lease);
+    if (opening.kind === "failed") {
+      log.error(
+        { reason: opening.reason },
+        "STT could not continue on a new lease",
+      );
+      return;
     }
-  };
+    if (mine !== run) {
+      closeLease({ open: opening.open, why: "closed while renewing" });
+      return;
+    }
+    goLive(opening.open);
+    feedBoth({ kind: "forgetSplits" });
+  }
 
-  const leaseRanOut = async ({ s }: { s: Session }): Promise<void> => {
-    if (session !== s) return;
-    switch (s.next.kind) {
-      case "ready":
-        switchLease({ s, trigger: "leaseRanOut" });
+  function leaseRanOut(of: Live): void {
+    if (live !== of) return;
+    switch (of.successor.kind) {
+      case "connected":
+        switchLease({ from: of, trigger: "leaseRanOut" });
         return;
-      case "quotaExceeded":
-        await stopQuotaExceeded({ s, reason: s.next.reason });
+      case "refused":
+        void stopForQuota({ of, reason: of.successor.reason });
         return;
-      case "notAsked":
-      case "asking":
-      case "leased":
-      case "opening":
+      case "notRequested":
+      case "requesting":
+      case "granted":
+      case "connecting":
       case "unavailable":
-        await restartOnNewLease({
-          s,
-          reason: "lease ran out",
-          endOld: false,
-        });
+        void renew({ of, why: "lease ran out", endOld: false });
         return;
+      default: {
+        const _exhaustive: never = of.successor;
+        return _exhaustive;
+      }
     }
-  };
+  }
 
-  const onStreamText = ({
-    leaseId,
-    stream,
-    text,
-  }: {
-    leaseId: LeaseId;
-    stream: AudioStream;
-    text: string;
-  }): void => {
-    const drain = draining[stream];
-    if (drain?.leaseId === leaseId) {
-      assemble({ stream, input: { kind: "text", text } });
-      return;
-    }
-    if (currentLeaseId() !== leaseId) return;
-    if (drain) {
-      drain.queue.push({ kind: "text", text });
-      return;
-    }
-    assemble({ stream, input: { kind: "text", text } });
-  };
-
-  const onStreamEndpoint = ({
-    leaseId,
-    stream,
-  }: {
-    leaseId: LeaseId;
-    stream: AudioStream;
-  }): void => {
-    const drain = draining[stream];
-    if (drain?.leaseId === leaseId) {
-      assemble({ stream, input: { kind: "endpoint" } });
-      return;
-    }
-    const s = session;
-    if (!s || s.current.lease.leaseId !== leaseId) return;
-    if (drain) {
-      drain.queue.push({ kind: "endpoint" });
-      return;
-    }
-    assemble({ stream, input: { kind: "endpoint" } });
-    if (phaseRank[s.phase] >= phaseRank.switchWindow) {
-      switchLease({ s, trigger: "endpoint" });
-    }
-  };
-
-  const onStreamEnded = ({
+  function socketEnded({
     leaseId,
     stream,
     ending,
@@ -676,136 +659,98 @@ export function createAudioStreams({
     leaseId: LeaseId;
     stream: AudioStream;
     ending: StreamEnding;
-  }): void => {
-    const s = session;
-    if (!s) return;
-    if (s.next.kind === "ready" && s.next.live.lease.leaseId === leaseId) {
-      const reason = `next lease's ${stream} ended before the switch: ${ending.kind}`;
-      log.warn(
-        { leaseId: s.current.lease.leaseId, nextLeaseId: leaseId },
-        reason,
-      );
-      abandonNext({ s, reason });
+  }): void {
+    const of = live;
+    if (!of) return;
+    const { successor } = of;
+    if (
+      successor.kind === "connected" &&
+      successor.open.lease.leaseId === leaseId
+    ) {
+      const why = `next lease's ${stream} ended before the switch: ${ending.kind}`;
+      log.warn({ leaseId: of.open.lease.leaseId, nextLeaseId: leaseId }, why);
+      dropSuccessor({ of, why });
       return;
     }
-    if (s.current.lease.leaseId !== leaseId) return;
+    if (of.open.lease.leaseId !== leaseId) return;
     switch (ending.kind) {
       case "leaseExpired":
-        void leaseRanOut({ s });
+        leaseRanOut(of);
         return;
       case "finished":
-        disconnect({ s, reason: `${stream} finished unexpectedly` });
+        disconnect({ of, why: `${stream} finished unexpectedly` });
         return;
       case "refused":
         disconnect({
-          s,
-          reason: `${stream} refused: ${ending.errorCode} ${ending.errorType ?? ""}`,
+          of,
+          why: `${stream} refused: ${ending.errorCode} ${ending.errorType ?? ""}`,
         });
         return;
       case "dropped":
-        void restartOnNewLease({
-          s,
-          reason: `${stream} dropped and did not come back: ${ending.closeCode} ${ending.reason}`,
+        void renew({
+          of,
+          why: `${stream} dropped and did not come back: ${ending.closeCode} ${ending.reason}`,
           endOld: true,
         });
         return;
-    }
-  };
-
-  async function openLease({ lease }: { lease: Lease }): Promise<LiveLease> {
-    const { leaseId } = lease;
-    const endsAt = Date.now() + lease.leaseSeconds * 1000;
-    const opening = await Promise.allSettled(
-      audioStreams.map((stream) =>
-        openSonioxStream({
-          url: sonioxUrl,
-          apiKey: lease.keys[stream],
-          label: `${leaseId}:${stream}`,
-          timing,
-          events: {
-            onText: (text) => onStreamText({ leaseId, stream, text }),
-            onEndpoint: () => onStreamEndpoint({ leaseId, stream }),
-            onEnded: (ending) => onStreamEnded({ leaseId, stream, ending }),
-          },
-        }),
-      ),
-    );
-    const [me, them] = opening;
-    if (me?.status === "fulfilled" && them?.status === "fulfilled") {
-      const streams = { me: me.value, them: them.value };
-      if (streams.me.isOpen() && streams.them.isOpen()) {
-        return { lease, streams, endsAt };
+      default: {
+        const _exhaustive: never = ending;
+        return _exhaustive;
       }
     }
-
-    const opened = {
-      me: me?.status === "fulfilled" ? me.value : undefined,
-      them: them?.status === "fulfilled" ? them.value : undefined,
-    };
-    const seconds = secondsUsed({ lease, streams: opened });
-    opened.me?.close();
-    opened.them?.close();
-    endLease({ lease, seconds, reason: "streams failed to open" });
-    const failure = opening.find((result) => result.status === "rejected");
-    throw failure?.reason instanceof Error
-      ? failure.reason
-      : new Error("Soniox streams closed while opening");
   }
 
-  const finishLive = async (): Promise<void> => {
-    const s = session;
-    if (!s) {
-      await Promise.all(drainsInFlight);
+  async function stopLive(): Promise<void> {
+    const of = live;
+    if (!of) {
+      await Promise.all(handovers);
       return;
     }
-    endSession({ s, reason: "stopped" });
-    await finishAll({ live: s.current });
+    retire({ of, why: "stopped" });
+    await finishBoth(of.open);
     endLease({
-      lease: s.current.lease,
-      seconds: secondsUsed(s.current),
-      reason: "stopped",
+      lease: of.open.lease,
+      seconds: secondsUsed(of.open),
+      why: "stopped",
     });
-  };
+  }
 
-  const sendAudio = ({
+  function sendAudio({
     stream,
     data,
   }: {
     stream: AudioStream;
     data: string;
-  }): void => {
-    const current = session?.current;
-    if (!current) throw new Error(notListening[stream]);
+  }): void {
+    if (!live) throw new Error(notListening[stream]);
     if (!data) throw new Error("Invalid audio payload");
-    current.streams[stream].sendAudio(Buffer.from(data, "base64"));
-  };
+    live.open.sockets[stream].sendAudio(Buffer.from(data, "base64"));
+  }
+
+  const isListening = (): boolean => live !== null;
 
   const stopSystemAudio = (): void => systemAudio.stop();
 
   return {
     async start(): Promise<StartResult> {
-      generation += 1;
-      const started = generation;
-      if (session || drainsInFlight.size > 0) {
-        await finishLive();
-        flushBoth();
+      run += 1;
+      const mine = run;
+      if (live || handovers.size > 0) {
+        await stopLive();
+        feedBoth({ kind: "flush" });
       }
       log.info("Starting STT on a new lease");
       const answer = await requestLease();
       if (answer.kind !== "lease") return answer;
-      let next: LiveLease;
-      try {
-        next = await openLease({ lease: answer.lease });
-      } catch (err) {
-        return { kind: "failed", reason: errorMessage(err) };
-      }
-      if (started !== generation) {
-        closeLive({ live: next, reason: "closed while starting" });
+      const opening = await connect(answer.lease);
+      if (opening.kind === "failed") return opening;
+      if (mine !== run) {
+        closeLease({ open: opening.open, why: "closed while starting" });
         return { kind: "cancelled" };
       }
-      session = startSession({ current: next });
-      forgetSplits();
-      log.info({ leaseId: next.lease.leaseId }, "STT connected to Soniox");
+      goLive(opening.open);
+      feedBoth({ kind: "forgetSplits" });
+      log.info({ leaseId: answer.lease.leaseId }, "STT connected to Soniox");
       return { kind: "started" };
     },
 
@@ -824,7 +769,7 @@ export function createAudioStreams({
             sendAudio({ stream: "them", data });
           } catch (err) {
             log.error(
-              { err, leaseId: currentLeaseId() },
+              { err, leaseId: liveLeaseId() },
               "Error sending system audio",
             );
           }
@@ -835,11 +780,11 @@ export function createAudioStreams({
     stopSystemAudio,
 
     async stop(): Promise<void> {
-      generation += 1;
+      run += 1;
       stopSystemAudio();
-      await finishLive();
-      flushBoth();
-      forgetSplits();
+      await stopLive();
+      feedBoth({ kind: "flush" });
+      feedBoth({ kind: "forgetSplits" });
       log.info("All STT sessions closed");
     },
   };

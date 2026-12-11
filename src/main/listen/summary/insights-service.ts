@@ -1,45 +1,31 @@
-import { z } from "zod";
 import type { ListenAgent } from "@/main/agent/listen-agent";
-import type { Repositories } from "@/main/db/create-repositories";
 import type { TuningConfig } from "@/main/config/config";
+import type { Repositories } from "@/main/db/create-repositories";
+import type { InsightPayload } from "@/main/db/conversations";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
 import { profileOf } from "@/main/presets/default-presets";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
-import type { InsightPayload } from "@/main/db/conversations";
-import { logger } from "@/main/logger/logger";
-import { errorMessage } from "@/main/logger/errors";
-import type { Outcome } from "@/shared/ipc-types";
 import type { AudioStream } from "@/shared/audio-stream";
+import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
-import {
-  DEFAULT_ACTIONS,
-  DEFAULT_FOLLOW_UPS,
-  FIXED_PROMPTS,
-  pill,
-  type PillKind,
-} from "@/shared/summary-prompts";
+import { FIXED_PROMPTS } from "@/shared/summary-prompts";
+import { nextAnalysis, readAnswer, type Analysis } from "./analysis-answer";
 
-const log = logger.child({ module: "InsightsService" });
+const log = logger.child({ module: "LiveAnalysis" });
 
-const MAX_TURNS = 30;
+const SHORTEST_LINE = 5;
+const LINES_PER_ROUND = 30;
+const ROUNDS_REMEMBERED = 10;
+const ROLE_WORDS = 100;
+const SMART_MIN_LINES = 3;
+const MEETING_PROFILE = "meeting_analysis";
 
-export type AnalysisResult = {
-  summary: string[];
-  actions: string[];
-  followUps: string[];
-  sections?: unknown[];
-};
-
-type AnalysisRound = {
-  data: AnalysisResult;
-};
-
-type AnalysisHistoryEntry = AnalysisRound | InsightPayload;
-
-export type AnalysisContext = {
-  analysisProfile: string | null;
-  selectedPresetId: string | null;
-  roleText: string;
+export type PresetChoice = {
+  presetId: string | null;
+  profile: string;
+  role: string;
 };
 
 export type InsightsServiceDependencies = {
@@ -53,206 +39,36 @@ export type InsightsServiceDependencies = {
 
 export type InsightsService = ReturnType<typeof createInsightsService>;
 
-const RolePromptSchema = z.object({
-  kind: z.literal("analysis_role"),
-  role: z.string(),
-});
+type Transcript = { speaker: string | null; text: string | null };
 
-const AnalysisEnvelopeSchema = z.object({ sections: z.array(z.unknown()) });
-const AnalysisSectionSchema = z.object({
-  type: z.string(),
-  items: z.array(z.unknown()),
-});
-const SectionItemsSchema = z.array(z.string());
-
-type SectionRule =
-  | { kind: "summary" }
-  | { kind: "action"; pill: PillKind; keepEmpty?: boolean }
-  | { kind: "define" };
-
-const SECTION_RULES: Record<string, SectionRule> = {
-  insights: { kind: "summary" },
-  opportunities: { kind: "summary" },
-  strengths: { kind: "summary" },
-  issue_summary: { kind: "summary" },
-  key_concepts: { kind: "summary" },
-  questions: { kind: "action", pill: "question", keepEmpty: true },
-  buyer_questions: { kind: "action", pill: "question" },
-  follow_ups: { kind: "action", pill: "salesFollowUp" },
-  objections: { kind: "action", pill: "objection" },
-  gaps: { kind: "action", pill: "gap" },
-  suggested_questions: { kind: "action", pill: "suggestedQuestion" },
-  root_causes: { kind: "action", pill: "rootCause" },
-  troubleshooting: { kind: "action", pill: "troubleshooting" },
-  unclear_points: { kind: "action", pill: "clarify" },
-  study_questions: { kind: "action", pill: "studyQuestion" },
-  defines: { kind: "define" },
-};
-
-type SectionRead =
-  | { kind: "section"; rule: SectionRule; items: string[] }
-  | { kind: "skip" }
-  | { kind: "invalid"; reason: string };
-
-function readSection(raw: unknown): SectionRead {
-  if (raw === null || raw === undefined)
-    return { kind: "invalid", reason: "Section is null" };
-  const shape = AnalysisSectionSchema.safeParse(raw);
-  const rule = shape.success ? SECTION_RULES[shape.data.type] : undefined;
-  if (!shape.success || !rule) return { kind: "skip" };
-  const items = SectionItemsSchema.safeParse(shape.data.items);
-  if (!items.success)
-    return { kind: "invalid", reason: "Section item is not text" };
-  return { kind: "section", rule, items: items.data };
-}
-
-const cleanItem = ({ item }: { item: string }): string =>
-  item
-    .trim()
-    .replace(/^-?\s*/, "")
-    .replace(/^"|"$/g, "")
-    .replace(/"([^"]+)"/g, "$1");
-
-const definedTerm = (term: string): string => {
-  const coreTerm = (
-    (term.split("(")[0] ?? "").split(":")[0]?.trim() ?? ""
-  ).replace(/[.,;:!?]+$/, "");
-  return !coreTerm || coreTerm.length < 2 ? term : coreTerm;
-};
-
-export function parseAnalysisAnswer({
-  responseText,
-  previousResult,
-  sessionId,
-}: {
-  responseText: string;
-  previousResult: AnalysisResult | null;
+type Meeting = {
   sessionId: SessionId | null;
-}): AnalysisResult {
-  const fallback = (reason: string): AnalysisResult => {
-    log.error({ reason, sessionId }, "JSON parsing failed");
-    log.warn(
-      { sessionId },
-      "LLM did not return expected JSON. Check prompts/conversation input.",
-    );
-    if (previousResult) {
-      return {
-        ...previousResult,
-        followUps: [...previousResult.followUps, ...DEFAULT_FOLLOW_UPS],
-      };
-    }
-    return {
-      summary: [],
-      actions: [...DEFAULT_ACTIONS],
-      followUps: [...DEFAULT_FOLLOW_UPS],
-    };
-  };
+  lines: string[];
+  analysedUpTo: number;
+  round: number;
+  latest: Analysis | null;
+  asked: Analysis[];
+};
 
-  const structuredData: AnalysisResult = {
-    summary: previousResult ? [...previousResult.summary] : [],
-    actions: [],
-    followUps: [],
-  };
+const noPreset: PresetChoice = {
+  presetId: null,
+  profile: MEETING_PROFILE,
+  role: "",
+};
 
-  const trimmedResponse = responseText.trim();
-  if (!trimmedResponse) {
-    log.info({ sessionId }, "No response text to parse");
-    return structuredData;
-  }
-
-  let jsonString = trimmedResponse;
-  const codeBlock = trimmedResponse.match(
-    /```(?:json)?\s*(\{[\s\S]*?\})\s*```/i,
-  )?.[1];
-  if (codeBlock !== undefined) {
-    jsonString = codeBlock.trim();
-    log.info({ sessionId }, "Extracted JSON from code block");
-  } else if (
-    trimmedResponse.startsWith("```") &&
-    trimmedResponse.endsWith("```")
-  ) {
-    jsonString = trimmedResponse.slice(3, -3).trim();
-    log.info({ sessionId }, "Stripped ``` wrappers for JSON");
-  }
-
-  let jsonData: unknown;
-  try {
-    jsonData = JSON.parse(jsonString);
-  } catch (jsonError) {
-    return fallback(errorMessage(jsonError));
-  }
-
-  const envelope = AnalysisEnvelopeSchema.safeParse(jsonData);
-  if (!envelope.success) {
-    structuredData.followUps.push(...DEFAULT_FOLLOW_UPS);
-    return structuredData;
-  }
-  log.info(
-    { sessionId, sections: envelope.data.sections.length },
-    "JSON parsed successfully",
-  );
-
-  for (const rawSection of envelope.data.sections) {
-    const section = readSection(rawSection);
-    if (section.kind === "skip") continue;
-    if (section.kind === "invalid") return fallback(section.reason);
-
-    const { rule } = section;
-    for (const item of section.items) {
-      switch (rule.kind) {
-        case "summary": {
-          const point = cleanItem({ item });
-          if (!point) break;
-          structuredData.summary.unshift(point);
-          if (structuredData.summary.length > 5) structuredData.summary.pop();
-          break;
-        }
-        case "action": {
-          const text = cleanItem({ item });
-          if (text || rule.keepEmpty)
-            structuredData.actions.push(pill({ kind: rule.pill, text }));
-          break;
-        }
-        case "define":
-          structuredData.actions.push(
-            pill({ kind: "define", text: definedTerm(cleanItem({ item })) }),
-          );
-          break;
-      }
-    }
-  }
-
-  if (structuredData.summary.length === 0 && previousResult) {
-    structuredData.summary = previousResult.summary;
-  }
-  structuredData.followUps.push(...DEFAULT_FOLLOW_UPS);
-  return structuredData;
-}
-
-function roleFromPrompt(prompt: string): string {
-  if (!prompt) return "";
-  try {
-    const parsed = RolePromptSchema.safeParse(JSON.parse(prompt));
-    if (parsed.success) return parsed.data.role || "";
-    // oxlint-disable-next-line no-empty -- a prompt that is not JSON is plain role text, which the return below handles
-  } catch {}
-  return prompt;
-}
-
-function trimToWordLimit({
-  text,
-  maxWords,
-}: {
-  text: string;
-  maxWords: number;
-}): string {
-  if (!text) return "";
+function roleOf(text: string): string {
   const words = text.trim().split(/\s+/);
-  if (words.length <= maxWords) return text.trim();
-  return words.slice(0, maxWords).join(" ");
+  return words.length > ROLE_WORDS
+    ? words.slice(0, ROLE_WORDS).join(" ")
+    : text.trim();
 }
 
-const roughTokenCount = (text: string): number => Math.ceil(text.length / 4);
+const roughTokens = (text: string): number => Math.ceil(text.length / 4);
+
+const hasRecap = (analysis: Analysis): boolean =>
+  analysis.actions.some(
+    (action) => action.toLowerCase() === FIXED_PROMPTS.recap.toLowerCase(),
+  );
 
 export function createInsightsService({
   listenAgent,
@@ -262,393 +78,267 @@ export function createInsightsService({
   windows,
   triggers,
 }: InsightsServiceDependencies) {
-  let previousAnalysisResult: AnalysisResult | null = null;
-  let analysisHistory: AnalysisHistoryEntry[] = [];
-  let conversationHistory: string[] = [];
-  let currentSessionId: SessionId | null = null;
-  let lastAnalyzedIndex = 0;
-  let analysisProfile = "meeting_analysis";
-  let analysisRound = 0;
-  let selectedPresetId: string | null = null;
-  let selectedRoleText = "";
+  let meeting: Meeting = meetingFor({ sessionId: null, lines: [] });
+  let choice: PresetChoice = noPreset;
 
-  const requestAnalysis = async (
-    conversationTexts: string[],
-  ): Promise<AnalysisResult | null> => {
-    const sessionId = currentSessionId;
-    log.info(
-      { sessionId, texts: conversationTexts.length },
-      "Analysis requested",
-    );
-    if (conversationTexts.length === 0) {
-      log.info({ sessionId }, "No conversation texts available for analysis");
-      return null;
+  function meetingFor({
+    sessionId,
+    lines,
+  }: {
+    sessionId: SessionId | null;
+    lines: string[];
+  }): Meeting {
+    const savedRounds =
+      sessionId === null
+        ? []
+        : conversations
+            .of(sessionId)
+            .insights()
+            .map((insight) => insight.analysis_round);
+    return {
+      sessionId,
+      lines,
+      analysedUpTo: lines.length,
+      round: Math.max(0, ...savedRounds),
+      latest: null,
+      asked: [],
+    };
+  }
+
+  function show(analysis: Analysis): void {
+    windows.send({
+      window: "listen",
+      channel: "listen:insights",
+      args: [{ ...analysis, presetId: choice.presetId }],
+    });
+  }
+
+  function roundIsDue(at: Meeting): boolean {
+    const smart = triggers.smartTrigger;
+    if (!smart.enabled) {
+      const every = triggers.analysisStep || 5;
+      return at.lines.length >= every && at.lines.length % every === 0;
     }
-
-    analysisRound++;
-    const previousItems = analysisHistory.flatMap((entry) =>
-      "data" in entry ? entry.data.actions : [],
+    const fresh = at.lines.slice(at.analysedUpTo);
+    if (fresh.length < SMART_MIN_LINES) return false;
+    const text = fresh.join(" ");
+    return (
+      roughTokens(text) >= (smart.minTokenCount ?? 12) ||
+      text.length >= (smart.minCharCount ?? 50) ||
+      fresh.length >= (smart.maxWaitUtterances ?? 5)
     );
-    log.info(
-      { sessionId, round: analysisRound, previousItems: previousItems.length },
-      "Analysis round started",
-    );
+  }
 
-    const profile = analysisProfile;
+  async function answerFor({
+    at,
+    fresh,
+    round,
+  }: {
+    at: Meeting;
+    fresh: string[];
+    round: number;
+  }): Promise<Analysis | null> {
+    const { sessionId } = at;
     try {
-      if (sessionId) sessions.touch(sessionId);
-
-      log.info(
-        { sessionId, profile, roleLength: selectedRoleText.length },
-        "Sending analysis request to AI",
-      );
-
+      if (sessionId !== null) sessions.touch(sessionId);
       const answer = await listenAgent.answer({
         kind: "listen_analysis",
-        presetId: profile,
-        role: selectedRoleText,
-        previousItems,
-        transcript: conversationTexts.slice(-MAX_TURNS).join("\n"),
+        presetId: choice.profile,
+        role: choice.role,
+        previousItems: at.asked.flatMap((analysis) => analysis.actions),
+        transcript: fresh.slice(-LINES_PER_ROUND).join("\n"),
       });
       if (answer.kind === "failed") {
         log.warn(
-          { sessionId, code: answer.failure.code },
-          "Analysis request failed",
+          { sessionId, round, code: answer.failure.code },
+          "Analysis round failed",
         );
         windows.send({
           window: "listen",
           channel: "listen:analysis-failed",
           args: [answer.failure.code],
         });
-        return previousAnalysisResult;
+        return at.latest;
       }
-      const responseText = answer.text.trim();
-      const structuredData = parseAnalysisAnswer({
-        responseText,
-        previousResult: previousAnalysisResult,
-        sessionId,
+      const reading = readAnswer(answer.text);
+      if (reading.kind === "unreadable")
+        log.warn(
+          { sessionId, round, reason: reading.reason },
+          "Analysis answer was not the expected JSON",
+        );
+      const analysis = nextAnalysis({ reading, latest: at.latest });
+      at.latest = analysis;
+      at.asked = [...at.asked, analysis].slice(-ROUNDS_REMEMBERED);
+      return analysis;
+    } catch (err) {
+      log.error({ err, sessionId, round }, "Analysis round broke");
+      return at.latest;
+    }
+  }
+
+  function save({
+    at,
+    round,
+    analysis,
+  }: {
+    at: Meeting;
+    round: number;
+    analysis: Analysis;
+  }): void {
+    if (at.sessionId === null) return;
+    try {
+      conversations.record.insights({
+        sessionId: at.sessionId,
+        analysisRound: round,
+        payload: {
+          summary: analysis.summary,
+          actions: analysis.actions,
+          followUps: analysis.followUps,
+          sections: analysis.sections ?? [],
+        },
       });
-      log.info(
-        {
-          sessionId,
-          round: analysisRound,
-          actions: structuredData.actions.length,
-        },
-        "LLM analysis received",
+    } catch (err) {
+      log.error(
+        { err, sessionId: at.sessionId, round },
+        "Analysis round not saved",
       );
-
-      previousAnalysisResult = structuredData;
-      analysisHistory.push({ data: structuredData });
-      if (analysisHistory.length > 10) analysisHistory.shift();
-      log.info({ sessionId, round: analysisRound }, "Analysis round ended");
-      return structuredData;
-    } catch (error) {
-      log.error({ err: error, sessionId }, "Error during analysis generation");
-      return previousAnalysisResult;
     }
-  };
+  }
 
-  const batchIsReady = (): boolean => {
-    const sessionId = currentSessionId;
-    const smartCfg = triggers.smartTrigger;
-    if (!smartCfg.enabled) {
-      const analysisStep = triggers.analysisStep || 5;
-      const ready =
-        conversationHistory.length >= analysisStep &&
-        conversationHistory.length % analysisStep === 0;
-      log.info(
-        {
-          sessionId,
-          shouldAnalyze: ready,
-          total: conversationHistory.length,
-          analysisStep,
-        },
-        "Fallback step check",
-      );
-      return ready;
-    }
+  function withRecap({
+    at,
+    analysis,
+  }: {
+    at: Meeting;
+    analysis: Analysis;
+  }): Analysis {
+    if (at.lines.length < (triggers.recapStep || 15) || hasRecap(analysis))
+      return analysis;
+    const recapped = {
+      ...analysis,
+      actions: [FIXED_PROMPTS.recap, ...analysis.actions],
+    };
+    at.asked = at.asked.map((asked) => (asked === analysis ? recapped : asked));
+    if (at.latest === analysis) at.latest = recapped;
+    return recapped;
+  }
 
-    const sinceLast = conversationHistory.slice(lastAnalyzedIndex);
-    const textSince = sinceLast.join(" ");
-    const tokenCount = roughTokenCount(textSince);
-    const charCount = textSince.length;
-    const utteranceCount = sinceLast.length;
+  async function runRound(at: Meeting): Promise<void> {
+    const fresh = at.lines.slice(at.analysedUpTo);
+    at.analysedUpTo = at.lines.length;
+    at.round += 1;
+    const round = at.round;
     log.info(
-      { sessionId, utteranceCount, charCount, tokenCount, lastAnalyzedIndex },
-      "Batch check",
+      { sessionId: at.sessionId, round, lines: fresh.length },
+      "Analysis round started",
     );
 
-    if (utteranceCount < 3) {
+    const analysis = await answerFor({ at, fresh, round });
+    if (analysis === null) return;
+    save({ at, round, analysis });
+    if (at !== meeting) {
       log.info(
-        { sessionId, utteranceCount },
-        "Batch too small (<3 utterances), waiting",
+        { sessionId: at.sessionId, round },
+        "Analysis round ended after its meeting was left; saved, not shown",
       );
-      return false;
-    }
-    const enoughContent =
-      tokenCount >= (smartCfg.minTokenCount ?? 12) ||
-      charCount >= (smartCfg.minCharCount ?? 50);
-    const maxWaitHit = utteranceCount >= (smartCfg.maxWaitUtterances ?? 5);
-    log.info(
-      {
-        sessionId,
-        enoughContent,
-        charCount,
-        tokenCount,
-        maxWaitHit,
-        utteranceCount,
-      },
-      "Content check",
-    );
-    return enoughContent || maxWaitHit;
-  };
-
-  const triggerAnalysisIfNeeded = async (): Promise<void> => {
-    const sessionId = currentSessionId;
-    if (!conversationHistory.length) {
-      log.info({ sessionId }, "No history yet, skipping trigger");
       return;
     }
-    if (!batchIsReady()) {
-      log.info({ sessionId }, "Not triggering: batch not ready");
-      return;
-    }
-
-    const textsToAnalyze = conversationHistory.slice(lastAnalyzedIndex);
-    log.info(
-      {
-        sessionId,
-        newUtterances: textsToAnalyze.length,
-        fromIndex: lastAnalyzedIndex,
-      },
-      "Triggering analysis",
-    );
-    lastAnalyzedIndex = conversationHistory.length;
-
-    const data = await requestAnalysis(textsToAnalyze);
-    if (!data) {
-      log.info({ sessionId: currentSessionId }, "No analysis data returned");
-      return;
-    }
-
-    if (currentSessionId) {
-      try {
-        conversations.record.insights({
-          sessionId: currentSessionId,
-          analysisRound,
-          payload: {
-            summary: data.summary,
-            actions: data.actions,
-            followUps: data.followUps,
-            sections: data.sections ?? [],
-          },
-        });
-        log.info(
-          { sessionId: currentSessionId, round: analysisRound },
-          "Persisted insights round",
-        );
-      } catch (err) {
-        log.error(
-          { err, sessionId: currentSessionId },
-          "Failed to persist insights",
-        );
-      }
-    }
-
-    if (
-      conversationHistory.length >= (triggers.recapStep || 15) &&
-      !data.actions.some(
-        (action) => action.toLowerCase() === FIXED_PROMPTS.recap.toLowerCase(),
-      )
-    ) {
-      data.actions.unshift(FIXED_PROMPTS.recap);
-    }
-
-    log.info(
-      { sessionId: currentSessionId },
-      "Sending structured data to renderer",
-    );
-    windows.send({
-      window: "listen",
-      channel: "listen:insights",
-      args: [{ ...data, presetId: selectedPresetId }],
-    });
-  };
+    show(withRecap({ at, analysis }));
+  }
 
   return {
-    setSessionId({ sessionId }: { sessionId: SessionId | null }): void {
-      currentSessionId = sessionId;
-      analysisRound = sessionId
-        ? Math.max(
-            0,
-            ...conversations
-              .of(sessionId)
-              .insights()
-              .map((insight) => insight.analysis_round),
-          )
-        : 0;
+    start({ sessionId }: { sessionId: SessionId }): void {
+      meeting = meetingFor({ sessionId, lines: [] });
     },
 
-    async setAnalysisPreset({
-      presetId,
-    }: {
-      presetId: string | null;
-    }): Promise<Outcome> {
-      try {
-        const preset = presetId
-          ? presets.list().find((p) => p.id === presetId)
-          : undefined;
-        if (!preset) {
-          if (presetId) {
-            log.warn(
-              { presetId, sessionId: currentSessionId },
-              "Analysis preset not found, using the meeting profile",
-            );
-          }
-          selectedPresetId = null;
-          selectedRoleText = "";
-          analysisProfile = "meeting_analysis";
-          return { success: false, error: "preset_not_found" };
-        }
-
-        selectedPresetId = preset.id;
-        selectedRoleText = trimToWordLimit({
-          text: roleFromPrompt(preset.prompt + preset.append_text),
-          maxWords: 100,
-        });
-        analysisProfile = `${profileOf({ presetId: preset.id })}_analysis`;
-        log.info(
-          { presetId, profile: analysisProfile, sessionId: currentSessionId },
-          "Set analysis preset",
-        );
-        return { success: true };
-      } catch (err) {
-        log.warn(
-          { err, presetId, sessionId: currentSessionId },
-          "Failed to set analysis preset",
-        );
-        selectedRoleText = "";
-        return { success: false, error: errorMessage(err) };
-      }
-    },
-
-    hydrateConversation({
+    resume({
+      sessionId,
       transcripts,
+      latest,
     }: {
-      transcripts: ReadonlyArray<{
-        speaker: string | null;
-        text: string | null;
-      }>;
+      sessionId: SessionId;
+      transcripts: readonly Transcript[];
+      latest: InsightPayload | null;
     }): void {
+      meeting = {
+        ...meetingFor({
+          sessionId,
+          lines: transcripts.map(
+            ({ speaker, text }) =>
+              `${(speaker ?? "").toLowerCase()}: ${(text ?? "").trim()}`,
+          ),
+        }),
+        latest,
+      };
       log.info(
-        { sessionId: currentSessionId, transcripts: transcripts.length },
-        "Hydrating transcripts without triggering analysis",
-      );
-      conversationHistory = transcripts.map(
-        (t) => `${(t.speaker ?? "").toLowerCase()}: ${(t.text ?? "").trim()}`,
-      );
-      lastAnalyzedIndex = conversationHistory.length;
-      log.info(
-        {
-          sessionId: currentSessionId,
-          turns: conversationHistory.length,
-          lastAnalyzedIndex,
-        },
-        "Hydrated conversation",
+        { sessionId, lines: meeting.lines.length, restored: latest !== null },
+        "Live analysis resumed",
       );
     },
 
-    hydrateInsights({
-      payload,
-    }: {
-      payload: InsightPayload | null | undefined;
-    }): void {
-      if (!payload) return;
-      previousAnalysisResult = payload;
-      analysisHistory.push(payload);
-      log.info(
-        {
-          sessionId: currentSessionId,
-          summaryPoints: payload.summary.length,
-          actions: payload.actions.length,
-        },
-        "Restored insights",
-      );
+    clear(): void {
+      meeting = {
+        ...meeting,
+        lines: [],
+        analysedUpTo: 0,
+        latest: null,
+        asked: [],
+      };
     },
 
-    addConversationTurn({
+    async hear({
       stream,
       text,
     }: {
       stream: AudioStream;
       text: string;
     }): Promise<void> {
-      const trimmedText = text.trim();
-      if (trimmedText.length < 5) {
-        log.info(
-          { sessionId: currentSessionId, stream, chars: trimmedText.length },
-          "Skipping short utterance for batching",
-        );
-        return Promise.resolve();
+      const said = text.trim();
+      if (said.length < SHORTEST_LINE) return;
+      const at = meeting;
+      at.lines.push(`${stream}: ${said}`);
+      if (at.lines.length === 1)
+        show({ summary: [], actions: [], followUps: [] });
+      if (roundIsDue(at)) await runRound(at);
+    },
+
+    usePreset({ presetId }: { presetId: string | null }): Outcome {
+      try {
+        const preset = presetId
+          ? presets.list().find((candidate) => candidate.id === presetId)
+          : undefined;
+        if (preset === undefined) {
+          if (presetId)
+            log.warn(
+              { presetId },
+              "Analysis preset not found, using the meeting profile",
+            );
+          choice = noPreset;
+          return { success: false, error: "preset_not_found" };
+        }
+        choice = {
+          presetId: preset.id,
+          profile: `${profileOf({ presetId: preset.id })}_analysis`,
+          role: roleOf(preset.prompt + preset.append_text),
+        };
+        return { success: true };
+      } catch (err) {
+        log.warn({ err, presetId }, "Analysis preset not applied");
+        choice = { ...choice, role: "" };
+        return { success: false, error: errorMessage(err) };
       }
-
-      conversationHistory.push(`${stream}: ${trimmedText}`);
-      log.info(
-        {
-          sessionId: currentSessionId,
-          stream,
-          total: conversationHistory.length,
-        },
-        "Added utterance to batch",
-      );
-
-      if (conversationHistory.length === 1) {
-        log.info(
-          { sessionId: currentSessionId },
-          "First utterance: showing initial UI actions (no LLM call)",
-        );
-        windows.send({
-          window: "listen",
-          channel: "listen:insights",
-          args: [
-            {
-              summary: [],
-              actions: [],
-              followUps: [],
-              presetId: selectedPresetId,
-            },
-          ],
-        });
-      }
-
-      return triggerAnalysisIfNeeded();
     },
 
-    getConversationHistory(): string[] {
-      return [...conversationHistory];
+    preset(): PresetChoice {
+      return choice;
     },
 
-    resetConversationHistory(): void {
-      conversationHistory = [];
-      previousAnalysisResult = null;
-      analysisHistory = [];
-      lastAnalyzedIndex = 0;
-      log.info(
-        { sessionId: currentSessionId },
-        "Conversation history and analysis state reset",
-      );
+    lines(): string[] {
+      return [...meeting.lines];
     },
 
-    getCurrentAnalysisData() {
-      return {
-        previousResult: previousAnalysisResult,
-        history: analysisHistory,
-        conversationLength: conversationHistory.length,
-      };
-    },
-
-    getCurrentContext(): AnalysisContext {
-      return { analysisProfile, selectedPresetId, roleText: selectedRoleText };
+    latest(): Analysis | null {
+      return meeting.latest;
     },
   };
 }

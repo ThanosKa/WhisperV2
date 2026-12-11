@@ -1,12 +1,20 @@
 import { describe, expect, test } from "vitest";
-import { parseAnalysisAnswer } from "@/main/listen/summary/insights-service";
+import {
+  nextAnalysis,
+  readAnswer,
+  type Analysis,
+} from "@/main/listen/summary/analysis-answer";
+
+const analysisOf = ({
+  answer,
+  latest,
+}: {
+  answer: string;
+  latest: Analysis | null;
+}) => nextAnalysis({ reading: readAnswer(answer), latest });
 
 const analysed = (sections: { type: string; items: string[] }[]) =>
-  parseAnalysisAnswer({
-    responseText: JSON.stringify({ sections }),
-    previousResult: null,
-    sessionId: null,
-  });
+  analysisOf({ answer: JSON.stringify({ sections }), latest: null });
 
 const FOLLOW_UPS = [
   "✉️ Draft a follow-up email",
@@ -64,16 +72,109 @@ describe("the questions an analysis offers", () => {
   });
 
   test("an answer that is not JSON offers the fixed questions", () => {
-    expect(
-      parseAnalysisAnswer({
-        responseText: "not json",
-        previousResult: null,
-        sessionId: null,
-      }),
-    ).toEqual({
+    expect(analysisOf({ answer: "not json", latest: null })).toEqual({
       summary: [],
       actions: ["✨ What should I say next?", "💬 Suggest follow-up questions"],
       followUps: FOLLOW_UPS,
     });
+  });
+});
+
+describe("reading an answer", () => {
+  const earlier = {
+    summary: ["p1", "p2"],
+    actions: ["❓ Old question"],
+    followUps: FOLLOW_UPS,
+  };
+  const read = (answer: string) => analysisOf({ answer, latest: earlier });
+
+  test("an empty answer keeps the earlier points and offers nothing", () => {
+    expect(read("  ")).toEqual({
+      summary: ["p1", "p2"],
+      actions: [],
+      followUps: [],
+    });
+  });
+
+  test("JSON inside a code fence is read", () => {
+    expect(
+      read(
+        'Here:\n```json\n{"sections":[{"type":"gaps","items":["No owner"]}]}\n```',
+      ).actions,
+    ).toEqual(["❗❗Gap: No owner"]);
+  });
+
+  test("an answer with no sections list keeps the earlier points and offers the follow-ups", () => {
+    expect(read("```\n[1]\n```")).toEqual({
+      summary: ["p1", "p2"],
+      actions: [],
+      followUps: FOLLOW_UPS,
+    });
+  });
+
+  test("an unreadable answer keeps the earlier analysis and adds the follow-ups again", () => {
+    expect(read("not json")).toEqual({
+      summary: ["p1", "p2"],
+      actions: ["❓ Old question"],
+      followUps: [...FOLLOW_UPS, ...FOLLOW_UPS],
+    });
+  });
+
+  test("a null section, or a known section with an item that is not text, makes the answer unreadable", () => {
+    const unreadable = {
+      summary: ["p1", "p2"],
+      actions: ["❓ Old question"],
+      followUps: [...FOLLOW_UPS, ...FOLLOW_UPS],
+    };
+    expect(read(JSON.stringify({ sections: [null] }))).toEqual(unreadable);
+    expect(
+      read(JSON.stringify({ sections: [{ type: "gaps", items: [1] }] })),
+    ).toEqual(unreadable);
+  });
+
+  test("an unknown or malformed section is skipped", () => {
+    expect(
+      read(
+        JSON.stringify({
+          sections: [
+            { type: "weather", items: [1] },
+            { type: "gaps", items: "No owner" },
+            { items: ["No type"] },
+            { type: "gaps", items: ["No owner"] },
+          ],
+        }),
+      ).actions,
+    ).toEqual(["❗❗Gap: No owner"]);
+  });
+
+  test("new points come first, before the earlier ones, at most five", () => {
+    expect(
+      read(
+        JSON.stringify({
+          sections: [
+            { type: "insights", items: ["a", "b", "  "] },
+            { type: "strengths", items: ["c", "d"] },
+          ],
+        }),
+      ).summary,
+    ).toEqual(["d", "c", "b", "a", "p1"]);
+  });
+
+  test("an item loses its dash and its quotes", () => {
+    expect(
+      analysed([{ type: "insights", items: ['  - "Budget" is "tight"  '] }])
+        .summary,
+    ).toEqual(["Budget is tight"]);
+  });
+
+  test("a defined term is cut at its explanation, unless that leaves under two characters", () => {
+    expect(
+      analysed([
+        {
+          type: "defines",
+          items: ["OKR: objectives (and key results).", "X (unknown)", ""],
+        },
+      ]).actions,
+    ).toEqual(["📘 Define OKR", "📘 Define X (unknown)", "📘 Define "]);
   });
 });

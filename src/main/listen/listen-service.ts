@@ -4,10 +4,13 @@ import type {
   StartResult,
   TranscriptEvent,
 } from "./stt/audio-streams";
-import type {
-  AnalysisContext,
-  InsightsService,
-} from "./summary/insights-service";
+import type { InsightsService } from "./summary/insights-service";
+
+type AnalysisContext = {
+  analysisProfile: string | null;
+  selectedPresetId: string | null;
+  roleText: string;
+};
 import { createSessionSummary } from "./summary/session-summary";
 import { productionSttTiming } from "./stt/stt-timing";
 import {
@@ -201,7 +204,7 @@ export function createListenService({
       "Forwarding meaningful utterance",
     );
     saveConversationTurn({ stream, transcription: trimmedText });
-    void insightsService.addConversationTurn({ stream, text: trimmedText });
+    void insightsService.hear({ stream, text: trimmedText });
   }
 
   function saveConversationTurn({
@@ -279,15 +282,8 @@ export function createListenService({
         return { kind: "openFailed" };
       }
       log.info({ sessionId }, "Listen session ensured");
-      insightsService.setSessionId({ sessionId });
-      insightsService.resetConversationHistory();
-      try {
-        await insightsService.setAnalysisPreset({
-          presetId: presets.selected(),
-        });
-      } catch (err) {
-        log.warn({ err, sessionId }, "Failed to apply saved analysis preset");
-      }
+      insightsService.start({ sessionId });
+      insightsService.usePreset({ presetId: presets.selected() });
       return { kind: "sessionOpened", sessionId };
     } catch (err) {
       log.error({ err }, "Failed to open a listen session in the database");
@@ -296,21 +292,11 @@ export function createListenService({
   }
 
   function restore({ session: row, transcripts, insights }: StrandedSession) {
-    insightsService.setSessionId({ sessionId: row.id });
-    insightsService.hydrateConversation({ transcripts });
-
-    const latestInsight = insights.at(-1);
-    if (latestInsight) {
-      log.info(
-        {
-          sessionId: row.id,
-          summaryPoints: latestInsight.payload.summary.length,
-          actions: latestInsight.payload.actions.length,
-        },
-        "Recovery: hydrating insights",
-      );
-      insightsService.hydrateInsights({ payload: latestInsight.payload });
-    }
+    insightsService.resume({
+      sessionId: row.id,
+      transcripts,
+      latest: insights.at(-1)?.payload ?? null,
+    });
 
     if (transcripts.length > 0 && windows.isOpen({ window: "listen" })) {
       transcripts.forEach((t) => {
@@ -409,7 +395,7 @@ export function createListenService({
           () =>
             sendToListen({
               channel: "listen:sync-conversation-history",
-              args: [insightsService.getConversationHistory()],
+              args: [insightsService.lines()],
             }),
           100,
         );
@@ -422,7 +408,7 @@ export function createListenService({
             args: [
               {
                 ...insight.payload,
-                presetId: insightsService.getCurrentContext().selectedPresetId,
+                presetId: insightsService.preset().presetId,
               },
             ],
           });
@@ -448,7 +434,7 @@ export function createListenService({
       case "offerStranded":
         return notifyHeaderOfStrandedSession(effect.stranded.session);
       case "resetConversation":
-        return insightsService.resetConversationHistory();
+        return insightsService.clear();
     }
   }
 
@@ -636,7 +622,7 @@ export function createListenService({
     },
 
     setAnalysisPreset({ presetId }: { presetId: string | null }) {
-      return insightsService.setAnalysisPreset({ presetId });
+      return Promise.resolve(insightsService.usePreset({ presetId }));
     },
 
     async stopAudioCapture(): Promise<void> {
@@ -656,18 +642,26 @@ export function createListenService({
     getCurrentSessionData() {
       return {
         sessionId: currentSessionId(),
-        conversationHistory: insightsService.getConversationHistory(),
-        totalTexts: insightsService.getConversationHistory().length,
-        analysisData: insightsService.getCurrentAnalysisData(),
+        conversationHistory: insightsService.lines(),
+        totalTexts: insightsService.lines().length,
+        analysisData: {
+          previousResult: insightsService.latest(),
+          conversationLength: insightsService.lines().length,
+        },
       };
     },
 
     getConversationHistory(): string[] {
-      return insightsService.getConversationHistory();
+      return insightsService.lines();
     },
 
     getAnalysisContext(): AnalysisContext {
-      return insightsService.getCurrentContext();
+      const { presetId, profile, role } = insightsService.preset();
+      return {
+        analysisProfile: profile,
+        selectedPresetId: presetId,
+        roleText: role,
+      };
     },
   };
 }

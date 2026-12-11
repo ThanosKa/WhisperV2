@@ -27,7 +27,6 @@
     "coverage/**",
     "public/**",
     "src/renderer/assets/**",
-    "src/renderer/audio/vendor/aec.js",
     ".scratch/**",
     "tests/fixtures/db/release-client/**",
     "whisper_web/.next/**",

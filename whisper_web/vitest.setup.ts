@@ -8,9 +8,11 @@ import {
 } from "./__tests__/support/msw-desktop";
 import { installIntersectionObserver } from "./__tests__/support/intersection-observer";
 import { installGetAnimations } from "./__tests__/support/get-animations";
+import { installMatchMedia } from "./__tests__/support/match-media";
 
 installIntersectionObserver();
 installGetAnimations();
+installMatchMedia();
 
 const unhandledRequests: string[] = [];
 server.events.on("request:unhandled", ({ request }) => {

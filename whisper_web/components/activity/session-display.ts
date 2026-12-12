@@ -7,8 +7,6 @@ type KindLook = {
   label: string;
   Icon: typeof Mic;
   badge: "blue" | "violet";
-  tint: string;
-  ink: string;
 };
 
 const KINDS = {
@@ -16,15 +14,11 @@ const KINDS = {
     label: "Meeting",
     Icon: Mic,
     badge: "blue",
-    tint: "bg-info-tint",
-    ink: "text-info-ink",
   },
   question: {
     label: "Question",
     Icon: MessageSquare,
     badge: "violet",
-    tint: "bg-positive-tint",
-    ink: "text-positive-ink",
   },
 } satisfies Record<SessionKind, KindLook>;
 

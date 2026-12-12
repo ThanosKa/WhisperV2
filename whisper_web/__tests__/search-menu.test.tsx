@@ -3,7 +3,7 @@ import { scrollIntoView } from "./support/intersection-observer";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SearchPopup } from "@/components/layout/search-popup";
+import { SearchMenu } from "@/components/layout/search-menu";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import {
   deferApi,
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const PLACEHOLDER = "Search conversations...";
 
-describe("SearchPopup", () => {
+describe("SearchMenu", () => {
   beforeEach(() => {
     router.push.mockClear();
     desktop.sessions = [
@@ -31,9 +31,9 @@ describe("SearchPopup", () => {
 
   it("puts the cursor in the search box when it opens", async () => {
     const { rerender } = render(
-      <SearchPopup isOpen={false} onClose={vi.fn()} />,
+      <SearchMenu open={false} onOpenChange={vi.fn()} />,
     );
-    rerender(<SearchPopup isOpen onClose={vi.fn()} />);
+    rerender(<SearchMenu open onOpenChange={vi.fn()} />);
 
     const box = await screen.findByPlaceholderText(PLACEHOLDER);
     await waitFor(() => expect(box).toHaveFocus());
@@ -48,7 +48,7 @@ describe("SearchPopup", () => {
         { once: true },
       ),
     );
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
 
@@ -61,7 +61,7 @@ describe("SearchPopup", () => {
 
   it("lists the sessions whose title matches what the user types", async () => {
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
 
@@ -73,7 +73,7 @@ describe("SearchPopup", () => {
 
   it("shows each result's kind and when it started", async () => {
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
 
@@ -81,7 +81,9 @@ describe("SearchPopup", () => {
       ["Team Sync", "Meeting"],
       ["Sync question", "Question"],
     ] as const) {
-      const row = (await screen.findByText(title)).closest("button");
+      const row = (await screen.findByText(title)).closest<HTMLElement>(
+        "[role=option]",
+      );
       if (!row) throw new Error(`No result row around ${title}`);
       const session = desktop.sessions.find((s) => s.title === title);
       const startedAt = new Date((session?.started_at ?? 0) * 1000);
@@ -94,18 +96,18 @@ describe("SearchPopup", () => {
 
   it("says so when nothing matches", async () => {
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "zzz");
 
     expect(
-      await screen.findByText(/no results found for "zzz"/i),
+      await screen.findByText(/no results found for “zzz”/i),
     ).toBeInTheDocument();
   });
 
   it("shows the help text for a lone question mark, without searching", async () => {
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "?");
 
@@ -130,7 +132,7 @@ describe("SearchPopup", () => {
       },
     };
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "#plan");
 
@@ -162,17 +164,17 @@ describe("SearchPopup", () => {
     };
     const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString();
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "#plan");
 
     expect(await screen.findByText(`Meeting - ${day}`)).toBeInTheDocument();
   });
 
-  it("opens the chosen session and closes the popup", async () => {
+  it("opens the chosen session and closes the menu", async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
-    render(<SearchPopup isOpen onClose={onClose} />);
+    const onOpenChange = vi.fn();
+    render(<SearchMenu open onOpenChange={onOpenChange} />);
 
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "team");
     await user.click(await screen.findByText("Team Sync"));
@@ -180,25 +182,49 @@ describe("SearchPopup", () => {
     expect(router.push).toHaveBeenCalledWith(
       "/activity/details?sessionId=meeting-1",
     );
-    expect(onClose).toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("clears the query with the clear button", async () => {
+  it("opens the highlighted session with the keyboard", async () => {
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    const onOpenChange = vi.fn();
+    render(<SearchMenu open onOpenChange={onOpenChange} />);
+    const input = screen.getByPlaceholderText(PLACEHOLDER);
+
+    await user.type(input, "sync");
+    await screen.findByText("Sync question");
+    await user.keyboard("{ArrowDown}{Enter}");
+
+    expect(router.push).toHaveBeenCalledWith(
+      "/activity/details?sessionId=question-1",
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("drops the results when the query is emptied", async () => {
+    const user = userEvent.setup();
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
     const input = screen.getByPlaceholderText(PLACEHOLDER);
 
     await user.type(input, "team");
     await screen.findByText("Team Sync");
-    const clear = screen
-      .getAllByRole("button")
-      .find((button) => button.querySelector("svg.lucide-x"));
-    if (!clear) throw new Error("No clear button");
-    await user.click(clear);
+    await user.clear(input);
 
     expect(input).toHaveValue("");
     expect(screen.queryByText("Team Sync")).not.toBeInTheDocument();
   });
+
+  it("highlights the summaries shortcut while the query starts with a hash", async () => {
+    const user = userEvent.setup();
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
+
+    const hash = screen.getByText("#");
+    expect(hash).not.toHaveClass("bg-primary");
+    await user.type(screen.getByPlaceholderText(PLACEHOLDER), "#");
+
+    expect(hash).toHaveClass("bg-primary");
+  });
+
   it("loads more results when the user scrolls to the end", async () => {
     desktop.sessions = Array.from({ length: 12 }, (_, i) =>
       makeMeeting({
@@ -207,7 +233,7 @@ describe("SearchPopup", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
     await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
     expect(await screen.findByText("Sync 10")).toBeInTheDocument();
     expect(screen.queryByText("Sync 11")).not.toBeInTheDocument();
@@ -227,7 +253,7 @@ describe("SearchPopup", () => {
       when: (url) => url.searchParams.get("q") === "te",
     });
     const user = userEvent.setup();
-    render(<SearchPopup isOpen onClose={vi.fn()} />);
+    render(<SearchMenu open onOpenChange={vi.fn()} />);
     const input = screen.getByPlaceholderText(PLACEHOLDER);
 
     await user.type(input, "te");

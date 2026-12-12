@@ -1,8 +1,8 @@
 # Move the dashboard and the desktop windows onto Kosmos UI
 
-Status: open
+Status: in progress
 
-**Σύντομα.** Και οι δύο εφαρμογές θα παίρνουν τα components από ένα κοινό πακέτο μέσα στο repo, το `packages/ui`. Το preset αλλάζει με μία γραμμή. Πρώτα το dashboard, μετά το desktop. Κάθε βήμα ελέγχεται με screenshots, και εσύ εγκρίνεις κάθε οθόνη που αλλάζει. Ξεκινάμε όταν διαλέξεις preset στο [ticket 01](issues/01-owner-picks-the-preset.md).
+**Σύντομα.** Και οι δύο εφαρμογές θα παίρνουν τα components από ένα κοινό πακέτο μέσα στο repo, το `packages/ui`. Το preset αλλάζει με μία γραμμή. Πρώτα το dashboard, μετά το desktop. Κάθε βήμα ελέγχεται με screenshots, και εσύ εγκρίνεις κάθε οθόνη που αλλάζει. Το preset είναι το Soft ([ticket 01](issues/01-owner-picks-the-preset.md)).
 
 ## Goal
 
@@ -42,7 +42,7 @@ The Kosmos UI repo stays read-only. `components.json` points `@kosmos` at the Ko
 - `packages/ui/styles/kosmos.css` holds the Kosmos tokens and one import line:
 
 	```css
-	@import "./presets/iris.css";
+	@import "./presets/soft.css";
 	```
 
 - Both apps import `kosmos.css`. Changing that one line re-skins both apps.
@@ -50,19 +50,19 @@ The Kosmos UI repo stays read-only. `components.json` points `@kosmos` at the Ko
 ### Glass on the desktop
 
 - Every desktop window is dark: `.dark` sits on each window's `html`. The desktop has no light mode, as today.
-- The window shell (header, Ask, Listen, Screenshot) stays glass: the preset's dark page color at 66% over a 24px background blur. Settings, the Plan menu and the recovery toast use 85%. These match today's levels.
+- The window shell (header, Ask, Listen, Screenshot) stays glass: the preset's dark page color over a 24px background blur. How see-through it is comes from the transparency setting (0 to 100, step 5, default 55; [ticket 13](issues/13-desktop-transparency-slider.md)). Settings, the Plan menu and the recovery toast stay more solid, at 85% until ticket 13 ties them to the same setting.
 - The window edge is the preset's dark menu shadow, which draws a 1px rim of light, in place of today's white 40% line.
 - Everything inside a window is solid Kosmos in dark colors.
-- `packages/ui/styles/glass.css` holds the two levels. Only the desktop imports it.
+- `packages/ui/styles/glass.css` holds the glass rules, read from one CSS variable that the transparency setting sets. Only the desktop imports it.
 - Menus are clipped by the window's edge. That is why the Plan menu is its own window. Every `select` in a desktop window is checked in its window size.
 
 ### Dashboard light or dark
 
-The dashboard stays light, as today. Ticket 01 asks whether it should follow the system's dark mode. That matters most for Night and Console, which are made for dark.
+The dashboard follows the system: Soft light or Soft dark (owner's decision, ticket 01).
 
 ### Fonts
 
-Kosmos uses Geist Sans and Geist Mono under every preset. This replaces Inter on the dashboard and the system font on the desktop. Every screenshot changes because of it, and ticket 01 asks the owner to accept it.
+The dashboard keeps Inter and the desktop keeps the system font, as in the prototypes the owner approved. Geist Mono is used for numbers and code.
 
 ## What becomes what
 
@@ -145,10 +145,12 @@ Other branches change the same files today. Dashboard tickets 04 to 06 start aft
 | 09 | [Header and permission setup](issues/09-desktop-header.md) | task | Opus | 08 |
 | 10 | [Ask and Listen](issues/10-desktop-ask-and-listen.md) | task | Opus | 08 |
 | 11 | [Settings, Plan menu, toast and screenshot](issues/11-desktop-small-windows.md) | task | Opus | 08 |
+| 13 | [Desktop transparency slider](issues/13-desktop-transparency-slider.md) | task | Opus | 08 |
+| 14 | [Ask model, effort and context ring](issues/14-ask-model-effort-and-context-ring.md) | task | Opus | 10 |
 | 12 | [Delete the old styles and run the window screenshots](issues/12-delete-and-prove.md) | task | Sonnet | 07, 09, 10, 11 |
 
 ## Not in scope
 
-- WhisperAPP and its website.
+- WhisperAPP and its website. Its account settings page moves to Kosmos in its own repo (`WhisperAPP/.scratch/kosmos-settings/`).
 - Changes inside the Kosmos UI repo. A missing component is asked for there, not built here.
-- New features. A screen keeps what it does today, only its look changes.
+- New features, except the four the owner asked for with the preset: the transparency slider (13), the model, effort and context ring in Ask (14), the me/them transcript bubbles (10) and the denied-permission state in the first-run setup (09). Every other screen keeps what it does today.

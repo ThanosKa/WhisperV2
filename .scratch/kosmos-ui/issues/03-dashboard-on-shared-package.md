@@ -9,7 +9,7 @@ Blocked by: 02
 
 - Move the 11 components in `whisper_web/components/ui/` (and `button.test.tsx`) into `packages/ui`. Point every import at `@whisper/ui`.
 - `whisper_web/app/globals.css` imports `kosmos.css` with the chosen preset. Keep the old page color tokens in `app/theme.css` for now, so screens that still use them keep working.
-- Load Geist in `whisper_web/app/layout.tsx` in place of Inter.
+- Keep Inter in `whisper_web/app/layout.tsx` and add Geist Mono for numbers and code. Add the Soft dark tokens and follow the system setting (`prefers-color-scheme`).
 - Delete `whisper_web/components.json`.
 
 ## Done when

@@ -5,6 +5,7 @@ import {
   growsWindow,
   messageCopyText,
   screenshotLabel,
+  sourceCards,
   truncatedQuestion,
 } from "@/renderer/ask/ask-text";
 
@@ -96,5 +97,24 @@ describe("the window height", () => {
     expect(growsWindow({ contentHeight: 400, windowHeight: 300 })).toBe(true);
     expect(growsWindow({ contentHeight: 280, windowHeight: 298 })).toBe(false);
     expect(growsWindow({ contentHeight: 100, windowHeight: 600 })).toBe(false);
+  });
+});
+
+describe("an answer's source list", () => {
+  test("shows each source's site, and its URL when the title is blank", () => {
+    expect(sourceCards({ sources: SOURCES })).toEqual([
+      {
+        id: "https://weather.example/athens",
+        title: "Athens weather",
+        url: "https://weather.example/athens",
+        domain: "weather.example",
+      },
+      {
+        id: "https://news.example/heat",
+        title: "https://news.example/heat",
+        url: "https://news.example/heat",
+        domain: "news.example",
+      },
+    ]);
   });
 });

@@ -45,7 +45,8 @@ import {
   StatusLine,
 } from "./ask-thread";
 
-const PANEL = "relative box-border flex h-full w-full flex-col rounded-2xl";
+const PANEL =
+  "relative box-border flex h-full max-h-160 w-full flex-col rounded-2xl";
 
 const ANALYZE_MS = 800;
 const COPIED_FOR_MS = 1500;

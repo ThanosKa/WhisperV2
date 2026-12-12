@@ -56,13 +56,11 @@ export function SummaryView({
           })}
         </h2>
         {state.allSummary.length > 0 ? (
-          <ScrollArea viewportClassName="max-h-25" className="mb-3">
-            <ul className="m-0 flex list-none flex-col gap-1 px-2 text-small text-foreground">
-              {state.allSummary.map((bullet) => (
-                <li key={bullet}>• {bullet}</li>
-              ))}
-            </ul>
-          </ScrollArea>
+          <ul className="m-0 mb-3 flex max-h-25 list-none flex-col gap-1 overflow-y-auto px-2 text-small text-foreground">
+            {state.allSummary.map((bullet) => (
+              <li key={bullet}>• {bullet}</li>
+            ))}
+          </ul>
         ) : (
           state.hasReceivedFirstText && (
             <p className="m-0 px-2 py-1 text-small text-foreground">
@@ -73,21 +71,19 @@ export function SummaryView({
 
         <h3 className={HEADING}>Actions</h3>
         {scrollable.length > 0 && (
-          <ScrollArea viewportClassName="max-h-30" className="mb-2">
-            <div className="flex flex-col gap-0.5">
-              {scrollable.map((action) => (
-                <Button
-                  key={action}
-                  variant="item"
-                  size="sm"
-                  className={SUGGESTED}
-                  onClick={() => onAsk({ text: action })}
-                >
-                  {action}
-                </Button>
-              ))}
-            </div>
-          </ScrollArea>
+          <div className="mb-2 flex max-h-30 flex-col gap-0.5 overflow-y-auto">
+            {scrollable.map((action) => (
+              <Button
+                key={action}
+                variant="item"
+                size="sm"
+                className={SUGGESTED}
+                onClick={() => onAsk({ text: action })}
+              >
+                {action}
+              </Button>
+            ))}
+          </div>
         )}
         {state.hasReceivedFirstText && (
           <div className="flex flex-col gap-0.5">

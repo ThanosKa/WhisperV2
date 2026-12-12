@@ -93,3 +93,23 @@ export function growsWindow({
 }): boolean {
   return askWindowHeight({ contentHeight }) > windowHeight - GROW_TOLERANCE;
 }
+
+export type SourceCard = {
+  id: string;
+  title: string;
+  url: string;
+  domain: string | undefined;
+};
+
+export function sourceCards({
+  sources,
+}: {
+  sources: Citation[];
+}): SourceCard[] {
+  return sources.map(({ url, title }) => ({
+    id: url,
+    title: title.trim() || url,
+    url,
+    domain: URL.canParse(url) ? new URL(url).hostname : undefined,
+  }));
+}

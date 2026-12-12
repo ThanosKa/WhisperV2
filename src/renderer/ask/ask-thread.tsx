@@ -4,21 +4,13 @@ import { Shimmer } from "@whisper/ui/components/shimmer";
 import type { Citation } from "@/shared/ask-thread";
 import type { ScreenshotData } from "@/shared/ipc-types";
 import { Markdown } from "@/renderer/shared/markdown/markdown";
-import { messageCopyText } from "./ask-text";
+import { messageCopyText, sourceCards } from "./ask-text";
 import { ScreenshotIndicator } from "./screenshot-indicator";
 
 const ENTER = "motion-safe:animate-reveal-fade";
 
 const openSource = ({ url }: { url: string }) => {
   window.api.app.openExternal(url).catch(() => undefined);
-};
-
-const hostOf = ({ url }: { url: string }): string | undefined => {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return undefined;
-  }
 };
 
 export function QuestionMessage({
@@ -76,12 +68,7 @@ export function AnswerMessage({
       copyText={() =>
         messageCopyText({ text: content.current?.textContent ?? "", sources })
       }
-      sources={sources?.map((citation) => ({
-        id: citation.url,
-        title: citation.title.trim() || citation.url,
-        url: citation.url,
-        domain: hostOf({ url: citation.url }),
-      }))}
+      sources={sources ? sourceCards({ sources }) : undefined}
       onOpenSource={openSource}
     >
       <div className="msg-content">

@@ -1,6 +1,6 @@
 # 09: Header and permission setup
 
-Status: claimed
+Status: done
 Type: task
 **Model:** Opus (the header is always on screen, and its size and drag areas must not move)
 Blocked by: 08

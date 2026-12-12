@@ -1,6 +1,6 @@
 # 06: Dashboard settings, personalize and login
 
-Status: open
+Status: done
 Type: task
 **Model:** Opus (forms with validation and saving, and each field must keep its behavior)
 Blocked by: 03 (and `refactor/dashboard-small-modules` merged into `dev`)

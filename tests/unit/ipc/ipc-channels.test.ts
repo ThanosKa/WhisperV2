@@ -8,6 +8,8 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["settings:get-credits", undefined],
   ["settings:get-error-reports", undefined],
   ["settings:set-error-reports", { enabled: false }],
+  ["settings:get-transparency", undefined],
+  ["settings:set-transparency", { transparency: 70 }],
   [
     "settings:set-ai",
     {

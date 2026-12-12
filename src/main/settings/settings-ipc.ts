@@ -5,6 +5,7 @@ import { logger } from "@/main/logger/logger";
 import type { AiSettingsStore } from "@/main/agent/ai-settings";
 import type { CreditsStore } from "@/main/credits/credits";
 import type { ErrorReports } from "@/main/error-reports/error-reports";
+import type { Transparency } from "./transparency";
 
 const log = logger.child({ module: "SettingsIpc" });
 
@@ -12,10 +13,12 @@ export function registerSettingsIpc({
   aiSettings,
   credits,
   errorReports,
+  transparency,
 }: {
   aiSettings: Pick<AiSettingsStore, "get" | "set">;
   credits: Pick<CreditsStore, "get">;
   errorReports: Pick<ErrorReports, "enabled" | "setEnabled">;
+  transparency: Transparency;
 }) {
   return registerHandlers({
     "settings:get-credits": () => credits.get(),
@@ -24,6 +27,8 @@ export function registerSettingsIpc({
     "settings:get-app-version": () => app.getVersion(),
     "settings:get-error-reports": () => errorReports.enabled(),
     "settings:set-error-reports": (change) => errorReports.setEnabled(change),
+    "settings:get-transparency": () => transparency.get(),
+    "settings:set-transparency": (change) => transparency.set(change),
     "settings:open-data-folder": async () => {
       try {
         const userDataPath = app.getPath("userData");

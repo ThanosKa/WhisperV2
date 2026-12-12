@@ -63,6 +63,11 @@ const invoke = {
     payload: z.object({ enabled: z.boolean() }),
     result: result<boolean>(),
   },
+  "settings:get-transparency": { payload: none, result: result<number>() },
+  "settings:set-transparency": {
+    payload: z.object({ transparency: z.number() }),
+    result: result<number>(),
+  },
   "settings:open-data-folder": { payload: none, result: result<Outcome>() },
   "shortcuts:toggle-all-windows-visibility": {
     payload: none,
@@ -325,6 +330,7 @@ const event = {
   "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
   "credits:changed": { args: z.tuple([result<Credits | null>()]) },
   "settings:ai-changed": { args: z.tuple([result<AiSettings>()]) },
+  "settings:transparency-changed": { args: z.tuple([z.number()]) },
   "screenshot:data": { args: z.tuple([z.string()]) },
 
   "recovery:show-toast": { args: z.tuple([strandedSessionInfo]) },

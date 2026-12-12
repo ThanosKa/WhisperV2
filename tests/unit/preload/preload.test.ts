@@ -36,6 +36,7 @@ const expectedShape = {
     "toggleContentProtection",
     "getDisplays",
     "getErrorReports",
+    "getTransparency",
     "moveToDisplay",
     "moveWindowStep",
     "openPersonalizePage",
@@ -46,6 +47,7 @@ const expectedShape = {
     "getCredits",
     "setAi",
     "setErrorReports",
+    "setTransparency",
   ],
   screenshot: ["cancelHide", "hide", "show"],
   audio: [

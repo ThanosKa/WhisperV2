@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -87,6 +87,24 @@ describe("signed in on the desktop", () => {
     expect(navigation.visited).toContain("/settings");
   });
 
+  it("opens the search with Cmd+K and Ctrl+K", async () => {
+    const user = userEvent.setup();
+    open("/activity");
+    await screen.findByText("Team Sync");
+
+    await user.keyboard("{Meta>}k{/Meta}");
+    expect(
+      await screen.findByRole("dialog", { name: "Search conversations" }),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.keyboard("{Control>}k{/Control}");
+    expect(
+      await screen.findByRole("dialog", { name: "Search conversations" }),
+    ).toBeInTheDocument();
+  });
+
   it("goes from / to /personalize", async () => {
     open("/");
 
@@ -142,6 +160,21 @@ describe("signed out on the desktop", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+  });
+
+  it("leaves Cmd+K to the browser on the login page, which has no search", async () => {
+    open("/login");
+    await screen.findByText(
+      "Sign in to the Whisper desktop app, then check again.",
+    );
+
+    const notPrevented = fireEvent.keyDown(document, {
+      key: "k",
+      metaKey: true,
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("S12: sends settings to /login once", async () => {

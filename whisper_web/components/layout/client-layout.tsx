@@ -71,21 +71,24 @@ function Breadcrumb({ path }: { path: string }) {
   );
 }
 
-export function ClientLayout({ children }: { children: React.ReactNode }) {
-  const path = normalizePathname(usePathname());
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-
+function SearchShortcut({ onPress }: { onPress: () => void }) {
   useMountEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
-        setIsSearchOpen(true);
+        onPress();
       }
     };
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   });
+  return null;
+}
+
+export function ClientLayout({ children }: { children: React.ReactNode }) {
+  const path = normalizePathname(usePathname());
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   if (path === "/login") {
     return (
@@ -114,6 +117,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
           </div>
         </SidebarInset>
         <SearchMenu open={isSearchOpen} onOpenChange={setIsSearchOpen} />
+        <SearchShortcut onPress={() => setIsSearchOpen(true)} />
       </SidebarProvider>
       <AppToaster />
     </SignInProvider>

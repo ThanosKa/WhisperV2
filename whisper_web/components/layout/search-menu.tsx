@@ -68,25 +68,16 @@ function ResultRow({ session }: { session: Session }) {
   );
 }
 
-function ListEnd({
-  list,
-  onReachEnd,
-}: {
-  list: PagedList;
-  onReachEnd: () => void;
-}) {
+function ListEnd({ list }: { list: PagedList }) {
   switch (list.kind) {
     case "loadingMore":
       return <CommandLoading className="py-3">Loading more...</CommandLoading>;
     case "ready":
-      if (list.items.length === 0) return null;
-      return list.nextOffset === null ? (
+      return list.items.length > 0 && list.nextOffset === null ? (
         <p className="py-3 text-center text-small text-muted-foreground">
           End.
         </p>
-      ) : (
-        <LoadMoreSentinel testId="search-sentinel" onVisible={onReachEnd} />
-      );
+      ) : null;
     case "idle":
     case "loading":
     case "failed":
@@ -201,13 +192,11 @@ export function SearchMenu({
     onOpenChange(false);
   };
 
+  const hasNextPage =
+    results.list.kind === "ready" && results.list.nextOffset !== null;
+
   return (
-    <CommandDialog
-      title="Search conversations"
-      description="Search your sessions by title. Start with # to search their summaries too."
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <>
       {query.kind === "title" || query.kind === "all" ? (
         <RunAfter
           key={searchQuery}
@@ -215,44 +204,59 @@ export function SearchMenu({
           onElapsed={() => results.load(searchFor(query))}
         />
       ) : null}
-      <Command
-        items={items}
-        mode="none"
-        itemToStringValue={(session: Session) => sessionDisplay(session).title}
-        value={searchQuery}
-        onValueChange={(value, details) => {
-          if (details.reason === "item-press") return;
-          updateQuery(value);
-        }}
+      <CommandDialog
+        title="Search conversations"
+        description="Search your sessions by title. Start with # to search their summaries too."
+        open={open}
+        onOpenChange={onOpenChange}
       >
-        <CommandInput
-          placeholder="Search conversations..."
-          aria-label="Search conversations"
-        />
-        <Status
-          query={query}
-          searchQuery={searchQuery}
-          list={results.list}
-          onRetry={results.retry}
-        />
-        <CommandList
-          aria-label="Conversations"
-          className={items.length === 0 ? "hidden" : undefined}
+        <Command
+          items={items}
+          mode="none"
+          itemToStringValue={(session: Session) =>
+            sessionDisplay(session).title
+          }
+          value={searchQuery}
+          onValueChange={(value, details) => {
+            if (details.reason === "item-press") return;
+            updateQuery(value);
+          }}
         >
-          {items.map((session, index) => (
-            <CommandItem
-              key={session.id}
-              value={session}
-              index={index}
-              onClick={() => select(session)}
-            >
-              <ResultRow session={session} />
-            </CommandItem>
-          ))}
-          <ListEnd list={results.list} onReachEnd={results.loadMore} />
-        </CommandList>
-        <ShortcutHint query={query} />
-      </Command>
-    </CommandDialog>
+          <CommandInput
+            placeholder="Search conversations..."
+            aria-label="Search conversations"
+          />
+          <Status
+            query={query}
+            searchQuery={searchQuery}
+            list={results.list}
+            onRetry={results.retry}
+          />
+          <CommandList
+            aria-label="Conversations"
+            className={items.length === 0 ? "hidden" : undefined}
+          >
+            {items.map((session, index) => (
+              <CommandItem
+                key={session.id}
+                value={session}
+                index={index}
+                onClick={() => select(session)}
+              >
+                <ResultRow session={session} />
+              </CommandItem>
+            ))}
+            {hasNextPage ? (
+              <LoadMoreSentinel
+                testId="search-sentinel"
+                onVisible={results.loadMore}
+              />
+            ) : null}
+          </CommandList>
+          <ListEnd list={results.list} />
+          <ShortcutHint query={query} />
+        </Command>
+      </CommandDialog>
+    </>
   );
 }

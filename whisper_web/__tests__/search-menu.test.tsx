@@ -71,6 +71,25 @@ describe("SearchMenu", () => {
     expect(screen.getByText("End.")).toBeInTheDocument();
   });
 
+  it("keeps the results when it closes and opens again, without searching again", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<SearchMenu open onOpenChange={vi.fn()} />);
+    await user.type(screen.getByPlaceholderText(PLACEHOLDER), "sync");
+    expect(await screen.findByText("Team Sync")).toBeInTheDocument();
+    const searches = () =>
+      sentRequests.filter((request) => request.includes("/search")).length;
+    const before = searches();
+
+    rerender(<SearchMenu open={false} onOpenChange={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    rerender(<SearchMenu open onOpenChange={vi.fn()} />);
+
+    expect(await screen.findByText("Team Sync")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(screen.getByText("Team Sync")).toBeInTheDocument();
+    expect(searches()).toBe(before);
+  });
+
   it("shows each result's kind and when it started", async () => {
     const user = userEvent.setup();
     render(<SearchMenu open onOpenChange={vi.fn()} />);

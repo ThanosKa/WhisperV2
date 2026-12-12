@@ -1,6 +1,6 @@
 # 07: Dashboard cleanup and design file
 
-Status: open
+Status: done
 Type: task
 **Model:** Sonnet (deletes unused tokens found by a search, and moves one doc)
 Blocked by: 04, 05, 06

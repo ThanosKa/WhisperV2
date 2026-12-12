@@ -38,16 +38,18 @@ const isMac = navigator.userAgent.includes("Mac");
 const STEP_SWITCH_MS = 150;
 
 const BUTTON_BASE =
-  "min-w-30 cursor-pointer rounded-lg border border-white-a25 bg-background px-5 py-2.5 text-center text-body font-medium whitespace-nowrap text-foreground backdrop-blur-[25px] permission-button-motion [-webkit-app-region:no-drag]";
+  "min-w-30 cursor-pointer rounded-old-lg border border-white-a25 bg-old-background px-5 py-2.5 text-center text-old-body font-medium whitespace-nowrap text-old-foreground backdrop-blur-[25px] permission-button-motion [-webkit-app-region:no-drag]";
 const CTA_BUTTON = `${BUTTON_BASE} enabled:hover:bg-gray-11-a66 enabled:hover:[transform:translateY(-1px)_scale(1.02)] enabled:active:[transform:scale(0.98)] disabled:cursor-not-allowed disabled:opacity-60`;
-const NAV_BUTTON = `${BUTTON_BASE} pointer-events-auto animate-permission-nav-in enabled:hover:border-white-a40 enabled:hover:bg-gray-11-a75 enabled:hover:shadow-lift enabled:hover:[transform:translateY(-2px)_scale(1.04)] enabled:active:[transform:scale(0.98)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40`;
+const NAV_BUTTON = `${BUTTON_BASE} pointer-events-auto animate-permission-nav-in enabled:hover:border-white-a40 enabled:hover:bg-gray-11-a75 enabled:hover:shadow-old-lift enabled:hover:[transform:translateY(-2px)_scale(1.04)] enabled:active:[transform:scale(0.98)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40`;
 
 const TITLE =
-  "relative m-0 mb-2 text-center text-hero font-bold tracking-[-0.5px] text-shadow-glow permission-title-gradient animate-permission-title-in";
+  "relative m-0 mb-2 text-center text-old-hero font-bold tracking-[-0.5px] text-shadow-glow permission-title-gradient animate-permission-title-in";
 const SUBTITLE =
-  "relative m-0 mb-10 text-center text-lead leading-[1.4] font-normal text-white-a80 animate-permission-subtitle-in";
-const ROW_TITLE = "text-heading leading-[1.2] font-semibold text-foreground";
-const ROW_DESCRIPTION = "text-title leading-[1.3] text-muted-foreground";
+  "relative m-0 mb-10 text-center text-old-lead leading-[1.4] font-normal text-white-a80 animate-permission-subtitle-in";
+const ROW_TITLE =
+  "text-old-heading leading-[1.2] font-semibold text-old-foreground";
+const ROW_DESCRIPTION =
+  "text-old-title leading-[1.3] text-old-muted-foreground";
 
 export function Onboarding({
   onContinue,
@@ -177,7 +179,7 @@ export function Onboarding({
     <div className="box-border font-helvetica-system will-change-[opacity,transform] **:box-border **:font-helvetica-system">
       <div className="permission-backdrop relative flex h-187.5 w-237.5 flex-col items-center justify-center overflow-hidden rounded-none border-none p-10 backdrop-blur-[20px] [-webkit-app-region:no-drag]">
         <button
-          className="absolute top-10 right-10 z-10 flex size-8 animate-permission-close-in cursor-pointer items-center justify-center border-none bg-transparent p-0 text-lead leading-none text-white-a70 transition-[transform,color] duration-(--transition-duration-instant) ease-css [-webkit-app-region:no-drag] hover:text-foreground hover:[transform:scale(1.1)] active:[transform:scale(0.9)]"
+          className="absolute top-10 right-10 z-10 flex size-8 animate-permission-close-in cursor-pointer items-center justify-center border-none bg-transparent p-0 text-old-lead leading-none text-white-a70 transition-[transform,color] duration-(--transition-duration-old-instant) ease-css [-webkit-app-region:no-drag] hover:text-old-foreground hover:[transform:scale(1.1)] active:[transform:scale(0.9)]"
           onClick={() =>
             void window.api.app.quitApplication().catch(() => undefined)
           }
@@ -332,7 +334,7 @@ function PermissionRow({
   button: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 rounded-xl border border-border bg-white-a5 px-6 py-5 [filter:opacity(1)]">
+    <div className="flex items-center justify-between gap-6 rounded-old-xl border border-old-border bg-white-a5 px-6 py-5 [filter:opacity(1)]">
       <div className="flex min-w-0 items-center gap-4">
         {icon}
         <div className="flex flex-col gap-1">
@@ -343,7 +345,7 @@ function PermissionRow({
       <div className="flex items-center gap-3">
         {granted && (
           <svg
-            className="size-7 shrink-0 text-success"
+            className="size-7 shrink-0 text-old-success"
             viewBox="0 0 20 20"
             fill="currentColor"
           >
@@ -382,7 +384,7 @@ function CommandsStep() {
               {keyCaps({ actions: command.actions, isMac }).map((key) => (
                 <div
                   key={key}
-                  className="min-w-8 rounded-md border border-white-a25 bg-background px-3 py-2 text-center text-body font-medium text-white-a90 backdrop-blur-[25px]"
+                  className="min-w-8 rounded-old-md border border-white-a25 bg-old-background px-3 py-2 text-center text-old-body font-medium text-white-a90 backdrop-blur-[25px]"
                 >
                   {key}
                 </div>
@@ -397,15 +399,15 @@ function CommandsStep() {
 
 function LogoMedallion() {
   return (
-    <div className="mb-6 flex size-25 animate-permission-logo-in items-center justify-center rounded-circle border-2 border-white-a20 bg-black shadow-card [transform:rotate(-180deg)_scale(0)]">
-      <div className="text-display font-bold tracking-[-1px] text-foreground">
+    <div className="mb-6 flex size-25 animate-permission-logo-in items-center justify-center rounded-circle border-2 border-white-a20 bg-black shadow-old-card [transform:rotate(-180deg)_scale(0)]">
+      <div className="text-old-display font-bold tracking-[-1px] text-old-foreground">
         W
       </div>
     </div>
   );
 }
 
-const PERMISSION_ICON = "size-7 shrink-0 text-foreground opacity-90";
+const PERMISSION_ICON = "size-7 shrink-0 text-old-foreground opacity-90";
 
 function MicrophoneIcon() {
   return (

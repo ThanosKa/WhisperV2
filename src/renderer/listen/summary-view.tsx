@@ -10,22 +10,22 @@ const CONTAINER =
   "relative z-1 box-border max-h-112.5 min-h-50 overflow-y-auto px-4 pt-3 pb-4 listen-scrollbar";
 
 const EMPTY_STATE =
-  "flex h-25 items-center justify-center text-caption text-muted-foreground";
+  "flex h-25 items-center justify-center text-old-caption text-old-muted-foreground";
 
 const TITLE =
-  "mt-3 mb-2 block font-helvetica text-subheading font-medium text-foreground";
+  "mt-3 mb-2 block font-helvetica text-subheading font-medium text-old-foreground";
 
 const SUMMARY_LIST = "mb-4 max-h-25 overflow-y-auto pr-1 listen-scrollbar-thin";
 const ACTIONS_LIST = "mb-4 max-h-30 overflow-y-auto pr-1 listen-scrollbar-thin";
 
 const ITEM =
-  "my-1 rounded-sm bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground";
+  "my-1 rounded-old-sm bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-old-foreground";
 
 const CLICKABLE =
-  "plain-button block w-[-webkit-fill-available] cursor-pointer text-left transition-all hover:translate-x-0.5 hover:bg-border";
+  "plain-button block w-[-webkit-fill-available] cursor-pointer text-left transition-all hover:translate-x-0.5 hover:bg-old-border";
 
 const SUGGESTED =
-  "plain-button mx-1 my-0.5 block w-[-webkit-fill-available] text-left animate-listen-fade-in cursor-pointer rounded-sm border-l-2 border-l-white-a20 bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-foreground opacity-0 transition-all hover:translate-x-0.5 hover:border-l-white-a50 hover:bg-border";
+  "plain-button mx-1 my-0.5 block w-[-webkit-fill-available] text-left animate-listen-fade-in cursor-pointer rounded-old-sm border-l-2 border-l-white-a20 bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-old-foreground opacity-0 transition-all hover:translate-x-0.5 hover:border-l-white-a50 hover:bg-old-border";
 
 export function SummaryView({
   state,
@@ -119,7 +119,7 @@ export function SummaryView({
         </>
       )}
 
-      <div className="mt-4 mb-2 px-2 py-1 text-center text-small font-normal text-muted-foreground">
+      <div className="mt-4 mb-2 px-2 py-1 text-center text-old-small font-normal text-old-muted-foreground">
         Click to ask Whisper
       </div>
     </div>

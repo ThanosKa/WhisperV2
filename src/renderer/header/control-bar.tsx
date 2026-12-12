@@ -19,14 +19,14 @@ const isMac = navigator.userAgent.includes("Mac");
 
 const LISTEN_BUTTON =
   "relative flex h-6.5 cursor-pointer items-center justify-center overflow-hidden rounded-capsule border-none bg-transparent py-0 font-sans [-webkit-app-region:no-drag] disabled:cursor-default disabled:opacity-80 " +
-  "before:absolute before:inset-0 before:-z-1 before:rounded-capsule before:transition-[background] before:duration-(--transition-duration-fast) before:ease-css before:content-['']";
+  "before:absolute before:inset-0 before:-z-1 before:rounded-capsule before:transition-[background] before:duration-(--transition-duration-old-fast) before:ease-css before:content-['']";
 
 const ACTION_TEXT = "flex items-center justify-center gap-2.5 pb-px";
 const ACTION_TEXT_CONTENT =
-  "bg-transparent font-sans text-caption font-medium whitespace-nowrap wrap-break-word text-foreground";
+  "bg-transparent font-sans text-old-caption font-medium whitespace-nowrap wrap-break-word text-old-foreground";
 
 const HEADER_ACTION =
-  "box-border flex h-6.5 items-center justify-start gap-1.5 rounded-pill px-1 py-0.5 transition-[background] duration-(--transition-duration-fast) ease-css [-webkit-app-region:no-drag] hover:bg-gray-128-a40";
+  "box-border flex h-6.5 items-center justify-start gap-1.5 rounded-pill px-1 py-0.5 transition-[background] duration-(--transition-duration-old-fast) ease-css [-webkit-app-region:no-drag] hover:bg-gray-128-a40";
 
 const RIPPLE_DELAYS_S = [0, 0.8, 1.6, 2.4];
 const SOUND_BAR_PATHS = [
@@ -154,9 +154,9 @@ export function ControlBar() {
 
   return (
     <div className="flex p-0.5">
-      <div className={CAPSULE}>
+      <div data-glass="shell" className={CAPSULE}>
         <button
-          className="mr-2 flex h-7 cursor-pointer items-center justify-center rounded-label border-none bg-blue-500-a50 px-4 py-0 font-sans text-small font-semibold whitespace-nowrap text-foreground opacity-100 [-webkit-app-region:no-drag]"
+          className="mr-2 flex h-7 cursor-pointer items-center justify-center rounded-label border-none bg-blue-500-a50 px-4 py-0 font-sans text-old-small font-semibold whitespace-nowrap text-old-foreground opacity-100 [-webkit-app-region:no-drag]"
           onMouseEnter={() => window.api.plan.setVisible({ visible: true })}
           onMouseLeave={() => window.api.plan.setVisible({ visible: false })}
           onClick={openPricing}
@@ -211,7 +211,7 @@ export function ControlBar() {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="text-foreground"
+              className="text-old-foreground"
             >
               <path
                 d={listenWindowVisible ? "m18 15-6-6-6 6" : "m6 9 6 6 6-6"}
@@ -258,7 +258,7 @@ export function ControlBar() {
         </button>
 
         <button
-          className="flex cursor-pointer items-center gap-1.5 rounded-circle border-none bg-transparent p-1.25 font-sans text-foreground transition-[background] duration-(--transition-duration-fast) ease-css [-webkit-app-region:no-drag] hover:bg-gray-128-a20"
+          className="flex cursor-pointer items-center gap-1.5 rounded-circle border-none bg-transparent p-1.25 font-sans text-old-foreground transition-[background] duration-(--transition-duration-old-fast) ease-css [-webkit-app-region:no-drag] hover:bg-gray-128-a20"
           aria-label="Settings"
           onMouseEnter={() => window.api.settings.show()}
           onMouseLeave={() => window.api.settings.hide()}
@@ -315,7 +315,7 @@ function ListenIcon({
       return (
         <>
           <svg
-            className={`relative top-px text-foreground ${size}`}
+            className={`relative top-px text-old-foreground ${size}`}
             width="16"
             height="16"
             viewBox="0 0 24 24"
@@ -329,7 +329,7 @@ function ListenIcon({
             <rect x="5" y="3" width="5" height="18" rx="1" />
           </svg>
           <SoundBars
-            className={`relative top-px text-foreground ${size}`}
+            className={`relative top-px text-old-foreground ${size}`}
             animated
           />
         </>
@@ -337,7 +337,7 @@ function ListenIcon({
     case "paused":
       return (
         <svg
-          className={`relative top-px text-foreground ${size}`}
+          className={`relative top-px text-old-foreground ${size}`}
           width="16"
           height="16"
           viewBox="0 0 24 24"
@@ -355,7 +355,7 @@ function ListenIcon({
     case "beforeSession":
       return (
         <SoundBars
-          className={`relative top-px text-foreground ${size}`}
+          className={`relative top-px text-old-foreground ${size}`}
           animated={false}
         />
       );
@@ -400,7 +400,7 @@ function SoundBars({
 function StopSquare() {
   return (
     <svg
-      className="relative top-px h-2.75 w-3 text-foreground"
+      className="relative top-px h-2.75 w-3 text-old-foreground"
       width="9"
       height="9"
       viewBox="0 0 9 9"
@@ -418,7 +418,7 @@ function ShortcutKeys({ action }: { action: KeybindAction }) {
       {keyCaps({ actions: [action], isMac }).map((key) => (
         <div
           key={key}
-          className="mx-0.5 flex size-5.5 items-center justify-center rounded-quarter bg-gray-128-a30 font-sans text-caption font-medium text-foreground"
+          className="mx-0.5 flex size-5.5 items-center justify-center rounded-quarter bg-gray-128-a30 font-sans text-old-caption font-medium text-old-foreground"
         >
           {key !== "\\" ? (
             key
@@ -482,7 +482,7 @@ export function DragHandle() {
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="size-4 text-foreground"
+          className="size-4 text-old-foreground"
         >
           <path d="M12 2v20" />
           <path d="m15 19-3 3-3-3" />

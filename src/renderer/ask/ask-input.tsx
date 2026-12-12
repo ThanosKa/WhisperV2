@@ -1,13 +1,13 @@
 import type { KeyboardEvent, ReactNode, RefObject } from "react";
 
 const BAR =
-  "box-border flex shrink-0 origin-bottom items-center gap-2 bg-transparent transition-[opacity,transform] duration-(--transition-duration-instant) ease-css-in-out";
+  "box-border flex shrink-0 origin-bottom items-center gap-2 bg-transparent transition-[opacity,transform] duration-(--transition-duration-old-instant) ease-css-in-out";
 
 const USE_SCREEN =
-  "flex h-8 cursor-pointer items-center justify-center rounded-3xl border-2 border-solid px-2 py-0 font-helvetica text-small font-medium select-none transition-all duration-(--transition-duration-overlay) ease-css";
+  "flex h-8 cursor-pointer items-center justify-center rounded-old-3xl border-2 border-solid px-2 py-0 font-helvetica text-old-small font-medium select-none transition-all duration-(--transition-duration-old-overlay) ease-css";
 
 const SUBMIT =
-  "ml-2 flex h-8 cursor-pointer items-center overflow-hidden rounded-md border-none bg-white-a0 px-2.5 py-0 font-helvetica text-small font-medium text-foreground shadow-none transition-[background] hover:bg-border";
+  "ml-2 flex h-8 cursor-pointer items-center overflow-hidden rounded-old-md border-none bg-white-a0 px-2.5 py-0 font-helvetica text-old-small font-medium text-old-foreground shadow-none transition-[background] hover:bg-old-border";
 
 export function AskInput({
   inputRef,
@@ -43,7 +43,7 @@ export function AskInput({
       <input
         ref={inputRef}
         type="text"
-        className={`flex-1 border-none bg-transparent p-0 font-helvetica text-reading font-normal text-foreground outline-none placeholder:text-white-a50 ${hasResponse ? "" : "motion-safe:placeholder:animate-ask-text-pulse"}`}
+        className={`flex-1 border-none bg-transparent p-0 font-helvetica text-reading font-normal text-old-foreground outline-none placeholder:text-white-a50 ${hasResponse ? "" : "motion-safe:placeholder:animate-ask-text-pulse"}`}
         placeholder="Ask anything"
         onKeyDown={sendOnEnter}
       />
@@ -61,7 +61,7 @@ export function AskInput({
       </button>
       <button type="button" className={SUBMIT} onClick={onSend}>
         <span className="mr-2 flex h-full items-center">Submit</span>
-        <span className="flex size-4.5 items-center justify-center rounded-icon bg-border">
+        <span className="flex size-4.5 items-center justify-center rounded-icon bg-old-border">
           {" "}
           ↵{" "}
         </span>

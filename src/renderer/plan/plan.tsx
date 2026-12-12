@@ -12,14 +12,13 @@ import {
 } from "./plan-usage";
 
 const WRAPPER =
-  "relative box-border h-full min-h-15 w-full overflow-hidden rounded-panel border border-white-a25 bg-black-a90 shadow-popover backdrop-blur-[20px] " +
-  "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-panel before:bg-linear-[135deg,var(--border)_0%,var(--white-a5)_50%,var(--white-a0)_100%] before:content-['']";
+  "relative box-border h-full min-h-15 w-full overflow-hidden rounded-panel";
 
-const LINE = "m-0 text-caption leading-[1.3] text-white-a70";
+const LINE = "m-0 text-old-caption leading-[1.3] text-white-a70";
 
 const BUTTON =
-  "plain-button focus-ring cursor-pointer rounded-sm border px-2.5 py-1 font-sans text-caption whitespace-nowrap text-foreground transition-[background-color] duration-(--transition-duration-fast) ease-css";
-const BUTTON_PLAIN = `${BUTTON} border-border bg-white-a5 hover:bg-border`;
+  "plain-button focus-ring cursor-pointer rounded-old-sm border px-2.5 py-1 font-sans text-old-caption whitespace-nowrap text-old-foreground transition-[background-color] duration-(--transition-duration-old-fast) ease-css";
+const BUTTON_PLAIN = `${BUTTON} border-old-border bg-white-a5 hover:bg-old-border`;
 const BUTTON_PRIMARY = `${BUTTON} border-blue-500-a60 bg-blue-500-a50 font-semibold hover:bg-blue-500-a65`;
 
 export function Plan() {
@@ -46,11 +45,12 @@ export function Plan() {
 
   return (
     <div
+      data-glass="solid"
       className={WRAPPER}
       onMouseEnter={() => window.api.plan.cancelHide()}
       onMouseLeave={() => window.api.plan.hide()}
     >
-      <div className="flex h-full flex-col px-4 py-3 font-helvetica-system text-foreground max-[320px]:px-3 max-[320px]:py-2.5">
+      <div className="flex h-full flex-col px-4 py-3 font-helvetica-system text-old-foreground max-[320px]:px-3 max-[320px]:py-2.5">
         {texts.kind === "loading" ? (
           <div className={`${LINE} flex items-center gap-2`}>
             <div className="size-3 animate-spin rounded-circle border border-white-a30 border-t-white-a80" />
@@ -58,7 +58,7 @@ export function Plan() {
           </div>
         ) : (
           <>
-            <p className="m-0 mb-1 text-body leading-[1.4] font-medium text-foreground tabular-nums">
+            <p className="m-0 mb-1 text-old-body leading-[1.4] font-medium text-old-foreground tabular-nums">
               {texts.balance}
             </p>
             {texts.lines.map((line) => (

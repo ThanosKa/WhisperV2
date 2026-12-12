@@ -6,18 +6,18 @@ const CONTAINER =
   "relative z-1 box-border flex max-h-112.5 min-h-50 flex-col gap-2 overflow-y-auto px-3 pt-3 pb-4 listen-scrollbar";
 
 const EMPTY_STATE =
-  "flex h-25 items-center justify-center text-caption text-muted-foreground";
+  "flex h-25 items-center justify-center text-old-caption text-old-muted-foreground";
 
 const BUBBLE =
-  "group relative mb-1 box-border max-w-[80%] cursor-text rounded-xl py-2 pr-9 pl-3 text-small leading-[1.5] [word-break:break-word] break-words transition-[background-color] select-text";
+  "group relative mb-1 box-border max-w-[80%] cursor-text rounded-old-xl py-2 pr-9 pl-3 text-old-small leading-[1.5] [word-break:break-word] break-words transition-[background-color] select-text";
 
 const BUBBLE_SIDE = {
-  them: "mr-auto self-start rounded-bl-sm bg-border text-white-a90 hover:bg-white-a15",
-  me: "ml-auto self-end rounded-br-sm bg-system-blue-a80 text-foreground hover:bg-system-blue-a90",
+  them: "mr-auto self-start rounded-bl-old-sm bg-old-border text-white-a90 hover:bg-white-a15",
+  me: "ml-auto self-end rounded-br-old-sm bg-system-blue-a80 text-old-foreground hover:bg-system-blue-a90",
 } as const;
 
 const ICON =
-  "pointer-events-none size-3 text-white-a90 transition-[opacity,scale] duration-(--transition-duration-base) ease-css";
+  "pointer-events-none size-3 text-white-a90 transition-[opacity,scale] duration-(--transition-duration-old-base) ease-css";
 
 const COPIED_FOR_MS = 2000;
 
@@ -42,7 +42,7 @@ function MessageCopyButton({ text }: { text: string }) {
         type="button"
         title="Copy message"
         aria-label="Copy message"
-        className="pointer-events-none absolute top-2 right-2 z-10 flex h-6 w-6 cursor-pointer! items-center justify-center rounded-sm border border-white-a30 bg-black-a80 p-1 font-helvetica-system opacity-0 transition-[opacity,background-color] duration-(--transition-duration-base) ease-css select-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-black-a90"
+        className="pointer-events-none absolute top-2 right-2 z-10 flex h-6 w-6 cursor-pointer! items-center justify-center rounded-old-sm border border-white-a30 bg-black-a80 p-1 font-helvetica-system opacity-0 transition-[opacity,background-color] duration-(--transition-duration-old-base) ease-css select-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-black-a90"
         onClick={copy}
       >
         <svg

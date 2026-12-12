@@ -1,24 +1,31 @@
 /*
- * The Electron UI theme: the one place for every color, shadow, radius, type and motion value of
- * the windows. Components read these variables; they never
- * write a value themselves. Names follow Kosmos's `tokens` item where a Kosmos role fits; the
- * others are new names in Kosmos's style, recorded in src/renderer/DESIGN.md.
+ * The Electron UI theme: Whisper's own values for the windows. Components read these variables;
+ * they never write a value themselves.
  *
- * One dark, translucent look: one set of values, no light/dark switch. Loaded by the windows
- * through styles/tailwind.css.
+ * Kosmos owns its token names (`--background`, `--border`, `--shadow-card`, `--radius-lg`,
+ * `--text-body`, the durations, ...): @whisper/ui/styles/kosmos.css fills them with the Soft
+ * preset's dark values, and the glass (@whisper/ui/styles/glass.css) reads them. Where Whisper had
+ * a value under one of those names, it is kept here under an `old-` form (`--old-background`,
+ * `--radius-old-lg`, `text-old-body`), so today's controls keep their look until tickets 09 to 11
+ * replace them with Kosmos components; delete an `old-` token when nothing reads it any more.
+ * The other names are Whisper's own, in Kosmos's style, recorded in src/renderer/DESIGN.md.
+ * The two font families stay Whisper's: the system font and Geist Mono.
+ *
+ * One dark look, no light/dark switch: every window's <html> carries `.dark`. Loaded by the
+ * windows through styles/tailwind.css.
  */
 :root {
   /* Colors */
 
-  /* Kosmos roles, plus foreground-soft (Whisper's own) */
-  --background: rgba(11, 11, 11, 0.55);
-  --foreground: #ffffff;
+  /* Today's values under Kosmos role names (old-), plus foreground-soft (Whisper's own) */
+  --old-background: rgba(11, 11, 11, 0.55);
+  --old-foreground: #ffffff;
   --foreground-soft: #e5e5e7;
-  --muted-foreground: rgba(255, 255, 255, 0.6);
-  --border: rgba(255, 255, 255, 0.1);
-  --destructive: #ef4444;
-  --success: rgba(34, 197, 94, 0.95);
-  --warning: #ffaa00;
+  --old-muted-foreground: rgba(255, 255, 255, 0.6);
+  --old-border: rgba(255, 255, 255, 0.1);
+  --old-destructive: #ef4444;
+  --old-success: rgba(34, 197, 94, 0.95);
+  --old-warning: #ffaa00;
 
   /* White at an opacity: -aNN is NN% white */
   --white-a0: rgba(255, 255, 255, 0);
@@ -46,7 +53,6 @@
   --gray-11-a75: rgba(11, 11, 11, 0.75);
   --gray-11-a80: rgba(11, 11, 11, 0.8);
   --gray-11-a90: rgba(11, 11, 11, 0.9);
-  --gray-18-a85: rgba(18, 18, 18, 0.85);
   --navy-00010b-a90: rgba(0, 1, 11, 0.9);
   --navy-0a0f2c-a85: rgba(10, 15, 44, 0.85);
   --navy-11163a-a80: rgba(17, 22, 58, 0.8);
@@ -114,15 +120,10 @@
   --syntax-yellow: #f1fa8c;
 
   /* Shadows (box-shadow, text-shadow) */
-  --shadow-control: 0 1px 2px rgba(0, 0, 0, 0.1);
-  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.3);
-  --shadow-popover:
-    0 8px 32px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --shadow-header: 0 4px 12px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(0, 0, 0, 0.2);
-  --shadow-toast: 0 4px 16px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow-old-control: 0 1px 2px rgba(0, 0, 0, 0.1);
+  --shadow-old-card: 0 8px 32px rgba(0, 0, 0, 0.3);
   --shadow-screenshot: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lift: 0 8px 25px rgba(0, 0, 0, 0.3);
+  --shadow-old-lift: 0 8px 25px rgba(0, 0, 0, 0.3);
   --shadow-focus: 0 0 0 1px rgba(0, 122, 255, 0.3);
   --shadow-outline: 0 0 0 2px rgba(255, 255, 255, 0.1);
   --shadow-glow: 0 0 20px rgba(74, 158, 255, 0.3);
@@ -132,16 +133,16 @@
   /* Radius */
   --radius-2xs: 2px;
   --radius-xs: 3px;
-  --radius-sm: 4px;
+  --radius-old-sm: 4px;
   --radius-control: 5px;
-  --radius-md: 6px;
+  --radius-old-md: 6px;
   --radius-window: 7px;
-  --radius-lg: 8px;
+  --radius-old-lg: 8px;
   --radius-panel: 10px;
-  --radius-xl: 12px;
+  --radius-old-xl: 12px;
   --radius-label: 18px;
-  --radius-2xl: 20px;
-  --radius-3xl: 24px;
+  --radius-old-2xl: 20px;
+  --radius-old-3xl: 24px;
   --radius-pill: 25px;
   --radius-capsule: 9000px;
   --radius-full: 9999px;
@@ -151,8 +152,7 @@
 
   /* Type: families, then sizes */
   --font-sans: system-ui, -apple-system, sans-serif;
-  --font-mono: "Monaco", "Menlo", "Consolas", monospace;
-  --font-mono-mac: "Monaco", "Menlo", monospace;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --font-helvetica: "Helvetica Neue", sans-serif;
   --font-helvetica-system:
     "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -164,28 +164,28 @@
   --text-micro: 9px;
   --text-tiny: 10px;
   --text-label: 11px;
-  --text-caption: 12px;
-  --text-small: 13px;
-  --text-body: 14px;
+  --text-old-caption: 12px;
+  --text-old-small: 13px;
+  --text-old-body: 14px;
   --text-reading: 15px;
-  --text-title: 16px;
+  --text-old-title: 16px;
   --text-subheading: 17px;
-  --text-lead: 18px;
-  --text-heading: 22px;
-  --text-display: 40px;
-  --text-hero: 48px;
+  --text-old-lead: 18px;
+  --text-old-heading: 22px;
+  --text-old-display: 40px;
+  --text-old-hero: 48px;
   --text-code: 0.8em;
 
   /* Motion: durations, then easings (the ease-css-* names are the CSS keywords) */
   --transition-duration-press: 0.08s;
-  --transition-duration-instant: 0.1s;
-  --transition-duration-fast: 0.15s;
-  --transition-duration-base: 0.2s;
-  --transition-duration-overlay: 0.25s;
-  --transition-duration-slow: 0.3s;
+  --transition-duration-old-instant: 0.1s;
+  --transition-duration-old-fast: 0.15s;
+  --transition-duration-old-base: 0.2s;
+  --transition-duration-old-overlay: 0.25s;
+  --transition-duration-old-slow: 0.3s;
   --transition-duration-drop: 0.35s;
   --transition-duration-enter: 0.4s;
-  --transition-duration-reveal: 0.5s;
+  --transition-duration-old-reveal: 0.5s;
   --transition-duration-ripple: 0.6s;
   --animation-duration-spin: 1s;
   --animation-duration-wave: 1.2s;
@@ -198,7 +198,7 @@
   --ease-css-out: ease-out;
   --ease-css-in-out: ease-in-out;
   --ease-linear: linear;
-  --ease-power3-out: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-old-power3-out: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-power4-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-back-out: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-back-in-out: cubic-bezier(0.68, -0.55, 0.265, 1.55);

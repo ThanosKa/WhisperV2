@@ -26,8 +26,8 @@ body {
 @theme {
   --animate-thinking-pulse: thinking-pulse var(--animation-duration-bounce)
     var(--ease-css-in-out) infinite;
-  --animate-slide-in-right: slide-in-from-right var(--transition-duration-slow)
-    var(--ease-css-out);
+  --animate-slide-in-right: slide-in-from-right
+    var(--transition-duration-old-slow) var(--ease-css-out);
 
   @keyframes thinking-pulse {
     0%,

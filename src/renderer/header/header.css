@@ -26,12 +26,12 @@ body {
     background: linear-gradient(
       169deg,
       var(--white-a15) 0%,
-      var(--border) 50%,
+      var(--old-border) 50%,
       var(--white-a15) 100%
     );
     -webkit-mask:
-      linear-gradient(var(--foreground) 0 0) content-box,
-      linear-gradient(var(--foreground) 0 0);
+      linear-gradient(var(--old-foreground) 0 0) content-box,
+      linear-gradient(var(--old-foreground) 0 0);
     -webkit-mask-composite: destination-out;
     mask-composite: exclude;
     pointer-events: none;
@@ -72,7 +72,7 @@ body {
 @utility permission-title-gradient {
   background: linear-gradient(
     135deg,
-    var(--foreground),
+    var(--old-foreground),
     var(--indigo-100),
     var(--indigo-200)
   );
@@ -86,7 +86,7 @@ body {
   transition:
     transform var(--transition-duration-press) var(--ease-css),
     background var(--transition-duration-press) var(--ease-css),
-    opacity var(--transition-duration-fast) var(--ease-css);
+    opacity var(--transition-duration-old-fast) var(--ease-css);
 }
 
 /* The header's own motion: `animate-audio-wave`, `animate-listen-ripple`, ... */
@@ -101,17 +101,17 @@ body {
     var(--ease-css-in-out) both;
   /* Permission setup: each part comes in after the one before it */
   --animate-permission-step-in: permission-step-in
-    var(--transition-duration-fast) var(--ease-power1-out) forwards;
+    var(--transition-duration-old-fast) var(--ease-power1-out) forwards;
   --animate-permission-close-in: permission-drop-in
     var(--transition-duration-enter) var(--ease-css-out) 0.2s both;
   --animate-permission-logo-in: permission-logo-in
     var(--transition-duration-enter) var(--ease-back-in-out) 0.15s forwards;
   --animate-permission-title-in: permission-lift-in
-    var(--transition-duration-reveal) var(--ease-css-out) 0.3s both;
+    var(--transition-duration-old-reveal) var(--ease-css-out) 0.3s both;
   --animate-permission-subtitle-in: permission-lift-in
-    var(--transition-duration-reveal) var(--ease-css-out) 0.4s both;
+    var(--transition-duration-old-reveal) var(--ease-css-out) 0.4s both;
   --animate-permission-rows-in: permission-lift-in
-    var(--transition-duration-reveal) var(--ease-css-out) 0.5s backwards;
+    var(--transition-duration-old-reveal) var(--ease-css-out) 0.5s backwards;
   --animate-permission-command-in: permission-slide-in
     var(--transition-duration-enter) var(--ease-css-out) both;
   --animate-permission-nav-in: permission-rise-in

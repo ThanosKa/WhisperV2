@@ -50,8 +50,8 @@ The Kosmos UI repo stays read-only. `components.json` points `@kosmos` at the Ko
 ### Glass on the desktop
 
 - Every desktop window is dark: `.dark` sits on each window's `html`. The desktop has no light mode, as today.
-- The window shell (header, Ask, Listen, Screenshot) stays glass: the preset's dark page color over a 24px background blur. How see-through it is comes from the transparency setting (0 to 100, step 5, default 55; [ticket 13](issues/13-desktop-transparency-slider.md)). Settings, the Plan menu and the recovery toast stay more solid, at 85% until ticket 13 ties them to the same setting.
-- The window edge is the preset's dark menu shadow, which draws a 1px rim of light, in place of today's white 40% line.
+- The window shell (header, Ask, Listen, Screenshot) stays glass: the preset's dark page color over a `blur(20px) saturate(1.4)` background blur (the owner's call in the prototype). How see-through it is comes from the transparency setting (0 to 100, step 5, default 55, where 100 is the most see-through; [ticket 13](issues/13-desktop-transparency-slider.md)): the shell is 55% opaque at the default, solid at 0 and about 18% at 100. Settings, the Plan menu and the recovery toast stay more solid off the same setting: 85% at the default, about 73% at 100.
+- The blur and the window edge stay at every transparency. The edge is a 1px white line at 40%, as today, drawn as a real border so no layout moves, with a soft `0 20px 50px` shadow at 45% black under it.
 - Everything inside a window is solid Kosmos in dark colors.
 - `packages/ui/styles/glass.css` holds the glass rules, read from one CSS variable that the transparency setting sets. Only the desktop imports it.
 - Menus are clipped by the window's edge. That is why the Plan menu is its own window. Every `select` in a desktop window is checked in its window size.

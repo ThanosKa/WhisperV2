@@ -3,7 +3,7 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Check, ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "@whisper/ui/lib/cn";
 
 const SelectTriggerId = React.createContext<string | undefined>(undefined);
 

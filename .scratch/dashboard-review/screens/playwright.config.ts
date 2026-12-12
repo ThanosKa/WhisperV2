@@ -13,7 +13,6 @@ export default defineConfig({
   testDir: ".",
   testMatch: "dashboard.spec.ts",
   outputDir: "./test-results",
-  snapshotPathTemplate: "{testDir}/baselines/{arg}{ext}",
   timeout: 45_000,
   fullyParallel: true,
   workers: 2,
@@ -34,11 +33,23 @@ export default defineConfig({
     deviceScaleFactor: 1,
     locale: "en-US",
     timezoneId: "UTC",
-    colorScheme: "light",
     reducedMotion: "reduce",
     javaScriptEnabled: true,
     browserName: "chromium",
   },
+  // The dashboard follows the system setting, so every screen is shot in light and in dark.
+  projects: [
+    {
+      name: "light",
+      use: { colorScheme: "light" },
+      snapshotPathTemplate: "{testDir}/baselines/{arg}{ext}",
+    },
+    {
+      name: "dark",
+      use: { colorScheme: "dark" },
+      snapshotPathTemplate: "{testDir}/baselines-dark/{arg}{ext}",
+    },
+  ],
   webServer: {
     command: "node .build/server.mjs",
     cwd: path.resolve(__dirname),

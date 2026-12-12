@@ -3,100 +3,64 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const appDir = path.resolve(__dirname, "../app");
-const uiDir = path.resolve(__dirname, "../components/ui");
+const uiDir = path.resolve(__dirname, "../../packages/ui");
 const readCss = (name: string) => readFileSync(path.join(appDir, name), "utf8");
+const readUi = (name: string) => readFileSync(path.join(uiDir, name), "utf8");
 
-function declarationsOf({ css, selector }: { css: string; selector: string }) {
+const declaredNames = (css: string) =>
+  new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(([, name = ""]) => name));
+
+function blockOf({ css, selector }: { css: string; selector: string }) {
   const start = css.indexOf(`${selector} {`);
-  if (start === -1) return new Map<string, string>();
-  const end = css.indexOf("}", start);
-  const body = css.slice(start + selector.length + 2, end);
-  return new Map(
-    [...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
-      ([, name = "", value = ""]) => [name, value.trim()] as const,
-    ),
-  );
+  if (start === -1) return "";
+  return css.slice(start, css.indexOf("\n}", start));
 }
 
-const LIGHT = {
-  "--background": "hsl(0 0% 100%)",
-  "--foreground": "hsl(0 0% 3.9%)",
-  "--card": "hsl(0 0% 100%)",
-  "--card-foreground": "hsl(0 0% 3.9%)",
-  "--popover": "hsl(0 0% 100%)",
-  "--popover-foreground": "hsl(0 0% 3.9%)",
-  "--primary": "hsl(0 0% 9%)",
-  "--primary-foreground": "hsl(0 0% 98%)",
-  "--secondary": "hsl(0 0% 96.1%)",
-  "--secondary-foreground": "hsl(0 0% 9%)",
-  "--muted": "hsl(0 0% 96.1%)",
-  "--muted-foreground": "hsl(0 0% 45.1%)",
-  "--accent": "hsl(0 0% 96.1%)",
-  "--accent-foreground": "hsl(0 0% 9%)",
-  "--destructive": "hsl(0 84.2% 60.2%)",
-  "--border": "hsl(0 0% 89.8%)",
-  "--input": "hsl(0 0% 89.8%)",
-  "--ring": "hsl(0 0% 3.9%)",
-  "--chart-1": "hsl(12 76% 61%)",
-  "--chart-2": "hsl(173 58% 39%)",
-  "--chart-3": "hsl(197 37% 24%)",
-  "--chart-4": "hsl(43 74% 66%)",
-  "--chart-5": "hsl(27 87% 67%)",
-  "--radius": "0.5rem",
-};
-const DARK = {
-  "--background": "hsl(0 0% 3.9%)",
-  "--foreground": "hsl(0 0% 98%)",
-  "--card": "hsl(0 0% 3.9%)",
-  "--card-foreground": "hsl(0 0% 98%)",
-  "--popover": "hsl(0 0% 3.9%)",
-  "--popover-foreground": "hsl(0 0% 98%)",
-  "--primary": "hsl(0 0% 98%)",
-  "--primary-foreground": "hsl(0 0% 9%)",
-  "--secondary": "hsl(0 0% 14.9%)",
-  "--secondary-foreground": "hsl(0 0% 98%)",
-  "--muted": "hsl(0 0% 14.9%)",
-  "--muted-foreground": "hsl(0 0% 63.9%)",
-  "--accent": "hsl(0 0% 14.9%)",
-  "--accent-foreground": "hsl(0 0% 98%)",
-  "--destructive": "hsl(0 62.8% 30.6%)",
-  "--border": "hsl(0 0% 14.9%)",
-  "--input": "hsl(0 0% 14.9%)",
-  "--ring": "hsl(0 0% 83.1%)",
-  "--chart-1": "hsl(220 70% 50%)",
-  "--chart-2": "hsl(160 60% 45%)",
-  "--chart-3": "hsl(30 80% 55%)",
-  "--chart-4": "hsl(280 65% 60%)",
-  "--chart-5": "hsl(340 75% 55%)",
-};
+const kosmos = readUi("styles/kosmos.css");
+const preset = readUi("styles/presets/soft.css");
+const kosmosNames = new Set([
+  ...declaredNames(kosmos),
+  ...declaredNames(preset),
+]);
 
-describe("dashboard theme file", () => {
+describe("dashboard theme on Kosmos", () => {
+  const globals = readCss("globals.css");
   const theme = readCss("theme.css");
 
-  it("keeps the light values under the Kosmos variable names", () => {
-    const light = declarationsOf({ css: theme, selector: ":root" });
-    expect(Object.fromEntries(light)).toMatchObject(LIGHT);
+  it("imports Kosmos with the Soft preset, then the page tokens", () => {
+    expect(kosmos).toMatch(/@import "\.\/presets\/soft\.css";\s*$/);
+    const kosmosAt = globals.indexOf('@import "@whisper/ui/styles/kosmos.css"');
+    const themeAt = globals.indexOf('@import "./theme.css"');
+    expect(kosmosAt).toBeGreaterThan(-1);
+    expect(themeAt).toBeGreaterThan(kosmosAt);
   });
 
-  it("keeps the dark values under the Kosmos variable names", () => {
-    const dark = declarationsOf({ css: theme, selector: ".dark" });
-    expect(Object.fromEntries(dark)).toMatchObject(DARK);
+  it("leaves every Kosmos name to the preset: theme.css and globals.css redefine none", () => {
+    expect(kosmosNames.has("--background")).toBe(true);
+    const redefined = [
+      ...declaredNames(theme),
+      ...declaredNames(globals),
+    ].filter((name) => kosmosNames.has(name));
+    expect(redefined).toEqual([]);
   });
 
-  it("points every Tailwind color at its variable without wrapping it in hsl()", () => {
-    const mapped = declarationsOf({ css: theme, selector: "@theme inline" });
-    for (const name of Object.keys(LIGHT).filter((n) => n !== "--radius")) {
-      expect(mapped.get(`--color-${name.slice(2)}`)).toBe(`var(${name})`);
-    }
-  });
-
-  it("is the one place the values live: globals.css defines none of them", () => {
-    const globals = readCss("globals.css");
-    expect(globals).toMatch(/@import ["']\.\/theme\.css["']/);
-    expect(globals).not.toMatch(/hsl\(var\(/);
-    expect(globals).not.toMatch(
-      /--(background|foreground|primary|border|chart-1|radius):/,
+  it("points every page color at a Kosmos variable, so pages follow the preset in light and dark", () => {
+    const pageColors = [
+      ...blockOf({ css: theme, selector: "@theme inline" }).matchAll(
+        /(--color-[\w-]+)\s*:\s*([^;]+);/g,
+      ),
+    ];
+    expect(pageColors.length).toBeGreaterThan(10);
+    const literal = pageColors
+      .filter(([, , value = ""]) => /#|rgb|hsl|oklch/.test(value))
+      .map(([, name]) => name);
+    expect(literal).toEqual([]);
+    const unknown = pageColors.flatMap(([, , value = ""]) =>
+      [...value.matchAll(/var\((--[\w-]+)\)/g)]
+        .map(([, name = ""]) => name)
+        .filter((name) => !kosmosNames.has(name)),
     );
+    expect(unknown).toEqual([]);
   });
 });
 
@@ -128,14 +92,14 @@ const KOSMOS_UTILITIES: {
   },
 ];
 
-describe("dashboard theme file and the Kosmos components", () => {
-  const theme = readCss("theme.css");
-  const components = readdirSync(uiDir)
+describe("Kosmos tokens and the shared components", () => {
+  const componentsDir = path.join(uiDir, "components");
+  const components = readdirSync(componentsDir)
     .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
-    .map((file) => readFileSync(path.join(uiDir, file), "utf8"))
+    .map((file) => readFileSync(path.join(componentsDir, file), "utf8"))
     .join("\n");
 
-  it("defines every Kosmos token the components in components/ui read", () => {
+  it("defines every Kosmos token the components in @whisper/ui read", () => {
     const needed = new Set(
       KOSMOS_UTILITIES.flatMap(({ pattern, variable }) =>
         [...components.matchAll(pattern)].map(([, name = ""]) =>
@@ -144,14 +108,8 @@ describe("dashboard theme file and the Kosmos components", () => {
       ),
     );
     expect(needed.size).toBeGreaterThan(0);
-    const missing = [...needed].filter(
-      (name) => !new RegExp(`${name}\\s*:`).test(theme),
-    );
+    const missing = [...needed].filter((name) => !kosmosNames.has(name));
     expect(missing).toEqual([]);
-  });
-
-  it("lets the Kosmos type roles inherit the dashboard letter spacing", () => {
-    expect(theme).not.toMatch(/--text-[a-z]+--letter-spacing/);
   });
 });
 
@@ -170,8 +128,7 @@ const OWN_VALUE = new RegExp(
 function sourceFiles({ dir }: { dir: string }): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory())
-      return full === uiDir ? [] : sourceFiles({ dir: full });
+    if (entry.isDirectory()) return sourceFiles({ dir: full });
     return /\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")
       ? [full]
       : [];

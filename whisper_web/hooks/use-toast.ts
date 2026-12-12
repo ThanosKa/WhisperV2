@@ -1,6 +1,6 @@
 "use client";
 
-import { toast as toastManager } from "@/components/ui/toast";
+import { toast as toastManager } from "@whisper/ui/components/toast";
 
 type ToastInput = {
   title: string;

@@ -1,13 +1,13 @@
 "use client";
 import { ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@whisper/ui/components/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@whisper/ui/components/card";
 
 const POLICIES = [
   {

@@ -5,7 +5,7 @@ import { Activity, BookOpen, PanelLeft, Search, Settings } from "lucide-react";
 import { useState } from "react";
 import { useSignIn } from "@/lib/signed-in-user";
 import { normalizePathname } from "@/lib/path";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@whisper/ui/components/avatar";
 import { SidebarNavItem, type NavigationItem } from "./sidebar-nav-item";
 import { ANIMATION_DURATION, sidebarAnimation } from "./sidebar-animation";
 import { BrandMark } from "./brand-mark";

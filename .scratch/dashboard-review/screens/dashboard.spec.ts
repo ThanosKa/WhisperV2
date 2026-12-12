@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test as base, type Page } from "@playwright/test";
 import { FIXTURE_NOW, fixtureState } from "./dataset";
 import type { Scenario } from "./scenarios";
@@ -44,8 +45,20 @@ const settle = async (page: Page, { allowSpinner = false } = {}) => {
   );
 };
 
+// run.sh shoot <dir> saves every screen to <dir>/<light|dark>/ instead of comparing it.
+const shootDir = process.env["SCREENS_SHOOT_DIR"];
+
 const shoot = async (page: Page, name: string) => {
-  await expect(page).toHaveScreenshot(`${name}.png`);
+  if (shootDir === undefined) {
+    await expect(page).toHaveScreenshot(`${name}.png`);
+    return;
+  }
+  await page.screenshot({
+    path: path.join(shootDir, test.info().project.name, `${name}.png`),
+    animations: "disabled",
+    caret: "hide",
+    scale: "css",
+  });
 };
 
 type Visit = {

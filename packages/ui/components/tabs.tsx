@@ -2,8 +2,8 @@
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import * as React from "react";
-import { cn } from "@/lib/cn";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@whisper/ui/lib/cn";
+import { ScrollArea } from "@whisper/ui/components/scroll-area";
 
 const TabsOrientation =
   React.createContext<TabsPrimitive.Root.Props["orientation"]>("horizontal");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Toaster as KosmosToaster } from "@/components/ui/toast";
+import { Toaster as KosmosToaster } from "@whisper/ui/components/toast";
 
 export function AppToaster() {
   const aboveOverlays = useRef<HTMLDivElement>(null);

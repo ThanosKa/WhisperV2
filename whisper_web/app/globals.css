@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./theme.css";
+/* The shared components (@whisper/ui) live outside this app, so Tailwind reads their classes from there too. */
+@source "../../packages/ui";
 @custom-variant dark (&:is(.dark *));
 
 /*

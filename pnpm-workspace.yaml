@@ -1,5 +1,6 @@
 packages:
   - whisper_web
+  - packages/ui
 
 # A flat, npm-like node_modules: what electron-builder packages from.
 nodeLinker: hoisted

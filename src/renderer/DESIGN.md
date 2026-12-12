@@ -112,14 +112,14 @@ The window shells draw one glass, from `packages/ui/styles/glass.css`, imported 
 
 | Variable                | Value                                              | Used for                                                              |
 | ----------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
-| `--glass-transparency`  | `55`                                               | the one input: 0 (solid) to 100 (most see-through); ticket 13 sets it |
+| `--glass-transparency`  | `55`                                               | the one input: 0 (solid) to 100 (most see-through), from Settings     |
 | `--glass-shell-opacity` | `calc(100% - var(--glass-transparency) * 9% / 11)` | 55% at the default, 100% at 0, about 18% at 100                       |
 | `--glass-solid-opacity` | `calc(100% - var(--glass-transparency) * 3% / 11)` | 85% at the default, 100% at 0, about 73% at 100                       |
 | `--glass-blur`          | `blur(20px) saturate(1.4)`                         | every shell, at every transparency                                    |
 | `--glass-edge`          | `rgb(255 255 255 / 0.4)`                           | the 1px border of every shell (a real border, so layouts do not move) |
 | `--glass-shadow`        | `0 20px 50px rgb(0 0 0 / 0.45)`                    | every shell                                                           |
 
-The fill is `color-mix(in oklab, var(--background) <level opacity>, transparent)`, so it follows the preset's page color. To change the transparency, set `--glass-transparency` on `<html>`; nothing else changes.
+The fill is `color-mix(in oklab, var(--background) <level opacity>, transparent)`, so it follows the preset's page color. The Transparency slider in Settings (0 to 100, step 5) saves the value in main, and `mountWindow` (`shared/glass-transparency.ts`) sets `--glass-transparency` on each window's `<html>` from it, at start and on every `settings:transparency-changed`; nothing else changes.
 
 ## Typography
 

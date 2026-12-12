@@ -10,8 +10,8 @@
  *                       text reads over any call
  *
  * One variable drives how see-through both levels are: --glass-transparency, a plain number on the
- * owner's 0 to 100 scale (0 the most solid, 100 the most see-through), 55 today. The Transparency
- * slider (ticket 13) sets only it, on the window's <html>. At 55 the shell mixes 55% of the page
+ * owner's 0 to 100 scale (0 the most solid, 100 the most see-through), 55 by default. The
+ * Transparency slider in Settings sets only it, on each window's <html>. At 55 the shell mixes 55% of the page
  * color into the glass and the solid level 85%; at 0 both are fully solid; at 100 the shell keeps
  * 18% and the solid level 73%, so text stays readable. The blur and the 1px edge never change.
  * Values: the approved prototype (proto/kosmos-desktop, prototypes/kosmos/glass.css), blur 20px

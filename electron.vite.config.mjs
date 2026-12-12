@@ -58,6 +58,10 @@ export default defineConfig({
             "src/renderer/listen/index.html",
           ),
           ask: resolve(import.meta.dirname, "src/renderer/ask/index.html"),
+          "kosmos-proof": resolve(
+            import.meta.dirname,
+            "src/renderer/kosmos-proof/index.html",
+          ),
         },
       },
     },

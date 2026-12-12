@@ -1,4 +1,7 @@
 import type { RefObject } from "react";
+import { Button } from "@whisper/ui/components/button";
+import { ScrollArea } from "@whisper/ui/components/scroll-area";
+import { cn } from "@whisper/ui/lib/cn";
 import {
   actionLists,
   hasAnyContent,
@@ -6,26 +9,15 @@ import {
   type SummaryState,
 } from "./summary-state";
 
-const CONTAINER =
-  "relative z-1 box-border max-h-112.5 min-h-50 overflow-y-auto px-4 pt-3 pb-4 listen-scrollbar";
-
-const EMPTY_STATE =
-  "flex h-25 items-center justify-center text-old-caption text-old-muted-foreground";
-
-const TITLE =
-  "mt-3 mb-2 block font-helvetica text-subheading font-medium text-old-foreground";
-
-const SUMMARY_LIST = "mb-4 max-h-25 overflow-y-auto pr-1 listen-scrollbar-thin";
-const ACTIONS_LIST = "mb-4 max-h-30 overflow-y-auto pr-1 listen-scrollbar-thin";
+const HEADING = "mt-3 mb-1.5 px-2 text-small font-semibold text-foreground";
 
 const ITEM =
-  "my-1 rounded-old-sm bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-old-foreground";
+  "h-auto min-h-7 w-full justify-start px-2 py-1.5 text-start font-sans text-small font-normal whitespace-normal";
 
-const CLICKABLE =
-  "plain-button block w-[-webkit-fill-available] cursor-pointer text-left transition-all hover:translate-x-0.5 hover:bg-old-border";
-
-const SUGGESTED =
-  "plain-button mx-1 my-0.5 block w-[-webkit-fill-available] text-left animate-listen-fade-in cursor-pointer rounded-old-sm border-l-2 border-l-white-a20 bg-transparent px-2 py-1.5 text-reading leading-[1.4] wrap-break-word text-old-foreground opacity-0 transition-all hover:translate-x-0.5 hover:border-l-white-a50 hover:bg-old-border";
+const SUGGESTED = cn(
+  ITEM,
+  "rounded-s-none border-0 border-s-2 border-s-foreground/20 hover:border-s-foreground/50 motion-safe:animate-reveal-fade",
+);
 
 export function SummaryView({
   state,
@@ -40,8 +32,10 @@ export function SummaryView({
 }) {
   if (!hasAnyContent({ state })) {
     return (
-      <div ref={containerRef} className={CONTAINER}>
-        <div className={EMPTY_STATE}>Insights will appear here</div>
+      <div ref={containerRef} className="min-h-50 px-4 pt-3 pb-4">
+        <p className="m-0 flex h-25 items-center justify-center text-caption text-muted-foreground">
+          Insights will appear here
+        </p>
       </div>
     );
   }
@@ -49,79 +43,93 @@ export function SummaryView({
   const { fixed, scrollable } = actionLists({ state });
 
   return (
-    <div ref={containerRef} className={CONTAINER}>
-      <div className={TITLE}>
-        {insightsTitle({
-          allSummary: state.allSummary,
-          allActions: state.allActions,
-          presetId: state.presetId,
-        })}
-      </div>
-      {state.allSummary.length > 0 ? (
-        <div className={SUMMARY_LIST}>
-          {state.allSummary.map((bullet) => (
-            <div key={bullet} className={ITEM}>
-              • {bullet}
+    <ScrollArea
+      viewportRef={containerRef}
+      viewportClassName="min-h-50 max-h-112.5"
+    >
+      <div className="px-2 pt-1 pb-3">
+        <h2 className={HEADING}>
+          {insightsTitle({
+            allSummary: state.allSummary,
+            allActions: state.allActions,
+            presetId: state.presetId,
+          })}
+        </h2>
+        {state.allSummary.length > 0 ? (
+          <ScrollArea viewportClassName="max-h-25" className="mb-3">
+            <ul className="m-0 flex list-none flex-col gap-1 px-2 text-small text-foreground">
+              {state.allSummary.map((bullet) => (
+                <li key={bullet}>• {bullet}</li>
+              ))}
+            </ul>
+          </ScrollArea>
+        ) : (
+          state.hasReceivedFirstText && (
+            <p className="m-0 px-2 py-1 text-small text-foreground">
+              • No insights yet
+            </p>
+          )
+        )}
+
+        <h3 className={HEADING}>Actions</h3>
+        {scrollable.length > 0 && (
+          <ScrollArea viewportClassName="max-h-30" className="mb-2">
+            <div className="flex flex-col gap-0.5">
+              {scrollable.map((action) => (
+                <Button
+                  key={action}
+                  variant="item"
+                  size="sm"
+                  className={SUGGESTED}
+                  onClick={() => onAsk({ text: action })}
+                >
+                  {action}
+                </Button>
+              ))}
             </div>
-          ))}
-        </div>
-      ) : (
-        state.hasReceivedFirstText && (
-          <div className={ITEM}>• No insights yet</div>
-        )
-      )}
-
-      <div className={TITLE}>Actions</div>
-      {scrollable.length > 0 && (
-        <div className={ACTIONS_LIST}>
-          {scrollable.map((action) => (
-            <button
-              type="button"
-              key={action}
-              className={SUGGESTED}
-              onClick={() => onAsk({ text: action })}
-            >
-              {action}
-            </button>
-          ))}
-        </div>
-      )}
-      {state.hasReceivedFirstText && (
-        <div>
-          {fixed.map((action) => (
-            <button
-              type="button"
-              key={action}
-              className={`${ITEM} ${CLICKABLE}`}
-              onClick={() => onAsk({ text: action })}
-            >
-              {action}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {hasCompletedRecording && state.allFollowUps.length > 0 && (
-        <>
-          <div data-section="followups" className={TITLE}>
-            Follow-Ups
+          </ScrollArea>
+        )}
+        {state.hasReceivedFirstText && (
+          <div className="flex flex-col gap-0.5">
+            {fixed.map((action) => (
+              <Button
+                key={action}
+                variant="item"
+                size="sm"
+                className={ITEM}
+                onClick={() => onAsk({ text: action })}
+              >
+                {action}
+              </Button>
+            ))}
           </div>
-          {state.allFollowUps.map((followUp) => (
-            <button
-              type="button"
-              key={followUp}
-              className={`${ITEM} ${CLICKABLE}`}
-              onClick={() => onAsk({ text: followUp })}
-            >
-              {followUp}
-            </button>
-          ))}
-        </>
-      )}
+        )}
 
-      <div className="mt-4 mb-2 px-2 py-1 text-center text-old-small font-normal text-old-muted-foreground">
-        Click to ask Whisper
+        {hasCompletedRecording && state.allFollowUps.length > 0 && (
+          <>
+            <h3 data-section="followups" className={HEADING}>
+              Follow-Ups
+            </h3>
+            <div className="flex flex-col gap-0.5">
+              {state.allFollowUps.map((followUp) => (
+                <Button
+                  key={followUp}
+                  variant="item"
+                  size="sm"
+                  className={ITEM}
+                  onClick={() => onAsk({ text: followUp })}
+                >
+                  {followUp}
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <p className="mt-4 mb-1 text-center text-small text-muted-foreground">
+          Click to ask Whisper
+        </p>
       </div>
-    </div>
+    </ScrollArea>
   );
 }

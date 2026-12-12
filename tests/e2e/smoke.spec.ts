@@ -106,9 +106,13 @@ test("the analysis preset chosen in Listen is still chosen after a restart", asy
     electronApp: firstRun,
     headerWindow: firstHeader,
   });
-  const firstPreset = firstListen.getByRole("combobox");
-  await expect(firstPreset).toHaveValue("meetings");
-  await firstPreset.selectOption("recruiting");
+  const firstPreset = firstListen.getByRole("combobox", {
+    name: "Analysis preset",
+  });
+  await expect(firstPreset).toHaveText("Meetings");
+  await firstPreset.click();
+  await firstListen.getByRole("option", { name: "Recruiting" }).click();
+  await expect(firstPreset).toHaveText("Recruiting");
   await finishListening({
     electronApp: firstRun,
     headerWindow: firstHeader,
@@ -127,6 +131,6 @@ test("the analysis preset chosen in Listen is still chosen after a restart", asy
       electronApp: secondRun,
       headerWindow: secondHeader,
     })
-  ).getByRole("combobox");
-  await expect(secondPreset).toHaveValue("recruiting");
+  ).getByRole("combobox", { name: "Analysis preset" });
+  await expect(secondPreset).toHaveText("Recruiting");
 });

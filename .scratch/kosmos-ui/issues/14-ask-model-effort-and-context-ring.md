@@ -1,6 +1,6 @@
 # 14: Ask model, effort and context ring
 
-Status: claimed
+Status: done
 Type: task
 **Model:** Opus (Ask state crosses main and renderer)
 Blocked by: 10

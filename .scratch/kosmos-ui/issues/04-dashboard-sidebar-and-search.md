@@ -1,6 +1,6 @@
 # 04: Dashboard sidebar and search
 
-Status: open
+Status: done
 Type: task
 **Model:** Opus (replaces the app's navigation shell, and behavior such as the collapse animation and the search shortcut must survive)
 Blocked by: 03 (and `refactor/dashboard-small-modules` merged into `dev`)

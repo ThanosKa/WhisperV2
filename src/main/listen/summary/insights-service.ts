@@ -56,6 +56,12 @@ const noPreset: PresetChoice = {
   role: "",
 };
 
+const joinInstructions = (parts: readonly string[]): string =>
+  parts
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .join(" ");
+
 function roleOf(text: string): string {
   const words = text.trim().split(/\s+/);
   return words.length > ROLE_WORDS
@@ -319,7 +325,7 @@ export function createInsightsService({
         choice = {
           presetId: preset.id,
           profile: `${profileOf({ presetId: preset.id })}_analysis`,
-          role: roleOf(preset.prompt + preset.append_text),
+          role: roleOf(joinInstructions([preset.prompt, preset.append_text])),
         };
         return { success: true };
       } catch (err) {

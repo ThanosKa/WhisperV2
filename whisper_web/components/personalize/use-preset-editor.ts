@@ -12,8 +12,14 @@ export type PresetsLoad =
   | { kind: "failed" }
   | { kind: "loaded"; presets: PromptPreset[] };
 
+const joinInstructions = (parts: readonly string[]) =>
+  parts
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .join(" ");
+
 export const roleText = (preset: PromptPreset) =>
-  preset.prompt + preset.append_text;
+  joinInstructions([preset.prompt, preset.append_text]);
 
 export function usePresetEditor() {
   const [load, setLoad] = useState<PresetsLoad>({ kind: "loading" });
@@ -24,7 +30,10 @@ export function usePresetEditor() {
   const presets = load.kind === "loaded" ? load.presets : [];
   const selected =
     presets.find((preset) => preset.id === pickedId) ?? presets[0] ?? null;
-  const length = (selected ? roleText(selected).length : 0) + draft.length;
+  const length = joinInstructions([
+    selected ? roleText(selected) : "",
+    draft,
+  ]).length;
   const overLimit = length > INSTRUCTIONS_LIMIT;
 
   const read = () => {
@@ -73,7 +82,7 @@ export function usePresetEditor() {
     if (!selected || !draft.trim() || overLimit) return;
     const saved = await storeAppendText({
       preset: selected,
-      appendText: selected.append_text + draft,
+      appendText: joinInstructions([selected.append_text, draft]),
     });
     toast(
       saved

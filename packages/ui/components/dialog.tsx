@@ -3,9 +3,9 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import * as React from "react";
-import { cn } from "@/lib/cn";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@whisper/ui/lib/cn";
+import { Button } from "@whisper/ui/components/button";
+import { ScrollArea } from "@whisper/ui/components/scroll-area";
 
 function withSlot<Render>({ render, slot }: { render: Render; slot: string }) {
   return React.isValidElement<{ "data-slot"?: string }>(render)

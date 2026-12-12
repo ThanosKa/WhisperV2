@@ -7,15 +7,20 @@ import {
   DrawerContent,
   DrawerHeader,
   DrawerTitle,
-} from "@/components/ui/drawer";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@whisper/ui/components/drawer";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@whisper/ui/components/tabs";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@whisper/ui/components/select";
 import { MessageBubble } from "./message-bubble";
 import { type QaPair } from "./qa-pairs";
 import { type Transcript } from "@/lib/api/types";

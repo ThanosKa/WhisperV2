@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Dashboard screenshot harness. Headless Chromium against the real Hono app.
-#   run.sh [--build]            compare against baselines (fails on any pixel off by more than antialiasing noise)
-#   run.sh update [--build]     rewrite baselines
+# Dashboard screenshot harness. Headless Chromium against the real Hono app, in light and dark.
+#   run.sh [--build]            compare against baselines/ (light) and baselines-dark/ (dark, once it exists);
+#                               fails on any pixel off by more than antialiasing noise
+#   run.sh update [--build]     rewrite baselines/ and baselines-dark/
+#   run.sh shoot <dir> [--build]  save every screen to <dir>/light/ and <dir>/dark/, compare nothing
+#                               (side-by-side.mjs turns two such folders into one page)
 # Other arguments go to Playwright, e.g. -g activity--empty --repeat-each 8.
 # --build runs `pnpm build:web` first (whisper_web/out must be current).
 set -euo pipefail
@@ -12,13 +15,21 @@ start=$SECONDS
 
 mode=compare
 build=0
+shoot_dir=""
 extra=()
-for arg in "$@"; do
-  case "$arg" in
+while [ "$#" -gt 0 ]; do
+  case "$1" in
     update) mode=update ;;
+    shoot)
+      mode=shoot
+      shift
+      [ "$#" -gt 0 ] || { echo "run.sh shoot needs a folder" >&2; exit 2; }
+      shoot_dir="$(mkdir -p "$1" && cd "$1" && pwd)"
+      ;;
     --build) build=1 ;;
-    *) extra+=("$arg") ;;
+    *) extra+=("$1") ;;
   esac
+  shift
 done
 
 cd "$root"
@@ -44,10 +55,21 @@ SCREENS_PORT="$(node -e 'const s=require("net").createServer().listen(0,"127.0.0
 export SCREENS_PORT
 
 args=(test -c "$here/playwright.config.ts")
-if [ "$mode" = update ]; then
-  rm -rf "$here/baselines"
-  args+=(--update-snapshots=all)
-fi
+case "$mode" in
+  update)
+    rm -rf "$here/baselines" "$here/baselines-dark"
+    args+=(--update-snapshots=all)
+    ;;
+  shoot)
+    rm -rf "$shoot_dir/light" "$shoot_dir/dark"
+    export SCREENS_SHOOT_DIR="$shoot_dir"
+    ;;
+  compare)
+    # Dark has no baselines until the owner approves the first dark set (run.sh update).
+    args+=(--project light)
+    [ -d "$here/baselines-dark" ] && args+=(--project dark)
+    ;;
+esac
 
 args+=(${extra[@]+"${extra[@]}"})
 status=0

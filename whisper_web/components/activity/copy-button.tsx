@@ -2,8 +2,8 @@
 
 import { useRef, useState } from "react";
 import { Copy, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
+import { Button } from "@whisper/ui/components/button";
+import { cn } from "@whisper/ui/lib/cn";
 import { toast } from "@/hooks/use-toast";
 
 const COPIED_MS = 2000;

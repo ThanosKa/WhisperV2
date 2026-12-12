@@ -10,8 +10,8 @@ import {
   X,
 } from "lucide-react";
 import type * as React from "react";
-import { cn } from "@/lib/cn";
-import { Button } from "@/components/ui/button";
+import { cn } from "@whisper/ui/lib/cn";
+import { Button } from "@whisper/ui/components/button";
 
 const toast = ToastPrimitive.createToastManager();
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronDown, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@whisper/ui/components/button";
 import { SidebarIcon } from "./sidebar-icon";
 import { SidebarSettingsMenu } from "./sidebar-settings-menu";
 import { ANIMATION_DURATION, type SidebarAnimation } from "./sidebar-animation";

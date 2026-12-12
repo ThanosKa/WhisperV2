@@ -2,7 +2,7 @@
 
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
 import * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "@whisper/ui/lib/cn";
 
 const InsideViewport = React.createContext(false);
 

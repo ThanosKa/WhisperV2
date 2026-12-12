@@ -35,6 +35,7 @@ export default defineConfig({
         include: ["tests/integration/**/*.test.ts"],
       }),
       "whisper_web",
+      "packages/ui",
     ],
   },
 });

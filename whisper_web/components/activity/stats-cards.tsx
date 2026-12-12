@@ -1,5 +1,14 @@
 "use client";
 
+import { Clock, Sparkles } from "lucide-react";
+import {
+  StatCard,
+  StatCardContent,
+  StatCardHeader,
+  StatCardIcon,
+  StatCardLabel,
+  StatCardValue,
+} from "@whisper/ui/components/stat-card";
 import { type ConversationStats } from "@/lib/api/types";
 
 export type StatsLoad =
@@ -14,66 +23,62 @@ function formatDuration(totalSeconds: number) {
   return `${hours}h ${String(minutes).padStart(2, "0")}m`;
 }
 
-function SkeletonStatsCard() {
-  return (
-    <div className="bg-surface rounded-lg p-8 border border-line animate-pulse">
-      <div className="h-6 bg-line rounded-sm w-1/2 mb-3" />
-      <div className="h-10 bg-well rounded-sm w-1/3" />
-    </div>
-  );
-}
+type Totals = { meetingTime: string; questions: string };
 
-function StatCard({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="bg-surface rounded-lg p-8 border border-line">
-      <div className="flex items-center gap-2 mb-2">
-        <div className="text-lg text-ink-subtle">{label}</div>
-      </div>
-      <div className="text-3xl text-ink">{value}</div>
-    </div>
-  );
-}
-
-export function StatsCards({ stats }: { stats: StatsLoad }) {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-12">
-      <Totals stats={stats} />
-    </div>
-  );
-}
-
-function Totals({ stats }: { stats: StatsLoad }) {
+const totalsOf = (stats: StatsLoad): Totals | null => {
   switch (stats.kind) {
     case "loading":
-      return (
-        <>
-          <SkeletonStatsCard />
-          <SkeletonStatsCard />
-        </>
-      );
+      return null;
     case "loaded":
-      return (
-        <>
-          <StatCard
-            label="Total time in meetings"
-            value={formatDuration(stats.stats.totalMeetingSeconds)}
-          />
-          <StatCard
-            label="Questions asked"
-            value={stats.stats.totalQuestions}
-          />
-        </>
-      );
+      return {
+        meetingTime: formatDuration(stats.stats.totalMeetingSeconds),
+        questions: String(stats.stats.totalQuestions),
+      };
     case "failed":
-      return (
-        <>
-          <StatCard label="Total time in meetings" value="—" />
-          <StatCard label="Questions asked" value="—" />
-        </>
-      );
+      return { meetingTime: "—", questions: "—" };
     default: {
       const _exhaustive: never = stats;
       return _exhaustive;
     }
   }
+};
+
+function Stat({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string | null;
+}) {
+  return (
+    <StatCard loading={value === null}>
+      <StatCardHeader>
+        <StatCardIcon>{icon}</StatCardIcon>
+        <StatCardLabel>{label}</StatCardLabel>
+      </StatCardHeader>
+      <StatCardContent>
+        <StatCardValue>{value}</StatCardValue>
+      </StatCardContent>
+    </StatCard>
+  );
+}
+
+export function StatsCards({ stats }: { stats: StatsLoad }) {
+  const totals = totalsOf(stats);
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <Stat
+        icon={<Clock />}
+        label="Total time in meetings"
+        value={totals?.meetingTime ?? null}
+      />
+      <Stat
+        icon={<Sparkles />}
+        label="Questions asked"
+        value={totals?.questions ?? null}
+      />
+    </div>
+  );
 }

@@ -180,7 +180,7 @@ All names come from Kosmos; the Soft preset sets them.
 
 - **Background (#f5f6f8) and Foreground (#1c1f24):** the page and its text. Dark: #15171c and #eceef2.
 - **Card, Popover (#ffffff):** surfaces that sit on the page, set apart by color and shadow. Dark: card #1d2027, popover #22262e.
-- **Primary (blue, about #0f5ef1) with Primary Foreground (#ffffff):** the main button, the user's transcript bubble and active states. **Accent text:** the same blue (#6ea1ff in dark) for links.
+- **Primary (blue, about #0f5ef1) with Primary Foreground (#ffffff):** the main button, the user's own transcript and question bubbles, and active states. **Accent text:** the same blue (#6ea1ff in dark) for links.
 - **Secondary (#ffffff), Muted (#eef0f3), Accent (a 6% blue-gray wash):** quiet fills for secondary buttons, wells, hover rows and tab backgrounds. Muted Foreground (#5f6670, dark #a0a7b3) is secondary text and captions.
 - **Destructive (red):** delete confirmations and error text.
 - **Border (#e8eaee) and Input (#dfe2e7):** every divider and field edge, and the default border color: `globals.css` sets `border-border` on every element and on `::before`, `::after`, `::backdrop` and `::file-selector-button`. **Ring (#1f6bff):** the focus ring.
@@ -190,7 +190,7 @@ All names come from Kosmos; the Soft preset sets them.
 
 ### Page colors
 
-Settings, personalize and login now use Kosmos classes directly. The other pages (activity, session details) and the sidebar still read their own token names, older than Kosmos, until tickets 04 to 06 move each area onto Kosmos parts (ticket 07 deletes the names nothing reads). `app/theme.css` points each name at the Kosmos variable for its role, so the pages follow the preset and dark mode with the components:
+Settings, personalize and login use Kosmos classes directly since ticket 06, and the activity and session pages since ticket 05. The sidebar and search still read their own token names, older than Kosmos, until ticket 04 moves them onto Kosmos parts (ticket 07 deletes the names nothing reads). The session ink ladder, the session neutrals other than Session loading (which `loading-screen` reads), Session link, the bubble colors and `shadow-session-notice` have no reader left. `app/theme.css` points each name at the Kosmos variable for its role, so the pages follow the preset and dark mode with the components:
 
 - **Page neutrals:** Surface is Card; Canvas, Settings canvas and the session canvas, backdrop and loading colors are Background; Well and the session well and chip are Muted; Line and Session line are Border; Line strong is Input.
 - **The ink ladder** keeps its five steps: Ink and Ink body are Foreground, Ink subtle is Muted Foreground, Ink secondary and Ink muted are Foreground mixed with Muted Foreground (75% and 35% Foreground), and Ink faint (also the input placeholder) is Muted Foreground mixed 70% with the Background. The session ink ladder is the same. On solid is Primary Foreground.
@@ -216,7 +216,7 @@ Spacing is Tailwind 4's scale, a 4px unit, with quarter steps allowed. Cards (Ko
 
 ## Elevation & Depth
 
-Soft and layered. Kosmos draws a part's edge as a faint 1px ring inside its shadow token: `--shadow-control` and `--shadow-field` on secondary buttons, badges, fields and selects; `--shadow-primary` on primary buttons; `--shadow-card` (a ring and two long soft shadows) on cards; `--shadow-popover` on select menus and toasts; `--shadow-modal` on dialogs and the drawer. In dark, each adds a faint light top edge and deeper black shadows. Page code uses `shadow-xs`, `shadow-md` and `shadow-lg`, declared in `theme.css` at Tailwind's values, and `shadow-session-notice` (`0 30px 90px -50px rgba(15, 23, 42, 0.45)`) on the "Session not found" card.
+Soft and layered. Kosmos draws a part's edge as a faint 1px ring inside its shadow token: `--shadow-control` and `--shadow-field` on secondary buttons, badges, fields and selects; `--shadow-primary` on primary buttons; `--shadow-card` (a ring and two long soft shadows) on cards; `--shadow-popover` on select menus and toasts; `--shadow-modal` on dialogs and the drawer. In dark, each adds a faint light top edge and deeper black shadows. Page code uses `shadow-xs`, `shadow-md` and `shadow-lg`, declared in `theme.css` at Tailwind's values. `shadow-session-notice` (`0 30px 90px -50px rgba(15, 23, 42, 0.45)`) is still declared but nothing reads it. A panel is a Muted tray with `--shadow-inset` holding a Card-colored sheet with `--shadow-card`.
 
 ## Shapes
 
@@ -224,11 +224,11 @@ Round. Soft's `--radius` is 1rem, and Kosmos derives the ladder from it: `rounde
 
 ## Motion
 
-Short and plain. Color changes on buttons and rows use Tailwind's `transition-colors`, 180ms by Soft's default. The sidebar's hover and color changes use 200 to 300ms with `ease-out`; opening or closing it (its width and the settings submenu) takes 500ms, and its labels fade over 300ms. The "Session not found" card rises in over 500ms. The Kosmos parts use Kosmos's motion tokens at Soft's values: durations `instant` 120ms, `fast` 180ms, `base` 260ms, `overlay` 320ms, `slow` 380ms, and the easings `power3-out` (cubic-bezier(0.22, 1, 0.36, 1)) and `smooth-in-out` (cubic-bezier(0.7, 0, 0, 1)). Nothing bounces.
+Short and plain. Color changes on buttons and rows use Tailwind's `transition-colors`, 180ms by Soft's default. The sidebar's hover and color changes use 200 to 300ms with `ease-out`; opening or closing it (its width and the settings submenu) takes 500ms, and its labels fade over 300ms. The Kosmos parts use Kosmos's motion tokens at Soft's values: durations `instant` 120ms, `fast` 180ms, `base` 260ms, `overlay` 320ms, `slow` 380ms, and the easings `power3-out` (cubic-bezier(0.22, 1, 0.36, 1)) and `smooth-in-out` (cubic-bezier(0.7, 0, 0, 1)). Nothing bounces.
 
 ## Components
 
-Only the components the dashboard uses, from the shared package (`@whisper/ui/components/<name>`, in `packages/ui/components`), installed from Kosmos and changed only through tokens: button, card, input, textarea, field, radio-group, meter, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use), and two trimmed Kosmos blocks: `settings` (only `SettingsCard`, the form card on personalize) and `auth-forms` (only `AuthShell`, the login card). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `app-toaster` (with `hooks/use-toast.ts`), next to `loading-screen` (the one full-page spinner), `try-again`, `run-after` and `load-more-sentinel`.
+Only the components the dashboard uses, from the shared package (`@whisper/ui/components/<name>`, in `packages/ui/components`), installed from Kosmos with the shadcn CLI or copied from its source, and changed only through tokens: button, card, input, textarea, field, radio-group, meter, badge, avatar, dialog, drawer, select, tabs, toast, empty, panel, segmented-control, skeleton, stat-card, tooltip (plus scroll-area, which dialog, drawer and tabs use), and two trimmed Kosmos blocks: `settings` (only `SettingsCard`, the form card on personalize) and `auth-forms` (only `AuthShell`, the login card). Two copies are trimmed further, because the repo's lint bans effects, manual memo and comments: stat-card has no delta or sparkline, segmented-control has no sliding thumb (each item fades its own selected fill in), and the doc comments are gone. The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `app-toaster` (with `hooks/use-toast.ts`), next to `loading-screen` (the one full-page spinner), `try-again`, `run-after` and `load-more-sentinel`.
 
 - **Buttons:** `primary` (alias `default`), `secondary` (alias `outline`), `destructive` (Secondary fill, Destructive text), `ghost`, `link`. Height 30px (`sm` 24px, `lg` 36px), medium 14px text. Hover moves primary to Primary hover and secondary to Muted. Focus shows a 2px Ring outline. A Button with `href` renders a link.
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.
@@ -236,7 +236,13 @@ Only the components the dashboard uses, from the shared package (`@whisper/ui/co
 - **Dialogs and the drawer:** Popover color, `--shadow-modal`, Scrim behind, 28px corners. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
 - **Toasts:** bottom right, one at a time, closing after 5 seconds; an `error` toast shows an error icon. They sit in a `z-60` layer (`components/shared/app-toaster.tsx`), so a toast fired from the drawer or a dialog shows above it.
 - **Badges:** small pills: `primary`, `secondary` and Kosmos's colored variants.
-- **A failed load:** `try-again` shows what failed in Ink ("Could not load your meetings.") above a "Try again" button drawn as an underlined Info strong link, which loads it again. The Could-not-reach-the-desktop screen, the activity lists, the search results, the session details and personalize use it. The activity totals show "—" instead of zeros. A failed next page keeps the items already shown.
+- **Panels:** a titled tray (`panel`): the title, a one-line description and an action (such as the Meetings and Questions segmented control) sit on the Muted tray above a white sheet. The activity list, the summary and the Q&A on the session page are panels.
+- **Stat cards:** `stat-card`, a Card with an icon in a small Secondary tile, a medium label and a 32px value (`text-display`); the value shows a skeleton while it loads.
+- **Session rows:** each row of the activity list is a link over the whole row, with the title, a kind badge (Meeting blue, Question violet) and the start time; rename and delete are ghost icon buttons with a tooltip.
+- **Message bubbles:** the user's own lines and questions sit on the right in Primary with Primary Foreground; the other speaker and Whisper's answers sit on the left in Muted. Speaker, time and copy button are 12px Muted Foreground; the copy button shows on hover or focus.
+- **Copy buttons:** ghost icon buttons with a "Copy" tooltip that says "Copied" after a copy.
+- **Empty and loading:** every list or page that can be empty shows `empty` (an icon tile, a title and one line of help); every one that loads shows `skeleton` blocks in the shape of what is coming, with a screen-reader "Loading..." text.
+- **A failed load:** the activity lists and the session page show the `empty` error state: an alert icon, what failed ("Could not load your meetings."), "The Whisper desktop app did not answer." and a "Try again" button. `try-again` (what failed in Ink above an underlined Info strong "Try again" link) is still used by the Could-not-reach-the-desktop screen, the search results and personalize. The activity totals show "—" instead of zeros. A failed next page keeps the items already shown.
 
 ## Do's and Don'ts
 

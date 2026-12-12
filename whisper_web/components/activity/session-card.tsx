@@ -1,24 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { Pencil, Trash2 } from "lucide-react";
+import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
 import { Input } from "@whisper/ui/components/input";
 import { type Session } from "@/lib/api/types";
 import { sessionDisplay } from "@/components/activity/session-display";
+import { TipButton } from "@/components/activity/tip-button";
 import { toast } from "@/hooks/use-toast";
-import { useSessionRename } from "@/components/activity/use-session-rename";
+import {
+  useSessionRename,
+  type TitleEdit,
+} from "@/components/activity/use-session-rename";
 
 type SessionCardProps = {
   session: Session;
   onDelete: (id: Session["id"]) => void;
   deletingId: Session["id"] | null;
   onRenamed: (session: Session) => void;
-};
-
-const withoutNavigation = (action: () => void) => (e: React.MouseEvent) => {
-  e.preventDefault();
-  e.stopPropagation();
-  action();
 };
 
 const focusInput = (input: HTMLInputElement | null) => {
@@ -38,86 +38,118 @@ export function SessionCard({
     onNotFound: () => toast({ title: "Session not found" }),
   });
   const { edit } = rename;
+  const deleting = deletingId === session.id;
 
   return (
-    <Link
-      href={`/activity/details?sessionId=${session.id}`}
-      className="relative block bg-surface p-6 shadow-xs border border-line hover:bg-canvas transition-colors cursor-pointer group"
+    <li
+      data-slot="session-row"
+      className="relative flex min-h-14 items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-ring"
     >
-      <div className="flex justify-between items-start mb-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex justify-between items-start">
-            <div className="flex-1 min-w-0">
-              {edit.kind !== "viewing" ? (
-                <Input
-                  ref={focusInput}
-                  className="w-full bg-transparent border border-transparent p-0 h-auto text-lg font-medium text-ink hover:underline truncate block focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-hidden md:text-lg"
-                  value={edit.draft}
-                  onChange={(e) => rename.change(e.target.value)}
-                  placeholder="Enter title..."
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void rename.save();
-                    if (e.key === "Escape") rename.cancel();
-                  }}
-                  onClick={(e) => e.preventDefault()}
-                />
-              ) : (
-                <div className="text-lg font-medium text-ink hover:underline truncate block">
-                  {display.title}
-                </div>
-              )}
-            </div>
-            <div className="flex items-center gap-2 ml-4 shrink-0">
-              {edit.kind !== "viewing" ? (
-                <>
-                  <Button
-                    onClick={withoutNavigation(() => void rename.save())}
-                    size="sm"
-                    disabled={edit.kind === "saving" || !edit.draft.trim()}
-                  >
-                    {edit.kind === "saving" ? "Saving..." : "Save"}
-                  </Button>
-                  <Button
-                    onClick={withoutNavigation(rename.cancel)}
-                    variant="outline"
-                    size="sm"
-                    disabled={edit.kind === "saving"}
-                  >
-                    Cancel
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    onClick={withoutNavigation(rename.start)}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    onClick={withoutNavigation(() => onDelete(session.id))}
-                    variant="destructive"
-                    size="sm"
-                    disabled={deletingId === session.id}
-                  >
-                    {deletingId === session.id ? "Deleting..." : "Delete"}
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
-          <div className="text-sm text-ink-subtle">
-            {display.started?.dateTime}
-          </div>
+      <div className="min-w-0 flex-1">
+        {edit.kind === "viewing" ? (
+          <Link
+            href={`/activity/details?sessionId=${session.id}`}
+            className="block truncate text-body font-medium text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
+          >
+            {display.title}
+          </Link>
+        ) : (
+          <Input
+            ref={focusInput}
+            value={edit.draft}
+            onChange={(e) => rename.change(e.target.value)}
+            placeholder="Enter title..."
+            aria-label="Title"
+            disabled={edit.kind === "saving"}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void rename.save();
+              if (e.key === "Escape") rename.cancel();
+            }}
+          />
+        )}
+        <div className="mt-1 flex min-w-0 items-center gap-2 text-small text-muted-foreground">
+          <Badge variant={display.badge}>
+            <display.Icon aria-hidden />
+            {display.label}
+          </Badge>
+          {display.started && (
+            <span className="truncate tabular-nums">
+              {display.started.dateTime}
+            </span>
+          )}
         </div>
       </div>
-      <span
-        className={`capitalize inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${display.tint} ${display.ink}`}
-      >
-        <display.Icon className="h-3 w-3" />
-        {display.label}
-      </span>
-    </Link>
+      <div className="relative flex shrink-0 items-center gap-1">
+        <RowActions
+          edit={edit}
+          deleting={deleting}
+          onSave={() => void rename.save()}
+          onCancel={rename.cancel}
+          onEdit={rename.start}
+          onDelete={() => onDelete(session.id)}
+        />
+      </div>
+    </li>
   );
+}
+
+type RowActionsProps = {
+  edit: TitleEdit;
+  deleting: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+};
+
+function RowActions({
+  edit,
+  deleting,
+  onSave,
+  onCancel,
+  onEdit,
+  onDelete,
+}: RowActionsProps) {
+  if (deleting)
+    return (
+      <span className="text-small text-muted-foreground">Deleting...</span>
+    );
+  switch (edit.kind) {
+    case "viewing":
+      return (
+        <>
+          <TipButton label="Edit" tip="Rename" onClick={onEdit}>
+            <Pencil />
+          </TipButton>
+          <TipButton label="Delete" onClick={onDelete}>
+            <Trash2 />
+          </TipButton>
+        </>
+      );
+    case "editing":
+    case "saving":
+      return (
+        <>
+          <Button
+            size="sm"
+            onClick={onSave}
+            disabled={edit.kind === "saving" || !edit.draft.trim()}
+          >
+            {edit.kind === "saving" ? "Saving..." : "Save"}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={onCancel}
+            disabled={edit.kind === "saving"}
+          >
+            Cancel
+          </Button>
+        </>
+      );
+    default: {
+      const _exhaustive: never = edit;
+      return _exhaustive;
+    }
+  }
 }

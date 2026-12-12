@@ -1,34 +1,52 @@
 "use client";
 
+import { MessageSquare, Mic } from "lucide-react";
+import { EmptyState } from "@whisper/ui/components/empty";
+import { Skeleton } from "@whisper/ui/components/skeleton";
 import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
-import { Loader2 } from "lucide-react";
 import { type Session } from "@/lib/api/types";
-import { TryAgain } from "@/components/shared/try-again";
 import { type PagedList } from "@/hooks/use-paged-list";
 import { SessionCard } from "./session-card";
 import { type ActivityTab } from "./use-activity-sessions";
 
 const EMPTY_STATES = {
   meetings: {
+    icon: <Mic />,
     title: "No meetings yet",
     description:
       "Start a meeting in the desktop app using the Listen feature to see your meeting transcripts and summaries here.",
   },
   questions: {
+    icon: <MessageSquare />,
     title: "No questions yet",
     description:
       "Ask questions in the desktop app to see your Q&A history here.",
   },
-} satisfies Record<ActivityTab, { title: string; description: string }>;
+} satisfies Record<
+  ActivityTab,
+  { icon: React.ReactNode; title: string; description: string }
+>;
 
-function EmptyState({ type }: { type: ActivityTab }) {
-  const content = EMPTY_STATES[type];
-
+function RowSkeleton() {
   return (
-    <div className="text-center bg-surface rounded-lg p-12">
-      <h3 className="text-2xl font-semibold text-ink mb-3">{content.title}</h3>
-      <p className="text-ink-subtle">{content.description}</p>
+    <div aria-hidden className="flex min-h-14 flex-col gap-2 px-3 py-2.5">
+      <Skeleton className="h-4 w-1/2" />
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-5 w-20 rounded-full" />
+        <Skeleton className="h-3 w-32" />
+      </div>
     </div>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <output className="flex flex-col p-1">
+      <span className="sr-only">Loading your activity...</span>
+      <RowSkeleton />
+      <RowSkeleton />
+      <RowSkeleton />
+    </output>
   );
 }
 
@@ -54,20 +72,16 @@ export function SessionList({
   switch (list.kind) {
     case "idle":
     case "loading":
-      return (
-        <div className="flex flex-col items-center justify-center py-16">
-          <Loader2 className="h-8 w-8 text-ink-faint animate-spin mb-4" />
-          <p className="text-ink-muted">Loading your activity...</p>
-        </div>
-      );
+      return <ListSkeleton />;
     case "failed":
       return (
-        <div className="bg-surface rounded-lg p-12">
-          <TryAgain
-            message={`Could not load your ${type}.`}
-            onRetry={onRetry}
-          />
-        </div>
+        <EmptyState
+          variant="error"
+          title={`Could not load your ${type}.`}
+          description="The Whisper desktop app did not answer."
+          headingLevel={3}
+          onRetry={onRetry}
+        />
       );
     case "ready":
     case "loadingMore":
@@ -77,26 +91,38 @@ export function SessionList({
       return _exhaustive;
     }
   }
-  if (list.items.length === 0) return <EmptyState type={type} />;
+  if (list.items.length === 0)
+    return (
+      <EmptyState
+        variant="first-use"
+        headingLevel={3}
+        {...EMPTY_STATES[type]}
+      />
+    );
 
   return (
-    <div className="space-y-4">
-      {list.items.map((session) => (
-        <SessionCard
-          key={session.id}
-          session={session}
-          onDelete={onDelete}
-          deletingId={deletingId}
-          onRenamed={onRenamed}
-        />
-      ))}
+    <div className="p-1">
+      <ul className="flex flex-col">
+        {list.items.map((session) => (
+          <SessionCard
+            key={session.id}
+            session={session}
+            onDelete={onDelete}
+            deletingId={deletingId}
+            onRenamed={onRenamed}
+          />
+        ))}
+      </ul>
       {list.kind === "loadingMore" && (
-        <div className="flex justify-center py-8">
-          <Loader2 className="h-6 w-6 text-ink-faint animate-spin" />
-        </div>
+        <output className="block">
+          <span className="sr-only">Loading more...</span>
+          <RowSkeleton />
+        </output>
       )}
       {list.nextOffset === null ? (
-        <div className="text-center py-8 text-ink-subtle text-sm">End.</div>
+        <p className="py-4 text-center text-small text-muted-foreground">
+          End.
+        </p>
       ) : (
         <LoadMoreSentinel testId={`${type}-sentinel`} onVisible={onReachEnd} />
       )}

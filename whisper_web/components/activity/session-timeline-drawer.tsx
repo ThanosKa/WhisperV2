@@ -1,19 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
 import {
   Drawer,
+  DrawerBody,
   DrawerContent,
+  DrawerDescription,
   DrawerHeader,
   DrawerTitle,
 } from "@whisper/ui/components/drawer";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@whisper/ui/components/tabs";
+import { Empty, EmptyHeader, EmptyTitle } from "@whisper/ui/components/empty";
 import {
   Select,
   SelectContent,
@@ -21,9 +17,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@whisper/ui/components/select";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@whisper/ui/components/tabs";
+import { type Transcript } from "@/lib/api/types";
 import { MessageBubble } from "./message-bubble";
 import { type QaPair } from "./qa-pairs";
-import { type Transcript } from "@/lib/api/types";
 
 type SessionTimelineDrawerProps = {
   isOpen: boolean;
@@ -32,100 +34,109 @@ type SessionTimelineDrawerProps = {
   pairs: QaPair[];
 };
 
+const ALL_SPEAKERS = "all";
+
+function NothingHere({ children }: { children: string }) {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle className="font-normal text-muted-foreground">
+          {children}
+        </EmptyTitle>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+function SpeakerFilter({
+  speakers,
+  value,
+  onChange,
+}: {
+  speakers: string[];
+  value: string;
+  onChange: (speaker: string) => void;
+}) {
+  const options = [
+    { value: ALL_SPEAKERS, label: "All speakers" },
+    ...speakers.map((speaker) => ({ value: speaker, label: speaker })),
+  ];
+  return (
+    <Select
+      items={options}
+      value={value}
+      onValueChange={(next) => onChange(next ?? ALL_SPEAKERS)}
+    >
+      <SelectTrigger aria-label="Speaker" className="w-36">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function SessionTimelineDrawer({
   isOpen,
   onClose,
   transcripts,
   pairs,
 }: SessionTimelineDrawerProps) {
-  const [speakerFilter, setSpeakerFilter] = useState<string>("all");
+  const [tab, setTab] = useState<string>("transcript");
+  const [speaker, setSpeaker] = useState<string>(ALL_SPEAKERS);
 
-  const speakerOptions = (() => {
-    const uniqueSpeakers = new Set<string>();
-    for (const transcript of transcripts) {
-      if (transcript.speaker) uniqueSpeakers.add(transcript.speaker);
-    }
-    return [
-      { value: "all", label: "All speakers" },
-      ...[...uniqueSpeakers].map((speaker) => ({
-        value: speaker,
-        label: speaker,
-      })),
-    ];
-  })();
-
-  const filteredTranscripts = (() => {
-    if (speakerFilter === "all") return transcripts;
-    return transcripts.filter(
-      (item) => item.speaker?.toLowerCase() === speakerFilter.toLowerCase(),
-    );
-  })();
+  const speakers = [
+    ...new Set(transcripts.flatMap((item) => item.speaker ?? [])),
+  ];
+  const shown =
+    speaker === ALL_SPEAKERS
+      ? transcripts
+      : transcripts.filter(
+          (item) => item.speaker?.toLowerCase() === speaker.toLowerCase(),
+        );
 
   return (
     <Drawer open={isOpen} onOpenChange={onClose} swipeDirection="right">
-      <DrawerContent className="w-full sm:w-[600px] flex flex-col gap-0 p-0">
-        <DrawerHeader className="border-b border-session-line px-6 py-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-session-ink-subtle">
-              Session
-            </p>
-            <DrawerTitle className="text-base font-semibold text-session-ink mt-1">
-              Activity Timeline
-            </DrawerTitle>
-          </div>
+      <DrawerContent className="sm:data-[swipe-direction=right]:max-w-xl">
+        <DrawerHeader>
+          <DrawerDescription>Session</DrawerDescription>
+          <DrawerTitle>Activity Timeline</DrawerTitle>
         </DrawerHeader>
 
         <Tabs
-          defaultValue="transcript"
-          className="flex flex-col flex-1 gap-0 overflow-hidden"
+          value={tab}
+          onValueChange={(next) => setTab(String(next))}
+          className="mt-3 min-h-0 flex-1 gap-0"
         >
-          <div className="border-b border-session-line px-6 flex items-center justify-between gap-4">
-            <TabsList className="bg-transparent rounded-none border-0 data-[orientation=horizontal]:border-b-0 p-0 h-auto gap-0">
-              <TabsTrigger
-                value="transcript"
-                className="rounded-none px-0 py-3 text-sm font-medium text-session-ink-muted data-active:text-session-ink mr-6"
-              >
+          <div className="flex items-center gap-3 border-b border-border px-5">
+            <TabsList className="data-[orientation=horizontal]:border-b-0">
+              <TabsTrigger value="transcript">
                 Transcript ({transcripts.length})
               </TabsTrigger>
-              <TabsTrigger
-                value="questions"
-                className="rounded-none px-0 py-3 text-sm font-medium text-session-ink-muted data-active:text-session-ink"
-              >
+              <TabsTrigger value="questions">
                 Questions ({pairs.length})
               </TabsTrigger>
             </TabsList>
-
-            <TabsContent value="transcript" className="m-0">
-              {speakerOptions.length > 1 && (
-                <Select
-                  items={speakerOptions}
-                  value={speakerFilter}
-                  onValueChange={(value) => setSpeakerFilter(value ?? "all")}
-                >
-                  <SelectTrigger className="w-[140px] h-8 text-xs border-session-line">
-                    <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {speakerOptions.map((option) => (
-                      <SelectItem
-                        key={option.value}
-                        value={option.value}
-                        className="text-xs"
-                      >
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </TabsContent>
+            {tab === "transcript" && speakers.length > 0 && (
+              <div className="ms-auto py-1.5">
+                <SpeakerFilter
+                  speakers={speakers}
+                  value={speaker}
+                  onChange={setSpeaker}
+                />
+              </div>
+            )}
           </div>
 
-          <div className="flex-1 overflow-y-auto">
-            <TabsContent value="transcript" className="m-0 p-6 space-y-3">
-              {filteredTranscripts.length > 0 ? (
-                filteredTranscripts.map((item) => (
+          <DrawerBody>
+            <TabsContent value="transcript" className="flex flex-col gap-3">
+              {shown.length > 0 ? (
+                shown.map((item) => (
                   <MessageBubble
                     key={item.id}
                     content={item.text}
@@ -135,16 +146,16 @@ export function SessionTimelineDrawer({
                   />
                 ))
               ) : (
-                <p className="text-center text-sm text-session-ink-faint py-8">
+                <NothingHere>
                   No transcript entries for this selection.
-                </p>
+                </NothingHere>
               )}
             </TabsContent>
 
-            <TabsContent value="questions" className="m-0 p-6 space-y-4">
+            <TabsContent value="questions" className="flex flex-col gap-5">
               {pairs.length > 0 ? (
                 pairs.map((entry) => (
-                  <div key={entry.question.id} className="space-y-3">
+                  <div key={entry.question.id} className="flex flex-col gap-3">
                     <MessageBubble
                       content={entry.question.content}
                       role={entry.question.role}
@@ -160,12 +171,10 @@ export function SessionTimelineDrawer({
                   </div>
                 ))
               ) : (
-                <p className="text-center text-sm text-session-ink-faint py-8">
-                  No questions asked.
-                </p>
+                <NothingHere>No questions asked.</NothingHere>
               )}
             </TabsContent>
-          </div>
+          </DrawerBody>
         </Tabs>
       </DrawerContent>
     </Drawer>

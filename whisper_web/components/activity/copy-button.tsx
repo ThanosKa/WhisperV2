@@ -2,20 +2,29 @@
 
 import { useRef, useState } from "react";
 import { Copy, Check } from "lucide-react";
-import { Button } from "@whisper/ui/components/button";
-import { cn } from "@whisper/ui/lib/cn";
 import { toast } from "@/hooks/use-toast";
+import { TipButton } from "@/components/activity/tip-button";
 
 const COPIED_MS = 2000;
 
+const LOOKS = {
+  card: { label: "Copy", className: undefined },
+  bubble: {
+    label: "Copy message",
+    className:
+      "opacity-0 transition-[background-color,scale,opacity] group-hover/msg:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100",
+  },
+} satisfies Record<string, { label: string; className: string | undefined }>;
+
 type CopyButtonProps = {
   text: string;
-  look: "card" | "bubble";
+  look: keyof typeof LOOKS;
 };
 
 export function CopyButton({ text, look }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { label, className } = LOOKS[look];
 
   const copy = async () => {
     try {
@@ -29,43 +38,14 @@ export function CopyButton({ text, look }: CopyButtonProps) {
     }
   };
 
-  const icon = copied ? (
-    <Check className="h-4 w-4" />
-  ) : (
-    <Copy className="h-4 w-4" />
+  return (
+    <TipButton
+      label={label}
+      tip={copied ? "Copied" : label}
+      onClick={() => void copy()}
+      className={className}
+    >
+      {copied ? <Check /> : <Copy />}
+    </TipButton>
   );
-
-  switch (look) {
-    case "card":
-      return (
-        <Button
-          onClick={() => void copy()}
-          variant="ghost"
-          size="sm"
-          className="h-6 w-6 p-0 text-session-ink-faint hover:text-session-ink-muted"
-        >
-          {icon}
-        </Button>
-      );
-    case "bubble":
-      return (
-        <button
-          onClick={() => void copy()}
-          className={cn(
-            "opacity-0 transition-all duration-200 p-1.5 rounded-lg shrink-0",
-            "group-hover/msg:opacity-100",
-            copied
-              ? "bg-positive-tint text-positive"
-              : "hover:bg-well text-ink-faint hover:text-ink-muted",
-          )}
-          title="Copy message"
-        >
-          {icon}
-        </button>
-      );
-    default: {
-      const _exhaustive: never = look;
-      return _exhaustive;
-    }
-  }
 }

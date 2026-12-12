@@ -41,6 +41,9 @@ func monoInt16(from sampleBuffer: CMSampleBuffer) throws -> [Int16] {
     description.mFormatFlags & kAudioFormatFlagIsFloat != 0,
     description.mBitsPerChannel == 32
   else { fail("unexpected audio format \(description)") }
+  guard description.mSampleRate == Double(outputSampleRate) else {
+    fail("asked for \(outputSampleRate) Hz audio, got \(description.mSampleRate) Hz")
+  }
 
   let frames = sampleBuffer.numSamples
   let planar = description.mFormatFlags & kAudioFormatFlagIsNonInterleaved != 0

@@ -1,6 +1,9 @@
 import type { InvokePayload } from "@/shared/ipc-channels";
 import { PCM_FORMAT, SAMPLES_PER_CHUNK } from "@/shared/pcm-format";
-import { createEchoCanceller } from "./echo-cancellation";
+import {
+  createMicEchoCanceller,
+  type MicEchoCanceller,
+} from "./echo-reference";
 import { log } from "./log";
 import { arrayBufferToBase64, base64ToFloat32, float32ToInt16 } from "./pcm";
 import pcmCollectorUrl from "./worklet/pcm-collector.ts?worker&url";
@@ -105,12 +108,12 @@ async function collectPcm({
   held,
   context,
   stream,
-  onChunk,
+  onSamples,
 }: {
   held: Held;
   context: AudioContext;
   stream: MediaStream;
-  onChunk: (chunk: Float32Array) => unknown;
+  onSamples: (samples: Float32Array) => unknown;
 }): Promise<void> {
   await context.audioWorklet.addModule(pcmCollectorUrl);
   const source = context.createMediaStreamSource(stream);
@@ -120,7 +123,6 @@ async function collectPcm({
     outputChannelCount: [1],
   });
   hold({ held, release: () => collector.disconnect() });
-  const onSamples = inChunks(onChunk);
   collector.port.onmessage = (event: MessageEvent<unknown>) => {
     if (event.data instanceof Float32Array) void onSamples(event.data);
   };
@@ -137,12 +139,10 @@ export function createAudioCapture({
 }): AudioCapture {
   let running = nothingHeld();
 
-  let latestSystemAudio: string | null = null;
+  let echo: MicEchoCanceller | null = null;
   const stopListening = window.api.events.on({
     channel: "audio:system-audio-data",
-    listener: ({ data }) => {
-      latestSystemAudio = data;
-    },
+    listener: ({ data }) => echo?.addSystemAudio(base64ToFloat32(data)),
   });
 
   async function processMicWithEchoCancellation({
@@ -152,24 +152,28 @@ export function createAudioCapture({
     held: Held;
     stream: MediaStream;
   }): Promise<void> {
-    const canceller = createEchoCanceller();
+    const canceller = createMicEchoCanceller();
+    echo = canceller;
+    hold({
+      held,
+      release: () => {
+        if (echo === canceller) echo = null;
+      },
+    });
     const context = openContext(held);
     await context.resume();
+    let hadSystemAudio = true;
     await collectPcm({
       held,
       context,
       stream,
-      onChunk: (chunk) => {
-        if (latestSystemAudio === null)
-          log.info({ message: "No system audio for the echo canceller yet" });
-        const cancelled =
-          latestSystemAudio === null
-            ? chunk
-            : canceller.cancel({
-                mic: chunk,
-                reference: base64ToFloat32(latestSystemAudio),
-              });
-        void window.api.audio.sendMicAudio(toChunk(cancelled));
+      onSamples: (samples) => {
+        const chunks = canceller.addMic(samples);
+        if (hadSystemAudio && !canceller.hasSystemAudio)
+          log.info({ message: "No system audio for the echo canceller" });
+        hadSystemAudio = canceller.hasSystemAudio;
+        for (const chunk of chunks)
+          void window.api.audio.sendMicAudio(toChunk(chunk));
       },
     });
   }
@@ -185,7 +189,9 @@ export function createAudioCapture({
       held,
       context: openContext(held),
       stream,
-      onChunk: (chunk) => window.api.audio.sendMicAudio(toChunk(chunk)),
+      onSamples: inChunks((chunk) =>
+        window.api.audio.sendMicAudio(toChunk(chunk)),
+      ),
     });
   }
 
@@ -200,7 +206,7 @@ export function createAudioCapture({
       held,
       context: openContext(held),
       stream,
-      onChunk: async (chunk) => {
+      onSamples: inChunks(async (chunk) => {
         try {
           await window.api.audio.sendSystemAudio(toChunk(chunk));
         } catch (error) {
@@ -209,7 +215,7 @@ export function createAudioCapture({
             context: { error },
           });
         }
-      },
+      }),
     });
   }
 

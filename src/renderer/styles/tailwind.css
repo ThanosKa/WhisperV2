@@ -8,26 +8,26 @@
  *   <html> carries `.dark`, so they take the preset's dark values.
  * - @whisper/ui/styles/glass.css: the glass of every window's outer shell (`data-glass`).
  * - ./theme.css: Whisper's own values. Where Kosmos uses a name, today's value sits under an
- *   `old-` form (`bg-old-border`, `rounded-old-lg`, `text-old-small`) until tickets 09 to 11
- *   replace the controls that read it.
+ *   `old-` form (`duration-(--transition-duration-old-fast)`) until the controls that read it are
+ *   gone.
  *
  * Tailwind's own colors, radii, type, shadows, easings and animations are cleared first, so
  * `bg-red-500` from Tailwind's defaults builds nothing; Kosmos then adds its names, and the
  * `@theme inline reference` block names every theme.css token for Tailwind, so a class reads it
- * by name (`bg-gray-11-a80`, `rounded-panel`, `text-old-small`, `shadow-screenshot`). `inline` makes the
+ * by name (`bg-white-a15`, `rounded-window`, `font-mono`). `inline` makes the
  * class read `var(--token)` from theme.css; `reference` keeps Tailwind from writing these names
- * into :root, where `--radius-panel: var(--radius-panel)` would replace the theme's value with a
+ * into :root, where `--radius-window: var(--radius-window)` would replace the theme's value with a
  * cycle. That block comes last, so `font-sans` (the system font) and `font-mono` (Geist Mono) are
  * Whisper's, not Kosmos's Geist Sans. Durations have no Tailwind namespace:
  * `duration-(--transition-duration-old-fast)`. Spacing, weights, line heights and letter spacing are
  * Tailwind's (DESIGN.md, Layout). tests/unit/renderer/theme.test.ts checks that every theme token
  * is named here.
  *
- * Base styles: Tailwind's preflight is not imported. The windows are drawn on the browser's own
- * defaults (button borders and fonts, `content-box` sizing, margins), and a global reset would
- * move pixels in every window. A window sets what it needs itself: `box-border` on the root, the
- * button resets (`border-none`, `p-0`, `font-sans`), and its page styles (`html, body`) in its
- * own CSS file. Do not add a global reset here.
+ * Base styles: Tailwind's preflight is not imported here. A global reset would move pixels in
+ * the windows that set their own base: the header keeps the few rules its controls need, and Ask
+ * and Listen set border-box sizing in their own CSS. Settings, Plan, the recovery toast and
+ * Screenshot import Tailwind's preflight (`tailwindcss/preflight.css` in the base layer) in their
+ * own CSS file. Moving preflight here means checking every window's pixels first.
  */
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
@@ -71,35 +71,13 @@
 }
 
 @theme inline reference {
-  /* Colors: `bg-old-warning`, `text-white-a95`, `border-white-a25` */
-  --color-old-foreground: var(--old-foreground);
+  /* Colors: `text-foreground-soft`, `border-white-a15` */
   --color-foreground-soft: var(--foreground-soft);
-  --color-old-muted-foreground: var(--old-muted-foreground);
-  --color-old-border: var(--old-border);
-  --color-old-destructive: var(--old-destructive);
-  --color-old-warning: var(--old-warning);
-  --color-white-a0: var(--white-a0);
-  --color-white-a5: var(--white-a5);
   --color-white-a15: var(--white-a15);
-  --color-white-a20: var(--white-a20);
-  --color-white-a25: var(--white-a25);
-  --color-white-a30: var(--white-a30);
-  --color-white-a40: var(--white-a40);
-  --color-white-a50: var(--white-a50);
-  --color-white-a70: var(--white-a70);
   --color-white-a80: var(--white-a80);
-  --color-white-a90: var(--white-a90);
-  --color-white-a95: var(--white-a95);
   --color-black-a15: var(--black-a15);
   --color-black: var(--black);
   --color-gray-500: var(--gray-500);
-  --color-blue-500-a50: var(--blue-500-a50);
-  --color-blue-500-a60: var(--blue-500-a60);
-  --color-blue-500-a65: var(--blue-500-a65);
-  --color-blue-500-a75: var(--blue-500-a75);
-  --color-blue-500: var(--blue-500);
-  --color-system-blue-a25: var(--system-blue-a25);
-  --color-system-blue-a60: var(--system-blue-a60);
   --color-system-blue-a80: var(--system-blue-a80);
   --color-system-blue: var(--system-blue);
   --color-green-28a745-a30: var(--green-28a745-a30);
@@ -108,10 +86,6 @@
   --color-red-500-a10: var(--red-500-a10);
   --color-red-500-a20: var(--red-500-a20);
   --color-red-500-a30: var(--red-500-a30);
-  --color-system-red-a15: var(--system-red-a15);
-  --color-system-red-a30: var(--system-red-a30);
-  --color-system-red-a40: var(--system-red-a40);
-  --color-system-red-a90: var(--system-red-a90);
   --color-syntax-comment: var(--syntax-comment);
   --color-syntax-cyan: var(--syntax-cyan);
   --color-syntax-foreground: var(--syntax-foreground);
@@ -122,35 +96,13 @@
   --color-syntax-purple: var(--syntax-purple);
   --color-syntax-yellow: var(--syntax-yellow);
 
-  /* Radii: `rounded-panel` */
-  --radius-2xs: var(--radius-2xs);
-  --radius-xs: var(--radius-xs);
-  --radius-old-sm: var(--radius-old-sm);
-  --radius-old-md: var(--radius-old-md);
+  /* Radii: `rounded-window` */
   --radius-window: var(--radius-window);
-  --radius-old-lg: var(--radius-old-lg);
-  --radius-panel: var(--radius-panel);
-  --radius-full: var(--radius-full);
-  --radius-circle: var(--radius-circle);
-
-  /* Font sizes: `text-old-small` (the size only; line heights stay in the component) */
-  --text-micro: var(--text-micro);
-  --text-label: var(--text-label);
-  --text-old-caption: var(--text-old-caption);
-  --text-old-small: var(--text-old-small);
-  --text-old-body: var(--text-old-body);
-  --text-old-lead: var(--text-old-lead);
 
   /* Font families: `font-sans` */
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-helvetica-system: var(--font-helvetica-system);
   --font-system: var(--font-system);
-
-  /* Shadows: `shadow-screenshot` */
-  --shadow-old-control: var(--shadow-old-control);
-  --shadow-screenshot: var(--shadow-screenshot);
-  --shadow-focus: var(--shadow-focus);
 
   /* Easings: `ease-css-out` */
   --ease-css: var(--ease-css);
@@ -175,7 +127,7 @@
  * `plain-button`: a <button> that draws as the <div> or link it replaced (clickable divs became
  * buttons for the a11y lint rules). The browser's button look, border, padding, font and centred
  * text are dropped, and the element inherits what a div inherits. It sits in the base layer, so any
- * utility on the same element (`flex`, `px-1`, `border-l-2`, `bg-white-a5`) still wins.
+ * utility on the same element (`flex`, `px-1`, `border-l-2`, `bg-white-a15`) still wins.
  */
 @layer base {
   .plain-button {

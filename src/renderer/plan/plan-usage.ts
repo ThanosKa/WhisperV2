@@ -1,8 +1,7 @@
 import {
-  creditLines,
-  creditsText,
-  type CreditLine,
-} from "@/renderer/shared/credits-text";
+  creditsUsage,
+  type CreditsUsage,
+} from "@/renderer/shared/credits-usage";
 import type { Credits } from "@/shared/credits";
 import type { UserState } from "@/shared/ipc-types";
 import { PLAN_LABELS, type Plan } from "@/shared/plan";
@@ -35,8 +34,7 @@ export type PlanTexts =
   | { kind: "loading" }
   | {
       kind: "shown";
-      balance: string;
-      lines: CreditLine[];
+      usage: CreditsUsage;
       plan: string | null;
       upgrade: boolean;
     };
@@ -52,11 +50,7 @@ export function planTexts({
   const { plan } = state;
   return {
     kind: "shown",
-    balance:
-      credits === null
-        ? "Your Credits balance is not available right now."
-        : creditsText(credits.balance),
-    lines: credits === null ? [] : creditLines({ credits }),
+    usage: creditsUsage({ plan, credits }),
     plan: plan === null ? null : `${PLAN_LABELS[plan.name]} plan`,
     upgrade: plan?.name === "free",
   };

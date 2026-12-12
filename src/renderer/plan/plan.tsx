@@ -1,5 +1,11 @@
+import { StatusIcon } from "@whisper/ui/components/status";
 import { useState } from "react";
-import { openBuyCredits, openPricing } from "@/renderer/shared/external-links";
+import { BusyButton } from "@/renderer/shared/busy-button";
+import { CreditsMeter } from "@/renderer/shared/credits-meter";
+import {
+  openBuyCreditsPage,
+  openPricingPage,
+} from "@/renderer/shared/external-links";
 import { useCredits } from "@/renderer/shared/hooks/use-credits";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -10,16 +16,6 @@ import {
   planTexts,
   type PlanState,
 } from "./plan-usage";
-
-const WRAPPER =
-  "relative box-border h-full min-h-15 w-full overflow-hidden rounded-panel";
-
-const LINE = "m-0 text-old-caption leading-[1.3] text-white-a70";
-
-const BUTTON =
-  "plain-button focus-ring cursor-pointer rounded-old-sm border px-2.5 py-1 font-sans text-old-caption whitespace-nowrap text-old-foreground transition-[background-color] duration-(--transition-duration-old-fast) ease-css";
-const BUTTON_PLAIN = `${BUTTON} border-old-border bg-white-a5 hover:bg-old-border`;
-const BUTTON_PRIMARY = `${BUTTON} border-blue-500-a60 bg-blue-500-a50 font-semibold hover:bg-blue-500-a65`;
 
 export function Plan() {
   const [state, setState] = useState<PlanState>(loadingPlanState);
@@ -46,59 +42,44 @@ export function Plan() {
   return (
     <div
       data-glass="solid"
-      className={WRAPPER}
+      className="flex h-full min-h-15 w-full flex-col overflow-hidden rounded-2xl px-4 py-3 font-sans text-foreground"
       onMouseEnter={() => window.api.plan.cancelHide()}
       onMouseLeave={() => window.api.plan.hide()}
     >
-      <div className="flex h-full flex-col px-4 py-3 font-helvetica-system text-old-foreground max-[320px]:px-3 max-[320px]:py-2.5">
-        {texts.kind === "loading" ? (
-          <div className={`${LINE} flex items-center gap-2`}>
-            <div className="size-3 animate-spin rounded-circle border border-white-a30 border-t-white-a80" />
-            <span>Loading…</span>
+      {texts.kind === "loading" ? (
+        <div className="flex items-center gap-2 text-caption text-muted-foreground">
+          <StatusIcon status="running" className="size-3" />
+          <span>Loading…</span>
+        </div>
+      ) : (
+        <>
+          <CreditsMeter usage={texts.usage} />
+          <div className="mt-auto flex items-center gap-1.5 pt-2">
+            {texts.plan !== null && (
+              <span className="mr-auto text-caption whitespace-nowrap text-muted-foreground">
+                {texts.plan}
+              </span>
+            )}
+            {texts.upgrade && (
+              <BusyButton
+                size="sm"
+                variant="secondary"
+                action={openPricingPage}
+              >
+                Upgrade
+              </BusyButton>
+            )}
+            <BusyButton
+              size="sm"
+              variant="primary"
+              className={texts.plan === null ? "ml-auto" : undefined}
+              action={openBuyCreditsPage}
+            >
+              Buy Credits
+            </BusyButton>
           </div>
-        ) : (
-          <>
-            <p className="m-0 mb-1 text-old-body leading-[1.4] font-medium text-old-foreground tabular-nums">
-              {texts.balance}
-            </p>
-            {texts.lines.map((line) => (
-              <p
-                key={line.label}
-                className={`${LINE} mt-1 flex justify-between gap-2 tabular-nums`}
-              >
-                <span>
-                  {line.label}
-                  {line.note !== null && (
-                    <span className="text-white-a50"> · {line.note}</span>
-                  )}
-                </span>
-                <span>{line.amount}</span>
-              </p>
-            ))}
-            <div className="mt-auto flex items-center gap-1.5 pt-2">
-              {texts.plan !== null && (
-                <span className={`${LINE} mr-auto`}>{texts.plan}</span>
-              )}
-              {texts.upgrade && (
-                <button
-                  type="button"
-                  className={BUTTON_PLAIN}
-                  onClick={openPricing}
-                >
-                  Upgrade
-                </button>
-              )}
-              <button
-                type="button"
-                className={`${BUTTON_PRIMARY} ${texts.plan === null ? "ml-auto" : ""}`}
-                onClick={openBuyCredits}
-              >
-                Buy Credits
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

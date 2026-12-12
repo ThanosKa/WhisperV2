@@ -22,17 +22,12 @@ export const FAKE_USER = {
 } as const;
 
 export const FAKE_CREDITS = {
-  balance: 1240,
-  balanceMc: 1_240_000,
+  balance: 430,
+  balanceMc: 430_000,
   heldMc: 0,
   plan: "free",
   grants: [
-    {
-      source: "plan",
-      remaining: 840,
-      remainingMc: 840_000,
-      expiresAt: "2027-01-01T12:00:00.000Z",
-    },
+    { source: "free", remaining: 30, remainingMc: 30_000, expiresAt: null },
     { source: "pack", remaining: 400, remainingMc: 400_000, expiresAt: null },
   ],
 } as const;

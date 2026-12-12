@@ -14,6 +14,16 @@ export const PLAN_LABELS = {
 
 export type Plan = { name: PlanName };
 
+export type PaidPlanName = Exclude<PlanName, "free">;
+
+export const PLAN_MONTHLY_CREDITS = {
+  pro: 999,
+  pro_plus: 2999,
+  ultra: 5999,
+} as const satisfies Record<PaidPlanName, number>;
+
+export const FREE_SIGNUP_CREDITS = 50;
+
 const ProfilePlanNameSchema = z.object({ plan: z.enum(PLAN_NAMES) });
 
 export function planOf({ profile }: { profile: unknown }): Plan | null {

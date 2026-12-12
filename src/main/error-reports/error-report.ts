@@ -110,6 +110,7 @@ export function toErrorReport({
     type: undefined,
     ...pick({ from: event, keys: EVENT_KEYS }),
   };
+  if (event.message !== undefined) report.message = scrub(event.message);
   const exceptions = event.exception?.values;
   if (exceptions !== undefined) {
     report.exception = {

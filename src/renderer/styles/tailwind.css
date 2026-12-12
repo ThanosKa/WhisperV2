@@ -90,43 +90,17 @@
   --color-white-a80: var(--white-a80);
   --color-white-a90: var(--white-a90);
   --color-white-a95: var(--white-a95);
-  --color-black-a10: var(--black-a10);
   --color-black-a15: var(--black-a15);
-  --color-black-a40: var(--black-a40);
-  --color-black-a60: var(--black-a60);
-  --color-black-a80: var(--black-a80);
-  --color-black-a90: var(--black-a90);
   --color-black: var(--black);
-  --color-gray-11-a80: var(--gray-11-a80);
-  --color-gray-11-a90: var(--gray-11-a90);
-  --color-gray-102-a30: var(--gray-102-a30);
-  --color-gray-102-a40: var(--gray-102-a40);
-  --color-gray-102: var(--gray-102);
-  --color-gray-119: var(--gray-119);
-  --color-gray-180-a80: var(--gray-180-a80);
-  --color-gray-204: var(--gray-204);
-  --color-gray-221: var(--gray-221);
   --color-gray-500: var(--gray-500);
-  --color-zinc-400: var(--zinc-400);
-  --color-blue-200: var(--blue-200);
-  --color-blue-300: var(--blue-300);
-  --color-blue-400-a20: var(--blue-400-a20);
-  --color-blue-400: var(--blue-400);
-  --color-blue-4a9eff-a10: var(--blue-4a9eff-a10);
-  --color-blue-4a9eff-a15: var(--blue-4a9eff-a15);
-  --color-blue-4a9eff: var(--blue-4a9eff);
-  --color-blue-4dabf7: var(--blue-4dabf7);
   --color-blue-500-a50: var(--blue-500-a50);
   --color-blue-500-a60: var(--blue-500-a60);
   --color-blue-500-a65: var(--blue-500-a65);
   --color-blue-500-a75: var(--blue-500-a75);
   --color-blue-500: var(--blue-500);
-  --color-blue-6bb6ff: var(--blue-6bb6ff);
-  --color-blue-74c0fc: var(--blue-74c0fc);
   --color-system-blue-a25: var(--system-blue-a25);
   --color-system-blue-a60: var(--system-blue-a60);
   --color-system-blue-a80: var(--system-blue-a80);
-  --color-system-blue-a90: var(--system-blue-a90);
   --color-system-blue: var(--system-blue);
   --color-green-28a745-a30: var(--green-28a745-a30);
   --color-green-500-a85: var(--green-500-a85);
@@ -152,52 +126,37 @@
   --radius-2xs: var(--radius-2xs);
   --radius-xs: var(--radius-xs);
   --radius-old-sm: var(--radius-old-sm);
-  --radius-control: var(--radius-control);
   --radius-old-md: var(--radius-old-md);
   --radius-window: var(--radius-window);
   --radius-old-lg: var(--radius-old-lg);
   --radius-panel: var(--radius-panel);
-  --radius-old-xl: var(--radius-old-xl);
-  --radius-old-2xl: var(--radius-old-2xl);
-  --radius-old-3xl: var(--radius-old-3xl);
   --radius-full: var(--radius-full);
   --radius-circle: var(--radius-circle);
-  --radius-icon: var(--radius-icon);
 
   /* Font sizes: `text-old-small` (the size only; line heights stay in the component) */
   --text-micro: var(--text-micro);
-  --text-tiny: var(--text-tiny);
   --text-label: var(--text-label);
   --text-old-caption: var(--text-old-caption);
   --text-old-small: var(--text-old-small);
   --text-old-body: var(--text-old-body);
-  --text-reading: var(--text-reading);
-  --text-subheading: var(--text-subheading);
   --text-old-lead: var(--text-old-lead);
-  --text-code: var(--text-code);
 
   /* Font families: `font-sans` */
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-helvetica: var(--font-helvetica);
   --font-helvetica-system: var(--font-helvetica-system);
   --font-system: var(--font-system);
-  --font-inter: var(--font-inter);
 
   /* Shadows: `shadow-screenshot` */
   --shadow-old-control: var(--shadow-old-control);
   --shadow-screenshot: var(--shadow-screenshot);
   --shadow-focus: var(--shadow-focus);
-  --shadow-outline: var(--shadow-outline);
-  --shadow-glow: var(--shadow-glow);
-  --shadow-glow-strong: var(--shadow-glow-strong);
 
   /* Easings: `ease-css-out` */
   --ease-css: var(--ease-css);
   --ease-css-out: var(--ease-css-out);
   --ease-css-in-out: var(--ease-css-in-out);
   --ease-linear: var(--ease-linear);
-  --ease-old-power3-out: var(--ease-old-power3-out);
   --ease-power4-out: var(--ease-power4-out);
   --ease-back-out: var(--ease-back-out);
   --ease-sharp: var(--ease-sharp);

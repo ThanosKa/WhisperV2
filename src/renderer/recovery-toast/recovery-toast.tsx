@@ -46,7 +46,7 @@ function ResumeSpinner() {
 }
 
 const ACTION_BUTTON =
-  "relative flex h-7 min-w-20 flex-none items-center justify-center overflow-hidden rounded-window border px-4 py-0 font-sans text-caption font-semibold uppercase tracking-[0.3px] cursor-pointer transition-all duration-(--transition-duration-fast) ease-css disabled:cursor-not-allowed disabled:opacity-60";
+  "relative flex h-7 min-w-20 flex-none items-center justify-center overflow-hidden rounded-window border px-4 py-0 font-sans text-old-caption font-semibold uppercase tracking-[0.3px] cursor-pointer transition-all duration-(--transition-duration-old-fast) ease-css disabled:cursor-not-allowed disabled:opacity-60";
 
 export function RecoveryToast() {
   const [state, dispatch] = useReducer(toastReducer, { kind: "hidden" });
@@ -93,7 +93,8 @@ export function RecoveryToast() {
 
   return (
     <div
-      className={`box-border flex h-full w-full flex-col justify-between rounded-panel border border-white-a25 bg-gray-18-a85 p-4 font-sans shadow-toast backdrop-blur-[10px] ${fadingOut ? "animate-toast-out" : "animate-toast-in"}`}
+      data-glass="solid"
+      className={`box-border flex h-full w-full flex-col justify-between rounded-panel p-4 font-sans ${fadingOut ? "animate-toast-out" : "animate-toast-in"}`}
     >
       {fadingOut && (
         <ResetAfter
@@ -103,17 +104,17 @@ export function RecoveryToast() {
       )}
       <div className="flex items-center justify-between">
         <div className="flex min-w-0 flex-1 items-center">
-          <div className="mr-2.5 h-2 w-2 shrink-0 animate-status-pulse rounded-circle bg-warning" />
+          <div className="mr-2.5 h-2 w-2 shrink-0 animate-status-pulse rounded-circle bg-old-warning" />
           <div className="min-w-0 flex-1">
-            <div className="text-small font-medium leading-[1.2] text-white-a95">
+            <div className="text-old-small font-medium leading-[1.2] text-white-a95">
               Resume session?
             </div>
-            <div className="mt-0.5 truncate text-caption text-white-a50">{`"${state.session.title || "Session"}"`}</div>
+            <div className="mt-0.5 truncate text-old-caption text-white-a50">{`"${state.session.title || "Session"}"`}</div>
           </div>
         </div>
         <button
           type="button"
-          className="flex h-5.5 w-5.5 shrink-0 cursor-pointer items-center justify-center rounded-md border-none bg-white-a5 p-0 font-sans text-lead leading-none text-white-a40 transition-all duration-(--transition-duration-base) ease-css hover:bg-border hover:text-foreground"
+          className="flex h-5.5 w-5.5 shrink-0 cursor-pointer items-center justify-center rounded-old-md border-none bg-white-a5 p-0 font-sans text-old-lead leading-none text-white-a40 transition-all duration-(--transition-duration-old-base) ease-css hover:bg-old-border hover:text-old-foreground"
           onClick={() => dispatch({ kind: "fadeOut" })}
         >
           ×
@@ -122,7 +123,7 @@ export function RecoveryToast() {
       <div className="flex justify-between gap-2">
         <button
           type="button"
-          className={`${ACTION_BUTTON} border-white-a20 bg-border enabled:hover:border-white-a30 enabled:hover:bg-white-a20 ${state.resuming ? "text-white-a70" : "text-foreground"}`}
+          className={`${ACTION_BUTTON} border-white-a20 bg-old-border enabled:hover:border-white-a30 enabled:hover:bg-white-a20 ${state.resuming ? "text-white-a70" : "text-old-foreground"}`}
           disabled={fadingOut || state.resuming}
           onClick={(event) => void resume(event)}
         >

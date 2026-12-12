@@ -15,8 +15,8 @@ body {
 }
 
 /*
- * The window's root: the stacking context the panel's glass layer sits in, and it clips what the
- * panel's shadow draws outside the window. Box sizing is set here and not for every element.
+ * The window's root: a stacking context that clips what the panel's shadow draws outside the
+ * window. Box sizing is set here and not for every element.
  */
 #root {
   display: block;
@@ -30,30 +30,11 @@ body {
 }
 
 /*
- * What Tailwind's classes cannot say plainly: the panel's glass layer, the
+ * What Tailwind's classes cannot say plainly: the
  * header's border while the thread is empty, the thread's scrollbar, the answers' markdown (its
  * elements come from the shared markdown component), and the status line's shine. Each reads only
  * theme variables.
  */
-
-/* The glass layer behind the panel: a blurred, shadowed copy of its shape */
-@utility ask-glass {
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 100%;
-    background: var(--black-a15);
-    box-shadow: var(--shadow-card);
-    border-radius: var(--radius-xl);
-    filter: blur(--spacing(2.5));
-    z-index: -1;
-  }
-}
 
 /* The thread's scrollbar: 6px wide */
 @utility ask-scrollbar {
@@ -125,10 +106,10 @@ body {
 
 .response-container .code-chrome {
   background: var(--black-a40);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-old-lg);
   margin: --spacing(2) 0;
   overflow-x: auto;
-  border: 1px solid var(--border);
+  border: 1px solid var(--old-border);
 }
 
 .response-container .code-bar {
@@ -140,19 +121,20 @@ body {
   font-size: var(--text-label);
   color: var(--white-a70);
   font-family: var(--font-mono);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--old-border);
 }
 
 .response-container .code-copy {
   all: unset;
   cursor: pointer;
   padding: --spacing(0.75) --spacing(2);
-  border-radius: var(--radius-sm);
-  background: var(--border);
-  color: var(--foreground);
+  border-radius: var(--radius-old-sm);
+  background: var(--old-border);
+  color: var(--old-foreground);
   font-size: var(--text-tiny);
   font-family: var(--font-mono);
-  transition: background-color var(--transition-duration-fast) var(--ease-css);
+  transition: background-color var(--transition-duration-old-fast)
+    var(--ease-css);
 }
 
 .response-container .code-copy:hover {
@@ -185,10 +167,10 @@ body {
 }
 
 .response-container p code {
-  background: var(--border);
+  background: var(--old-border);
   padding: --spacing(0.5) --spacing(1);
   border-radius: var(--radius-xs);
-  color: var(--foreground);
+  color: var(--old-foreground);
 }
 
 .response-container .citation-link {
@@ -198,7 +180,7 @@ body {
   vertical-align: super;
   margin: 0 --spacing(0.5);
   opacity: 0.8;
-  transition: all var(--transition-duration-base) var(--ease-css);
+  transition: all var(--transition-duration-old-base) var(--ease-css);
   font-weight: 600;
   cursor: pointer;
   display: inline-block;
@@ -226,13 +208,13 @@ body {
   top: --spacing(-8);
   right: 0;
   background: var(--white-a5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--old-border);
+  border-radius: var(--radius-old-sm);
   color: var(--zinc-400);
   font-family: var(--font-system);
   font-size: var(--text-label);
   padding: --spacing(1) --spacing(2);
-  transition: all var(--transition-duration-base) var(--ease-css);
+  transition: all var(--transition-duration-old-base) var(--ease-css);
   opacity: 0;
   z-index: 10;
 }
@@ -242,18 +224,18 @@ body {
 }
 
 .response-container .table-copy:hover {
-  background: var(--border);
-  color: var(--foreground);
+  background: var(--old-border);
+  color: var(--old-foreground);
 }
 
 .response-container .msg-content table {
   width: 100%;
   border-collapse: collapse;
   margin: 0;
-  font-size: var(--text-body);
+  font-size: var(--text-old-body);
   line-height: 1.5;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--old-border);
+  border-radius: var(--radius-old-lg);
   overflow: hidden;
   display: table;
 }
@@ -266,8 +248,8 @@ body {
   padding: --spacing(2.5) --spacing(3);
   text-align: left;
   font-weight: 600;
-  color: var(--foreground);
-  border-bottom: 1px solid var(--border);
+  color: var(--old-foreground);
+  border-bottom: 1px solid var(--old-border);
   border-right: 1px solid var(--white-a5);
 }
 
@@ -299,10 +281,10 @@ body {
   --animate-ask-dot-bounce: ask-dot-bounce var(--animation-duration-bounce)
     infinite var(--ease-css-in-out) both;
   --animate-ask-message-in: ask-message-in var(--transition-duration-enter)
-    var(--ease-power3-out);
-  --animate-ask-status-in: ask-fade-in var(--transition-duration-slow)
+    var(--ease-old-power3-out);
+  --animate-ask-status-in: ask-fade-in var(--transition-duration-old-slow)
     var(--ease-css-out);
-  --animate-ask-sources-in: ask-fade-in var(--transition-duration-reveal)
+  --animate-ask-sources-in: ask-fade-in var(--transition-duration-old-reveal)
     var(--ease-css-out);
   --animate-ask-interrupted-in: ask-fade-in var(--transition-duration-enter)
     var(--ease-css) forwards;

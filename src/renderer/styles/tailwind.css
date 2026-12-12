@@ -2,17 +2,26 @@
  * The shared Tailwind entry of the React windows. Each window's CSS file starts with
  * `@import '../styles/tailwind.css';`, then adds its page styles and its own animations.
  *
- * Values: theme.css is the one source. Tailwind's own colors, radii, type, shadows, easings and
- * animations are cleared below, so `bg-red-500` or `rounded-md` from Tailwind's defaults builds
- * nothing; the `@theme inline reference` block names every theme token for Tailwind, so a class
- * reads it by name (`bg-gray-18-a85`, `rounded-panel`, `text-small`, `shadow-toast`). `inline`
- * makes the class read `var(--token)` from theme.css; `reference` keeps Tailwind from writing
- * these names into :root, where `--radius-md: var(--radius-md)` would replace the theme's value
- * with a cycle. Durations have no Tailwind namespace: `duration-(--transition-duration-fast)`.
- * Spacing, weights, line heights and letter spacing are Tailwind's (DESIGN.md, Layout).
- * tests/unit/renderer/theme.test.ts checks that every theme token is named here.
- * A Kosmos component restyles only through these names: its `bg-background`, `rounded-lg`,
- * `text-muted-foreground` read the same tokens (DESIGN.md, Components).
+ * Values come from three files, in this order:
+ * - @whisper/ui/styles/kosmos.css: the Kosmos tokens with the Soft preset. Kosmos owns its names
+ *   (`bg-background`, `rounded-lg`, `text-body`, `shadow-card`, the durations); every window's
+ *   <html> carries `.dark`, so they take the preset's dark values.
+ * - @whisper/ui/styles/glass.css: the glass of every window's outer shell (`data-glass`).
+ * - ./theme.css: Whisper's own values. Where Kosmos uses a name, today's value sits under an
+ *   `old-` form (`bg-old-background`, `rounded-old-lg`, `text-old-small`) until tickets 09 to 11
+ *   replace the controls that read it.
+ *
+ * Tailwind's own colors, radii, type, shadows, easings and animations are cleared first, so
+ * `bg-red-500` from Tailwind's defaults builds nothing; Kosmos then adds its names, and the
+ * `@theme inline reference` block names every theme.css token for Tailwind, so a class reads it
+ * by name (`bg-gray-11-a66`, `rounded-panel`, `text-old-small`, `shadow-screenshot`). `inline` makes the
+ * class read `var(--token)` from theme.css; `reference` keeps Tailwind from writing these names
+ * into :root, where `--radius-panel: var(--radius-panel)` would replace the theme's value with a
+ * cycle. That block comes last, so `font-sans` (the system font) and `font-mono` (Geist Mono) are
+ * Whisper's, not Kosmos's Geist Sans. Durations have no Tailwind namespace:
+ * `duration-(--transition-duration-old-fast)`. Spacing, weights, line heights and letter spacing are
+ * Tailwind's (DESIGN.md, Layout). tests/unit/renderer/theme.test.ts checks that every theme token
+ * is named here.
  *
  * Base styles: Tailwind's preflight is not imported. The windows are drawn on the browser's own
  * defaults (button borders and fonts, `content-box` sizing, margins), and a global reset would
@@ -23,6 +32,10 @@
 @layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@fontsource-variable/geist-mono";
+@import "./theme-reset.css";
+@import "@whisper/ui/styles/kosmos.css";
+@import "@whisper/ui/styles/glass.css";
 @import "./theme.css";
 
 /* Classes are read from the React files and the shared components (@whisper/ui) only, not from the rest of the repo. */
@@ -30,19 +43,15 @@
 @source '../**/*.ts';
 @source '../../../packages/ui';
 
+/* `dark:` classes in Kosmos components: every window's <html> is `.dark`. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * A bare `transition` class takes these, over Kosmos's 180ms and power3 curve: the fast duration
+ * and plain `ease`, as today's controls expect. Ticket 12 drops this once no old control is left.
+ */
 @theme {
-  --color-*: initial;
-  --radius-*: initial;
-  --text-*: initial;
-  --font-*: initial;
-  --shadow-*: initial;
-  --text-shadow-*: initial;
-  --drop-shadow-*: initial;
-  --inset-shadow-*: initial;
-  --ease-*: initial;
-  --animate-*: initial;
-  /* A bare `transition` class takes these: the theme's fast duration and plain `ease`. */
-  --default-transition-duration: var(--transition-duration-fast);
+  --default-transition-duration: var(--transition-duration-old-fast);
   --default-transition-timing-function: var(--ease-css);
 }
 
@@ -62,15 +71,15 @@
 }
 
 @theme inline reference {
-  /* Colors: `bg-warning`, `text-white-a95`, `border-white-a25` */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  /* Colors: `bg-old-warning`, `text-white-a95`, `border-white-a25` */
+  --color-old-background: var(--old-background);
+  --color-old-foreground: var(--old-foreground);
   --color-foreground-soft: var(--foreground-soft);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
+  --color-old-muted-foreground: var(--old-muted-foreground);
+  --color-old-border: var(--old-border);
+  --color-old-destructive: var(--old-destructive);
+  --color-old-success: var(--old-success);
+  --color-old-warning: var(--old-warning);
   --color-white-a0: var(--white-a0);
   --color-white-a5: var(--white-a5);
   --color-white-a15: var(--white-a15);
@@ -94,7 +103,6 @@
   --color-gray-11-a75: var(--gray-11-a75);
   --color-gray-11-a80: var(--gray-11-a80);
   --color-gray-11-a90: var(--gray-11-a90);
-  --color-gray-18-a85: var(--gray-18-a85);
   --color-navy-00010b-a90: var(--navy-00010b-a90);
   --color-navy-0a0f2c-a85: var(--navy-0a0f2c-a85);
   --color-navy-11163a-a80: var(--navy-11163a-a80);
@@ -156,16 +164,16 @@
   /* Radii: `rounded-panel` */
   --radius-2xs: var(--radius-2xs);
   --radius-xs: var(--radius-xs);
-  --radius-sm: var(--radius-sm);
+  --radius-old-sm: var(--radius-old-sm);
   --radius-control: var(--radius-control);
-  --radius-md: var(--radius-md);
+  --radius-old-md: var(--radius-old-md);
   --radius-window: var(--radius-window);
-  --radius-lg: var(--radius-lg);
+  --radius-old-lg: var(--radius-old-lg);
   --radius-panel: var(--radius-panel);
-  --radius-xl: var(--radius-xl);
+  --radius-old-xl: var(--radius-old-xl);
   --radius-label: var(--radius-label);
-  --radius-2xl: var(--radius-2xl);
-  --radius-3xl: var(--radius-3xl);
+  --radius-old-2xl: var(--radius-old-2xl);
+  --radius-old-3xl: var(--radius-old-3xl);
   --radius-pill: var(--radius-pill);
   --radius-capsule: var(--radius-capsule);
   --radius-full: var(--radius-full);
@@ -173,39 +181,35 @@
   --radius-quarter: var(--radius-quarter);
   --radius-icon: var(--radius-icon);
 
-  /* Font sizes: `text-small` (the size only; line heights stay in the component) */
+  /* Font sizes: `text-old-small` (the size only; line heights stay in the component) */
   --text-micro: var(--text-micro);
   --text-tiny: var(--text-tiny);
   --text-label: var(--text-label);
-  --text-caption: var(--text-caption);
-  --text-small: var(--text-small);
-  --text-body: var(--text-body);
+  --text-old-caption: var(--text-old-caption);
+  --text-old-small: var(--text-old-small);
+  --text-old-body: var(--text-old-body);
   --text-reading: var(--text-reading);
-  --text-title: var(--text-title);
+  --text-old-title: var(--text-old-title);
   --text-subheading: var(--text-subheading);
-  --text-lead: var(--text-lead);
-  --text-heading: var(--text-heading);
-  --text-display: var(--text-display);
-  --text-hero: var(--text-hero);
+  --text-old-lead: var(--text-old-lead);
+  --text-old-heading: var(--text-old-heading);
+  --text-old-display: var(--text-old-display);
+  --text-old-hero: var(--text-old-hero);
   --text-code: var(--text-code);
 
   /* Font families: `font-sans` */
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
-  --font-mono-mac: var(--font-mono-mac);
   --font-helvetica: var(--font-helvetica);
   --font-helvetica-system: var(--font-helvetica-system);
   --font-system: var(--font-system);
   --font-inter: var(--font-inter);
 
-  /* Shadows: `shadow-toast`, and the text-shadow as `text-shadow-glow` */
-  --shadow-control: var(--shadow-control);
-  --shadow-card: var(--shadow-card);
-  --shadow-popover: var(--shadow-popover);
-  --shadow-header: var(--shadow-header);
-  --shadow-toast: var(--shadow-toast);
+  /* Shadows: `shadow-screenshot`, and the text-shadow as `text-shadow-glow` */
+  --shadow-old-control: var(--shadow-old-control);
+  --shadow-old-card: var(--shadow-old-card);
   --shadow-screenshot: var(--shadow-screenshot);
-  --shadow-lift: var(--shadow-lift);
+  --shadow-old-lift: var(--shadow-old-lift);
   --shadow-focus: var(--shadow-focus);
   --shadow-outline: var(--shadow-outline);
   --shadow-glow: var(--shadow-glow);
@@ -217,7 +221,7 @@
   --ease-css-out: var(--ease-css-out);
   --ease-css-in-out: var(--ease-css-in-out);
   --ease-linear: var(--ease-linear);
-  --ease-power3-out: var(--ease-power3-out);
+  --ease-old-power3-out: var(--ease-old-power3-out);
   --ease-power4-out: var(--ease-power4-out);
   --ease-back-out: var(--ease-back-out);
   --ease-back-in-out: var(--ease-back-in-out);

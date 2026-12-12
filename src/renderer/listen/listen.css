@@ -15,8 +15,8 @@ body {
 }
 
 /*
- * The window's root: the stacking context the panel's glass layer sits behind, and it clips what
- * the panel's shadow draws outside the window. Box sizing is set here and not for every element.
+ * The window's root: a stacking context that clips what the panel's shadow draws outside the
+ * window. Box sizing is set here and not for every element.
  */
 #root {
   display: block;
@@ -30,45 +30,9 @@ body {
 }
 
 /*
- * What Tailwind's classes cannot say plainly: the panel's gradient ring and
- * glass layer, the scrollbars, the preset select's arrow, and the listening dots' bounce. Each reads
+ * What Tailwind's classes cannot say plainly: the scrollbars, the preset select's arrow, and the listening dots' bounce. Each reads
  * only theme variables.
  */
-
-/* The panel's 1px gradient ring (a padded gradient with its content box masked out) and the glass layer behind it */
-@utility listen-panel {
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: var(--radius-xl);
-    padding: --spacing(0.25);
-    background: linear-gradient(
-      169deg,
-      var(--white-a15) 0%,
-      var(--border) 50%,
-      var(--white-a15) 100%
-    );
-    -webkit-mask:
-      linear-gradient(var(--foreground) 0 0) content-box,
-      linear-gradient(var(--foreground) 0 0);
-    -webkit-mask-composite: destination-out;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    background: var(--black-a15);
-    box-shadow: var(--shadow-card);
-    border-radius: var(--radius-xl);
-    z-index: -1;
-  }
-}
 
 /* The transcript's and the insights' scrollbar: 8px wide */
 @utility listen-scrollbar {
@@ -77,11 +41,11 @@ body {
   }
   &::-webkit-scrollbar-track {
     background: var(--black-a10);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-old-sm);
   }
   &::-webkit-scrollbar-thumb {
     background: var(--white-a30);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-old-sm);
   }
   &::-webkit-scrollbar-thumb:hover {
     background: var(--white-a50);
@@ -118,7 +82,7 @@ body {
 @theme {
   --animate-listen-bounce: listen-bounce var(--animation-duration-bounce)
     var(--ease-css-in-out) infinite;
-  --animate-listen-fade-in: listen-fade-in var(--transition-duration-reveal)
+  --animate-listen-fade-in: listen-fade-in var(--transition-duration-old-reveal)
     var(--ease-css-in-out) forwards;
 
   @keyframes listen-bounce {

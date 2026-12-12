@@ -42,11 +42,10 @@ import {
   StatusLine,
 } from "./ask-thread";
 
-const PANEL =
-  "ask-glass relative box-border flex h-full w-full flex-col rounded-md border border-white-a40 bg-background backdrop-blur-[25px]";
+const PANEL = "relative box-border flex h-full w-full flex-col rounded-old-md";
 
 const THREAD =
-  "response-container ask-scrollbar relative max-h-125 min-h-0 flex-1 overflow-y-auto bg-transparent p-4 pl-12 text-body leading-[1.6] select-text";
+  "response-container ask-scrollbar relative max-h-125 min-h-0 flex-1 overflow-y-auto bg-transparent p-4 pl-12 text-old-body leading-[1.6] select-text";
 
 const ANALYZE_MS = 800;
 const COPIED_FOR_MS = 1500;
@@ -296,7 +295,7 @@ export function AskWindow() {
   };
 
   return (
-    <div className="block h-full w-full cursor-default font-system text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
+    <div className="block h-full w-full cursor-default font-system text-old-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
       <RunOnMount key={objectKey({ object: state })} run={runStateEffects} />
       {state.analyzing !== null && (
         <ResetAfter
@@ -308,7 +307,7 @@ export function AskWindow() {
       {copied && (
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}
-      <div ref={panel} className={PANEL}>
+      <div ref={panel} data-glass="shell" className={PANEL}>
         <AskHeader
           visible={showsResponse}
           header={askHeader({ state })}

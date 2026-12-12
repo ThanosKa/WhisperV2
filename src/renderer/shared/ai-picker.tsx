@@ -64,7 +64,7 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
 }
 
 const CHIP =
-  "plain-button focus-ring flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-white-a15 bg-white-a5 px-2 font-sans text-caption font-medium whitespace-nowrap text-white-a90 transition-[background-color] duration-(--transition-duration-fast) ease-css hover:bg-border aria-disabled:cursor-default aria-disabled:text-white-a50 aria-disabled:hover:bg-white-a5";
+  "plain-button focus-ring flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-old-sm border border-white-a15 bg-white-a5 px-2 font-sans text-old-caption font-medium whitespace-nowrap text-white-a90 transition-[background-color] duration-(--transition-duration-old-fast) ease-css hover:bg-old-border aria-disabled:cursor-default aria-disabled:text-white-a50 aria-disabled:hover:bg-white-a5";
 
 export function AiChoiceButton({
   picker,
@@ -103,17 +103,17 @@ export function AiChoiceButton({
 }
 
 const OPTION =
-  "relative flex w-full cursor-pointer items-start gap-2 rounded-xs border px-2 py-1.5 text-left transition-[background-color,border-color] duration-(--transition-duration-fast) ease-css has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-system-blue-a80";
+  "relative flex w-full cursor-pointer items-start gap-2 rounded-xs border px-2 py-1.5 text-left transition-[background-color,border-color] duration-(--transition-duration-old-fast) ease-css has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-system-blue-a80";
 const OPTION_PICKED = "border-system-blue-a60 bg-system-blue-a25";
 const OPTION_IDLE =
-  "border-white-a0 bg-white-a5 hover:border-border hover:bg-border";
+  "border-white-a0 bg-white-a5 hover:border-old-border hover:bg-old-border";
 const OPTION_LOCKED = "cursor-default border-white-a0 bg-white-a5";
 
 const UPGRADE =
-  "plain-button focus-ring relative shrink-0 cursor-pointer rounded-xs border border-border bg-white-a5 px-1.5 py-0.5 text-label font-semibold text-foreground transition-[background-color] duration-(--transition-duration-fast) ease-css hover:bg-border";
+  "plain-button focus-ring relative shrink-0 cursor-pointer rounded-xs border border-old-border bg-white-a5 px-1.5 py-0.5 text-label font-semibold text-old-foreground transition-[background-color] duration-(--transition-duration-old-fast) ease-css hover:bg-old-border";
 
 const EFFORT =
-  "cursor-pointer rounded-xs border px-2 py-1 text-label font-medium whitespace-nowrap text-foreground transition-[background-color,border-color] duration-(--transition-duration-fast) ease-css has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-system-blue-a80";
+  "cursor-pointer rounded-xs border px-2 py-1 text-label font-medium whitespace-nowrap text-old-foreground transition-[background-color,border-color] duration-(--transition-duration-old-fast) ease-css has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-system-blue-a80";
 
 export function AiChoicePanel({
   picker,
@@ -128,7 +128,7 @@ export function AiChoicePanel({
   if (state.kind === "loading") return null;
   if (state.kind === "failed")
     return (
-      <p className="m-0 text-caption text-white-a70">
+      <p className="m-0 text-old-caption text-white-a70">
         {askFailureNotice(state.code).text}
       </p>
     );
@@ -164,7 +164,7 @@ export function AiChoicePanel({
               />
               <span className="pointer-events-none flex min-w-0 flex-1 flex-col gap-0.5">
                 <span
-                  className={`flex items-center gap-1 text-caption font-medium ${option.locked ? "text-white-a50" : "text-foreground"}`}
+                  className={`flex items-center gap-1 text-old-caption font-medium ${option.locked ? "text-white-a50" : "text-old-foreground"}`}
                 >
                   {option.locked && <LockIcon />}
                   {option.label}
@@ -218,12 +218,12 @@ export function AiChoicePanel({
           })}
         </div>
         {maxWarning && (
-          <p className="m-0 text-label text-warning">{maxWarning}</p>
+          <p className="m-0 text-label text-old-warning">{maxWarning}</p>
         )}
       </div>
 
       {state.saveFailed && (
-        <p className="m-0 text-label text-destructive">
+        <p className="m-0 text-label text-old-destructive">
           Could not save your choice. Try again.
         </p>
       )}
@@ -256,7 +256,7 @@ function ChevronIcon({ open }: { open: boolean }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      className={`size-3 shrink-0 transition-transform duration-(--transition-duration-fast) ease-css ${open ? "rotate-180" : ""}`}
+      className={`size-3 shrink-0 transition-transform duration-(--transition-duration-old-fast) ease-css ${open ? "rotate-180" : ""}`}
       width="12"
       height="12"
       viewBox="0 0 24 24"

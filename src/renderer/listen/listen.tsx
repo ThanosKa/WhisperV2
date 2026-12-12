@@ -40,25 +40,25 @@ import {
 import { useAudioCapture } from "./use-audio-capture";
 
 const PANEL =
-  "relative box-border flex h-auto max-h-125 min-h-62.5 w-full flex-col overflow-hidden rounded-xl border border-white-a40 bg-gray-11-a66 text-foreground listen-panel";
+  "relative box-border flex h-auto max-h-125 min-h-62.5 w-full flex-col overflow-hidden rounded-old-xl text-old-foreground";
 
 const BAR =
-  "relative z-1 box-border flex min-h-8 w-full shrink-0 items-center justify-between border-b border-border px-4 py-1.5";
+  "relative z-1 box-border flex min-h-8 w-full shrink-0 items-center justify-between border-b border-old-border px-4 py-1.5";
 
 const PRESET_SELECT =
-  "h-6 min-w-30 cursor-pointer appearance-none rounded-control border border-white-a20 bg-gray-11-a80 py-1 pr-6 pl-2 font-helvetica text-label font-medium text-white-a90 outline-none transition-all listen-chevron hover:border-white-a30 hover:bg-gray-11-a90 hover:text-foreground focus:border-white-a40 focus:shadow-outline";
+  "h-6 min-w-30 cursor-pointer appearance-none rounded-control border border-white-a20 bg-gray-11-a80 py-1 pr-6 pl-2 font-helvetica text-label font-medium text-white-a90 outline-none transition-all listen-chevron hover:border-white-a30 hover:bg-gray-11-a90 hover:text-old-foreground focus:border-white-a40 focus:shadow-outline";
 
 const PRESET_OPTION =
-  "bg-black-a90 p-2 font-helvetica text-label text-white-a90 hover:bg-border hover:text-foreground focus:bg-border focus:text-foreground";
+  "bg-black-a90 p-2 font-helvetica text-label text-white-a90 hover:bg-old-border hover:text-old-foreground focus:bg-old-border focus:text-old-foreground";
 
 const TOGGLE =
-  "flex h-6 cursor-pointer items-center justify-center gap-1.25 rounded-control border-none bg-transparent px-2 py-1 font-helvetica-system text-label font-medium whitespace-nowrap text-white-a90 shadow-none outline-none transition-[background-color] hover:bg-border";
+  "flex h-6 cursor-pointer items-center justify-center gap-1.25 rounded-control border-none bg-transparent px-2 py-1 font-helvetica-system text-label font-medium whitespace-nowrap text-white-a90 shadow-none outline-none transition-[background-color] hover:bg-old-border";
 
 const COPY_BUTTON =
   "relative flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xs border-none bg-transparent p-1 font-helvetica-system text-white-a90 shadow-none outline-none transition-[background-color] hover:bg-white-a15";
 
 const COPY_ICON =
-  "absolute top-1/2 left-1/2 -translate-1/2 transition-[opacity,scale] duration-(--transition-duration-base) ease-css-in-out";
+  "absolute top-1/2 left-1/2 -translate-1/2 transition-[opacity,scale] duration-(--transition-duration-old-base) ease-css-in-out";
 
 const DOT = "size-1 animate-listen-bounce rounded-circle bg-white-a90";
 
@@ -355,9 +355,9 @@ export function ListenWindow() {
       {copied && (
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}
-      <div ref={panel} className={PANEL}>
+      <div ref={panel} data-glass="shell" className={PANEL}>
         <div ref={topBar} className={BAR}>
-          <div className="relative max-w-50 min-w-0 flex-1 overflow-hidden font-helvetica text-small font-medium whitespace-nowrap text-foreground">
+          <div className="relative max-w-50 min-w-0 flex-1 overflow-hidden font-helvetica text-old-small font-medium whitespace-nowrap text-old-foreground">
             <span className="bar-left-text-content inline-block">
               {barTitle({ isHovering, viewMode, elapsed })}
             </span>

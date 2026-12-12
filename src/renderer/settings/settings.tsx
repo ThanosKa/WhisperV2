@@ -29,17 +29,16 @@ const SHORTCUT_NAMES = [
 const NO_DISPLAYS: DisplayList = { currentDisplayId: null, displays: [] };
 
 const CONTAINER =
-  "relative z-1000 box-border flex w-60 max-h-[max(calc(var(--spacing)*75),100vh)] cursor-default flex-col overflow-y-auto rounded-lg border border-white-a40 bg-black-a80 p-3 font-sans text-foreground backdrop-blur-[12px] select-none " +
-  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-xs [&::-webkit-scrollbar-thumb]:bg-white-a20 [&::-webkit-scrollbar-thumb:hover]:bg-white-a30 [&::-webkit-scrollbar-track]:rounded-xs [&::-webkit-scrollbar-track]:bg-white-a5 " +
-  "before:absolute before:inset-0 before:-z-10 before:size-full before:rounded-xl before:bg-black-a15 before:shadow-card before:blur-[10px] before:content-['']";
+  "relative z-1000 box-border flex w-60 max-h-[max(calc(var(--spacing)*75),100vh)] cursor-default flex-col overflow-y-auto rounded-old-lg p-3 font-sans text-old-foreground select-none " +
+  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-xs [&::-webkit-scrollbar-thumb]:bg-white-a20 [&::-webkit-scrollbar-thumb:hover]:bg-white-a30 [&::-webkit-scrollbar-track]:rounded-xs [&::-webkit-scrollbar-track]:bg-white-a5";
 
 const BUTTON =
-  "focus-ring flex cursor-pointer items-center justify-center rounded-sm border px-2.5 py-1.25 font-sans text-caption font-normal whitespace-nowrap text-foreground transition-all active:translate-y-px";
-const BUTTON_PLAIN = `${BUTTON} border-border bg-white-a5 hover:border-white-a20 hover:bg-border`;
+  "focus-ring flex cursor-pointer items-center justify-center rounded-old-sm border px-2.5 py-1.25 font-sans text-old-caption font-normal whitespace-nowrap text-old-foreground transition-all active:translate-y-px";
+const BUTTON_PLAIN = `${BUTTON} border-old-border bg-white-a5 hover:border-white-a20 hover:bg-old-border`;
 const BUTTON_PRIMARY = `${BUTTON} border-blue-500-a60 bg-blue-500-a50 font-semibold hover:border-blue-500-a75 hover:bg-blue-500-a65`;
 
 const SHORTCUT_KEY =
-  "box-content flex h-4 min-w-4 items-center justify-center rounded-sm bg-white-a5 px-2 py-0.5 text-label leading-none font-medium text-foreground transition-all hover:bg-border";
+  "box-content flex h-4 min-w-4 items-center justify-center rounded-old-sm bg-white-a5 px-2 py-0.5 text-label leading-none font-medium text-old-foreground transition-all hover:bg-old-border";
 
 const isMac = navigator.userAgent.includes("Mac");
 
@@ -156,8 +155,8 @@ export function Settings() {
 
   if (loading) {
     return (
-      <div className={CONTAINER}>
-        <div className="flex items-center justify-center p-5 text-caption text-white-a70">
+      <div data-glass="solid" className={CONTAINER}>
+        <div className="flex items-center justify-center p-5 text-old-caption text-white-a70">
           <div className="mr-1.5 size-3 animate-spin rounded-circle border border-white-a20 border-t-white-a80" />
           <span>Loading…</span>
         </div>
@@ -167,6 +166,7 @@ export function Settings() {
 
   return (
     <div
+      data-glass="solid"
       className={CONTAINER}
       onMouseEnter={() => {
         window.api.settings.show();
@@ -174,22 +174,22 @@ export function Settings() {
       }}
       onMouseLeave={() => window.api.settings.hide()}
     >
-      <div className="relative z-1 flex items-start justify-between border-b border-border pb-1.5">
+      <div className="relative z-1 flex items-start justify-between border-b border-old-border pb-1.5">
         <div>
-          <h1 className="m-0 mb-1 text-caption font-medium text-foreground">
+          <h1 className="m-0 mb-1 text-old-caption font-medium text-old-foreground">
             Whisper
           </h1>
-          <div className="m-0 text-caption text-white-a70">
+          <div className="m-0 text-old-caption text-white-a70">
             {accountLabel({ account })}
           </div>
         </div>
       </div>
 
       {account.kind === "signed-in" && (
-        <div className="flex flex-col gap-1 border-b border-border py-2">
-          <div className="flex items-baseline justify-between text-caption">
-            <span className="font-medium text-foreground">Credits</span>
-            <span className="font-medium text-foreground tabular-nums">
+        <div className="flex flex-col gap-1 border-b border-old-border py-2">
+          <div className="flex items-baseline justify-between text-old-caption">
+            <span className="font-medium text-old-foreground">Credits</span>
+            <span className="font-medium text-old-foreground tabular-nums">
               {credits === null
                 ? "Not available"
                 : creditsText(credits.balance)}
@@ -222,9 +222,9 @@ export function Settings() {
 
       {account.kind === "signed-in" &&
         listenPicker.state.kind !== "loading" && (
-          <div className="flex flex-col gap-1.5 border-b border-border py-2">
+          <div className="flex flex-col gap-1.5 border-b border-old-border py-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-caption font-medium text-foreground">
+              <span className="text-old-caption font-medium text-old-foreground">
                 Listen model
               </span>
               <AiChoiceButton
@@ -245,7 +245,7 @@ export function Settings() {
         className={`flex items-center justify-between py-2 transition-all ${contentProtection ? "opacity-100" : "opacity-50"}`}
       >
         <div
-          className={`mr-2 pt-0 opacity-100 transition-opacity duration-(--transition-duration-slow)`}
+          className={`mr-2 pt-0 opacity-100 transition-opacity duration-(--transition-duration-old-slow)`}
         >
           <svg
             className="size-4"
@@ -259,7 +259,7 @@ export function Settings() {
             />
           </svg>
         </div>
-        <span className="flex-1 text-caption font-medium text-foreground">
+        <span className="flex-1 text-old-caption font-medium text-old-foreground">
           Stealth Mode
         </span>
         <button
@@ -267,11 +267,11 @@ export function Settings() {
           role="switch"
           aria-checked={contentProtection}
           aria-label="Stealth Mode"
-          className={`plain-button relative block h-4 w-8 shrink-0 cursor-pointer rounded-full transition-all duration-(--transition-duration-base) ${contentProtection ? "bg-blue-500" : "bg-white-a20"}`}
+          className={`plain-button relative block h-4 w-8 shrink-0 cursor-pointer rounded-full transition-all duration-(--transition-duration-old-base) ${contentProtection ? "bg-blue-500" : "bg-white-a20"}`}
           onClick={toggleStealthMode}
         >
           <span
-            className={`absolute top-0.5 left-0.5 size-3 rounded-circle bg-foreground shadow-control transition-transform duration-(--transition-duration-base) ${contentProtection ? "translate-x-4" : ""}`}
+            className={`absolute top-0.5 left-0.5 size-3 rounded-circle bg-old-foreground shadow-old-control transition-transform duration-(--transition-duration-old-base) ${contentProtection ? "translate-x-4" : ""}`}
           />
         </button>
       </div>
@@ -281,7 +281,7 @@ export function Settings() {
         {SHORTCUT_NAMES.map(({ name, action }) => (
           <div
             key={action}
-            className="flex items-center justify-between py-1 text-caption text-foreground"
+            className="flex items-center justify-between py-1 text-old-caption text-old-foreground"
           >
             <span className="font-light">{name}</span>
             <div className="flex items-center gap-0.75">
@@ -296,9 +296,9 @@ export function Settings() {
       </div>
 
       {displayList.displays.length > 1 && (
-        <div className="border-t border-border py-1.5">
+        <div className="border-t border-old-border py-1.5">
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-caption font-medium text-foreground">
+            <span className="text-old-caption font-medium text-old-foreground">
               Monitor display
             </span>
           </div>
@@ -310,11 +310,11 @@ export function Settings() {
                   type="button"
                   key={display.id}
                   aria-pressed={selected}
-                  className={`plain-button flex cursor-pointer items-center text-left justify-between rounded-xs border px-1.5 py-1 text-label transition-all ${selected ? "border-system-blue-a60 bg-system-blue-a25 shadow-focus" : "border-white-a0 bg-white-a5 hover:border-border hover:bg-border"}`}
+                  className={`plain-button flex cursor-pointer items-center text-left justify-between rounded-xs border px-1.5 py-1 text-label transition-all ${selected ? "border-system-blue-a60 bg-system-blue-a25 shadow-focus" : "border-white-a0 bg-white-a5 hover:border-old-border hover:bg-old-border"}`}
                   onClick={() => selectDisplay(display.id)}
                 >
                   <span
-                    className={`flex-1 truncate text-foreground ${selected ? "font-medium" : "font-light"}`}
+                    className={`flex-1 truncate text-old-foreground ${selected ? "font-medium" : "font-light"}`}
                   >
                     {display.name}
                   </span>
@@ -330,7 +330,7 @@ export function Settings() {
         </div>
       )}
 
-      <div className="relative z-1 flex flex-1 flex-col gap-1 border-t border-border pt-1.5">
+      <div className="relative z-1 flex flex-1 flex-col gap-1 border-t border-old-border pt-1.5">
         <button
           className={`${BUTTON_PLAIN} w-full`}
           onClick={() =>
@@ -377,7 +377,7 @@ export function Settings() {
                   {THINKING_DOT_DELAYS_S.map((delay) => (
                     <div
                       key={delay}
-                      className="size-1 animate-thinking-pulse rounded-circle bg-muted-foreground"
+                      className="size-1 animate-thinking-pulse rounded-circle bg-old-muted-foreground"
                       style={{ animationDelay: `${delay}s` }}
                     />
                   ))}
@@ -436,10 +436,10 @@ export function Settings() {
             <span>Update &amp; Restart</span>
           </button>
         ) : (
-          <div className="version-info m-0 mt-4 text-center text-caption text-white-a70">
+          <div className="version-info m-0 mt-4 text-center text-old-caption text-white-a70">
             Version {appVersion || "Loading…"}
             {updateStatus === "failed" && (
-              <span className="text-destructive"> · Update failed</span>
+              <span className="text-old-destructive"> · Update failed</span>
             )}
           </div>
         )}

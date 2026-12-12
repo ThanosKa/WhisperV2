@@ -21,7 +21,7 @@ export function ScreenshotIndicator({
 
   return (
     <div
-      className="screenshot-indicator mt-1 block cursor-pointer py-0.5 text-right text-label text-muted-foreground transition-[color] hover:text-white-a90"
+      className="screenshot-indicator mt-1 block cursor-pointer py-0.5 text-right text-label text-old-muted-foreground transition-[color] hover:text-white-a90"
       onMouseEnter={showPreview}
       onMouseLeave={() => window.api.screenshot.hide()}
     >

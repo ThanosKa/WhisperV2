@@ -1,6 +1,6 @@
 # 10: Ask and Listen
 
-Status: claimed
+Status: done
 Type: task
 **Model:** Opus (the two windows used during a call, where streaming answers and live transcript must stay smooth)
 Blocked by: 08

@@ -1,6 +1,6 @@
 # 11: Settings, Plan menu, recovery toast and screenshot
 
-Status: claimed
+Status: done
 Type: task
 **Model:** Opus (four windows with their own sizes, and the AI picker and the usage meter carry state)
 Blocked by: 08

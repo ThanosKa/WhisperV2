@@ -25,13 +25,13 @@ They land in `prototypes/kosmos/screenshots/` as `<n>-<preset>-<window>.png`.
 
 ### Component catalog
 
-`http://127.0.0.1:5199/catalog.html` (linked from the scene's bottom-right corner) shows every Kosmos component the migration uses, in Soft only, in three columns: Desktop (Soft dark on today's glass over the blurred call), Dashboard (Soft, with a light and dark switch) and Site (Kosmos with WhisperAPP colors under `.site-scope`). A dashed cell means that app does not use the component. The "Agent UI for Ask" group marks each agent component Fits or Does not fit. The Transparency slider (`glass.ts`, also in the scene's Settings window) sets `--glass-opacity` from 0 to 100, step 5, today 55.
+`http://127.0.0.1:5199/catalog.html` (linked from the scene's bottom-right corner) shows every Kosmos component the migration uses, in Soft only, in three columns: Desktop (Soft dark on today's glass over the blurred call), Dashboard (Soft, with a light and dark switch) and Site (Kosmos with WhisperAPP colors under `.site-scope`). A dashed cell means that app does not use the component. The "Agent UI for Ask" group marks each agent component Fits or Does not fit; Ask answers show the model with its version and never show feedback thumbs, the composer has the memory ring (fake numbers) and the AI picker has the five efforts. The "Whisper's icons" group lists every icon each app draws, where it is used, and which ones the two apps share or draw differently (`catalog/whisper-icons.tsx` holds them; desktop cells use them in place of lucide). The "Desktop app, window by window" group walks First run, the header, Listen, transcript, insights, failure notices, the plan window, the recovery toast, the screenshot preview and Settings; each note names the real file it mirrors. The Transparency slider (`glass.ts`, also in the scene's Settings window) sets `--glass-opacity` from 0 to 100, step 5, today 55.
 
 ```sh
 NODE_PATH=../../node_modules nice -n 10 node scripts/catalog-screens.mjs
 ```
 
-It clicks every control, fails on any console error or warning or any step that does not do what it should, measures text contrast on the glass at 0, 55 and 100%, and saves each section to `screenshots/catalog/<nn>-<id>[-state].png`. Popups find their column through `lib/portal-container.ts`: each column renders its own portal root with its own scope, and the popup wrappers fall back to it.
+It clicks every control (the steps of the newer sections live in `scripts/steps/*.mjs`; `STEPS=ask,icons` runs only those and writes to a temp folder), fails on any console error or warning or any step that does not do what it should, measures text contrast on the glass at 0, 55 and 100%, and saves each section to `screenshots/catalog/<nn>-<id>[-state].png`. Popups find their column through `lib/portal-container.ts`: each column renders its own portal root with its own scope, and the popup wrappers fall back to it.
 
 ## Steps
 

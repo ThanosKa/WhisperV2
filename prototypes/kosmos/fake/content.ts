@@ -146,14 +146,25 @@ From the call so far, the strongest angle is **time to close**: Maya owns the 9 
 - Offer the **SOC 2 report** before she asks again.`;
 }
 
-export const listenModels = [
-  { value: "soniox-realtime", label: "Realtime (fast)" },
-  { value: "soniox-accurate", label: "Accurate" },
-  { value: "soniox-multilingual", label: "Multilingual" },
+// The four models and their texts, from src/shared/agent-contract.ts (AI_MODELS). `free` is
+// WhisperAPP's freeAllowed: the free plan locks Fable and Opus. Ask and Listen pick from the same list.
+export const aiModels = [
+  { value: "fable", label: "Fable 5.2", description: "The most capable model, for the hardest questions.", free: false },
+  { value: "opus", label: "Opus 5.5", description: "Deep reasoning for complex questions and long calls.", free: false },
+  { value: "sonnet", label: "Sonnet 5.5", description: "Strong answers at a balanced speed and cost.", free: true },
+  { value: "haiku", label: "Haiku 5.5", description: "The fastest and cheapest, for quick help during a call.", free: true },
 ];
+export const askModels = aiModels;
+export const listenModels = aiModels;
 
-export const askModels = [
-  { value: "sonnet", label: "Claude Sonnet" },
-  { value: "haiku", label: "Claude Haiku" },
-  { value: "opus", label: "Claude Opus" },
-];
+// EFFORTS and EFFORT_LABELS from src/shared/agent-contract.ts; the chip drops the "(Recommended)".
+export const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
+export type Effort = (typeof efforts)[number];
+export const effortLabels: Record<Effort, string> = {
+  low: "Low",
+  medium: "Medium (Recommended)",
+  high: "High",
+  xhigh: "Extra",
+  max: "Max",
+};
+export const maxEffortWarning = "Max uses far more Credits.";

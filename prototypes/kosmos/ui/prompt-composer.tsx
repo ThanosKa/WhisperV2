@@ -80,8 +80,14 @@ type PromptComposerProps = {
   effort?: ModelEffort;
   defaultEffort?: ModelEffort;
   onEffortChange?: (effort: ModelEffort) => void;
-  /** What fills the model's context window. Without it the usage meter is hidden. */
-  context?: { limit: number; breakdown: UsageBreakdownRow[] };
+  /** Prototype addition: the text of each effort segment in the model menu. */
+  effortLabels?: Partial<Record<ModelEffort, string>>;
+  /** Prototype addition: locks the model menu and says why. */
+  modelLockedReason?: string;
+  modelLockIcon?: React.ReactNode;
+  /** What fills the model's context window. Without it the usage meter is hidden.
+   *  Prototype additions: `tooltip` replaces the ring's numeric tooltip, `action` sits after the ring. */
+  context?: { limit: number; breakdown: UsageBreakdownRow[]; tooltip?: string; action?: React.ReactNode };
   disabled?: boolean;
   /** Shown under the composer while disabled. */
   disabledReason?: string;
@@ -146,6 +152,9 @@ function PromptComposer({
   effort,
   defaultEffort,
   onEffortChange,
+  effortLabels,
+  modelLockedReason,
+  modelLockIcon,
   context,
   disabled,
   disabledReason,
@@ -351,6 +360,9 @@ function PromptComposer({
                   efforts={efforts}
                   effort={currentEffort}
                   onEffortChange={setEffort}
+                  effortLabels={effortLabels}
+                  lockedReason={modelLockedReason}
+                  lockIcon={modelLockIcon}
                   disabled={disabled}
                   className="shrink"
                 />
@@ -359,8 +371,10 @@ function PromptComposer({
                 <UsageMeter
                   breakdown={context.breakdown}
                   limit={context.limit}
+                  tooltip={context.tooltip}
                 />
               ) : null}
+              {context?.action}
             </div>
             <Tooltip>
               <TooltipTrigger

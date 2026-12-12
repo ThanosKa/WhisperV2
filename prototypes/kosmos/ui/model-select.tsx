@@ -17,7 +17,9 @@ import {
   SegmentedControlItem,
 } from "@proto/ui/segmented-control";
 
-type ModelEffort = "low" | "medium" | "high";
+// Prototype change: Kosmos offers low, medium and high. Whisper's contract (src/shared/agent-contract.ts
+// EFFORTS) adds xhigh and max, so the type and labels carry all five.
+type ModelEffort = "low" | "medium" | "high" | "xhigh" | "max";
 
 type ModelOption = {
   id: string;
@@ -33,6 +35,8 @@ const modelEffortLabels: Record<ModelEffort, string> = {
   low: "Low",
   medium: "Medium",
   high: "High",
+  xhigh: "Extra",
+  max: "Max",
 };
 
 function useControllableState<Value>({
@@ -63,11 +67,17 @@ type ModelSelectButtonProps = Omit<
   model?: ModelOption;
   /** The chosen effort, shown after the name. Leave it out when the model offers none. */
   effort?: ModelEffort;
+  /** Prototype addition: why the choice is locked. Shows a lock in place of the chevron, says why on hover and to screen readers. */
+  lockedReason?: string;
+  /** Prototype addition: the app's own lock icon. */
+  lockIcon?: React.ReactNode;
 };
 
 function ModelSelectButton({
   model,
   effort,
+  lockedReason,
+  lockIcon,
   variant = "ghost",
   size = "md",
   className,
@@ -82,9 +92,11 @@ function ModelSelectButton({
         "relative max-w-full min-w-0 gap-1 px-2 text-muted-foreground transition-[background-color,color,scale] hover:not-data-disabled:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground",
         className,
       )}
+      title={lockedReason}
       {...props}
     >
-      <span title={model?.name} className="relative truncate">
+      {lockedReason ? lockIcon : null}
+      <span title={lockedReason ? undefined : model?.name} className="relative truncate">
         <span className="sr-only">Model: </span>
         {model?.name ?? "Choose a model"}
         {effort ? <span className="sr-only">,</span> : null}
@@ -96,7 +108,11 @@ function ModelSelectButton({
           <span className="sr-only"> effort</span>
         </span>
       ) : null}
-      <ChevronDown aria-hidden className="size-3 text-current" />
+      {lockedReason ? (
+        <span className="sr-only">, {lockedReason}</span>
+      ) : (
+        <ChevronDown aria-hidden className="size-3 text-current" />
+      )}
     </Button>
   );
 }
@@ -119,11 +135,14 @@ type ModelSelectEffortProps = Omit<React.ComponentProps<"div">, "onChange"> & {
   available?: ModelEffort[];
   value?: ModelEffort;
   onValueChange?: (effort: ModelEffort) => void;
+  /** The text of each segment. Defaults to `modelEffortLabels`. Prototype addition, for Whisper's EFFORT_LABELS. */
+  labels?: Partial<Record<ModelEffort, string>>;
 };
 
 function ModelSelectEffort({
   efforts,
   available = efforts,
+  labels,
   value,
   onValueChange,
   className,
@@ -162,7 +181,7 @@ function ModelSelectEffort({
             value={option}
             disabled={!available.includes(option)}
           >
-            {modelEffortLabels[option]}
+            {labels?.[option] ?? modelEffortLabels[option]}
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
@@ -193,6 +212,11 @@ type ModelSelectProps = {
   /** The effort chosen at first. Defaults to the middle one of `efforts`. */
   defaultEffort?: ModelEffort;
   onEffortChange?: (effort: ModelEffort) => void;
+  /** Prototype addition: the text of each effort segment. */
+  effortLabels?: Partial<Record<ModelEffort, string>>;
+  /** Prototype addition: locks the menu and says why (see ModelSelectButton). */
+  lockedReason?: string;
+  lockIcon?: React.ReactNode;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -214,6 +238,9 @@ function ModelSelect({
   effort,
   defaultEffort,
   onEffortChange,
+  effortLabels,
+  lockedReason,
+  lockIcon,
   open,
   defaultOpen,
   onOpenChange,
@@ -250,11 +277,13 @@ function ModelSelect({
       modal={modal}
     >
       <DropdownMenuTrigger
-        disabled={disabled}
+        disabled={disabled || Boolean(lockedReason)}
         render={
           <ModelSelectButton
             model={selected}
             effort={shownEffort}
+            lockedReason={lockedReason}
+            lockIcon={lockIcon}
             className={className}
           />
         }
@@ -299,6 +328,7 @@ function ModelSelect({
             available={available}
             value={shownEffort}
             onValueChange={setEffort}
+            labels={effortLabels}
             onFocus={keepOpeningFocusOnMenu}
             className="-mx-1 mt-1 -mb-1 border-t border-border py-1.5 ps-3 pe-1.5"
           />

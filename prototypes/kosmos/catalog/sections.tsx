@@ -5,15 +5,12 @@ import {
   Activity,
   ArrowUp,
   BookOpen,
-  Brain,
   Check,
   ChevronDown,
   Clock,
   Copy,
   Ellipsis,
-  EllipsisVertical,
   ExternalLink,
-  EyeOff,
   FileText,
   Languages,
   LoaderCircle,
@@ -30,7 +27,6 @@ import {
   Sparkles,
   Trash2,
   UserRound,
-  X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { AppSidebar, type AppSidebarNavItem } from "@proto/components/app-sidebar";
@@ -121,6 +117,7 @@ import {
   DesktopAnswer,
   DesktopAskThread,
   DesktopComposer,
+  DesktopAiPicker,
   DesktopModelSelect,
   DesktopReasoning,
   DesktopShimmer,
@@ -128,6 +125,11 @@ import {
   NotUsedPlan,
 } from "./ask";
 import { GlassWindow, useNotify } from "./column";
+import { headerSections } from "./desktop-header";
+import { listenSections } from "./desktop-listen";
+import { windowSections } from "./desktop-windows";
+import { iconSections } from "./icons-section";
+import { CheckSquareIcon, CloseIcon, CopyIcon, EyeIcon, SettingsDotsIcon, SoundBarsIcon, StealthIcon } from "./whisper-icons";
 
 export type Section = {
   id: string;
@@ -137,6 +139,8 @@ export type Section = {
   wide?: boolean;
   /** Starts a group of sections, with a heading in the page and the index. */
   group?: string;
+  /** One line under the group heading. */
+  groupNote?: string;
   /** For the agent components: whether it fits Whisper's Ask, and one line why. */
   verdict?: { fits: boolean; why: string };
   /** The desktop render draws its own glass windows. */
@@ -240,7 +244,7 @@ function DesktopButtons() {
         <Row className="flex-nowrap gap-1">
           {listen === "idle" ? (
             <Button variant="primary" size="sm" className="rounded-full" onClick={() => setListen("listening")}>
-              <Mic aria-hidden />
+              <SoundBarsIcon aria-hidden />
               Listen
             </Button>
           ) : (
@@ -393,16 +397,16 @@ function DesktopIconButtons() {
     <div className="flex flex-col gap-3">
       <Row className="gap-1">
         <TipButton label="Copy answer" onClick={() => notify.message("Answer copied")}>
-          <Copy aria-hidden />
+          <CopyIcon aria-hidden />
         </TipButton>
         <TipButton label="Close" onClick={() => notify.message("Ask closed")}>
-          <X aria-hidden />
+          <CloseIcon aria-hidden />
         </TipButton>
         <TipButton label="Settings">
-          <EllipsisVertical aria-hidden />
+          <SettingsDotsIcon aria-hidden />
         </TipButton>
         <TipButton label="Copy answer" disabled>
-          <Copy aria-hidden />
+          <CopyIcon aria-hidden />
         </TipButton>
       </Row>
       <Caption>Hover or focus for the tooltip. The last one is disabled: no answer yet.</Caption>
@@ -617,7 +621,7 @@ function DashboardTextarea() {
 // ---------- 8 Select ----------
 
 function DesktopSelect() {
-  const [listenModel, setListenModel] = useState("soniox-realtime");
+  const [listenModel, setListenModel] = useState("haiku");
   const [preset, setPreset] = useState("sales");
   const presetItems = analysisPresets.map((p) => ({ value: p.id, label: p.label }));
   return (
@@ -817,7 +821,7 @@ function DesktopSwitch() {
   return (
     <div className="flex w-60 flex-col gap-3">
       <label className="flex items-center gap-2 px-0.5">
-        <EyeOff aria-hidden className="size-3.5 text-muted-foreground" />
+        <StealthIcon aria-hidden className="size-3.5 text-muted-foreground" />
         <span className="flex-1 text-small font-medium">Stealth Mode</span>
         <Switch checked={stealth} onCheckedChange={setStealth} />
       </label>
@@ -922,11 +926,11 @@ function DesktopSegmented() {
     <div className="flex flex-col gap-3">
       <SegmentedControl aria-label="Listen view" value={view} onValueChange={(value) => setView(String(value))} size="sm">
         <SegmentedControlItem value="transcript">
-          <ScrollText aria-hidden />
+          <EyeIcon aria-hidden />
           Transcript
         </SegmentedControlItem>
         <SegmentedControlItem value="insights">
-          <Sparkles aria-hidden />
+          <CheckSquareIcon aria-hidden />
           Insights
         </SegmentedControlItem>
       </SegmentedControl>
@@ -1862,10 +1866,10 @@ function DashboardTable() {
 }
 
 const creditHistory = [
-  { date: "11 Dec", activity: "Ask", model: "Claude Sonnet", share: "0.4%" },
+  { date: "11 Dec", activity: "Ask", model: "Sonnet 5.5", share: "0.4%" },
   { date: "11 Dec", activity: "Listen transcription", model: "Realtime (fast)", share: "1.2%" },
-  { date: "10 Dec", activity: "Listen analysis", model: "Claude Haiku", share: "0.6%" },
-  { date: "10 Dec", activity: "Summary", model: "Claude Sonnet", share: "0.3%" },
+  { date: "10 Dec", activity: "Listen analysis", model: "Haiku 5.5", share: "0.6%" },
+  { date: "10 Dec", activity: "Summary", model: "Sonnet 5.5", share: "0.3%" },
 ];
 
 function SiteTable() {
@@ -1986,6 +1990,7 @@ export const sections: Section[] = [
   {
     id: "ask-thread",
     group: "Agent UI for Ask",
+    groupNote: "Kosmos agent components, judged against what Ask does today. Each says whether it fits.",
     title: "Ask, assembled",
     note: "One turn as Ask runs it: question, Thinking…, web search, answer. Replay or ask again from the bar.",
     desktop: () => <DesktopAskThread />,
@@ -2001,14 +2006,21 @@ export const sections: Section[] = [
   {
     id: "prompt-composer",
     title: "Prompt composer",
-    verdict: { fits: true, why: "Ask's input with Send and Stop and the model menu built in; its context chips stay unused." },
+    verdict: { fits: true, why: "Ask's input with Send and Stop, the model and effort menu, and the memory ring with its tooltip and \"Start new chat\" past 80%." },
     desktop: () => <DesktopComposer />,
   },
   {
     id: "model-select",
     title: "Model select",
-    verdict: { fits: true, why: "The Ask model choice (Sonnet, Haiku, Opus), locked once a chat starts." },
+    verdict: { fits: true, why: "The model and effort choice for Ask and Listen (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5), locked once a chat starts. Kosmos change: five efforts; the menu keeps short labels." },
     desktop: () => <DesktopModelSelect />,
+  },
+  {
+    id: "ai-picker",
+    title: "AI picker",
+    note: "Mirrors src/renderer/shared/ai-picker.tsx: the chip opens an inline panel with the models' texts, Upgrade on locked models, the five efforts and the Max warning.",
+    verdict: { fits: true, why: "Built from Kosmos parts (model chip, radio cards, effort control). Settings uses it with one column for the Listen model." },
+    desktop: () => <DesktopAiPicker />,
   },
   {
     id: "reasoning",
@@ -2036,4 +2048,8 @@ export const sections: Section[] = [
     verdict: { fits: false, why: "Ask runs no multi-step plans: it answers one question, with at most a search on the way." },
     desktop: () => <NotUsedPlan />,
   },
+  ...iconSections,
+  ...headerSections,
+  ...listenSections,
+  ...windowSections,
 ];

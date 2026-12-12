@@ -56,6 +56,10 @@ type AssistantMessageProps = {
   feedback?: Feedback;
   defaultFeedback?: Feedback;
   onFeedbackChange?: (feedback: Feedback) => void;
+  /** Whether to draw the Good answer / Bad answer buttons. Prototype addition: Kosmos always draws them. */
+  withFeedback?: boolean;
+  /** The app's own copy and copied icons, in place of lucide's. Prototype addition. */
+  copyIcons?: { copy: React.ReactNode; copied: React.ReactNode };
   /** `hover` hides the actions until the message is hovered or focused, for earlier replies in a long thread. */
   actionsVisibility?: "always" | "hover";
   className?: string;
@@ -197,6 +201,8 @@ function AssistantMessage({
   feedback: feedbackProp,
   defaultFeedback = null,
   onFeedbackChange,
+  withFeedback = true,
+  copyIcons,
   actionsVisibility = "always",
   className,
 }: AssistantMessageProps) {
@@ -331,14 +337,27 @@ function AssistantMessage({
                 aria-hidden
                 className="relative size-3 *:absolute *:inset-0"
               >
-                <Copy
-                  data-visible={!copied || undefined}
-                  className={iconSwap}
-                />
-                <Check
-                  data-visible={copied || undefined}
-                  className={iconSwap}
-                />
+                {copyIcons ? (
+                  <>
+                    <span data-visible={!copied || undefined} className={cn(iconSwap, "[&>svg]:size-full")}>
+                      {copyIcons.copy}
+                    </span>
+                    <span data-visible={copied || undefined} className={cn(iconSwap, "[&>svg]:size-full")}>
+                      {copyIcons.copied}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Copy
+                      data-visible={!copied || undefined}
+                      className={iconSwap}
+                    />
+                    <Check
+                      data-visible={copied || undefined}
+                      className={iconSwap}
+                    />
+                  </>
+                )}
               </span>
             </ActionButton>
             {onRetry ? (
@@ -346,20 +365,24 @@ function AssistantMessage({
                 <RotateCcw aria-hidden />
               </ActionButton>
             ) : null}
-            <ActionButton
-              label="Good answer"
-              pressed={feedback === "up"}
-              onClick={() => setFeedback("up")}
-            >
-              <ThumbsUp aria-hidden />
-            </ActionButton>
-            <ActionButton
-              label="Bad answer"
-              pressed={feedback === "down"}
-              onClick={() => setFeedback("down")}
-            >
-              <ThumbsDown aria-hidden />
-            </ActionButton>
+            {withFeedback ? (
+              <>
+                <ActionButton
+                  label="Good answer"
+                  pressed={feedback === "up"}
+                  onClick={() => setFeedback("up")}
+                >
+                  <ThumbsUp aria-hidden />
+                </ActionButton>
+                <ActionButton
+                  label="Bad answer"
+                  pressed={feedback === "down"}
+                  onClick={() => setFeedback("down")}
+                >
+                  <ThumbsDown aria-hidden />
+                </ActionButton>
+              </>
+            ) : null}
             <span role="status" className="sr-only">
               {copied ? "Copied" : ""}
             </span>

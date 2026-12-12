@@ -143,9 +143,7 @@ function CatalogSection({
       {section.group ? (
         <div className="mt-6 border-t border-black/10 pt-6">
           <p className="text-[22px] font-semibold">{section.group}</p>
-          <p className="text-[13px] text-gray-500">
-            Kosmos agent components, judged against what Ask does today. Each says whether it fits.
-          </p>
+          {section.groupNote ? <p className="text-[13px] text-gray-500">{section.groupNote}</p> : null}
         </div>
       ) : null}
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

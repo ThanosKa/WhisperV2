@@ -3,14 +3,20 @@
 // 0, 55 and 100% tint, checks the Transparency slider in the scene's Settings window, and fails on
 // any console error or warning or any step that did not do what it should.
 // Run with the dev server up: node scripts/catalog-screens.mjs [baseUrl]
+// The desktop-app sections keep their steps in scripts/steps/<name>.mjs. STEPS=header,listen runs
+// only those modules and writes their screenshots to a temp folder, leaving screenshots/ alone.
 import { mkdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import sharp from "sharp";
 
 const base = process.argv[2] ?? "http://127.0.0.1:5199/";
-const out = join(dirname(fileURLToPath(import.meta.url)), "../screenshots/catalog");
+const only = process.env.STEPS?.split(",").filter(Boolean);
+const out = only
+  ? join(tmpdir(), `catalog-steps-${only.join("-")}`)
+  : join(dirname(fileURLToPath(import.meta.url)), "../screenshots/catalog");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
@@ -65,17 +71,52 @@ async function shoot(id, suffix = "") {
     failures.push(`screenshot ${id}${suffix}: section not on the page`);
     return;
   }
-  const clip = { x: box.x - 12, y: box.y - 12, width: box.width + 24, height: Math.min(box.height + 24, 4000) };
+  // An open menu or popover can hang below its section: the shot grows to hold it.
+  const bottom = await page.evaluate(
+    ({ top, end }) =>
+      Math.max(
+        0,
+        ...[...document.querySelectorAll('[role="menu"], [role="listbox"]')]
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.height > 0 && r.top >= top && r.top <= end)
+          .map((r) => r.bottom),
+      ),
+    { top: box.y, end: box.y + box.height },
+  );
+  const height = Math.max(box.height, bottom - box.y);
+  const clip = { x: box.x - 12, y: box.y - 12, width: box.width + 24, height: Math.min(height + 24, 4000) };
   // A section that fits is shot as it is on screen: a full-page shot resizes the viewport, which
   // closes any open popup. A taller one needs fullPage, whose clip counts from the top of the page.
   const fits = clip.y >= 0 && clip.y + clip.height <= page.viewportSize().height;
   if (!fits) clip.y += await page.evaluate(() => window.scrollY);
+  // In a full-page shot the sticky catalog header lands in the middle of the section: hide it.
+  const style = fits ? null : await page.addStyleTag({ content: "header.sticky.top-0.z-30 { visibility: hidden !important; }" });
   await page.screenshot({ path: join(out, `${number(id)}-${id}${suffix}.png`), clip, fullPage: !fits });
+  await style?.evaluate((el) => el.remove());
 }
 async function visit(id) {
   await section(id).scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => failures.push(`visit ${id}: section not on the page`));
   await page.evaluate((target) => document.getElementById(target)?.scrollIntoView({ block: "start" }), id);
   await settle(200);
+}
+
+// ---------- step modules: the desktop-app sections ----------
+const helpers = { page, step, section, cell, portal, toast, settle, expectToast, clearToasts, visit, shoot, T, failures };
+const stepModules = ["ask", "icons", "header", "listen", "windows"];
+async function runModules(names) {
+  for (const name of names) {
+    const { default: run } = await import(`./steps/${name}.mjs`);
+    await run(helpers);
+    await clearToasts();
+  }
+}
+if (only) {
+  await runModules(only);
+  await browser.close();
+  console.log(`${steps} steps (${only.join(", ")}), screenshots in ${out}`);
+  if (failures.length) console.log(`\nFailed steps:\n${failures.join("\n")}`);
+  if (problems.length) console.log(`\nConsole:\n${problems.join("\n")}`);
+  process.exit(failures.length || problems.length ? 1 : 0);
 }
 
 // ---------- the sticky index links work ----------
@@ -157,8 +198,8 @@ await step("desktop Ask field sends on Enter", async () => {
 });
 await step("desktop model picker in the field", async () => {
   await cell("input", "desktop").getByRole("combobox", { name: "AI model" }).click();
-  await portal("desktop").getByRole("option", { name: "Claude Haiku" }).click();
-  await cell("input", "desktop").getByText("Claude Haiku").waitFor(T);
+  await portal("desktop").getByRole("option", { name: "Haiku 5.5" }).click();
+  await cell("input", "desktop").getByText("Haiku 5.5").waitFor(T);
 });
 await step("dashboard search typing", async () => {
   await cell("input", "dashboard").getByRole("searchbox", { name: "Search meetings" }).fill("Northwind");
@@ -623,134 +664,9 @@ await step("field error on blur", async () => {
 });
 await shoot("field");
 
-// ---------- Agent UI for Ask ----------
-await visit("ask-thread");
-await step("Ask turn: thinking, then web search, then the answer with sources", async () => {
-  const c = cell("ask-thread", "desktop");
-  await c.getByRole("button", { name: "Replay" }).click();
-  await c.getByText("Thinking…").first().waitFor(T);
-  await settle(900);
-  await shoot("ask-thread", "-thinking");
-  await c.getByText("Searching the web…").waitFor({ timeout: 8000 });
-  await shoot("ask-thread", "-searching");
-  await c.getByText("AI Response").waitFor({ timeout: 8000 });
-  await c.getByText(/Thought for/).first().waitFor(T);
-  await c.getByText(/2 sources/).waitFor({ timeout: 8000 });
-});
-await step("Ask answer copy and retry", async () => {
-  const c = cell("ask-thread", "desktop");
-  await c.getByRole("button", { name: "Copy" }).first().click();
-  await expectToast("desktop", "Answer copied");
-  await c.getByRole("button", { name: "Retry" }).click();
-  await c.getByText("Thinking…").first().waitFor(T);
-});
-await step("Ask stop while streaming", async () => {
-  const c = cell("ask-thread", "desktop");
-  await c.getByRole("button", { name: /stop/i }).click();
-  await c.getByText("Stopped.").or(c.getByText(/Thought for/)).first().waitFor(T);
-});
-await step("Ask composer sends a new question", async () => {
-  const c = cell("ask-thread", "desktop");
-  await c.getByRole("button", { name: "Replay" }).click();
-  await c.getByText(/2 sources/).waitFor({ timeout: 12000 });
-  await c.getByRole("textbox").fill("What should I say next?");
-  await c.getByRole("textbox").press("Enter");
-  await expectToast("desktop", "Question sent");
-  await c.getByText(/2 sources/).waitFor({ timeout: 12000 });
-});
-await shoot("ask-thread");
-await clearToasts();
+// ---------- Agent UI for Ask: scripts/steps/ask.mjs ----------
 
-await visit("assistant-message");
-await step("answer copy, retry, error retry", async () => {
-  const c = cell("assistant-message", "desktop");
-  await c.getByRole("button", { name: "Copy" }).first().click();
-  await expectToast("desktop", "Answer copied");
-  await c.getByRole("button", { name: "Retry" }).first().click();
-  await expectToast("desktop", "Asking again");
-  await c.getByRole("button", { name: /2 sources/ }).first().click();
-});
-await shoot("assistant-message");
-await clearToasts();
-
-await visit("prompt-composer");
-await step("composer submit then Stop", async () => {
-  const c = cell("prompt-composer", "desktop");
-  await c.getByRole("textbox").fill("What should I say next?");
-  await c.getByRole("textbox").press("Enter");
-  await expectToast("desktop", "Question sent");
-  await c.getByRole("button", { name: /stop/i }).waitFor(T);
-  await shoot("prompt-composer", "-streaming");
-  await c.getByRole("button", { name: /stop/i }).click();
-});
-await step("composer model menu", async () => {
-  await cell("prompt-composer", "desktop").getByRole("button", { name: /Model:/ }).click();
-  try {
-    await portal("desktop").getByText("Claude Haiku", { exact: true }).filter({ visible: true }).first().waitFor(T);
-    await shoot("prompt-composer", "-model-menu");
-  } finally {
-    await page.keyboard.press("Escape");
-  }
-});
-await shoot("prompt-composer");
-await clearToasts();
-
-await visit("model-select");
-await step("model select picks Opus", async () => {
-  await cell("model-select", "desktop").getByRole("button").first().click();
-  const opus = portal("desktop").getByText("Claude Opus", { exact: true }).filter({ visible: true }).first();
-  try {
-    await opus.waitFor(T);
-    await shoot("model-select", "-open");
-    await opus.click();
-  } catch (error) {
-    await page.keyboard.press("Escape");
-    throw error;
-  }
-  await cell("model-select", "desktop").getByText(/Opus/).waitFor(T);
-});
-await shoot("model-select");
-
-await visit("reasoning");
-await step("reasoning streams then collapses", async () => {
-  const c = cell("reasoning", "desktop");
-  await c.getByRole("button", { name: "Think again" }).click();
-  await c.getByText("Thinking…").waitFor(T);
-  await settle(800);
-  await shoot("reasoning", "-streaming");
-  await c.getByRole("button", { name: /Thought for/ }).waitFor({ timeout: 8000 });
-  await settle(500);
-  const expanded = await c.getByRole("button", { name: /Thought for/ }).getAttribute("aria-expanded");
-  if (expanded !== "false") throw new Error(`did not collapse when done (aria-expanded ${expanded})`);
-  await c.getByRole("button", { name: /Thought for/ }).click();
-  await c.getByText(/Daniel mentioned a UK office/).waitFor(T);
-});
-await shoot("reasoning");
-
-await visit("tool-call");
-await step("web search runs, then shows its sources", async () => {
-  const c = cell("tool-call", "desktop");
-  await c.getByRole("button", { name: "Search again" }).click();
-  await c.getByText("Searching the web…").waitFor(T);
-  await shoot("tool-call", "-running");
-  await c.getByRole("button", { name: /Searched the web/ }).click();
-  await c.getByRole("link", { name: "Northwind opens London office" }).waitFor(T);
-});
-await step("dashboard tool call opens", async () => {
-  await cell("tool-call", "dashboard").getByRole("button", { name: /Searched the web/ }).click();
-});
-await shoot("tool-call");
-
-await visit("shimmer");
-await step("shimmer follows the activity", async () => {
-  await cell("shimmer", "desktop").getByRole("radio", { name: "Web" }).click();
-  await cell("shimmer", "desktop").getByText("Searching the web…").waitFor(T);
-});
-await shoot("shimmer");
-
-await visit("plan-checklist");
-await step("plan checklist marked not used", () => cell("plan-checklist", "desktop").getByText("Not used").waitFor(T));
-await shoot("plan-checklist");
+await runModules(stepModules);
 
 // ---------- the dashboard column in dark ----------
 await page.evaluate(() => window.scrollTo(0, 0));

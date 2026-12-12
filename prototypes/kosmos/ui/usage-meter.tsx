@@ -42,6 +42,8 @@ type UsageMeterProps = {
   modal?: boolean;
   /** The element the panel renders into. Defaults to `document.body`. */
   container?: PopoverContentProps["container"];
+  /** Prototype addition: the ring's tooltip in plain words, in place of "45% · 90K / 200K". */
+  tooltip?: string;
   className?: string;
 };
 
@@ -252,6 +254,7 @@ function UsageMeter({
   onOpenChange,
   modal,
   container,
+  tooltip,
   className,
 }: UsageMeterProps) {
   const { used, ratio, percent, tone } = measure({
@@ -298,7 +301,7 @@ function UsageMeter({
         >
           <UsageRing ratio={ratio} tone={tone} />
         </TooltipTrigger>
-        <TooltipContent className="tabular-nums">{summary}</TooltipContent>
+        <TooltipContent className="max-w-64 tabular-nums">{tooltip ?? summary}</TooltipContent>
       </Tooltip>
       <PopoverContent
         align="start"

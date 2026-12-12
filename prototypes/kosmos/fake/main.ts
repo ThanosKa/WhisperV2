@@ -47,11 +47,11 @@ let state: MainState = {
   askVisible: true,
   ask: { status: "done", question: initialQuestion, answer: initialAnswer, shown: initialAnswer.length },
   useScreen: false,
-  askModel: "sonnet",
+  askModel: "opus",
   settingsVisible: false,
   settingsPinned: false,
   stealth: true,
-  listenModel: "soniox-realtime",
+  listenModel: "haiku",
   windowsVisible: true,
   toast: null,
 };

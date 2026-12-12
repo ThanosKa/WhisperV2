@@ -64,7 +64,7 @@ describe("PersonalizePage", () => {
     render();
     expect(
       await page().findByRole("heading", {
-        level: 1,
+        level: 2,
         name: openedPreset().title,
       }),
     ).toBeInTheDocument();
@@ -153,12 +153,10 @@ describe("PersonalizePage", () => {
     desktop.appendTexts = { "user-1": { [second.id]: "Ask about budget." } };
 
     render();
-    fireEvent.click(
-      await page().findByRole("button", { name: new RegExp(second.title) }),
-    );
+    fireEvent.click(await page().findByRole("radio", { name: second.title }));
 
     expect(
-      await page().findByRole("heading", { level: 1, name: second.title }),
+      await page().findByRole("heading", { level: 2, name: second.title }),
     ).toBeInTheDocument();
     expect(roleText(`${second.prompt} Ask about budget.`)).toBeInTheDocument();
   });
@@ -175,7 +173,7 @@ describe("PersonalizePage", () => {
     fireEvent.click(page().getByRole("button", { name: "Try again" }));
     expect(
       await page().findByRole("heading", {
-        level: 1,
+        level: 2,
         name: openedPreset().title,
       }),
     ).toBeInTheDocument();

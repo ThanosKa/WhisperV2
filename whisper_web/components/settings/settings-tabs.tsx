@@ -53,7 +53,13 @@ export function SettingsTabs({ className }: { className?: string }) {
   const active = activeSettingsTab(usePathname());
 
   return (
-    <nav className={cn("flex space-x-10", className)}>
+    <nav
+      aria-label="Settings"
+      className={cn(
+        "flex items-center gap-1 border-b border-border",
+        className,
+      )}
+    >
       {SETTINGS_TABS.map((tab) => {
         const isActive = tab === active;
 
@@ -62,10 +68,10 @@ export function SettingsTabs({ className }: { className?: string }) {
             key={tab.id}
             href={withTrailingSlash(tab.href)}
             className={cn(
-              "pb-4 px-2 border-b-2 font-medium text-sm transition-colors",
-              isActive
-                ? "border-ink text-ink"
-                : "border-transparent text-ink-subtle hover:text-ink-secondary hover:border-line-strong",
+              "relative inline-flex h-9 shrink-0 items-center rounded-lg px-2 text-body font-medium whitespace-nowrap text-muted-foreground transition-[color] hover:text-foreground",
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              "after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary after:opacity-0 after:transition-opacity",
+              isActive && "text-foreground after:opacity-100",
             )}
             aria-current={isActive ? "page" : undefined}
           >

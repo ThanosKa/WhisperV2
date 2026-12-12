@@ -6,6 +6,7 @@
     "public/**",
     "src/renderer/assets/**",
     ".scratch/**",
+    "packages/ui/styles/presets/**",
     "tests/fixtures/db/release-client/**",
     "pnpm-lock.yaml"
   ]

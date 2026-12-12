@@ -25,9 +25,10 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./theme.css";
 
-/* Classes are read from the React files only, not from the rest of the repo. */
+/* Classes are read from the React files and the shared components (@whisper/ui) only, not from the rest of the repo. */
 @source '../**/*.tsx';
 @source '../**/*.ts';
+@source '../../../packages/ui';
 
 @theme {
   --color-*: initial;

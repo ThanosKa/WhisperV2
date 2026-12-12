@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { cn } from "@/lib/cn";
+import { cn } from "@whisper/ui/lib/cn";
 import { CopyButton } from "@/components/activity/copy-button";
 import { Markdown } from "@/components/activity/markdown";
 

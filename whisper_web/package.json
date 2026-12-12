@@ -8,11 +8,8 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@whisper/ui": "workspace:*",
-    "class-variance-authority": "^0.7.1",
-    "cn": "^0.4.0",
     "lucide-react": "^0.294.0",
     "next": "16.4.6",
     "postcss": "^8.4.32",

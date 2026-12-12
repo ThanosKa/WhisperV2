@@ -1,5 +1,5 @@
 import { Input as InputPrimitive } from "@base-ui/react/input";
-import { cn } from "@/lib/cn";
+import { cn } from "@whisper/ui/lib/cn";
 
 type InputProps = Omit<InputPrimitive.Props, "className"> & {
   className?: string;

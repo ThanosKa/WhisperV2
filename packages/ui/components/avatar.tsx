@@ -1,7 +1,7 @@
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
-import { cn } from "@/lib/cn";
+import { cn } from "@whisper/ui/lib/cn";
 
 const avatarVariants = cva(
   [

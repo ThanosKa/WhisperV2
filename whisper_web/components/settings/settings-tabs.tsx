@@ -5,7 +5,7 @@ import { ShieldCheck, User, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 import { normalizePathname } from "@/lib/path";
-import { cn } from "@/lib/cn";
+import { cn } from "@whisper/ui/lib/cn";
 
 type SettingsTab = {
   id: string;

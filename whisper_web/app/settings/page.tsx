@@ -1,12 +1,12 @@
 "use client";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@whisper/ui/components/avatar";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@whisper/ui/components/card";
 import { useSignedInUser } from "@/lib/signed-in-user";
 
 const PRICING_URL = "https://www.app-whisper.com/pricing";

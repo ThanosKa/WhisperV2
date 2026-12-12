@@ -11,9 +11,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+} from "@whisper/ui/components/dialog";
+import { Input } from "@whisper/ui/components/input";
+import { Button } from "@whisper/ui/components/button";
 import { RunAfter } from "@/components/shared/run-after";
 import { SearchResults } from "./search-results";
 import { SearchShortcutHint } from "./search-shortcut-hint";

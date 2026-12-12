@@ -1,186 +1,114 @@
 /*
-  The dashboard's theme: the one place its color, radius and Tailwind default values live. Pages and components read
-  them through Tailwind classes (bg-background, text-muted-foreground, ...) and never write a value themselves.
-  Variable names are those of Kosmos's `tokens` item (kosmos-ui/registry/kosmos/styles/tokens.css); the values are the
-  shadcn neutral ones the dashboard has always used. Dark mode is the `.dark` class on <html>, as in Kosmos.
-  Whisper additions, in Kosmos's style: --color-avatar-fallback and --default-ring-color. The radius ladder keeps the dashboard's own steps
-  (Kosmos's differ).
+  The dashboard's own tokens, on top of Kosmos. Kosmos (@whisper/ui/styles/kosmos.css, imported first by globals.css)
+  owns every Kosmos name: colors, radius ladder, shadows, type roles and motion, in light and in .dark, from the one
+  preset its last line picks. This file defines none of those names, so the preset is their one source.
 
-  The pages' own look is here too, in the last @theme block: the colors the pages used to write as Tailwind 3 palette
-  classes or hex values (surface, canvas, the ink ladder, the session, sidebar, bubble and status colors), the radius
-  and shadow steps above the --radius ladder at Tailwind's values, and two one-off values (the sidebar toggle's radius,
-  the "Session not found" card's shadow). Light only, as the pages have always been.
-
-  The Kosmos components in components/ui also read Kosmos's shadow, type, motion, scrim and status tokens. Where the
-  dashboard had a look for the part (shadcn's border plus shadow, text-sm, the bg-black/80 overlay), the token carries
-  that look; a border becomes a 1px ring in the shadow, since Kosmos draws edges as shadows. Tokens the dashboard never
-  had (success, warning, the six tints, the scrollbar thumb, durations, easings) take Kosmos's values. The type roles
-  set no letter spacing, so text keeps the dashboard's -0.03em from <body>.
+  What is left here are the page tokens the pages still use until their area moves to Kosmos parts (tickets 04 to 06).
+  Each points at the Kosmos variable for its role, so the pages follow the preset and dark mode with the components.
+  The ink ladder keeps its five steps by mixing the preset's foreground with its muted foreground.
 */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  /* Page neutrals: fills, edges and the text ladder from ink (strongest) to ink-faint. */
+  --color-surface: var(--card);
+  --color-canvas: var(--background);
+  --color-well: var(--muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--input);
+  --color-ink: var(--foreground);
+  --color-ink-body: var(--foreground);
+  --color-ink-secondary: color-mix(
+    in oklab,
+    var(--foreground) 75%,
+    var(--muted-foreground)
+  );
+  --color-ink-muted: color-mix(
+    in oklab,
+    var(--foreground) 35%,
+    var(--muted-foreground)
+  );
+  --color-ink-subtle: var(--muted-foreground);
+  --color-ink-faint: color-mix(
+    in oklab,
+    var(--muted-foreground) 70%,
+    var(--background)
+  );
+  --color-on-solid: var(--primary-foreground);
 
-  --color-primary-hover: var(--primary-hover);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-scrim: var(--scrim);
-  --color-scrollbar-thumb: var(--scrollbar-thumb);
+  /* The session pages: the same roles as the page neutrals. */
+  --color-session-ink: var(--foreground);
+  --color-session-ink-secondary: color-mix(
+    in oklab,
+    var(--foreground) 75%,
+    var(--muted-foreground)
+  );
+  --color-session-ink-muted: color-mix(
+    in oklab,
+    var(--foreground) 35%,
+    var(--muted-foreground)
+  );
+  --color-session-ink-subtle: var(--muted-foreground);
+  --color-session-ink-faint: color-mix(
+    in oklab,
+    var(--muted-foreground) 70%,
+    var(--background)
+  );
+  --color-session-line: var(--border);
+  --color-session-canvas: var(--background);
+  --color-session-well: var(--muted);
+  --color-session-chip: var(--muted);
+  --color-session-backdrop: var(--background);
+  --color-session-loading: var(--background);
+  --color-session-link: var(--accent-text);
+  --color-session-link-hover: color-mix(
+    in oklab,
+    var(--accent-text) 80%,
+    var(--foreground)
+  );
 
-  --color-tint-gray: var(--tint-gray);
-  --color-tint-gray-hover: var(--tint-gray-hover);
-  --color-tint-gray-foreground: var(--tint-gray-foreground);
-  --color-tint-blue: var(--tint-blue);
-  --color-tint-blue-hover: var(--tint-blue-hover);
-  --color-tint-blue-foreground: var(--tint-blue-foreground);
-  --color-tint-green: var(--tint-green);
-  --color-tint-green-hover: var(--tint-green-hover);
-  --color-tint-green-foreground: var(--tint-green-foreground);
-  --color-tint-amber: var(--tint-amber);
-  --color-tint-amber-hover: var(--tint-amber-hover);
-  --color-tint-amber-foreground: var(--tint-amber-foreground);
-  --color-tint-red: var(--tint-red);
-  --color-tint-red-hover: var(--tint-red-hover);
-  --color-tint-red-foreground: var(--tint-red-foreground);
-  --color-tint-violet: var(--tint-violet);
-  --color-tint-violet-hover: var(--tint-violet-hover);
-  --color-tint-violet-foreground: var(--tint-violet-foreground);
+  /* The settings pages' background. */
+  --color-settings-canvas: var(--background);
 
-  --shadow-control: var(--shadow-control);
-  --shadow-primary: var(--shadow-primary);
-  --shadow-primary-hover: var(--shadow-primary-hover);
-  --shadow-field: var(--shadow-field);
-  --shadow-card: var(--shadow-card);
-  --shadow-popover: var(--shadow-popover);
-  --shadow-modal: var(--shadow-modal);
+  /* The sidebar parts Kosmos's sidebar names do not cover. */
+  --color-sidebar-hover: var(--accent);
+  --color-sidebar-separator: var(--border);
+  --color-sidebar-logo: var(--foreground);
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* Transcript bubbles: the user's and everyone else's. */
+  --color-bubble-user: var(--primary);
+  --color-bubble-other: var(--muted);
+
+  /* Status families on Kosmos's tints; links and the selected preset take the preset's accent text. */
+  --color-info-wash: var(--tint-blue);
+  --color-info-tint: var(--tint-blue-hover);
+  --color-info-border: var(--tint-blue-border);
+  --color-info-accent: var(--accent-text);
+  --color-info: var(--accent-text);
+  --color-info-strong: color-mix(
+    in oklab,
+    var(--accent-text) 80%,
+    var(--foreground)
+  );
+  --color-info-ink: var(--tint-blue-foreground);
+  --color-positive-tint: var(--tint-green);
+  --color-positive: var(--tint-green-foreground);
+  --color-positive-ink: var(--tint-green-foreground);
+  --color-negative-wash: var(--tint-red);
+  --color-negative: var(--destructive);
+  --color-negative-ink: var(--tint-red-foreground);
+
+  /* Tailwind 3's ring color for ring-* without a color class (Tailwind 4 uses the text color), on the preset's ring. */
+  --default-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
 @theme {
-  /* Kosmos type roles at the shadcn sizes they replace: caption = text-xs, small and body = text-sm, title = the
-     shadcn dialog and sheet title (text-lg, semibold, leading-none), which Kosmos's drawer title now carries. */
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1rem;
-  --text-small: 0.875rem;
-  --text-small--line-height: 1.25rem;
-  --text-body: 0.875rem;
-  --text-body--line-height: 1.25rem;
-  --text-title: 1.125rem;
-  --text-title--line-height: 1;
-  --text-title--font-weight: 600;
-
-  /* Kosmos motion. Tailwind's default transition duration and easing stay as they were. */
-  --ease-power3-out: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-smooth-in-out: cubic-bezier(0.7, 0, 0, 1);
-  --transition-duration-instant: 100ms;
-  --transition-duration-fast: 150ms;
-  --transition-duration-base: 200ms;
-  --transition-duration-overlay: 250ms;
-  --transition-duration-slow: 300ms;
-
   /* The avatar fill behind a user's initials; the shadcn avatar wrote it inline. */
   --color-avatar-fallback: #aa47bd;
 
-  /* Tailwind 3's ring color for ring-* without a color class (Tailwind 4 uses the text color). */
-  --default-ring-color: rgb(59 130 246 / 0.5);
-
-  /*
-    The pages' own colors, light only, as the pages have always drawn them (Tailwind 3's gray, slate, stone, blue,
-    green, red, purple and yellow, and a few hex values). Each is a role; two roles may share a value.
-  */
-  /* Page neutrals (Tailwind 3 gray): fills, edges and the text ladder from ink (strongest) to ink-faint. */
-  --color-surface: #ffffff;
-  --color-canvas: #f9fafb;
-  --color-well: #f3f4f6;
-  --color-line: #e5e7eb;
-  --color-line-strong: #d1d5db;
-  --color-ink: #111827;
-  --color-ink-body: #1f2937;
-  --color-ink-secondary: #374151;
-  --color-ink-muted: #4b5563;
-  --color-ink-subtle: #6b7280;
-  --color-ink-faint: #9ca3af;
-  --color-on-solid: #ffffff;
-  /* Code blocks in answers and summaries. */
+  /* Code blocks in answers and summaries: dark in both modes. */
   --color-code: #111827;
   --color-code-foreground: #f3f4f6;
 
-  /* The session pages (Tailwind 3 slate, and the session view's own hex values). */
-  --color-session-ink: #0f172a;
-  --color-session-ink-secondary: #334155;
-  --color-session-ink-muted: #475569;
-  --color-session-ink-subtle: #64748b;
-  --color-session-ink-faint: #94a3b8;
-  --color-session-line: #e2e8f0;
-  --color-session-canvas: #f8fafc;
-  --color-session-well: #f1f5f9;
-  --color-session-chip: #f2f2f2;
-  --color-session-backdrop: #f4f5fa;
-  --color-session-loading: #fdfcf9;
-  --color-session-link: #3146ff;
-  --color-session-link-hover: #1f2cf3;
-
-  /* The settings pages' background (Tailwind 3 stone-50). */
-  --color-settings-canvas: #fafaf9;
-
-  /* The sidebar, in Kosmos's sidebar names. */
-  --color-sidebar: #ffffff;
-  --color-sidebar-foreground: #282828;
-  --color-sidebar-accent: #f2f2f2;
-  --color-sidebar-hover: #f7f7f7;
-  --color-sidebar-border: #e5e5e5;
-  --color-sidebar-separator: #d9d9d9;
-  --color-sidebar-logo: #000000;
-
-  /* Transcript bubbles: the user's and everyone else's. */
-  --color-bubble-user: #007aff;
-  --color-bubble-other: #e5e5ea;
-
-  /* Status and accent families (Tailwind 3 blue, green, red, purple, yellow). */
-  --color-info-wash: #eff6ff;
-  --color-info-tint: #dbeafe;
-  --color-info-border: #93c5fd;
-  --color-info-accent: #3b82f6;
-  --color-info: #2563eb;
-  --color-info-strong: #1d4ed8;
-  --color-info-ink: #1e40af;
-  --color-positive-tint: #dcfce7;
-  --color-positive: #16a34a;
-  --color-positive-ink: #166534;
-  --color-negative-wash: #fef2f2;
-  --color-negative: #dc2626;
-  --color-negative-ink: #7f1d1d;
-  --color-caution-tint: #fef9c3;
-  --color-caution-ink: #854d0e;
-
-  /* Radius steps above the --radius ladder, at Tailwind's values; the sidebar's round toggle. */
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.5rem;
+  /* The sidebar's round toggle. */
   --radius-sidebar-toggle: 20px;
 
   /* Page shadows, at Tailwind's values; the "Session not found" card's long soft shadow. */
@@ -189,123 +117,4 @@
   --shadow-lg:
     0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --shadow-session-notice: 0 30px 90px -50px rgba(15, 23, 42, 0.45);
-}
-
-@layer base {
-  :root {
-    --background: hsl(0 0% 100%);
-    --foreground: hsl(0 0% 3.9%);
-    --card: hsl(0 0% 100%);
-    --card-foreground: hsl(0 0% 3.9%);
-    --popover: hsl(0 0% 100%);
-    --popover-foreground: hsl(0 0% 3.9%);
-    --primary: hsl(0 0% 9%);
-    --primary-foreground: hsl(0 0% 98%);
-    --secondary: hsl(0 0% 96.1%);
-    --secondary-foreground: hsl(0 0% 9%);
-    --muted: hsl(0 0% 96.1%);
-    --muted-foreground: hsl(0 0% 45.1%);
-    --accent: hsl(0 0% 96.1%);
-    --accent-foreground: hsl(0 0% 9%);
-    --destructive: hsl(0 84.2% 60.2%);
-    --border: hsl(0 0% 89.8%);
-    --input: hsl(0 0% 89.8%);
-    --ring: hsl(0 0% 3.9%);
-    --chart-1: hsl(12 76% 61%);
-    --chart-2: hsl(173 58% 39%);
-    --chart-3: hsl(197 37% 24%);
-    --chart-4: hsl(43 74% 66%);
-    --chart-5: hsl(27 87% 67%);
-    --radius: 0.5rem;
-
-    /* shadcn's hover:bg-primary/90 and its dialog overlay, bg-black/80. */
-    --primary-hover: color-mix(in oklab, var(--primary) 90%, transparent);
-    --scrim: rgb(0 0 0 / 0.8);
-    --success: oklch(0.627 0.17 149.2);
-    --warning: oklch(0.65 0.157 58.3);
-    --scrollbar-thumb: oklch(0.61 0 0);
-
-    /* shadcn's border plus shadow of each part, the border drawn as a 1px ring (Tailwind 4 shadow-xs, sm, md, lg). */
-    --shadow-control: 0 0 0 1px var(--input), 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-primary:
-      0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-    --shadow-primary-hover: var(--shadow-primary);
-    --shadow-field: 0 0 0 1px var(--input), 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-card:
-      0 0 0 1px var(--border), 0 1px 3px 0 rgb(0 0 0 / 0.1),
-      0 1px 2px -1px rgb(0 0 0 / 0.1);
-    --shadow-popover:
-      0 0 0 1px var(--border), 0 4px 6px -1px rgb(0 0 0 / 0.1),
-      0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-modal:
-      0 0 0 1px var(--border), 0 10px 15px -3px rgb(0 0 0 / 0.1),
-      0 4px 6px -4px rgb(0 0 0 / 0.1);
-
-    --tint-gray: oklch(0.965 0 260);
-    --tint-gray-hover: oklch(0.94 0 260);
-    --tint-gray-foreground: oklch(0.45 0 260);
-    --tint-blue: oklch(0.96 0.03 250);
-    --tint-blue-hover: oklch(0.924 0.042 250);
-    --tint-blue-foreground: oklch(0.5 0.17 255);
-    --tint-green: oklch(0.96 0.04 150);
-    --tint-green-hover: oklch(0.93 0.052 150);
-    --tint-green-foreground: oklch(0.5 0.14 150);
-    --tint-amber: oklch(0.97 0.04 75);
-    --tint-amber-hover: oklch(0.934 0.055 72);
-    --tint-amber-foreground: oklch(0.5 0.14 55);
-    --tint-red: oklch(0.96 0.03 20);
-    --tint-red-hover: oklch(0.927 0.045 21);
-    --tint-red-foreground: oklch(0.52 0.2 25);
-    --tint-violet: oklch(0.96 0.03 300);
-    --tint-violet-hover: oklch(0.927 0.045 300);
-    --tint-violet-foreground: oklch(0.5 0.19 300);
-  }
-  .dark {
-    --background: hsl(0 0% 3.9%);
-    --foreground: hsl(0 0% 98%);
-    --card: hsl(0 0% 3.9%);
-    --card-foreground: hsl(0 0% 98%);
-    --popover: hsl(0 0% 3.9%);
-    --popover-foreground: hsl(0 0% 98%);
-    --primary: hsl(0 0% 98%);
-    --primary-foreground: hsl(0 0% 9%);
-    --secondary: hsl(0 0% 14.9%);
-    --secondary-foreground: hsl(0 0% 98%);
-    --muted: hsl(0 0% 14.9%);
-    --muted-foreground: hsl(0 0% 63.9%);
-    --accent: hsl(0 0% 14.9%);
-    --accent-foreground: hsl(0 0% 98%);
-    --destructive: hsl(0 62.8% 30.6%);
-    --border: hsl(0 0% 14.9%);
-    --input: hsl(0 0% 14.9%);
-    --ring: hsl(0 0% 83.1%);
-    --chart-1: hsl(220 70% 50%);
-    --chart-2: hsl(160 60% 45%);
-    --chart-3: hsl(30 80% 55%);
-    --chart-4: hsl(280 65% 60%);
-    --chart-5: hsl(340 75% 55%);
-
-    --success: oklch(0.723 0.192 149.6);
-    --warning: oklch(0.837 0.164 84.4);
-    --scrollbar-thumb: oklch(0.58 0 0);
-
-    --tint-gray: oklch(0.25 0 260);
-    --tint-gray-hover: oklch(0.289 0 260);
-    --tint-gray-foreground: oklch(0.8 0 260);
-    --tint-blue: oklch(0.239 0.076 257);
-    --tint-blue-hover: oklch(0.287 0.086 256);
-    --tint-blue-foreground: oklch(0.668 0.148 250);
-    --tint-green: oklch(0.24 0.06 150);
-    --tint-green-hover: oklch(0.288 0.072 150);
-    --tint-green-foreground: oklch(0.72 0.18 146);
-    --tint-amber: oklch(0.233 0.055 59);
-    --tint-amber-hover: oklch(0.289 0.069 59);
-    --tint-amber-foreground: oklch(0.721 0.17 60);
-    --tint-red: oklch(0.239 0.077 19);
-    --tint-red-hover: oklch(0.256 0.082 19);
-    --tint-red-foreground: oklch(0.651 0.198 22);
-    --tint-violet: oklch(0.24 0.07 300);
-    --tint-violet-hover: oklch(0.288 0.082 300);
-    --tint-violet-foreground: oklch(0.7 0.15 300);
-  }
 }

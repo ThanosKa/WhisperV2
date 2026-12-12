@@ -1,8 +1,8 @@
 "use client";
 
 import { Calendar, Timer } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@whisper/ui/components/button";
+import { Input } from "@whisper/ui/components/input";
 import { type Session } from "@/lib/api/types";
 import { sessionDisplay } from "@/components/activity/session-display";
 import { useSessionRename } from "@/components/activity/use-session-rename";

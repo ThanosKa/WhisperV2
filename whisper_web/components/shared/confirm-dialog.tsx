@@ -1,7 +1,7 @@
 "use client";
 
 import type * as React from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@whisper/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@whisper/ui/components/dialog";
 
 export type ConfirmDialogProps = {
   open: boolean;

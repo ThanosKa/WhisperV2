@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Button } from "@/components/ui/button";
+import { Button } from "@whisper/ui/components/button";
 
 describe("Button", () => {
   it("renders a button with the label it is given", () => {

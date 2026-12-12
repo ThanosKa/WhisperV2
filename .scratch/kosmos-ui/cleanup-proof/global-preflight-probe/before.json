@@ -1,0 +1,39 @@
+{
+ "state": "listen-summary",
+ "heights": [
+  268,
+  268,
+  268,
+  268,
+  268
+ ],
+ "glyph": "span.relative grid place-items-center size-3.5 10x14@376,14 display=grid box=content-box lh=normal pad=0px bw=0px",
+ "svg": "svg.lucide lucide-copy absolute size-full transition-[opacity,scale] duration-base 10x14@376,14 display=block box=content-box lh=normal pad=0px bw=0px",
+ "button": "button.inline-flex shrink-0 touch-manipulation items-center justify-center gap-1.5 roun 24x24@369,9 display=flex box=border-box lh=normal pad=1px 6px bw=1px",
+ "htmlLH": "normal",
+ "htmlFont": "Times",
+ "bodyFont": "system-ui, -apple-system, sans-serif",
+ "rootH": 404.0625,
+ "view": 362,
+ "blocks": [
+  "div h=362.1 m=0px p=0px lh=20px relative flex min-h-0 flex-col rounded-lg has-[>[data-slot=s",
+  "div h=362.1 m=0px p=0px lh=20px relative flex-auto overscroll-x-contain rounded-[inherit] ou",
+  "div h=362.1 m=0px p=0px lh=20px ",
+  "div h=362.1 m=0px p=4px 8px 12px lh=20px px-2 pt-1 pb-3",
+  "h2 h=18.2 m=12px 0px 6px p=0px 8px lh=18.2px mt-3 mb-1.5 px-2 text-small font-semibold text-foreground",
+  "ul h=62.6 m=0px 0px 12px p=0px 8px lh=18.2px m-0 mb-3 flex max-h-25 list-none flex-col gap-1 overflow-y-a",
+  "li h=18.2 m=0px p=0px lh=18.2px ",
+  "li h=18.2 m=0px p=0px lh=18.2px ",
+  "li h=18.2 m=0px p=0px lh=18.2px ",
+  "h3 h=18.2 m=12px 0px 6px p=0px 8px lh=18.2px mt-3 mb-1.5 px-2 text-small font-semibold text-foreground",
+  "div h=30.2 m=0px 0px 8px p=0px lh=20px mb-2 flex max-h-30 flex-col gap-0.5 overflow-y-auto",
+  "button h=30.2 m=0px p=6px 8px lh=18.2px inline-flex shrink-0 touch-manipulation items-center rounded",
+  "div h=66.4 m=0px p=0px lh=20px flex flex-col gap-0.5",
+  "button h=32.2 m=0px p=6px 8px lh=18.2px inline-flex shrink-0 touch-manipulation items-center rounded",
+  "button h=32.2 m=0px p=6px 8px lh=18.2px inline-flex shrink-0 touch-manipulation items-center rounded",
+  "h3 h=18.2 m=12px 0px 6px p=0px 8px lh=18.2px mt-3 mb-1.5 px-2 text-small font-semibold text-foreground",
+  "div h=32.2 m=0px p=0px lh=20px flex flex-col gap-0.5",
+  "button h=32.2 m=0px p=6px 8px lh=18.2px inline-flex shrink-0 touch-manipulation items-center rounded",
+  "p h=18.2 m=16px 0px 4px p=0px lh=18.2px mt-4 mb-1 text-center text-small text-muted-foreground"
+ ]
+}

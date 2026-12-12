@@ -150,6 +150,7 @@ export function AiChoicePanel({
   const maxWarning = EFFORT_OPTIONS.find(
     (option) => option.effort === current.effort,
   )?.warning;
+  const recommended = EFFORT_OPTIONS.find((option) => option.recommended);
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -193,15 +194,26 @@ export function AiChoicePanel({
       </RadioGroup>
 
       <div className="flex flex-col items-start gap-1.5">
-        <span
-          id={`${use}-effort-label`}
-          className="text-small text-muted-foreground"
-        >
-          Effort
-        </span>
+        <div className="flex items-baseline gap-2">
+          <span
+            id={`${use}-effort-label`}
+            className="text-small text-muted-foreground"
+          >
+            Effort
+          </span>
+          {recommended && (
+            <span
+              id={`${use}-effort-hint`}
+              className="text-caption text-muted-foreground"
+            >
+              {recommended.label} is recommended
+            </span>
+          )}
+        </div>
         <SegmentedControl
           size="sm"
           aria-labelledby={`${use}-effort-label`}
+          aria-describedby={recommended ? `${use}-effort-hint` : undefined}
           value={current.effort}
           onValueChange={(value) => {
             const effort = effortOf(value);

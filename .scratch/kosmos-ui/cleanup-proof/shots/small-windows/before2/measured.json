@@ -1,0 +1,2176 @@
+{
+  "settings-signed-out": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            303,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            329,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            366,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            394,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            394,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Login",
+          "box": [
+            13,
+            422,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            422,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            450,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            478,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: Not Logged In\n\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogin\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-signed-out-bright.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            303,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            329,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            366,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            394,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            394,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Login",
+          "box": [
+            13,
+            422,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            422,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            450,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            478,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: Not Logged In\n\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogin\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-signed-out-dark.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    }
+  },
+  "settings-signed-in": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            124.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            189.19,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            469.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            495.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            532.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            560.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            560.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            588.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            588.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            616.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            644.19,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n39% used this month\nx\n\nRenews Jan 1 · Plus pack Credits\n\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-signed-in-bright.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            124.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            189.19,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            469.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            495.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            532.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            560.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            560.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            588.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            588.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            616.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            644.19,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n39% used this month\nx\n\nRenews Jan 1 · Plus pack Credits\n\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-signed-in-dark.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    }
+  },
+  "settings-signed-in-lower": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -192.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -127.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            152.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            178.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            215.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            243.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            243.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            271.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            271.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            299.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            327.19,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n39% used this month\nx\n\nRenews Jan 1 · Plus pack Credits\n\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-signed-in-lower-bright.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -192.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -127.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            152.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            178.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            215.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            243.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            243.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            271.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            271.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            299.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            327.19,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n39% used this month\nx\n\nRenews Jan 1 · Plus pack Credits\n\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-signed-in-lower-dark.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    }
+  },
+  "settings-picker-open": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -93.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -28.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Fable 5.2",
+          "box": [
+            23,
+            71.38,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Opus 5.5",
+          "box": [
+            23,
+            181.56,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            730.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            756.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            793.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            821.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            821.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            849.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            849.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            877.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            905.69,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n40% of free Credits used\nx\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nFable 5.2\nThe most capable model, for the hardest questions.\nUpgrade\nOpus 5.5\nDeep reasoning for complex questions and long calls.\nUpgrade\nSonnet 5.5\nStrong answers at a balanced speed and cost.\nHaiku 5.5\nThe fastest and cheapest, for quick help during a call.\nEffort\nLow\nMedium (Recommended)\nHigh\nExtra\nMax\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-picker-open-bright.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -93.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -28.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Fable 5.2",
+          "box": [
+            23,
+            71.38,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Opus 5.5",
+          "box": [
+            23,
+            181.56,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            730.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            756.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            793.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            821.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            821.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            849.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            849.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            877.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            905.69,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n40% of free Credits used\nx\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nFable 5.2\nThe most capable model, for the hardest questions.\nUpgrade\nOpus 5.5\nDeep reasoning for complex questions and long calls.\nUpgrade\nSonnet 5.5\nStrong answers at a balanced speed and cost.\nHaiku 5.5\nThe fastest and cheapest, for quick help during a call.\nEffort\nLow\nMedium (Recommended)\nHigh\nExtra\nMax\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-picker-open-dark.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    }
+  },
+  "settings-picker-effort": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -478.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -413.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Fable 5.2",
+          "box": [
+            23,
+            -313.62,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Opus 5.5",
+          "box": [
+            23,
+            -203.44,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            345.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            371.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            408.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            436.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            436.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            464.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            464.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            492.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            520.69,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n40% of free Credits used\nx\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nFable 5.2\nThe most capable model, for the hardest questions.\nUpgrade\nOpus 5.5\nDeep reasoning for complex questions and long calls.\nUpgrade\nSonnet 5.5\nStrong answers at a balanced speed and cost.\nHaiku 5.5\nThe fastest and cheapest, for quick help during a call.\nEffort\nLow\nMedium (Recommended)\nHigh\nExtra\nMax\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-picker-effort-bright.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -478.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -413.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Fable 5.2",
+          "box": [
+            23,
+            -313.62,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Upgrade to use Opus 5.5",
+          "box": [
+            23,
+            -203.44,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            345.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            371.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            408.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            436.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            436.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            464.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            464.69,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            492.69,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            520.69,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n40% of free Credits used\nx\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nFable 5.2\nThe most capable model, for the hardest questions.\nUpgrade\nOpus 5.5\nDeep reasoning for complex questions and long calls.\nUpgrade\nSonnet 5.5\nStrong answers at a balanced speed and cost.\nHaiku 5.5\nThe fastest and cheapest, for quick help during a call.\nEffort\nLow\nMedium (Recommended)\nHigh\nExtra\nMax\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\n\nVersion 1.4.0",
+      "file": "settings-picker-effort-dark.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    }
+  },
+  "settings-update-ready": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -184.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -119.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            160.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            186.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            223.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            251.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            251.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            279.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            279.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            307.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            335.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Update & Restart",
+          "box": [
+            13,
+            363.19,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n100% used this month\nx\n\nOut of Credits · Renews Jan 1\n\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\nUpdate & Restart",
+      "file": "settings-update-ready-bright.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          240,
+          400
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            13,
+            -184.81,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Sonnet 5.5 · Medium",
+          "box": [
+            13,
+            -119.81,
+            152.77,
+            24
+          ]
+        },
+        {
+          "name": "Built-in Retina DisplayCurrent",
+          "box": [
+            13,
+            160.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Studio Display",
+          "box": [
+            13,
+            186.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Personalize / Meeting Notes",
+          "box": [
+            13,
+            223.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "← Move",
+          "box": [
+            13,
+            251.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Move →",
+          "box": [
+            122,
+            251.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Logout",
+          "box": [
+            13,
+            279.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "Quit",
+          "box": [
+            122,
+            279.19,
+            105,
+            24
+          ]
+        },
+        {
+          "name": "View Onboarding",
+          "box": [
+            13,
+            307.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Open Whisper Storage",
+          "box": [
+            13,
+            335.19,
+            214,
+            24
+          ]
+        },
+        {
+          "name": "Update & Restart",
+          "box": [
+            13,
+            363.19,
+            214,
+            24
+          ]
+        }
+      ],
+      "text": "Whisper\n\nAccount: proof@example.com\n\nCredits\n100% used this month\nx\n\nOut of Credits · Renews Jan 1\n\nBuy Credits\nListen model\nSonnet 5.5 · Medium\nStealth Mode\nSend error reports\nErrors only, never your calls.\nTransparency\n55%\nSolid\nClear\nShow / Hide\n⌘\n\\\nAsk Anything\n⌘\n↵\nMonitor display\nBuilt-in Retina Display\nCurrent\nStudio Display\nPersonalize / Meeting Notes\n← Move\nMove →\nLogout\nQuit\nView Onboarding\nOpen Whisper Storage\nUpdate & Restart",
+      "file": "settings-update-ready-dark.png",
+      "viewport": {
+        "width": 240,
+        "height": 400
+      },
+      "errors": []
+    }
+  },
+  "plan-loading": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          60
+        ],
+        "radius": "22px"
+      },
+      "buttons": [],
+      "text": "Loading…",
+      "file": "plan-loading-bright.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          60
+        ],
+        "radius": "22px"
+      },
+      "buttons": [],
+      "text": "Loading…",
+      "file": "plan-loading-dark.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    }
+  },
+  "plan-free": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          88.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Upgrade",
+          "box": [
+            96.83,
+            51.19,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            51.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n40% of free Credits used\nx\nFree plan\nUpgrade\nBuy Credits",
+      "file": "plan-free-bright.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          88.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Upgrade",
+          "box": [
+            96.83,
+            51.19,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            51.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n40% of free Credits used\nx\nFree plan\nUpgrade\nBuy Credits",
+      "file": "plan-free-dark.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    }
+  },
+  "plan-paid": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          110.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            73.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n39% used this month\nx\n\nRenews Jan 1 · Plus pack Credits\n\nPro plan\nBuy Credits",
+      "file": "plan-paid-bright.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          110.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            73.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n39% used this month\nx\n\nRenews Jan 1 · Plus pack Credits\n\nPro plan\nBuy Credits",
+      "file": "plan-paid-dark.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    }
+  },
+  "plan-low": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          110.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            73.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n87% used this month\nx\n\nRenews Jan 1\n\nPro plan\nBuy Credits",
+      "file": "plan-low-bright.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          110.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            73.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n87% used this month\nx\n\nRenews Jan 1\n\nPro plan\nBuy Credits",
+      "file": "plan-low-dark.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    }
+  },
+  "plan-out": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          110.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            73.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n100% used this month\nx\n\nOut of Credits · Renews Jan 1\n\nPro plan\nBuy Credits",
+      "file": "plan-out-bright.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          110.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Buy Credits",
+          "box": [
+            173.89,
+            73.19,
+            89.11,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n100% used this month\nx\n\nOut of Credits · Renews Jan 1\n\nPro plan\nBuy Credits",
+      "file": "plan-out-dark.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    }
+  },
+  "plan-checkout-pending": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          88.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Upgrade",
+          "box": [
+            75.34,
+            51.19,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Processing…",
+          "box": [
+            152.41,
+            51.19,
+            112.84,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n40% of free Credits used\nx\nFree plan\nUpgrade\nProcessing…",
+      "file": "plan-checkout-pending-bright.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          280,
+          88.19
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Upgrade",
+          "box": [
+            75.34,
+            51.19,
+            71.06,
+            24
+          ]
+        },
+        {
+          "name": "Processing…",
+          "box": [
+            152.41,
+            51.19,
+            112.84,
+            24
+          ]
+        }
+      ],
+      "text": "Credits\n40% of free Credits used\nx\nFree plan\nUpgrade\nProcessing…",
+      "file": "plan-checkout-pending-dark.png",
+      "viewport": {
+        "width": 280,
+        "height": 160
+      },
+      "errors": []
+    }
+  },
+  "toast-shown": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          270,
+          125
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Dismiss",
+          "box": [
+            229,
+            22.13,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Resume",
+          "box": [
+            17,
+            84,
+            80,
+            24
+          ]
+        },
+        {
+          "name": "Finalize",
+          "box": [
+            173,
+            84,
+            80,
+            24
+          ]
+        }
+      ],
+      "text": "Resume session?\n\"Weekly product sync\"\n×\nResume\nFinalize",
+      "file": "toast-shown-bright.png",
+      "viewport": {
+        "width": 270,
+        "height": 125
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          270,
+          125
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Dismiss",
+          "box": [
+            229,
+            22.13,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Resume",
+          "box": [
+            17,
+            84,
+            80,
+            24
+          ]
+        },
+        {
+          "name": "Finalize",
+          "box": [
+            173,
+            84,
+            80,
+            24
+          ]
+        }
+      ],
+      "text": "Resume session?\n\"Weekly product sync\"\n×\nResume\nFinalize",
+      "file": "toast-shown-dark.png",
+      "viewport": {
+        "width": 270,
+        "height": 125
+      },
+      "errors": []
+    }
+  },
+  "toast-resuming": {
+    "bright": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          270,
+          125
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Dismiss",
+          "box": [
+            229,
+            22.13,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Resume",
+          "box": [
+            17,
+            84,
+            80,
+            24
+          ]
+        },
+        {
+          "name": "Finalize",
+          "box": [
+            173,
+            84,
+            80,
+            24
+          ]
+        }
+      ],
+      "text": "Resume session?\n\"Weekly product sync\"\n×\nFinalize",
+      "file": "toast-resuming-bright.png",
+      "viewport": {
+        "width": 270,
+        "height": 125
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "solid",
+        "box": [
+          0,
+          0,
+          270,
+          125
+        ],
+        "radius": "22px"
+      },
+      "buttons": [
+        {
+          "name": "Dismiss",
+          "box": [
+            229,
+            22.13,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Resume",
+          "box": [
+            17,
+            84,
+            80,
+            24
+          ]
+        },
+        {
+          "name": "Finalize",
+          "box": [
+            173,
+            84,
+            80,
+            24
+          ]
+        }
+      ],
+      "text": "Resume session?\n\"Weekly product sync\"\n×\nFinalize",
+      "file": "toast-resuming-dark.png",
+      "viewport": {
+        "width": 270,
+        "height": 125
+      },
+      "errors": []
+    }
+  },
+  "screenshot-loading": {
+    "bright": {
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          400,
+          82
+        ],
+        "radius": "22px"
+      },
+      "buttons": [],
+      "text": "Loading screenshot...",
+      "file": "screenshot-loading-bright.png",
+      "viewport": {
+        "width": 400,
+        "height": 300
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          400,
+          82
+        ],
+        "radius": "22px"
+      },
+      "buttons": [],
+      "text": "Loading screenshot...",
+      "file": "screenshot-loading-dark.png",
+      "viewport": {
+        "width": 400,
+        "height": 300
+      },
+      "errors": []
+    }
+  },
+  "screenshot-loaded": {
+    "bright": {
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          400,
+          259.75
+        ],
+        "radius": "22px"
+      },
+      "buttons": [],
+      "text": "",
+      "file": "screenshot-loaded-bright.png",
+      "viewport": {
+        "width": 400,
+        "height": 300
+      },
+      "errors": []
+    },
+    "dark": {
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          400,
+          259.75
+        ],
+        "radius": "22px"
+      },
+      "buttons": [],
+      "text": "",
+      "file": "screenshot-loaded-dark.png",
+      "viewport": {
+        "width": 400,
+        "height": 300
+      },
+      "errors": []
+    }
+  }
+}

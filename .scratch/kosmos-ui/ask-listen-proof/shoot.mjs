@@ -31,14 +31,16 @@ const PRESETS = [
 const AI = {
   kind: "loaded",
   settings: {
-    ask: { model: "sonnet", effort: "medium" },
-    listen: { model: "haiku", effort: "low" },
+    ask: { model: "claude-sonnet-5-5", effort: "medium" },
+    listen: { model: "claude-haiku-5-5", effort: "low" },
+    allowedModels: ["claude-sonnet-5-5", "claude-haiku-5-5"],
   },
 };
 
 const COMMON_ANSWERS = {
+  "settings.getTransparency": 55,
   "settings.getCredits": { balance: 1200, grants: [] },
-  "settings.getAiSettings": AI,
+  "settings.getAi": AI,
   "listen.getAnalysisPreset": { presetId: "sales" },
   "listen.listAnalysisPresets": PRESETS,
 };
@@ -68,7 +70,12 @@ const CITATIONS = [
 const turn = (answer) => ({ id: 1, question: QUESTION, answer });
 const askState = (thread) => [
   "ask:state-update",
-  { thread, showTextInput: true },
+  {
+    thread,
+    showTextInput: true,
+    // Since ticket 14 the state carries the open chat (its model, effort and context used).
+    chat: thread.length > 0 ? { ai: AI.settings.ask, contextUsed: 0.12 } : null,
+  },
 ];
 
 const LINES = [

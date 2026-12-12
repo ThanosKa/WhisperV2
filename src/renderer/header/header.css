@@ -1,40 +1,12 @@
 @import "../styles/tailwind.css";
+@import "tailwindcss/preflight.css" layer(base);
 
 /* The page: transparent, no scroll, in the system font (the tooltip portals here). */
 html,
 body {
-  margin: 0;
-  padding: 0;
   overflow: hidden;
   background: transparent;
   font-family: var(--font-sans);
-}
-
-/*
- * The part of Tailwind's preflight the Kosmos controls rely on, for this
- * window only: border-box sizing, and buttons and headings without the
- * browser's own margin, padding, font and border. header.css loads only here.
- */
-@layer base {
-  *,
-  ::before,
-  ::after {
-    box-sizing: border-box;
-  }
-
-  button {
-    margin: 0;
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    background: none;
-    border: 0 solid;
-  }
-
-  :where(h1, h2, h3, p) {
-    margin: 0;
-    font: inherit;
-  }
 }
 
 /* The Listen button's 1px gradient ring: a padded gradient with its content box masked out */

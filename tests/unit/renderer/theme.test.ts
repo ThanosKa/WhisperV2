@@ -33,15 +33,15 @@ const WHISPER_OVER_KOSMOS = ["font-sans", "font-mono"];
 describe("the theme file", () => {
   const tokens = themeTokens();
 
-  test("src/renderer/DESIGN.md records every token of the theme file", () => {
-    const design = read("src/renderer/DESIGN.md");
+  test("packages/ui/DESIGN.md records every token of the theme file", () => {
+    const design = read("packages/ui/DESIGN.md");
     const missing = [...tokens.keys()].filter(
       (name) => !design.includes(`--${name}`),
     );
     expect(missing).toEqual([]);
   });
 
-  test("uses no Kosmos name but the two font families: today's values sit under old- names", () => {
+  test("uses no Kosmos name but the two font families", () => {
     const kosmos = kosmosNames();
     const tailwindNames = [...expectedTailwindNames(tokens.keys()).keys()];
     const clashes = [...new Set([...tokens.keys(), ...tailwindNames])].filter(
@@ -278,6 +278,22 @@ describe("the React windows", () => {
     }
     expect(entry).not.toMatch(/@import ['"]tailwindcss['"]/);
     expect(entry).not.toContain("preflight");
+  });
+
+  test("every window but Ask and Listen imports Tailwind's preflight; Ask and Listen set their own base", () => {
+    const PREFLIGHT =
+      /@import ["']tailwindcss\/preflight\.css["'] layer\(base\);/;
+    const OWN_BASE = ["ask", "listen"];
+    for (const entry of reactEntries()) {
+      const dir = path.dirname(entry);
+      const windowCss = reactCss()
+        .filter((file) => path.dirname(file) === dir)
+        .map((file) => withoutComments(read(file)))
+        .join("\n");
+      if (OWN_BASE.includes(path.basename(dir)))
+        expect(windowCss).not.toContain("preflight");
+      else expect(windowCss).toMatch(PREFLIGHT);
+    }
   });
 
   test.each(reactEntries())(

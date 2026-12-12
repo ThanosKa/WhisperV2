@@ -43,17 +43,19 @@ export function modelOptions({
 export type EffortOption = {
   effort: Effort;
   label: string;
+  recommended: boolean;
   warning: string | null;
 };
 
-export const EFFORT_OPTIONS: EffortOption[] = EFFORTS.map((effort) => ({
-  effort,
-  label: EFFORT_LABELS[effort],
-  warning: effort === "max" ? "Max uses far more Credits." : null,
-}));
-
 const shortEffort = (effort: Effort) =>
   EFFORT_LABELS[effort].replace(/ \(.*\)$/, "");
+
+export const EFFORT_OPTIONS: EffortOption[] = EFFORTS.map((effort) => ({
+  effort,
+  label: shortEffort(effort),
+  recommended: EFFORT_LABELS[effort].endsWith("(Recommended)"),
+  warning: effort === "max" ? "Max uses far more Credits." : null,
+}));
 
 export const shownChoice = ({
   state,

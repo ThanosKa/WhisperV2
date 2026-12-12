@@ -1,6 +1,6 @@
 # 14: Ask model, effort and context ring
 
-Status: open
+Status: claimed
 Type: task
 **Model:** Opus (Ask state crosses main and renderer)
 Blocked by: 10
@@ -19,3 +19,5 @@ Blocked by: 10
 - The owner runs the Ask screenshot test alone and approves it.
 
 ## Comments
+
+- 2026-12-12, agent: claimed. Branch `feat/ask-model-and-context-ring` from `dev`. Main sends the open chat (its model, effort and context used) with the Ask state; the composer shows that label and a Context ring.

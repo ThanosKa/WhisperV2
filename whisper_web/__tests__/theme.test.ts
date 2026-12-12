@@ -10,12 +10,6 @@ const readUi = (name: string) => readFileSync(path.join(uiDir, name), "utf8");
 const declaredNames = (css: string) =>
   new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(([, name = ""]) => name));
 
-function blockOf({ css, selector }: { css: string; selector: string }) {
-  const start = css.indexOf(`${selector} {`);
-  if (start === -1) return "";
-  return css.slice(start, css.indexOf("\n}", start));
-}
-
 const kosmos = readUi("styles/kosmos.css");
 const preset = readUi("styles/presets/soft.css");
 const kosmosNames = new Set([
@@ -44,22 +38,15 @@ describe("dashboard theme on Kosmos", () => {
     expect(redefined).toEqual([]);
   });
 
-  it("points every page color at a Kosmos variable, so pages follow the preset in light and dark", () => {
-    const pageColors = [
-      ...blockOf({ css: theme, selector: "@theme inline" }).matchAll(
-        /(--color-[\w-]+)\s*:\s*([^;]+);/g,
-      ),
-    ];
-    expect(pageColors.length).toBeGreaterThan(10);
-    const literal = pageColors
-      .filter(([, , value = ""]) => /#|rgb|hsl|oklch/.test(value))
-      .map(([, name]) => name);
-    expect(literal).toEqual([]);
-    const unknown = pageColors.flatMap(([, , value = ""]) =>
-      [...value.matchAll(/var\((--[\w-]+)\)/g)]
-        .map(([, name = ""]) => name)
-        .filter((name) => !kosmosNames.has(name)),
-    );
+  it("declares only the dashboard's own tokens, and points each variable at a Kosmos name", () => {
+    expect([...declaredNames(theme)].sort()).toEqual([
+      "--color-code",
+      "--color-code-foreground",
+      "--default-ring-color",
+    ]);
+    const unknown = [...theme.matchAll(/var\((--[\w-]+)\)/g)]
+      .map(([, name = ""]) => name)
+      .filter((name) => !kosmosNames.has(name));
     expect(unknown).toEqual([]);
   });
 });
@@ -92,19 +79,33 @@ const KOSMOS_UTILITIES: {
   },
 ];
 
-describe("Kosmos tokens and the shared components", () => {
-  const componentsDir = path.join(uiDir, "components");
-  const components = readdirSync(componentsDir)
-    .filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"))
-    .map((file) => readFileSync(path.join(componentsDir, file), "utf8"))
+function sourceFiles({ dir }: { dir: string }): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles({ dir: full });
+    return /\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")
+      ? [full]
+      : [];
+  });
+}
+
+const dashboardFiles = [
+  ...sourceFiles({ dir: appDir }),
+  ...sourceFiles({ dir: path.resolve(__dirname, "../components") }),
+];
+
+describe("Kosmos tokens, the shared components and the dashboard", () => {
+  const sources = [
+    ...sourceFiles({ dir: path.join(uiDir, "components") }),
+    ...dashboardFiles,
+  ]
+    .map((file) => readFileSync(file, "utf8"))
     .join("\n");
 
-  it("defines every Kosmos token the components in @whisper/ui read", () => {
+  it("defines every Kosmos token the components in @whisper/ui and the dashboard read", () => {
     const needed = new Set(
       KOSMOS_UTILITIES.flatMap(({ pattern, variable }) =>
-        [...components.matchAll(pattern)].map(([, name = ""]) =>
-          variable(name),
-        ),
+        [...sources.matchAll(pattern)].map(([, name = ""]) => variable(name)),
       ),
     );
     expect(needed.size).toBeGreaterThan(0);
@@ -125,24 +126,10 @@ const OWN_VALUE = new RegExp(
   "g",
 );
 
-function sourceFiles({ dir }: { dir: string }): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles({ dir: full });
-    return /\.tsx?$/.test(entry.name) && !entry.name.includes(".test.")
-      ? [full]
-      : [];
-  });
-}
-
 describe("pages and dashboard components", () => {
   it("write no color, shadow or radius of their own: each reads a theme token", () => {
-    const files = [
-      ...sourceFiles({ dir: appDir }),
-      ...sourceFiles({ dir: path.resolve(__dirname, "../components") }),
-    ];
-    expect(files.length).toBeGreaterThan(10);
-    const hits = files.flatMap((file) =>
+    expect(dashboardFiles.length).toBeGreaterThan(10);
+    const hits = dashboardFiles.flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(OWN_VALUE)].map(
         ([match]) => `${path.relative(appDir, file)}: ${match}`,
       ),

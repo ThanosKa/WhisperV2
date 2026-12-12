@@ -2,119 +2,14 @@
   The dashboard's own tokens, on top of Kosmos. Kosmos (@whisper/ui/styles/kosmos.css, imported first by globals.css)
   owns every Kosmos name: colors, radius ladder, shadows, type roles and motion, in light and in .dark, from the one
   preset its last line picks. This file defines none of those names, so the preset is their one source.
-
-  What is left here are the page tokens the pages still use until their area moves to Kosmos parts (tickets 04 to 06).
-  Each points at the Kosmos variable for its role, so the pages follow the preset and dark mode with the components.
-  The ink ladder keeps its five steps by mixing the preset's foreground with its muted foreground.
 */
 @theme inline {
-  /* Page neutrals: fills, edges and the text ladder from ink (strongest) to ink-faint. */
-  --color-surface: var(--card);
-  --color-canvas: var(--background);
-  --color-well: var(--muted);
-  --color-line: var(--border);
-  --color-line-strong: var(--input);
-  --color-ink: var(--foreground);
-  --color-ink-body: var(--foreground);
-  --color-ink-secondary: color-mix(
-    in oklab,
-    var(--foreground) 75%,
-    var(--muted-foreground)
-  );
-  --color-ink-muted: color-mix(
-    in oklab,
-    var(--foreground) 35%,
-    var(--muted-foreground)
-  );
-  --color-ink-subtle: var(--muted-foreground);
-  --color-ink-faint: color-mix(
-    in oklab,
-    var(--muted-foreground) 70%,
-    var(--background)
-  );
-  --color-on-solid: var(--primary-foreground);
-
-  /* The session pages: the same roles as the page neutrals. */
-  --color-session-ink: var(--foreground);
-  --color-session-ink-secondary: color-mix(
-    in oklab,
-    var(--foreground) 75%,
-    var(--muted-foreground)
-  );
-  --color-session-ink-muted: color-mix(
-    in oklab,
-    var(--foreground) 35%,
-    var(--muted-foreground)
-  );
-  --color-session-ink-subtle: var(--muted-foreground);
-  --color-session-ink-faint: color-mix(
-    in oklab,
-    var(--muted-foreground) 70%,
-    var(--background)
-  );
-  --color-session-line: var(--border);
-  --color-session-canvas: var(--background);
-  --color-session-well: var(--muted);
-  --color-session-chip: var(--muted);
-  --color-session-backdrop: var(--background);
-  --color-session-loading: var(--background);
-  --color-session-link: var(--accent-text);
-  --color-session-link-hover: color-mix(
-    in oklab,
-    var(--accent-text) 80%,
-    var(--foreground)
-  );
-
-  /* The settings pages' background. */
-  --color-settings-canvas: var(--background);
-
-  /* The sidebar parts Kosmos's sidebar names do not cover. */
-  --color-sidebar-hover: var(--accent);
-  --color-sidebar-separator: var(--border);
-  --color-sidebar-logo: var(--foreground);
-
-  /* Transcript bubbles: the user's and everyone else's. */
-  --color-bubble-user: var(--primary);
-  --color-bubble-other: var(--muted);
-
-  /* Status families on Kosmos's tints; links and the selected preset take the preset's accent text. */
-  --color-info-wash: var(--tint-blue);
-  --color-info-tint: var(--tint-blue-hover);
-  --color-info-border: var(--tint-blue-border);
-  --color-info-accent: var(--accent-text);
-  --color-info: var(--accent-text);
-  --color-info-strong: color-mix(
-    in oklab,
-    var(--accent-text) 80%,
-    var(--foreground)
-  );
-  --color-info-ink: var(--tint-blue-foreground);
-  --color-positive-tint: var(--tint-green);
-  --color-positive: var(--tint-green-foreground);
-  --color-positive-ink: var(--tint-green-foreground);
-  --color-negative-wash: var(--tint-red);
-  --color-negative: var(--destructive);
-  --color-negative-ink: var(--tint-red-foreground);
-
   /* Tailwind 3's ring color for ring-* without a color class (Tailwind 4 uses the text color), on the preset's ring. */
   --default-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
 @theme {
-  /* The avatar fill behind a user's initials; the shadcn avatar wrote it inline. */
-  --color-avatar-fallback: #aa47bd;
-
   /* Code blocks in answers and summaries: dark in both modes. */
   --color-code: #111827;
   --color-code-foreground: #f3f4f6;
-
-  /* The sidebar's round toggle. */
-  --radius-sidebar-toggle: 20px;
-
-  /* Page shadows, at Tailwind's values; the "Session not found" card's long soft shadow. */
-  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-lg:
-    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-  --shadow-session-notice: 0 30px 90px -50px rgba(15, 23, 42, 0.45);
 }

@@ -10,15 +10,15 @@ import {
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   const tab = activeSettingsTab(usePathname());
   return (
-    <div className="bg-settings-canvas min-h-screen">
-      <div className="px-8 py-8">
-        <div className="mb-6">
-          <p className="text-xs text-ink-subtle mb-1">Settings</p>
-          <h1 className="text-3xl font-bold text-ink">{tab?.heading}</h1>
-        </div>
-
-        <SettingsTabs className="mb-8" />
-
+    <div className="min-h-screen bg-background">
+      <div className="flex w-full max-w-4xl flex-col gap-4 p-6">
+        <header className="flex flex-col gap-1">
+          <p className="text-caption text-muted-foreground">Settings</p>
+          <h1 className="text-title font-medium text-foreground">
+            {tab?.heading}
+          </h1>
+        </header>
+        <SettingsTabs className="mb-2" />
         {children}
       </div>
     </div>

@@ -1,7 +1,27 @@
 "use client";
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
+import { AlertCircle, RotateCcw } from "lucide-react";
+import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@whisper/ui/components/field";
+import {
+  Meter,
+  MeterBar,
+  MeterLabel,
+  MeterValue,
+} from "@whisper/ui/components/meter";
+import {
+  RadioCard,
+  RadioCardDescription,
+  RadioCardTitle,
+  RadioGroup,
+} from "@whisper/ui/components/radio-group";
+import { SettingsCard } from "@whisper/ui/components/settings";
+import { Textarea } from "@whisper/ui/components/textarea";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { LoadingScreen } from "@/components/shared/loading-screen";
 import { TryAgain } from "@/components/shared/try-again";
@@ -14,37 +34,28 @@ import { type PromptPreset } from "@/lib/api/types";
 
 const PREVIEW_CHARS = 100;
 
+const numberFormat = new Intl.NumberFormat("en-US");
+
 const preview = (prompt: string) =>
   prompt.length > PREVIEW_CHARS
     ? `${prompt.slice(0, PREVIEW_CHARS)}...`
     : prompt;
 
-function PresetCard({
-  preset,
-  picked,
-  onPick,
-}: {
-  preset: PromptPreset;
-  picked: boolean;
-  onPick: () => void;
-}) {
+function PresetCard({ preset }: { preset: PromptPreset }) {
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      className={`w-full text-left p-4 rounded-lg cursor-pointer transition-all duration-200 bg-surface h-48 flex flex-col shadow-xs hover:shadow-md ${
-        picked
-          ? "border-2 border-info-accent shadow-md"
-          : "border border-line hover:border-line-strong"
-      }`}
-    >
-      <h3 className="font-semibold text-ink mb-3 text-center text-sm truncate">
+    <RadioCard value={preset.id} className="h-full">
+      <RadioCardTitle title={preset.title} className="truncate">
         {preset.title}
-      </h3>
-      <p className="text-xs text-ink-muted leading-relaxed flex-1 overflow-hidden line-clamp-3">
+      </RadioCardTitle>
+      <RadioCardDescription className="line-clamp-3">
         {preview(preset.prompt)}
-      </p>
-    </button>
+      </RadioCardDescription>
+      {preset.append_text ? (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <Badge variant="secondary">Customized</Badge>
+        </div>
+      ) : null}
+    </RadioCard>
   );
 }
 
@@ -57,82 +68,119 @@ function PresetPicker({
   pickedId: string | null;
   onPick: (preset: PromptPreset) => void;
 }) {
-  const [shown, setShown] = useState(true);
+  if (presets.length === 0)
+    return (
+      <p className="rounded-2xl bg-card px-5 py-8 text-center text-body text-muted-foreground shadow-card">
+        No presets found
+      </p>
+    );
   return (
-    <div
-      className={`bg-surface border-b border-line transition-all duration-300 ${shown ? "pb-6" : ""}`}
-    >
-      <div className="px-8 py-6">
-        <div className="flex justify-between items-center mb-4">
-          <Button
-            onClick={() => setShown((was) => !was)}
-            variant="ghost"
-            size="sm"
-            className="flex items-center gap-2 text-ink-muted hover:text-ink-body"
-          >
-            <ChevronDown
-              className={`h-4 w-4 transition-transform duration-200 ${shown ? "rotate-180" : ""}`}
-            />
-            {shown ? "Hide Presets" : "Show Presets"}
-          </Button>
-        </div>
-        {shown && (
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {presets.length === 0 ? (
-              <div className="col-span-full text-center py-8 text-ink-subtle">
-                No presets found
-              </div>
-            ) : (
-              presets.map((preset) => (
-                <PresetCard
-                  key={preset.id}
-                  preset={preset}
-                  picked={preset.id === pickedId}
-                  onPick={() => onPick(preset)}
-                />
-              ))
-            )}
-          </div>
-        )}
-      </div>
+    <div className="@container">
+      <RadioGroup
+        aria-label="Presets"
+        value={pickedId ?? ""}
+        onValueChange={(id) => {
+          const preset = presets.find((p) => p.id === id);
+          if (preset) onPick(preset);
+        }}
+        className="grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-5"
+      >
+        {presets.map((preset) => (
+          <PresetCard key={preset.id} preset={preset} />
+        ))}
+      </RadioGroup>
     </div>
   );
 }
 
-function RoleEditor({
-  role,
-  draft,
-  onDraftChange,
-  overLimit,
+function lengthTone(length: number) {
+  if (length > INSTRUCTIONS_LIMIT) return "destructive";
+  if (length > INSTRUCTIONS_LIMIT * 0.9) return "warning";
+  return "primary";
+}
+
+function InstructionsCard({
+  editor,
+  preset,
+  onReset,
 }: {
-  role: string;
-  draft: string;
-  onDraftChange: (draft: string) => void;
-  overLimit: boolean;
+  editor: ReturnType<typeof usePresetEditor>;
+  preset: PromptPreset;
+  onReset: () => void;
 }) {
+  const roleId = useId();
+  const role = roleText(preset);
   return (
-    <div className="flex-1 flex flex-col bg-surface">
-      <div className="px-8 py-6 border-b border-line">
-        <div className="mb-2 text-sm text-ink-muted">Role</div>
+    <SettingsCard
+      title={preset.title}
+      description="Customize your instructions. Whisper adds them after the role."
+      dirty={editor.canSave}
+      state={editor.saving ? "saving" : "idle"}
+      saveLabel="Save"
+      onSave={() => void editor.save()}
+      onReset={() => editor.setDraft("")}
+    >
+      <section aria-labelledby={roleId} className="flex flex-col gap-1.5">
+        <h3 id={roleId} className="text-small text-muted-foreground">
+          Role
+        </h3>
+        <p className="rounded-lg border border-transparent bg-muted px-3 py-2.5 text-small whitespace-pre-wrap text-foreground shadow-inset">
+          {role || "No content yet"}
+        </p>
+      </section>
+
+      <Field invalid={editor.overLimit}>
+        <FieldLabel>Your instructions</FieldLabel>
+        <Textarea
+          value={editor.draft}
+          placeholder="Add your custom instructions here..."
+          aria-invalid={editor.overLimit || undefined}
+          onValueChange={(value) => editor.setDraft(String(value))}
+          className="min-h-32"
+        />
+        <FieldDescription>
+          For example: “Keep answers under three sentences” or “Answer in
+          Greek”.
+        </FieldDescription>
+      </Field>
+
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <Meter
+          value={Math.min(editor.length, INSTRUCTIONS_LIMIT)}
+          max={INSTRUCTIONS_LIMIT}
+          tone={lengthTone(editor.length)}
+          className="min-w-0 flex-1 basis-64"
+        >
+          <MeterLabel>Length</MeterLabel>
+          <MeterValue>
+            {() =>
+              `${numberFormat.format(editor.length)}/${numberFormat.format(INSTRUCTIONS_LIMIT)}`
+            }
+          </MeterValue>
+          <MeterBar />
+        </Meter>
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={!editor.canReset}
+          onClick={onReset}
+        >
+          <RotateCcw aria-hidden data-icon="inline-start" />
+          Reset
+        </Button>
       </div>
-      <div className="flex-1 px-8 pb-6 overflow-hidden">
-        <div className="h-full rounded-lg border border-line shadow-xs overflow-hidden flex flex-col">
-          <div className="bg-canvas p-6 border-b border-line min-h-[40%] max-h-[60%] overflow-y-auto">
-            <div className="text-ink-secondary leading-relaxed whitespace-pre-wrap font-mono text-sm">
-              {role || "No content yet"}
-            </div>
-          </div>
-          <textarea
-            value={draft}
-            onChange={(e) => onDraftChange(e.target.value)}
-            className={`flex-1 w-full p-6 text-sm text-ink border-0 resize-none focus:outline-hidden focus:ring-1 focus:ring-line-strong focus:border-transparent bg-surface font-mono leading-relaxed ${
-              overLimit ? "text-negative-ink" : ""
-            }`}
-            placeholder="Add your custom instructions here..."
-          />
-        </div>
-      </div>
-    </div>
+      <output className="-mt-2 flex items-start gap-1.5 text-small text-tint-red-foreground empty:sr-only">
+        {editor.overLimit ? (
+          <>
+            <AlertCircle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            <span className="min-w-0">
+              {numberFormat.format(editor.length - INSTRUCTIONS_LIMIT)}{" "}
+              characters over the limit.
+            </span>
+          </>
+        ) : null}
+      </output>
+    </SettingsCard>
   );
 }
 
@@ -145,7 +193,7 @@ export default function PersonalizePage() {
       return <LoadingScreen />;
     case "failed":
       return (
-        <div className="min-h-screen bg-canvas flex items-center justify-center">
+        <div className="flex min-h-screen items-center justify-center bg-background">
           <TryAgain
             message="Could not load your presets."
             onRetry={editor.retry}
@@ -164,56 +212,30 @@ export default function PersonalizePage() {
   const { selected } = editor;
 
   return (
-    <div className="flex flex-col h-full bg-canvas">
-      <div className="bg-surface border-b border-line px-8 pt-8 pb-6">
-        <div className="flex justify-between items-start">
-          <div>
-            <p className="text-sm text-ink-subtle mb-2">Presets</p>
-            <h1 className="text-3xl font-bold text-ink">
-              {selected?.title ?? "Personalize"}
-            </h1>
-            <p className="text-sm text-ink-subtle mt-1">
-              {selected
-                ? "Customize your instructions"
-                : "Select a preset to customize"}
-            </p>
-          </div>
-          <div className="flex gap-2 items-center">
-            <div
-              className={`text-sm px-2 py-1 rounded-full ${editor.overLimit ? "bg-negative-wash text-negative" : "bg-info-wash text-info"}`}
-            >
-              {editor.length}/{INSTRUCTIONS_LIMIT}
-            </div>
-            <Button
-              onClick={() => setConfirmingReset(true)}
-              disabled={!editor.canReset}
-              variant="outline"
-              size="sm"
-            >
-              Reset
-            </Button>
-            <Button
-              onClick={() => void editor.save()}
-              disabled={!editor.canSave}
-              variant={editor.canSave ? "default" : "secondary"}
-            >
-              {editor.saving ? "Saving..." : editor.canSave ? "Save" : "Saved"}
-            </Button>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-background">
+      <div className="flex w-full max-w-6xl flex-col gap-6 p-6">
+        <header className="flex flex-col gap-1">
+          <p className="text-caption text-muted-foreground">Personalize</p>
+          <h1 className="text-title font-medium text-foreground">Presets</h1>
+          <p className="text-small text-muted-foreground">
+            Pick a preset, then add your own instructions on top of its role.
+          </p>
+        </header>
 
-      <PresetPicker
-        presets={presets}
-        pickedId={selected?.id ?? null}
-        onPick={editor.pick}
-      />
-      <RoleEditor
-        role={selected ? roleText(selected) : ""}
-        draft={editor.draft}
-        onDraftChange={editor.setDraft}
-        overLimit={editor.overLimit}
-      />
+        <PresetPicker
+          presets={presets}
+          pickedId={selected?.id ?? null}
+          onPick={editor.pick}
+        />
+
+        {selected ? (
+          <InstructionsCard
+            editor={editor}
+            preset={selected}
+            onReset={() => setConfirmingReset(true)}
+          />
+        ) : null}
+      </div>
 
       <ConfirmDialog
         open={confirmingReset}

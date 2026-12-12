@@ -1,6 +1,6 @@
 # 08: Desktop glass layer and theme
 
-Status: claimed
+Status: done
 Type: task
 **Model:** Opus (the glass decision touches every window and the theme tests)
 Blocked by: 02 (and the desktop refactor branches named in the spec merged or dropped)

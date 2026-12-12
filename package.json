@@ -87,6 +87,7 @@
     "electron-builder": "^26.18.1",
     "electron-vite": "^6.0.0",
     "js-yaml": "^4.3.2",
+    "lucide-react": "^0.294.0",
     "mdast-util-to-hast": "13.2.2",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",

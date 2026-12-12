@@ -8,7 +8,8 @@ Blocked by: 10
 ## What to build
 
 - The Ask composer shows the chat's model with its version, from the labels in `src/shared/agent-contract.ts` ("Sonnet 5.5"), and its effort level. Choosing them stays in the AI picker; they already reach the server.
-- A context ring next to the composer: how full the chat is before it is compacted. The value is the same estimate `src/main/ask/ask-loop.ts` already uses to decide compaction (`inferredTokens` over the model's threshold), sent to the Ask window with the chat state. A tooltip says it in words ("62% of this chat's memory used").
+- A context ring next to the composer: how full the chat is before it is compacted. Use the Kosmos `prompt-composer`'s `context` prop, which draws the `usage-meter` ring. The value is the same estimate `src/main/ask/ask-loop.ts` already uses to decide compaction (`inferredTokens` over the model's threshold), sent to the Ask window with the chat state. The label says "Context", never "memory", and in words: "62% of context used. At 100% the earlier messages are summarized automatically."
+- Compaction stays automatic, as in Claude Cowork. No slash commands (`/clear`, `/compact`): nobody types commands during a call. A visible "New chat" button in the Ask header starts a new chat (the `ask:new-chat` channel exists). Compaction never hides messages: the person and the dashboard still see every question and answer.
 - No thumbs up or down.
 
 ## Done when

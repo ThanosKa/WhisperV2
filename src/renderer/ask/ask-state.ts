@@ -258,7 +258,10 @@ const NEAR_FULL = 0.8;
 export type ContextShown = { percent: number; text: string; nearFull: boolean };
 
 export function contextShown({ chat }: { chat: AskChat }): ContextShown {
-  const percent = Math.min(100, Math.floor(chat.contextUsed * 100));
+  const percent = Math.min(
+    100,
+    Math.floor(Math.round(chat.contextUsed * 10_000) / 100),
+  );
   return {
     percent,
     text: `${percent}% of context used. At 100% the earlier messages are summarized automatically.`,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { AiSettings } from "@/shared/agent-contract";
+import type { AiChoice, AiSettings } from "@/shared/agent-contract";
 import {
   EFFORT_OPTIONS,
   applyChanged,
@@ -8,6 +8,8 @@ import {
   choiceLabel,
   modelOptions,
   pickChoice,
+  shownChoice,
+  type PickerState,
 } from "@/renderer/shared/ai-picker-state";
 
 const free: AiSettings = {
@@ -50,6 +52,32 @@ describe("the chip", () => {
     expect(
       choiceLabel({ choice: { model: "claude-opus-5-5", effort: "xhigh" } }),
     ).toBe("Opus 5.5 · Extra");
+  });
+
+  test("shows an open chat's model and effort over the saved ones, which a later save does not change", () => {
+    const chat: AiChoice = { model: "claude-opus-5-5", effort: "high" };
+    const loaded: PickerState = {
+      kind: "loaded",
+      settings: free,
+      saveFailed: false,
+    };
+
+    expect(
+      shownChoice({ state: loaded, use: "ask", chatChoice: chat }),
+    ).toEqual(chat);
+    expect(
+      shownChoice({ state: loaded, use: "ask", chatChoice: undefined }),
+    ).toEqual(free.ask);
+    expect(
+      shownChoice({ state: { kind: "loading" }, use: "ask", chatChoice: chat }),
+    ).toEqual(chat);
+    expect(
+      shownChoice({
+        state: { kind: "loading" },
+        use: "ask",
+        chatChoice: undefined,
+      }),
+    ).toBeUndefined();
   });
 });
 

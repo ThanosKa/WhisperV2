@@ -31,6 +31,7 @@ import {
   loadingPicker,
   modelOptions,
   pickChoice,
+  shownChoice,
   type AiUse,
   type PickerState,
 } from "./ai-picker-state";
@@ -97,8 +98,7 @@ export function AiChoiceButton({
   onToggle: () => void;
 }) {
   const { state } = picker;
-  const choice =
-    chatChoice ?? (state.kind === "loaded" ? state.settings[use] : undefined);
+  const choice = shownChoice({ state, use, chatChoice });
   if (choice === undefined) return null;
   return (
     <Button

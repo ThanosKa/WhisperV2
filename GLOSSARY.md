@@ -40,7 +40,7 @@ The one unit the signed-in user pays in for every AI answer and every second of 
 _Avoid_: quota, tokens, usage limit, allowance
 
 **Pill**:
-A suggested question the Listen window shows as a button, which asks Ask when clicked. A summary analysis writes most of them as a prefix and its own words (`❗❗ Objection: Price is too high`); the rest are fixed prompts (`✨ What should I say next?`). Both live in `src/shared/summary-prompts.ts`. A Pill is this text and its button, not the rounded "pill" shape that `src/renderer/DESIGN.md` names for the header and its buttons (`--radius-pill`, `--radius-capsule`).
+A suggested question the Listen window shows as a button, which asks Ask when clicked. A summary analysis writes most of them as a prefix and its own words (`❗❗ Objection: Price is too high`); the rest are fixed prompts (`✨ What should I say next?`). Both live in `src/shared/summary-prompts.ts`. A Pill is this text and its button, not the rounded pill shape of the header and its buttons.
 _Avoid_: action pill, chip, suggestion
 
 **Keybind**:

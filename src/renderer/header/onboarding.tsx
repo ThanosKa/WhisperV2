@@ -1,11 +1,33 @@
 import { useRef, useState, type ReactNode } from "react";
+import { Button } from "@whisper/ui/components/button";
+import { Card } from "@whisper/ui/components/card";
+import { Kbd, KbdGroup } from "@whisper/ui/components/kbd";
+import { StatusIcon } from "@whisper/ui/components/status";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@whisper/ui/components/tooltip";
+import { cn } from "@whisper/ui/lib/cn";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { keyCaps, type KeybindAction } from "@/shared/keybinds";
+import {
+  CloseIcon,
+  MicrophoneIcon,
+  ScreenIcon,
+  WhisperLogo,
+} from "./header-icons";
 import { HEADER_WINDOW_SIZES } from "./header-state";
 import {
   allGranted,
+  permissionRowState,
+  permissionRowView,
   primaryButton,
   type Grants,
+  type PermissionMark,
+  type PermissionName,
+  type PermissionRowAction,
+  type PermissionRowState,
   type PermissionStep,
 } from "./permission-state";
 
@@ -31,25 +53,23 @@ const COMMANDS = [
   actions: readonly KeybindAction[];
 }[];
 
-const COMMAND_DELAYS_S = [0.6, 0.7, 0.8];
+const ROWS = [
+  { permission: "microphone", title: "Microphone", icon: <MicrophoneIcon /> },
+  { permission: "screen", title: "Screen Recording", icon: <ScreenIcon /> },
+] as const satisfies readonly {
+  permission: PermissionName;
+  title: string;
+  icon: ReactNode;
+}[];
 
 const isMac = navigator.userAgent.includes("Mac");
 
 const STEP_SWITCH_MS = 150;
 
-const BUTTON_BASE =
-  "min-w-30 cursor-pointer rounded-old-lg border border-white-a25 bg-old-background px-5 py-2.5 text-center text-old-body font-medium whitespace-nowrap text-old-foreground backdrop-blur-[25px] permission-button-motion [-webkit-app-region:no-drag]";
-const CTA_BUTTON = `${BUTTON_BASE} enabled:hover:bg-gray-11-a66 enabled:hover:[transform:translateY(-1px)_scale(1.02)] enabled:active:[transform:scale(0.98)] disabled:cursor-not-allowed disabled:opacity-60`;
-const NAV_BUTTON = `${BUTTON_BASE} pointer-events-auto animate-permission-nav-in enabled:hover:border-white-a40 enabled:hover:bg-gray-11-a75 enabled:hover:shadow-old-lift enabled:hover:[transform:translateY(-2px)_scale(1.04)] enabled:active:[transform:scale(0.98)] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40`;
+const SETUP_CARD =
+  "gap-0 bg-foreground/5 shadow-none ring-1 ring-border ring-inset";
 
-const TITLE =
-  "relative m-0 mb-2 text-center text-old-hero font-bold tracking-[-0.5px] text-shadow-glow permission-title-gradient animate-permission-title-in";
-const SUBTITLE =
-  "relative m-0 mb-10 text-center text-old-lead leading-[1.4] font-normal text-white-a80 animate-permission-subtitle-in";
-const ROW_TITLE =
-  "text-old-heading leading-[1.2] font-semibold text-old-foreground";
-const ROW_DESCRIPTION =
-  "text-old-title leading-[1.3] text-old-muted-foreground";
+type RowAction = { permission: PermissionName; action: PermissionRowAction };
 
 export function Onboarding({
   onContinue,
@@ -62,6 +82,7 @@ export function Onboarding({
     microphone: "unknown",
     screen: "unknown",
   });
+  const [requestingMicrophone, setRequestingMicrophone] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [step, setStep] = useState<PermissionStep>("permissions");
   const [switchingStep, setSwitchingStep] = useState(false);
@@ -120,7 +141,8 @@ export function Onboarding({
   const granted = allGranted(grants);
 
   const requestMicrophone = async () => {
-    if (grants.microphone === "granted") return;
+    if (grants.microphone === "granted" || requestingMicrophone) return;
+    setRequestingMicrophone(true);
     try {
       const permissions = await window.api.permissions.check();
       if (permissions.microphone === "granted") {
@@ -130,8 +152,25 @@ export function Onboarding({
       const result = await window.api.permissions.requestMicrophone();
       if (result.success)
         setGrants((current) => ({ ...current, microphone: "granted" }));
+      else if ("status" in result)
+        setGrants((current) => ({ ...current, microphone: "denied" }));
     } catch (error) {
       console.warn("[Onboarding] Failed to request the microphone:", error);
+    } finally {
+      setRequestingMicrophone(false);
+    }
+  };
+
+  const openMicrophoneSettings = async () => {
+    try {
+      await window.api.permissions.openSystemPreferences({
+        pane: "microphone",
+      });
+    } catch (error) {
+      console.warn(
+        "[Onboarding] Failed to open the microphone settings:",
+        error,
+      );
     }
   };
 
@@ -152,6 +191,12 @@ export function Onboarding({
         error,
       );
     }
+  };
+
+  const runRowAction = ({ permission, action }: RowAction) => {
+    if (permission === "screen") return void openScreenRecording();
+    if (action === "request") return void requestMicrophone();
+    return void openMicrophoneSettings();
   };
 
   const switchStep = (next: PermissionStep) => {
@@ -176,147 +221,156 @@ export function Onboarding({
   };
 
   return (
-    <div className="box-border font-helvetica-system will-change-[opacity,transform] **:box-border **:font-helvetica-system">
-      <div className="permission-backdrop relative flex h-187.5 w-237.5 flex-col items-center justify-center overflow-hidden rounded-none border-none p-10 backdrop-blur-[20px] [-webkit-app-region:no-drag]">
-        <button
-          className="absolute top-10 right-10 z-10 flex size-8 animate-permission-close-in cursor-pointer items-center justify-center border-none bg-transparent p-0 text-old-lead leading-none text-white-a70 transition-[transform,color] duration-(--transition-duration-old-instant) ease-css [-webkit-app-region:no-drag] hover:text-old-foreground hover:[transform:scale(1.1)] active:[transform:scale(0.9)]"
-          onClick={() =>
-            void window.api.app.quitApplication().catch(() => undefined)
-          }
-          title="Close application"
-          aria-label="Close application"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path
-              d="M2 2L14 14M14 2L2 14"
-              stroke="currentColor"
-              strokeWidth="1.5"
+    <div
+      data-glass="shell"
+      className="relative flex h-187.5 w-237.5 flex-col overflow-hidden rounded-3xl p-10 text-foreground [-webkit-app-region:no-drag]"
+    >
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute end-8 top-8 rounded-full text-muted-foreground"
+              aria-label="Close application"
+              onClick={() =>
+                void window.api.app.quitApplication().catch(() => undefined)
+              }
             />
-          </svg>
-        </button>
-
-        <div
-          className={`relative flex w-full max-w-150 flex-col items-center ${switchingStep ? "" : "animate-permission-step-in"}`}
+          }
         >
+          <CloseIcon className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent side="left">Close application</TooltipContent>
+      </Tooltip>
+
+      <div
+        className={cn(
+          "flex flex-1 flex-col items-center justify-center transition-opacity duration-fast",
+          switchingStep && "opacity-0",
+        )}
+      >
+        <div className="flex w-full max-w-130 flex-col items-center">
           {step === "permissions" ? (
             <PermissionsStep
-              key={granted ? "ready" : "request"}
               grants={grants}
-              onMicrophone={() => void requestMicrophone()}
-              onScreen={() => void openScreenRecording()}
+              requestingMicrophone={requestingMicrophone}
+              onAction={runRowAction}
             />
           ) : (
             <CommandsStep />
           )}
         </div>
-
-        <div className="pointer-events-none absolute right-10 bottom-10 left-10 flex items-center justify-between">
-          {step === "commands" ? (
-            <button
-              className={NAV_BUTTON}
-              onClick={() => switchStep("permissions")}
-            >
-              Back
-            </button>
-          ) : (
-            <div />
-          )}
-          <button
-            key={step}
-            className={NAV_BUTTON}
-            onClick={runPrimary}
-            disabled={primary.disabled}
-          >
-            {primary.label}
-          </button>
-        </div>
       </div>
+
+      <div className="flex items-center justify-between">
+        {step === "commands" ? (
+          <Button
+            variant="secondary"
+            size="lg"
+            className="min-w-24"
+            onClick={() => switchStep("permissions")}
+          >
+            Back
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Button
+          variant="primary"
+          size="lg"
+          className="min-w-24"
+          onClick={runPrimary}
+          disabled={primary.disabled}
+          focusableWhenDisabled
+        >
+          {primary.label}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function StepHeading({
+  title,
+  subtitle,
+  logo = false,
+}: {
+  title: string;
+  subtitle: string;
+  logo?: boolean;
+}) {
+  return (
+    <div className="mb-8 flex flex-col items-center gap-2 text-center">
+      {logo && <WhisperLogo className="mb-4 h-14" />}
+      <h1 className="text-display font-semibold">{title}</h1>
+      <p className="max-w-110 text-lead text-muted-foreground">{subtitle}</p>
     </div>
   );
 }
 
 function PermissionsStep({
   grants,
-  onMicrophone,
-  onScreen,
+  requestingMicrophone,
+  onAction,
 }: {
   grants: Grants;
-  onMicrophone: () => void;
-  onScreen: () => void;
+  requestingMicrophone: boolean;
+  onAction: (input: RowAction) => void;
 }) {
-  if (allGranted(grants)) {
-    return (
-      <>
-        <LogoMedallion />
-        <h1 className={TITLE}>Ready to Go</h1>
-        <div className={SUBTITLE}>
-          All permissions have been granted successfully.
-        </div>
-        <div className="relative flex w-full animate-permission-rows-in flex-col gap-4">
-          <PermissionRow
-            icon={<MicrophoneIcon />}
-            title="Microphone"
-            description="Access granted"
-            granted
-            button={<GrantedButton />}
-          />
-          <PermissionRow
-            icon={<ScreenIcon />}
-            title="Screen Recording"
-            description="Access granted"
-            granted
-            button={<GrantedButton />}
-          />
-        </div>
-      </>
-    );
-  }
-  const microphone = grants.microphone === "granted";
-  const screen = grants.screen === "granted";
+  const ready = allGranted(grants);
   return (
     <>
-      <LogoMedallion />
-      <h1 className={TITLE}>Permissions</h1>
-      <div className={SUBTITLE}>
-        Give Whisper access to see and hear your screen for the best experience.
-      </div>
-      <div className="relative flex w-full animate-permission-rows-in flex-col gap-4">
-        <PermissionRow
-          icon={<MicrophoneIcon />}
-          title="Microphone"
-          description="Let Whisper hear audio for transcription."
-          granted={microphone}
-          button={
-            <button
-              className={CTA_BUTTON}
-              onClick={onMicrophone}
-              disabled={microphone}
-            >
-              {microphone ? "Granted" : "Request..."}
-            </button>
-          }
+      {ready ? (
+        <StepHeading
+          logo
+          title="Ready to Go"
+          subtitle="All permissions have been granted successfully."
         />
-        <PermissionRow
-          icon={<ScreenIcon />}
-          title="Screen Recording"
-          description="Let Whisper see your screen content."
-          granted={screen}
-          button={
-            <button className={CTA_BUTTON} onClick={onScreen} disabled={screen}>
-              {screen ? "Granted" : "Open"}
-            </button>
-          }
+      ) : (
+        <StepHeading
+          logo
+          title="Permissions"
+          subtitle="Give Whisper access to see and hear your screen for the best experience."
         />
+      )}
+      <div className="flex w-full flex-col gap-3">
+        {ROWS.map(({ permission, title, icon }) => {
+          const state = permissionRowState({
+            permission,
+            grants,
+            requesting: permission === "microphone" && requestingMicrophone,
+          });
+          const view = permissionRowView({ permission, state });
+          const { action } = view.button;
+          return (
+            <PermissionRow
+              key={permission}
+              icon={icon}
+              title={title}
+              description={ready ? "Access granted" : view.description}
+              mark={view.mark}
+              state={state}
+              button={
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="min-w-24"
+                  disabled={action === null}
+                  onClick={
+                    action === null
+                      ? undefined
+                      : () => onAction({ permission, action })
+                  }
+                >
+                  {view.button.label}
+                </Button>
+              }
+            />
+          );
+        })}
       </div>
     </>
-  );
-}
-
-function GrantedButton() {
-  return (
-    <button className={CTA_BUTTON} disabled>
-      Granted
-    </button>
   );
 }
 
@@ -324,128 +378,67 @@ function PermissionRow({
   icon,
   title,
   description,
-  granted,
+  mark,
+  state,
   button,
 }: {
   icon: ReactNode;
   title: string;
   description: string;
-  granted: boolean;
+  mark: PermissionMark;
+  state: PermissionRowState;
   button: ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-6 rounded-old-xl border border-old-border bg-white-a5 px-6 py-5 [filter:opacity(1)]">
-      <div className="flex min-w-0 items-center gap-4">
+    <Card
+      data-state={state}
+      className={cn(SETUP_CARD, "flex-row items-center gap-4 px-5 py-4")}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-4 [&>svg]:size-6 [&>svg]:opacity-90">
         {icon}
-        <div className="flex flex-col gap-1">
-          <div className={ROW_TITLE}>{title}</div>
-          <div className={ROW_DESCRIPTION}>{description}</div>
+        <div className="flex min-w-0 flex-col">
+          <span className="text-title">{title}</span>
+          <span className="text-body text-muted-foreground">{description}</span>
         </div>
       </div>
-      <div className="flex items-center gap-3">
-        {granted && (
-          <svg
-            className="size-7 shrink-0 text-old-success"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-          >
-            <path
-              fillRule="evenodd"
-              d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-              clipRule="evenodd"
-            />
-          </svg>
-        )}
-        {button}
-      </div>
-    </div>
+      <StatusIcon status={mark} className="size-5" />
+      {button}
+    </Card>
   );
 }
 
 function CommandsStep() {
   return (
     <>
-      <h1 className={TITLE}>Commands We Love</h1>
-      <div className={SUBTITLE}>
-        Whisper works with these easy to remember commands.
-      </div>
-      <div className="relative flex w-full animate-permission-rows-in flex-col gap-5">
-        {COMMANDS.map((command, index) => (
+      <StepHeading
+        title="Commands We Love"
+        subtitle="Whisper works with these easy to remember commands."
+      />
+      <Card className={cn(SETUP_CARD, "w-full divide-y divide-border py-1")}>
+        {COMMANDS.map((command) => (
           <div
             key={command.title}
-            className="flex animate-permission-command-in items-center justify-between gap-6 px-0 py-4"
-            style={{ animationDelay: `${COMMAND_DELAYS_S[index]}s` }}
+            className="flex items-center justify-between gap-6 px-5 py-4"
           >
-            <div className="flex flex-col gap-1">
-              <div className={ROW_TITLE}>{command.title}</div>
-              <div className={ROW_DESCRIPTION}>{command.description}</div>
+            <div className="flex flex-col">
+              <span className="text-title">{command.title}</span>
+              <span className="text-body text-muted-foreground">
+                {command.description}
+              </span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <KbdGroup>
               {keyCaps({ actions: command.actions, isMac }).map((key) => (
-                <div
+                <Kbd
                   key={key}
-                  className="min-w-8 rounded-old-md border border-white-a25 bg-old-background px-3 py-2 text-center text-old-body font-medium text-white-a90 backdrop-blur-[25px]"
+                  className="h-7 min-w-7 px-1.5 text-small text-foreground"
                 >
                   {key}
-                </div>
+                </Kbd>
               ))}
-            </div>
+            </KbdGroup>
           </div>
         ))}
-      </div>
+      </Card>
     </>
-  );
-}
-
-function LogoMedallion() {
-  return (
-    <div className="mb-6 flex size-25 animate-permission-logo-in items-center justify-center rounded-circle border-2 border-white-a20 bg-black shadow-old-card [transform:rotate(-180deg)_scale(0)]">
-      <div className="text-old-display font-bold tracking-[-1px] text-old-foreground">
-        W
-      </div>
-    </div>
-  );
-}
-
-const PERMISSION_ICON = "size-7 shrink-0 text-old-foreground opacity-90";
-
-function MicrophoneIcon() {
-  return (
-    <svg
-      className={PERMISSION_ICON}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 19v3" />
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-      <rect x="9" y="2" width="6" height="13" rx="3" />
-    </svg>
-  );
-}
-
-function ScreenIcon() {
-  return (
-    <svg
-      className={PERMISSION_ICON}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect width="18" height="12" x="3" y="4" rx="2" ry="2" />
-      <line x1="2" x2="22" y1="20" y2="20" />
-    </svg>
   );
 }

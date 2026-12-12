@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./components/*": "./components/*.tsx",
+    "./hooks/*": "./hooks/*.ts",
     "./lib/*": "./lib/*.ts",
     "./styles/*": "./styles/*"
   },

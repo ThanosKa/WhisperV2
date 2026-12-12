@@ -10,6 +10,8 @@ import {
 
 const SCREEN_RECORDING_PANE =
   "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+const MICROPHONE_PANE =
+  "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
 
 const register = ({ platform }: { platform: NodeJS.Platform }) =>
   registerPermissionsIpc({
@@ -26,6 +28,8 @@ const invoke = (channel: string, ...args: unknown[]) =>
 
 const openScreenRecording = () =>
   invoke("permissions:open-system-preferences", { pane: "screen-recording" });
+const openMicrophone = () =>
+  invoke("permissions:open-system-preferences", { pane: "microphone" });
 
 describe("registerPermissionsIpc", () => {
   test("registers the three permission channels", () => {
@@ -48,7 +52,7 @@ describe("registerPermissionsIpc", () => {
     expect(electronMock.shell.openExternal).not.toHaveBeenCalled();
   });
 
-  test("rejects a settings section other than screen recording", async () => {
+  test("rejects a settings section other than screen recording or microphone", async () => {
     register({ platform: "darwin" });
 
     await expect(
@@ -167,6 +171,17 @@ describe("registerPermissionsIpc", () => {
       );
     });
 
+    test("the microphone section opens its privacy pane without asking to capture the screen", async () => {
+      onMac();
+
+      await expect(openMicrophone()).resolves.toEqual({ success: true });
+
+      expect(electronMock.desktopCapturer.getSources).not.toHaveBeenCalled();
+      expect(electronMock.shell.openExternal).toHaveBeenCalledWith(
+        MICROPHONE_PANE,
+      );
+    });
+
     test("a screen capture the system refuses still opens the privacy pane", async () => {
       onMac();
       electronMock.desktopCapturer.getSources.mockRejectedValue(
@@ -217,10 +232,13 @@ describe("registerPermissionsIpc", () => {
       ).not.toHaveBeenCalled();
     });
 
-    test("the screen recording section is not supported", async () => {
+    test.each([
+      ["screen recording", openScreenRecording],
+      ["microphone", openMicrophone],
+    ])("the %s section is not supported", async (_section, open) => {
       register({ platform });
 
-      await expect(openScreenRecording()).resolves.toEqual({
+      await expect(open()).resolves.toEqual({
         success: false,
         error: "Not supported on this platform",
       });

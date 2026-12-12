@@ -32,6 +32,12 @@ export type SystemPermissions = {
   error?: string;
 };
 
+export const SystemSettingsPaneSchema = z.enum([
+  "screen-recording",
+  "microphone",
+]);
+export type SystemSettingsPane = z.infer<typeof SystemSettingsPaneSchema>;
+
 export type PermissionResult =
   | Outcome<{ status?: "granted" }>
   | { success: false; status: "denied" };

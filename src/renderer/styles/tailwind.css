@@ -8,13 +8,13 @@
  *   <html> carries `.dark`, so they take the preset's dark values.
  * - @whisper/ui/styles/glass.css: the glass of every window's outer shell (`data-glass`).
  * - ./theme.css: Whisper's own values. Where Kosmos uses a name, today's value sits under an
- *   `old-` form (`bg-old-background`, `rounded-old-lg`, `text-old-small`) until tickets 09 to 11
+ *   `old-` form (`bg-old-border`, `rounded-old-lg`, `text-old-small`) until tickets 09 to 11
  *   replace the controls that read it.
  *
  * Tailwind's own colors, radii, type, shadows, easings and animations are cleared first, so
  * `bg-red-500` from Tailwind's defaults builds nothing; Kosmos then adds its names, and the
  * `@theme inline reference` block names every theme.css token for Tailwind, so a class reads it
- * by name (`bg-gray-11-a66`, `rounded-panel`, `text-old-small`, `shadow-screenshot`). `inline` makes the
+ * by name (`bg-gray-11-a80`, `rounded-panel`, `text-old-small`, `shadow-screenshot`). `inline` makes the
  * class read `var(--token)` from theme.css; `reference` keeps Tailwind from writing these names
  * into :root, where `--radius-panel: var(--radius-panel)` would replace the theme's value with a
  * cycle. That block comes last, so `font-sans` (the system font) and `font-mono` (Geist Mono) are
@@ -72,13 +72,11 @@
 
 @theme inline reference {
   /* Colors: `bg-old-warning`, `text-white-a95`, `border-white-a25` */
-  --color-old-background: var(--old-background);
   --color-old-foreground: var(--old-foreground);
   --color-foreground-soft: var(--foreground-soft);
   --color-old-muted-foreground: var(--old-muted-foreground);
   --color-old-border: var(--old-border);
   --color-old-destructive: var(--old-destructive);
-  --color-old-success: var(--old-success);
   --color-old-warning: var(--old-warning);
   --color-white-a0: var(--white-a0);
   --color-white-a5: var(--white-a5);
@@ -99,20 +97,12 @@
   --color-black-a80: var(--black-a80);
   --color-black-a90: var(--black-a90);
   --color-black: var(--black);
-  --color-gray-11-a66: var(--gray-11-a66);
-  --color-gray-11-a75: var(--gray-11-a75);
   --color-gray-11-a80: var(--gray-11-a80);
   --color-gray-11-a90: var(--gray-11-a90);
-  --color-navy-00010b-a90: var(--navy-00010b-a90);
-  --color-navy-0a0f2c-a85: var(--navy-0a0f2c-a85);
-  --color-navy-11163a-a80: var(--navy-11163a-a80);
   --color-gray-102-a30: var(--gray-102-a30);
   --color-gray-102-a40: var(--gray-102-a40);
   --color-gray-102: var(--gray-102);
   --color-gray-119: var(--gray-119);
-  --color-gray-128-a20: var(--gray-128-a20);
-  --color-gray-128-a30: var(--gray-128-a30);
-  --color-gray-128-a40: var(--gray-128-a40);
   --color-gray-180-a80: var(--gray-180-a80);
   --color-gray-204: var(--gray-204);
   --color-gray-221: var(--gray-221);
@@ -126,7 +116,6 @@
   --color-blue-4a9eff-a15: var(--blue-4a9eff-a15);
   --color-blue-4a9eff: var(--blue-4a9eff);
   --color-blue-4dabf7: var(--blue-4dabf7);
-  --color-blue-500-a15: var(--blue-500-a15);
   --color-blue-500-a50: var(--blue-500-a50);
   --color-blue-500-a60: var(--blue-500-a60);
   --color-blue-500-a65: var(--blue-500-a65);
@@ -134,8 +123,6 @@
   --color-blue-500: var(--blue-500);
   --color-blue-6bb6ff: var(--blue-6bb6ff);
   --color-blue-74c0fc: var(--blue-74c0fc);
-  --color-indigo-100: var(--indigo-100);
-  --color-indigo-200: var(--indigo-200);
   --color-system-blue-a25: var(--system-blue-a25);
   --color-system-blue-a60: var(--system-blue-a60);
   --color-system-blue-a80: var(--system-blue-a80);
@@ -171,14 +158,10 @@
   --radius-old-lg: var(--radius-old-lg);
   --radius-panel: var(--radius-panel);
   --radius-old-xl: var(--radius-old-xl);
-  --radius-label: var(--radius-label);
   --radius-old-2xl: var(--radius-old-2xl);
   --radius-old-3xl: var(--radius-old-3xl);
-  --radius-pill: var(--radius-pill);
-  --radius-capsule: var(--radius-capsule);
   --radius-full: var(--radius-full);
   --radius-circle: var(--radius-circle);
-  --radius-quarter: var(--radius-quarter);
   --radius-icon: var(--radius-icon);
 
   /* Font sizes: `text-old-small` (the size only; line heights stay in the component) */
@@ -189,12 +172,8 @@
   --text-old-small: var(--text-old-small);
   --text-old-body: var(--text-old-body);
   --text-reading: var(--text-reading);
-  --text-old-title: var(--text-old-title);
   --text-subheading: var(--text-subheading);
   --text-old-lead: var(--text-old-lead);
-  --text-old-heading: var(--text-old-heading);
-  --text-old-display: var(--text-old-display);
-  --text-old-hero: var(--text-old-hero);
   --text-code: var(--text-code);
 
   /* Font families: `font-sans` */
@@ -205,16 +184,13 @@
   --font-system: var(--font-system);
   --font-inter: var(--font-inter);
 
-  /* Shadows: `shadow-screenshot`, and the text-shadow as `text-shadow-glow` */
+  /* Shadows: `shadow-screenshot` */
   --shadow-old-control: var(--shadow-old-control);
-  --shadow-old-card: var(--shadow-old-card);
   --shadow-screenshot: var(--shadow-screenshot);
-  --shadow-old-lift: var(--shadow-old-lift);
   --shadow-focus: var(--shadow-focus);
   --shadow-outline: var(--shadow-outline);
   --shadow-glow: var(--shadow-glow);
   --shadow-glow-strong: var(--shadow-glow-strong);
-  --text-shadow-glow: var(--shadow-text-glow);
 
   /* Easings: `ease-css-out` */
   --ease-css: var(--ease-css);
@@ -224,9 +200,7 @@
   --ease-old-power3-out: var(--ease-old-power3-out);
   --ease-power4-out: var(--ease-power4-out);
   --ease-back-out: var(--ease-back-out);
-  --ease-back-in-out: var(--ease-back-in-out);
   --ease-sharp: var(--ease-sharp);
-  --ease-power1-out: var(--ease-power1-out);
   --ease-power1-in: var(--ease-power1-in);
 }
 

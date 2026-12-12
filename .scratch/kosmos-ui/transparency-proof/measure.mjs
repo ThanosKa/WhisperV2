@@ -50,7 +50,7 @@ const ANSWER = [
 ].join("\n");
 const ASK_STATE = [
   "ask:state-update",
-  { thread: [{ id: 1, question: "What did they say about the budget?", answer: { kind: "done", text: ANSWER, citations: [] } }], showTextInput: true },
+  { thread: [{ id: 1, question: "What did they say about the budget?", answer: { kind: "done", text: ANSWER, citations: [] } }], showTextInput: true, chat: { ai: { model: "claude-sonnet-5-5", effort: "medium" }, contextUsed: 0.3 } },
 ];
 
 const WINDOWS = {

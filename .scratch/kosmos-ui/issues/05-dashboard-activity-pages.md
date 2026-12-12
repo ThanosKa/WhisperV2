@@ -1,6 +1,6 @@
 # 05: Dashboard activity and session pages
 
-Status: open
+Status: done
 Type: task
 **Model:** Opus (the largest dashboard area: lists, details, transcript and loading states)
 Blocked by: 03 (and `refactor/dashboard-small-modules` merged into `dev`)

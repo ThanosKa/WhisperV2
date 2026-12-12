@@ -3,6 +3,7 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { Check, ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react";
 import * as React from "react";
+import { usePortalContainer } from "@proto/lib/portal-container";
 import { cn } from "@proto/lib/cn";
 
 const SelectTriggerId = React.createContext<string | undefined>(undefined);
@@ -74,6 +75,8 @@ type SelectContentProps = Omit<SelectPrimitive.Popup.Props, "className"> &
     "side" | "sideOffset" | "align" | "alignOffset" | "alignItemWithTrigger"
   > & {
     className?: string;
+    /** Where the popup portals to. The other popups take this too; the catalog needs it per column. */
+    container?: SelectPrimitive.Portal.Props["container"];
   };
 
 function SelectContent({
@@ -84,6 +87,7 @@ function SelectContent({
   align = "start",
   alignOffset,
   alignItemWithTrigger = true,
+  container,
   ...props
 }: SelectContentProps) {
   const triggerId = React.use(SelectTriggerId);
@@ -103,8 +107,9 @@ function SelectContent({
           : { label, labelledBy },
       );
   };
+  const portalFallback = usePortalContainer();
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal container={container ?? portalFallback}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

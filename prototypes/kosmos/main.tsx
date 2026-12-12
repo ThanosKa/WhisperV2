@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./app.css";
+import "@proto/glass";
 import { installFakeApi } from "@proto/fake/main";
 import { Harness } from "@proto/harness/harness";
 

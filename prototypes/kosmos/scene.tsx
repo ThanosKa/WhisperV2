@@ -81,7 +81,7 @@ export function Scene() {
 }
 
 // The call behind the overlay, drawn in CSS: a menu bar and a meeting app with four video tiles.
-function CallBackdrop() {
+export function CallBackdrop() {
   const people = [
     { name: "Maya Chen · Northwind", tone: "a", speaking: true },
     { name: "Daniel Ortiz", tone: "b", speaking: false },

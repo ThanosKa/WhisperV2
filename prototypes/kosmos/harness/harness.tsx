@@ -114,6 +114,12 @@ export function Harness() {
           ↻
         </button>
       </nav>
+      <a
+        href="/catalog.html"
+        className="fixed right-4 bottom-4 z-50 rounded-full bg-black/60 px-3 py-1.5 text-[12px] font-medium text-white backdrop-blur-md hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        Component catalog →
+      </a>
     </>
   );
 }

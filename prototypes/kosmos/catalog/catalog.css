@@ -1,0 +1,105 @@
+@import "../kosmos.css";
+@import "../presets.css";
+@import "../glass.css";
+@import "../scene.css";
+
+/* Every Kosmos source file the catalog renders, so Tailwind sees their classes. */
+@source "../ui";
+@source "../components";
+@source "../windows";
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+@keyframes reveal-fade {
+  from { opacity: 0; }
+}
+
+html,
+body {
+  margin: 0;
+  background: #f3f4f6;
+  color: #111827;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  scroll-padding-top: 72px;
+}
+
+/* A preset scoped below <html> still inherits the derived tokens :root computed from the
+   default palette (Kosmos declares them only on :root and .dark). Light scopes recompute them
+   from their own --primary and --foreground, with the same formulas as kosmos.css :root. */
+.cat-scope:not(.dark) {
+  --primary-hover: oklch(from var(--primary) calc(l - 0.04) c h);
+  --shadow-control: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 1px 2px 0 color-mix(in oklab, var(--foreground) 6%, transparent);
+  --shadow-primary: 0 0 0 1px color-mix(in oklab, var(--primary) 78%, black), 0 1px 2px 0 color-mix(in oklab, color-mix(in oklab, var(--primary) 55%, black) 32%, transparent), inset 0 1px 0 0 oklch(1 0 0 / 0.28), inset 0 -3px 5px 0 oklch(0 0 0 / 0.1);
+  --shadow-primary-hover: 0 0 0 1px color-mix(in oklab, var(--primary) 70%, black), 0 2px 4px 0 color-mix(in oklab, color-mix(in oklab, var(--primary) 55%, black) 32%, transparent), inset 0 1px 0 0 oklch(1 0 0 / 0.32), inset 0 -3px 5px 0 oklch(0 0 0 / 0.12);
+  --shadow-field: 0 0 0 1px var(--input);
+}
+
+/* The site (WhisperAPP) keeps its own colors, radius and font and takes only Kosmos components.
+   Values from WhisperAPP src/app/globals.css :root (HSL triplets) and its settings page
+   (neutral-950 page, white/5 cards with a white/10 edge, flat shadows). It is always dark. */
+.site-scope.dark {
+  --background: hsl(0 0% 5%);
+  --foreground: hsl(0 0% 95%);
+  --card: hsl(0 0% 8%);
+  --card-foreground: hsl(0 0% 95%);
+  --popover: hsl(0 0% 6%);
+  --popover-foreground: hsl(0 0% 95%);
+  --primary: hsl(221 83% 53%);
+  --primary-foreground: hsl(0 0% 98%);
+  --secondary: hsl(0 0% 12%);
+  --secondary-foreground: hsl(0 0% 95%);
+  --muted: hsl(0 0% 14%);
+  --muted-foreground: hsl(0 0% 68%);
+  --accent: hsl(0 0% 18%);
+  --accent-foreground: hsl(0 0% 95%);
+  --accent-text: hsl(221 83% 66%);
+  --destructive: hsl(0 84% 60%);
+  --border: hsl(0 0% 18%);
+  --input: hsl(0 0% 18%);
+  --ring: hsl(0 0% 92%);
+  --radius: 0.5rem;
+  --thumb: hsl(0 0% 95%);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.1);
+  --shadow-popover: 0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
+  --shadow-modal: 0 0 0 1px rgb(255 255 255 / 0.1), 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
+  --shadow-control: 0 0 0 1px rgb(255 255 255 / 0.1);
+  --shadow-primary: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
+  --shadow-primary-hover: var(--shadow-primary);
+  --primary-hover: hsl(221 83% 48%);
+  --shadow-inset: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* A desktop cell: the call, blurred behind a glass window, as on a real screen. */
+.cat-desktop-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+}
+.cat-desktop-stage > .cat-call {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.cat-desktop-stage [data-slot="overlay-window"] {
+  position: relative;
+}
+
+/* Ask has no answer feedback: the thumbs Kosmos always draws are greyed and marked in the catalog. */
+.ask-feedback-unused :is([aria-label="Good answer"], [aria-label="Bad answer"]) {
+  opacity: 0.3;
+  pointer-events: none;
+}

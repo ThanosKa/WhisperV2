@@ -23,6 +23,16 @@ NODE_PATH=../../node_modules nice -n 10 node scripts/screenshots.mjs
 
 They land in `prototypes/kosmos/screenshots/` as `<n>-<preset>-<window>.png`.
 
+### Component catalog
+
+`http://127.0.0.1:5199/catalog.html` (linked from the scene's bottom-right corner) shows every Kosmos component the migration uses, in Soft only, in three columns: Desktop (Soft dark on today's glass over the blurred call), Dashboard (Soft, with a light and dark switch) and Site (Kosmos with WhisperAPP colors under `.site-scope`). A dashed cell means that app does not use the component. The "Agent UI for Ask" group marks each agent component Fits or Does not fit. The Transparency slider (`glass.ts`, also in the scene's Settings window) sets `--glass-opacity` from 0 to 100, step 5, today 55.
+
+```sh
+NODE_PATH=../../node_modules nice -n 10 node scripts/catalog-screens.mjs
+```
+
+It clicks every control, fails on any console error or warning or any step that does not do what it should, measures text contrast on the glass at 0, 55 and 100%, and saves each section to `screenshots/catalog/<nn>-<id>[-state].png`. Popups find their column through `lib/portal-container.ts`: each column renders its own portal root with its own scope, and the popup wrappers fall back to it.
+
 ## Steps
 
 ### 1. Give the CLI a project of its own
@@ -62,6 +72,8 @@ pnpm dlx shadcn@latest add http://127.0.0.1:4319/r/tokens.json --yes
 pnpm dlx shadcn@latest add \
   http://127.0.0.1:4319/r/{button,badge,kbd,separator,select,switch,input-group,scroll-area,segmented-control,assistant-message,shimmer,empty,status,usage-meter,tooltip,avatar,card}.json --yes
 ```
+
+The catalog added the rest the same way. `reasoning`, `tool-call`, `plan-checklist` and `lib/format` were copied from the registry source with the imports rewritten to `@proto/`, because the CLI rewrites `kosmos.css` on every add (restore it with `git checkout kosmos.css`).
 
 `registryDependencies` (popover, collapsible, input, `lib/cn`, `lib/css-vars`, `hooks/use-mounted`) resolve through the `@kosmos` entry. The files land in `ui/`, `lib/` and `hooks/`. This was the install method that worked.
 

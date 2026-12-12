@@ -124,7 +124,8 @@
    The preset gives the tint, the accent and the shapes; the surface stays see-through:
    its dark background at 55% + blur 20px, a 1px white 40% edge and a soft drop shadow. */
 [data-preset] [data-slot="overlay-window"] {
-  background: color-mix(in oklab, var(--background) 55%, transparent);
+  /* --glass-opacity: the Transparency slider (glass.ts), 0% clear to 100% solid, today 55%. */
+  background: color-mix(in oklab, var(--background) var(--glass-opacity, 55%), transparent);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
   box-shadow:

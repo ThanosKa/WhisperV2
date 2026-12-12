@@ -2,6 +2,7 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import * as React from "react";
+import { usePortalContainer } from "@proto/lib/portal-container";
 import { cn } from "@proto/lib/cn";
 import { ScrollArea } from "@proto/ui/scroll-area";
 
@@ -36,7 +37,8 @@ function PopoverClose({ render, ...props }: PopoverPrimitive.Close.Props) {
 }
 
 function PopoverPortal(props: PopoverPrimitive.Portal.Props) {
-  return <PopoverPrimitive.Portal data-slot="popover-portal" {...props} />;
+  const fallback = usePortalContainer();
+  return <PopoverPrimitive.Portal data-slot="popover-portal" {...props} container={props.container ?? fallback} />;
 }
 
 function PopoverPositioner({

@@ -2,6 +2,7 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import * as React from "react";
+import { usePortalContainer } from "@proto/lib/portal-container";
 import { cn } from "@proto/lib/cn";
 
 function withSlot<Render>({ render, slot }: { render: Render; slot: string }) {
@@ -32,7 +33,10 @@ type TooltipContentProps = TooltipPrimitive.Popup.Props &
   Pick<
     TooltipPrimitive.Positioner.Props,
     "side" | "sideOffset" | "align" | "alignOffset"
-  >;
+  > & {
+    /** Where the popup portals to. The other popups take this too; the catalog needs it per column. */
+    container?: TooltipPrimitive.Portal.Props["container"];
+  };
 
 function TooltipContent({
   className,
@@ -40,10 +44,12 @@ function TooltipContent({
   sideOffset = 6,
   align = "center",
   alignOffset = 0,
+  container,
   ...props
 }: TooltipContentProps) {
+  const portalFallback = usePortalContainer();
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal container={container ?? portalFallback}>
       <TooltipPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

@@ -3,12 +3,15 @@ import { listenModels } from "@proto/fake/content";
 import { useMain } from "@proto/fake/main";
 import { Button } from "@proto/ui/button";
 import { Kbd, KbdGroup } from "@proto/ui/kbd";
+import { Meter, MeterBar, MeterLabel, MeterValue } from "@proto/ui/meter";
 import { ScrollArea } from "@proto/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@proto/ui/select";
 import { Separator } from "@proto/ui/separator";
 import { Switch } from "@proto/ui/switch";
+import { TransparencySlider } from "@proto/windows/transparency";
 
-const credits = { left: 1240, total: 2000 };
+// Credits show as the share of the plan used this month, never as a raw number (owner, 2026-12-12).
+const creditsUsed = 40;
 
 export function SettingsWindow() {
   const main = useMain();
@@ -24,26 +27,14 @@ export function SettingsWindow() {
         </div>
 
         <div data-slot="credits" className="flex flex-col gap-2 rounded-lg bg-muted/60 p-2.5 shadow-inset">
-          <div className="flex items-baseline justify-between">
-            <span className="text-caption font-medium text-muted-foreground">Credits</span>
-            <span className="text-small font-medium tabular-nums">
-              {credits.left.toLocaleString("en-US")} left
-            </span>
-          </div>
-          <div
-            role="meter"
-            aria-label="Credits left"
-            aria-valuenow={credits.left}
-            aria-valuemin={0}
-            aria-valuemax={credits.total}
-            className="h-1.5 overflow-hidden rounded-full bg-muted shadow-inset"
-          >
-            <div
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${(credits.left / credits.total) * 100}%` }}
-            />
-          </div>
-          <span className="text-caption text-muted-foreground">About 9 hours of listening</span>
+          <Meter value={creditsUsed} className="gap-y-1.5">
+            <MeterLabel className="text-caption font-medium text-muted-foreground">Credits</MeterLabel>
+            <MeterValue className="text-small font-medium text-foreground">
+              {(_, value) => `${value}% used`}
+            </MeterValue>
+            <MeterBar />
+          </Meter>
+          <span className="text-caption text-muted-foreground">This month · renews 1 Jan</span>
           <Button variant="primary" size="sm" className="w-full" onClick={act("Opening Buy Credits")}>
             Buy Credits
           </Button>
@@ -74,6 +65,8 @@ export function SettingsWindow() {
           <span className="flex-1 text-small font-medium">Stealth Mode</span>
           <Switch checked={main.stealth} onCheckedChange={() => api.settings.toggleContentProtection()} />
         </label>
+
+        <TransparencySlider />
 
         <Separator />
 

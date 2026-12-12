@@ -1,6 +1,6 @@
 # 03: Dashboard on the shared package and the preset
 
-Status: claimed
+Status: done
 Type: task
 **Model:** Sonnet (moves 11 files and rewrites import paths from an exact list)
 Blocked by: 02

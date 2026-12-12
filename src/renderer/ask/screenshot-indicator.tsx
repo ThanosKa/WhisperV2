@@ -1,3 +1,4 @@
+import { Image } from "lucide-react";
 import type { MouseEvent } from "react";
 import type { ScreenshotData } from "@/shared/ipc-types";
 import { screenshotLabel } from "./ask-text";
@@ -21,10 +22,11 @@ export function ScreenshotIndicator({
 
   return (
     <div
-      className="screenshot-indicator mt-1 block cursor-pointer py-0.5 text-right text-label text-old-muted-foreground transition-[color] hover:text-white-a90"
+      className="screenshot-indicator flex cursor-pointer items-center gap-1 py-0.5 text-caption text-muted-foreground transition-[color] duration-fast hover:text-foreground"
       onMouseEnter={showPreview}
       onMouseLeave={() => window.api.screenshot.hide()}
     >
+      <Image aria-hidden className="size-3" />
       {screenshotLabel({ timestamp: screenshot.timestamp })}
     </div>
   );

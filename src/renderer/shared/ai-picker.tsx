@@ -100,7 +100,7 @@ export function AiChoiceButton({
     <Button
       size="sm"
       variant="secondary"
-      className="relative h-6 max-w-full min-w-0 shrink-0 gap-1 px-2 text-caption text-muted-foreground transition-[background-color,color] hover:not-data-disabled:text-foreground aria-disabled:cursor-default aria-disabled:opacity-60 data-popup-open:bg-accent data-popup-open:text-foreground"
+      className="relative h-6 max-w-full min-w-0 shrink-0 gap-1 px-2 font-sans text-caption text-muted-foreground transition-[background-color,color] hover:not-data-disabled:text-foreground aria-disabled:cursor-default aria-disabled:opacity-60 data-popup-open:bg-accent data-popup-open:text-foreground"
       aria-expanded={open}
       aria-disabled={locked || undefined}
       data-popup-open={open && !locked ? "" : undefined}
@@ -165,7 +165,7 @@ export function AiChoicePanel({
             <RadioCard
               value={option.model}
               disabled={option.locked}
-              className={`flex-1 gap-2 p-2.5 ${option.locked ? "pb-10" : ""}`}
+              className={`flex-1 gap-2 p-2.5 font-sans ${option.locked ? "pb-10" : ""}`}
             >
               <RadioCardTitle className="flex items-center gap-1 text-small">
                 {option.locked && <LockIcon className="size-3" />}
@@ -180,7 +180,7 @@ export function AiChoicePanel({
                 size="sm"
                 variant="secondary"
                 aria-label={`Upgrade to use ${option.label}`}
-                className="absolute start-2.5 bottom-2.5 h-6"
+                className="absolute start-2.5 bottom-2.5 h-6 font-sans"
                 action={openPricingPage}
               >
                 Upgrade
@@ -212,7 +212,9 @@ export function AiChoicePanel({
               key={option.effort}
               value={option.effort}
               className={
-                columns === 1 && index === 1 ? "col-span-2" : undefined
+                columns === 1 && index === 1
+                  ? "col-span-2 font-sans"
+                  : "font-sans"
               }
             >
               {option.label}

@@ -412,7 +412,7 @@ export function Settings() {
             Update &amp; Restart
           </Button>
         ) : (
-          <p className="mt-4 text-center text-caption text-muted-foreground tabular-nums">
+          <p className="version-info mt-4 text-center text-caption text-muted-foreground tabular-nums">
             Version {appVersion || "Loading…"}
             {updateStatus === "failed" && (
               <span className="text-destructive"> · Update failed</span>

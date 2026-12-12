@@ -103,7 +103,7 @@ test("Plan window", async ({ electronApp, headerWindow }) => {
   await headerWindow.getByRole("button", { name: "Upgrade to Pro" }).hover();
   const planWindow = await findWindow({ electronApp, view: "plan" });
   await expect(
-    planWindow.getByText("1,240 Credits", { exact: true }),
+    planWindow.getByText("40% of free Credits used", { exact: true }),
   ).toBeVisible();
   await expectWindowScreenshot({ page: planWindow, name: "plan.png" });
 });

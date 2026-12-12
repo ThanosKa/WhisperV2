@@ -21,6 +21,7 @@ Blocked by: 08
 ## Comments
 
 - Built on `feat/kosmos-desktop-small-windows`. Settings uses `button`, `switch`, `separator` and `kbd`. The AI picker uses `radio-group` and `segmented-control`, since `model-select` does not fit 240px. Plan and Settings show Credits with `meter` as a percentage of the month (of the free Credits on Free). The recovery toast and Screenshot sit on the glass with Kosmos buttons and a card-style inner frame. Stripe and upgrade buttons show a spinner and "Processing…" while the page opens.
-- Each of the four windows imports Tailwind's preflight in its own `.css`. It can move into `tailwind.css` once 10 moves Ask and Listen.
+- Each of the four windows imports Tailwind's preflight in its own `.css`. Ask and Listen set only border-box sizing and the header resets its own controls, so moving preflight into `tailwind.css` means checking every window's pixels first.
+- Every theme token that only these windows read is deleted (the last `old-` colors, radii and sizes, the white and blue opacities, `--text-label`, `--font-helvetica-system`). Left for 12: tokens nothing read before this ticket either (`--foreground-soft`, `--white-a80`, the reds, greens and syntax colors, `--system-blue`, some easings), and `--transition-duration-old-fast` with `--ease-css`, which are Tailwind's default transition in `tailwind.css`.
 - Ticket 13's slider goes in `settings/settings.tsx` right after `<ErrorReportsSwitch />`, before the shortcuts list.
 - Headless before/after renders over a bright and a dark background at each window's real size: `.scratch/kosmos-ui/small-windows-proof/index.html` (`measure.mjs` renders, `compare.mjs` builds the page). The owner still runs the four Electron screenshot tests.

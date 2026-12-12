@@ -119,3 +119,21 @@
   box-shadow: var(--iris-shadow-key);
   color: var(--foreground);
 }
+
+/* Owner's call (2026-12-12): every preset keeps today's glass on the desktop, dark only.
+   The preset gives the tint, the accent and the shapes; the surface stays see-through:
+   its dark background at 55% + blur 20px, a 1px white 40% edge and a soft drop shadow. */
+[data-preset] [data-slot="overlay-window"] {
+  background: color-mix(in oklab, var(--background) 55%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    0 20px 50px rgb(0 0 0 / 0.45);
+}
+[data-preset] [data-slot="window-bar"],
+[data-preset] [data-slot="window-footer"],
+[data-preset="console"] [data-slot="overlay-window"][data-window="header"] {
+  background: transparent;
+  background-image: none;
+}

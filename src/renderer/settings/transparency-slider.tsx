@@ -14,7 +14,9 @@ export function TransparencySlider() {
     window.api.settings
       .getTransparency()
       .then(setTransparency)
-      .catch(() => setTransparency(null));
+      .catch((error: unknown) =>
+        console.warn("[Settings] Failed to read the transparency:", error),
+      );
   });
 
   const change = (next: number | readonly number[]) => {
@@ -23,7 +25,9 @@ export function TransparencySlider() {
     setTransparency(value);
     window.api.settings
       .setTransparency({ transparency: value })
-      .catch(() => undefined);
+      .catch((error: unknown) =>
+        console.warn("[Settings] Failed to save the transparency:", error),
+      );
   };
 
   return (

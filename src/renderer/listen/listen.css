@@ -11,7 +11,7 @@ body {
 }
 
 body {
-  font-family: var(--font-inter);
+  font-family: var(--font-sans);
 }
 
 /*
@@ -29,61 +29,10 @@ body {
   contain: layout style paint;
 }
 
-/*
- * What Tailwind's classes cannot say plainly: the scrollbars, the preset select's arrow, and the listening dots' bounce. Each reads
- * only theme variables.
- */
-
-/* The transcript's and the insights' scrollbar: 8px wide */
-@utility listen-scrollbar {
-  &::-webkit-scrollbar {
-    width: --spacing(2);
-  }
-  &::-webkit-scrollbar-track {
-    background: var(--black-a10);
-    border-radius: var(--radius-old-sm);
-  }
-  &::-webkit-scrollbar-thumb {
-    background: var(--white-a30);
-    border-radius: var(--radius-old-sm);
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--white-a50);
-  }
-}
-
-/* The scrollbar of the lists inside the insights: 6px wide */
-@utility listen-scrollbar-thin {
-  &::-webkit-scrollbar {
-    width: --spacing(1.5);
-  }
-  &::-webkit-scrollbar-track {
-    background: var(--black-a10);
-    border-radius: var(--radius-xs);
-  }
-  &::-webkit-scrollbar-thumb {
-    background: var(--white-a20);
-    border-radius: var(--radius-xs);
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--white-a40);
-  }
-}
-
-/* The preset select's arrow, a 12px chevron 6px from the right edge */
-@utility listen-chevron {
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right --spacing(1.5) center;
-  background-size: --spacing(3);
-}
-
-/* The listening dots' bounce and the suggested questions' fade-in */
+/* The listening dots' bounce: `animate-listen-bounce` */
 @theme {
   --animate-listen-bounce: listen-bounce var(--animation-duration-bounce)
     var(--ease-css-in-out) infinite;
-  --animate-listen-fade-in: listen-fade-in var(--transition-duration-old-reveal)
-    var(--ease-css-in-out) forwards;
 
   @keyframes listen-bounce {
     0%,
@@ -94,15 +43,6 @@ body {
     }
     30% {
       transform: translateY(-8px);
-      opacity: 1;
-    }
-  }
-
-  @keyframes listen-fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
       opacity: 1;
     }
   }

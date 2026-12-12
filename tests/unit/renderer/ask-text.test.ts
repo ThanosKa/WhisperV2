@@ -5,7 +5,7 @@ import {
   growsWindow,
   messageCopyText,
   screenshotLabel,
-  truncatedQuestion,
+  sourceCards,
 } from "@/renderer/ask/ask-text";
 
 const SOURCES = [
@@ -66,15 +66,6 @@ describe("a message's copy button", () => {
 });
 
 describe("the labels", () => {
-  test("the header shows the question cut to 30 characters", () => {
-    expect(
-      truncatedQuestion({ question: "What does the fake server say?" }),
-    ).toBe("What does the fake server say?");
-    expect(
-      truncatedQuestion({ question: "What does the fake server say today?" }),
-    ).toBe("What does the fake server say ...");
-  });
-
   test("the screenshot label gives the date and time it was taken", () => {
     expect(
       screenshotLabel({ timestamp: new Date(2026, 10, 29, 14, 5).getTime() }),
@@ -96,5 +87,24 @@ describe("the window height", () => {
     expect(growsWindow({ contentHeight: 400, windowHeight: 300 })).toBe(true);
     expect(growsWindow({ contentHeight: 280, windowHeight: 298 })).toBe(false);
     expect(growsWindow({ contentHeight: 100, windowHeight: 600 })).toBe(false);
+  });
+});
+
+describe("an answer's source list", () => {
+  test("shows each source's site, and its URL when the title is blank", () => {
+    expect(sourceCards({ sources: SOURCES })).toEqual([
+      {
+        id: "https://weather.example/athens",
+        title: "Athens weather",
+        url: "https://weather.example/athens",
+        domain: "weather.example",
+      },
+      {
+        id: "https://news.example/heat",
+        title: "https://news.example/heat",
+        url: "https://news.example/heat",
+        domain: "news.example",
+      },
+    ]);
   });
 });

@@ -1,75 +1,62 @@
-import { useState, type RefObject } from "react";
+import type { RefObject } from "react";
+import { useState } from "react";
+import { Button } from "@whisper/ui/components/button";
+import { ScrollArea } from "@whisper/ui/components/scroll-area";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@whisper/ui/components/tooltip";
+import { cn } from "@whisper/ui/lib/cn";
 import { ResetAfter } from "@/renderer/shared/reset-after";
+import { CopyGlyph } from "@/renderer/shared/copy-glyph";
 import { speakerSide, type SttMessage } from "./transcript-state";
 
-const CONTAINER =
-  "relative z-1 box-border flex max-h-112.5 min-h-50 flex-col gap-2 overflow-y-auto px-3 pt-3 pb-4 listen-scrollbar";
-
-const EMPTY_STATE =
-  "flex h-25 items-center justify-center text-old-caption text-old-muted-foreground";
-
 const BUBBLE =
-  "group relative mb-1 box-border max-w-[80%] cursor-text rounded-old-xl py-2 pr-9 pl-3 text-old-small leading-[1.5] [word-break:break-word] break-words transition-[background-color] select-text";
+  "group relative box-border max-w-[80%] cursor-text rounded-xl py-2 ps-3 pe-9 text-small wrap-break-word select-text";
 
 const BUBBLE_SIDE = {
-  them: "mr-auto self-start rounded-bl-old-sm bg-old-border text-white-a90 hover:bg-white-a15",
-  me: "ml-auto self-end rounded-br-old-sm bg-system-blue-a80 text-old-foreground hover:bg-system-blue-a90",
+  me: "ms-auto self-end rounded-br-sm bg-primary text-primary-foreground",
+  them: "me-auto self-start rounded-bl-sm bg-secondary text-secondary-foreground",
 } as const;
-
-const ICON =
-  "pointer-events-none size-3 text-white-a90 transition-[opacity,scale] duration-(--transition-duration-old-base) ease-css";
 
 const COPIED_FOR_MS = 2000;
 
-function MessageCopyButton({ text }: { text: string }) {
+function MessageBubble({ message }: { message: SttMessage }) {
   const [copied, setCopied] = useState(false);
+  const side = speakerSide({ speaker: message.speaker });
 
-  const copy = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    event.preventDefault();
-    void navigator.clipboard.writeText(text).then(
+  const copy = () => {
+    void navigator.clipboard.writeText(message.text).then(
       () => setCopied(true),
       () => undefined,
     );
   };
 
   return (
-    <>
+    <div data-speaker={side} className={cn(BUBBLE, BUBBLE_SIDE[side])}>
       {copied && (
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}
-      <button
-        type="button"
-        title="Copy message"
-        aria-label="Copy message"
-        className="pointer-events-none absolute top-2 right-2 z-10 flex h-6 w-6 cursor-pointer! items-center justify-center rounded-old-sm border border-white-a30 bg-black-a80 p-1 font-helvetica-system opacity-0 transition-[opacity,background-color] duration-(--transition-duration-old-base) ease-css select-none group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-black-a90"
-        onClick={copy}
-      >
-        <svg
-          className={`${ICON} ${copied ? "scale-50 opacity-0" : ""}`}
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
+      {message.text}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              aria-label="Copy message"
+              className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              onClick={copy}
+            />
+          }
         >
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-          <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-        </svg>
-        <svg
-          className={`${ICON} absolute ${copied ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-        >
-          <path d="M20 6L9 17l-5-5" />
-        </svg>
-      </button>
-    </>
+          <CopyGlyph copied={copied} className="size-3" />
+        </TooltipTrigger>
+        <TooltipContent>Copy message</TooltipContent>
+      </Tooltip>
+    </div>
   );
 }
 
@@ -81,20 +68,23 @@ export function TranscriptView({
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
   return (
-    <div ref={containerRef} className={CONTAINER}>
+    <ScrollArea
+      viewportRef={containerRef}
+      viewportClassName="min-h-50 max-h-112.5"
+    >
       {messages.length === 0 ? (
-        <div className={EMPTY_STATE}>Waiting for speech</div>
+        <p className="m-0 flex h-25 items-center justify-center text-caption text-muted-foreground">
+          Waiting for speech
+        </p>
       ) : (
-        messages.map((message) => (
-          <div
-            key={message.id}
-            className={`${BUBBLE} ${BUBBLE_SIDE[speakerSide({ speaker: message.speaker })]}`}
-          >
-            {message.text}
-            <MessageCopyButton text={message.text} />
+        <TooltipProvider>
+          <div className="flex flex-col gap-2 px-3 pt-3 pb-4">
+            {messages.map((message) => (
+              <MessageBubble key={message.id} message={message} />
+            ))}
           </div>
-        ))
+        </TooltipProvider>
       )}
-    </div>
+    </ScrollArea>
   );
 }

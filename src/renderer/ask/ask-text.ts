@@ -46,14 +46,6 @@ export function messageCopyText({
     : null;
 }
 
-const QUESTION_LABEL_LENGTH = 30;
-
-export function truncatedQuestion({ question }: { question: string }): string {
-  return question.length <= QUESTION_LABEL_LENGTH
-    ? question
-    : `${question.substring(0, QUESTION_LABEL_LENGTH)}...`;
-}
-
 export function screenshotLabel({ timestamp }: { timestamp: number }): string {
   const taken = new Date(timestamp);
   const date = taken.toLocaleDateString("en-US", {
@@ -92,4 +84,24 @@ export function growsWindow({
   windowHeight: number;
 }): boolean {
   return askWindowHeight({ contentHeight }) > windowHeight - GROW_TOLERANCE;
+}
+
+export type SourceCard = {
+  id: string;
+  title: string;
+  url: string;
+  domain: string | undefined;
+};
+
+export function sourceCards({
+  sources,
+}: {
+  sources: Citation[];
+}): SourceCard[] {
+  return sources.map(({ url, title }) => ({
+    id: url,
+    title: title.trim() || url,
+    url,
+    domain: URL.canParse(url) ? new URL(url).hostname : undefined,
+  }));
 }

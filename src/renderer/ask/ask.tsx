@@ -1,4 +1,8 @@
+import { Monitor } from "lucide-react";
 import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
+import { Button } from "@whisper/ui/components/button";
+import { PromptComposer } from "@whisper/ui/components/prompt-composer";
+import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
 import {
   AiChoiceButton,
@@ -12,10 +16,8 @@ import { objectKey } from "@/renderer/shared/object-key";
 import { ResetAfter } from "@/renderer/shared/reset-after";
 import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import { AskHeader } from "./ask-header";
-import { AskInput } from "./ask-input";
 import {
   askHeader,
-  askQuestion,
   askReducer,
   askStatus,
   choiceLocked,
@@ -42,10 +44,8 @@ import {
   StatusLine,
 } from "./ask-thread";
 
-const PANEL = "relative box-border flex h-full w-full flex-col rounded-old-md";
-
-const THREAD =
-  "response-container ask-scrollbar relative max-h-125 min-h-0 flex-1 overflow-y-auto bg-transparent p-4 pl-12 text-old-body leading-[1.6] select-text";
+const PANEL =
+  "relative box-border flex h-full max-h-160 w-full flex-col rounded-2xl";
 
 const ANALYZE_MS = 800;
 const COPIED_FOR_MS = 1500;
@@ -80,7 +80,7 @@ export function AskWindow() {
 
   const panel = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const answerContents = useRef(new Map<number, HTMLDivElement>());
   const heightThrottled = useRef(false);
   const followsThread = useRef(true);
@@ -136,10 +136,8 @@ export function AskWindow() {
       .catch(() => undefined);
   });
 
-  const send = () => {
-    const field = input.current;
-    const text = field?.value.trim() || "Assist me";
-    if (field) field.value = "";
+  const send = ({ text: typed }: { text: string }) => {
+    const text = typed.trim() || "Assist me";
     setPickerOpen(false);
     window.api.ask
       .sendQuestion({ text, useScreenCapture })
@@ -295,7 +293,7 @@ export function AskWindow() {
   };
 
   return (
-    <div className="block h-full w-full cursor-default font-system text-old-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
+    <div className="block h-full w-full cursor-default font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
       <RunOnMount key={objectKey({ object: state })} run={runStateEffects} />
       {state.analyzing !== null && (
         <ResetAfter
@@ -311,68 +309,91 @@ export function AskWindow() {
         <AskHeader
           visible={showsResponse}
           header={askHeader({ state })}
-          question={askQuestion({ state })}
           copied={copied}
           onCopy={copyConversation}
           onNewChat={newChat}
           onClose={close}
         />
 
-        <div
-          ref={thread}
-          className={`${THREAD} ${showsResponse ? "" : "hidden"}`}
-          onScroll={trackScroll}
+        <ScrollArea
+          viewportRef={thread}
+          className={showsResponse ? "min-h-0 flex-1" : "hidden"}
+          viewportClassName="max-h-112.5"
+          onScrollCapture={trackScroll}
         >
-          {state.turns.map((typed) => {
-            const { id, question, screenshot, answer, interrupted, failure } =
-              shownTurn({ typed });
-            return (
-              <Fragment key={id}>
-                <QuestionMessage text={question} screenshot={screenshot} />
-                {answer !== null && (
-                  <AnswerMessage
-                    id={id}
-                    text={answer.text}
-                    done={answer.done}
-                    sources={answer.sources}
-                    links={answer.links}
-                    contentRef={registerAnswer}
-                  />
-                )}
-                {interrupted && <InterruptedLine />}
-                {failure !== null && (
-                  <FailureNoticeView
-                    className="mb-2.5"
-                    notice={askFailureNotice(failure)}
-                    onNewChat={newChat}
-                  />
-                )}
-              </Fragment>
-            );
-          })}
-          {status !== null && <StatusLine text={status} />}
-          <output className="sr-only">{status ?? ""}</output>
-        </div>
+          <div className="flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text">
+            {state.turns.map((typed) => {
+              const { id, question, screenshot, answer, interrupted, failure } =
+                shownTurn({ typed });
+              return (
+                <Fragment key={id}>
+                  <QuestionMessage text={question} screenshot={screenshot} />
+                  {answer !== null && (
+                    <AnswerMessage
+                      id={id}
+                      text={answer.text}
+                      done={answer.done}
+                      sources={answer.sources}
+                      links={answer.links}
+                      contentRef={registerAnswer}
+                    />
+                  )}
+                  {interrupted && <InterruptedLine />}
+                  {failure !== null && (
+                    <FailureNoticeView
+                      className="mb-2.5"
+                      notice={askFailureNotice(failure)}
+                      onNewChat={newChat}
+                    />
+                  )}
+                </Fragment>
+              );
+            })}
+            {status !== null && <StatusLine text={status} />}
+            <output className="sr-only">{status ?? ""}</output>
+          </div>
+        </ScrollArea>
 
-        <AskInput
-          inputRef={input}
-          visible={state.showTextInput}
-          hasResponse={showsResponse}
-          useScreenCapture={useScreenCapture}
-          picker={
-            <AiChoiceButton
-              picker={picker}
-              use="ask"
-              open={pickerOpen && !locked}
-              locked={locked}
-              onToggle={togglePicker}
-            />
+        <div
+          className={
+            state.showTextInput
+              ? "box-border shrink-0 px-3 pt-1 pb-3"
+              : "hidden"
           }
-          onSend={send}
-          onToggleScreenCapture={toggleScreenCapture}
-        />
+        >
+          <PromptComposer
+            label="Ask anything"
+            placeholder="Ask anything"
+            allowEmpty
+            inputRef={input}
+            status={interruptsOnEscape({ state }) ? "streaming" : "idle"}
+            onStop={interrupt}
+            onSubmit={send}
+            tools={
+              <>
+                <AiChoiceButton
+                  picker={picker}
+                  use="ask"
+                  open={pickerOpen && !locked}
+                  locked={locked}
+                  onToggle={togglePicker}
+                />
+                <Button
+                  variant={useScreenCapture ? "primary" : "secondary"}
+                  size="sm"
+                  aria-pressed={useScreenCapture}
+                  className="font-sans"
+                  onClick={toggleScreenCapture}
+                >
+                  <Monitor data-icon="inline-start" />
+                  Use Screen
+                </Button>
+              </>
+            }
+          />
+        </div>
         {pickerOpen && !locked && state.showTextInput && (
-          <div className="border-t border-white-a15 px-5 py-3">
+          <div className="border-t border-border px-4 py-3">
             <AiChoicePanel picker={picker} use="ask" columns={2} />
           </div>
         )}

@@ -1,5 +1,15 @@
+import { CheckSquare, Eye } from "lucide-react";
 import { useReducer, useRef, useState } from "react";
+import { Button } from "@whisper/ui/components/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@whisper/ui/components/select";
 import type { ResolvedPreset } from "@/shared/preset";
+import { CopyGlyph } from "@/renderer/shared/copy-glyph";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -40,27 +50,10 @@ import {
 import { useAudioCapture } from "./use-audio-capture";
 
 const PANEL =
-  "relative box-border flex h-auto max-h-125 min-h-62.5 w-full flex-col overflow-hidden rounded-old-xl text-old-foreground";
+  "relative box-border flex h-auto max-h-125 min-h-62.5 w-full flex-col overflow-hidden rounded-2xl text-body text-foreground";
 
-const BAR =
-  "relative z-1 box-border flex min-h-8 w-full shrink-0 items-center justify-between border-b border-old-border px-4 py-1.5";
-
-const PRESET_SELECT =
-  "h-6 min-w-30 cursor-pointer appearance-none rounded-control border border-white-a20 bg-gray-11-a80 py-1 pr-6 pl-2 font-helvetica text-label font-medium text-white-a90 outline-none transition-all listen-chevron hover:border-white-a30 hover:bg-gray-11-a90 hover:text-old-foreground focus:border-white-a40 focus:shadow-outline";
-
-const PRESET_OPTION =
-  "bg-black-a90 p-2 font-helvetica text-label text-white-a90 hover:bg-old-border hover:text-old-foreground focus:bg-old-border focus:text-old-foreground";
-
-const TOGGLE =
-  "flex h-6 cursor-pointer items-center justify-center gap-1.25 rounded-control border-none bg-transparent px-2 py-1 font-helvetica-system text-label font-medium whitespace-nowrap text-white-a90 shadow-none outline-none transition-[background-color] hover:bg-old-border";
-
-const COPY_BUTTON =
-  "relative flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xs border-none bg-transparent p-1 font-helvetica-system text-white-a90 shadow-none outline-none transition-[background-color] hover:bg-white-a15";
-
-const COPY_ICON =
-  "absolute top-1/2 left-1/2 -translate-1/2 transition-[opacity,scale] duration-(--transition-duration-old-base) ease-css-in-out";
-
-const DOT = "size-1 animate-listen-bounce rounded-circle bg-white-a90";
+const DOT =
+  "size-1 rounded-full bg-foreground/90 motion-safe:animate-listen-bounce";
 
 const COPIED_FOR_MS = 1500;
 const HEIGHT_THROTTLE_MS = 16;
@@ -317,6 +310,11 @@ export function ListenWindow() {
     );
   };
 
+  const presetItems = presets.map((preset) => ({
+    value: preset.id,
+    label: preset.title,
+  }));
+
   const notice = listenNotice({
     stopped: transcript.stopped,
     failure: summary.failure,
@@ -326,7 +324,7 @@ export function ListenWindow() {
     !isHovering && viewMode === "transcript" && isSessionActive;
 
   return (
-    <div className="box-border block max-h-125 min-h-62.5 w-100 max-w-100 min-w-100 cursor-default font-helvetica-system select-none">
+    <div className="box-border block max-h-125 min-h-62.5 w-100 max-w-100 min-w-100 cursor-default font-sans select-none">
       <RunOnMount key={viewMode} run={() => adjustHeight()} />
       {viewMode === "transcript" && (
         <ResetAfter
@@ -356,101 +354,62 @@ export function ListenWindow() {
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}
       <div ref={panel} data-glass="shell" className={PANEL}>
-        <div ref={topBar} className={BAR}>
-          <div className="relative max-w-50 min-w-0 flex-1 overflow-hidden font-helvetica text-old-small font-medium whitespace-nowrap text-old-foreground">
-            <span className="bar-left-text-content inline-block">
-              {barTitle({ isHovering, viewMode, elapsed })}
-            </span>
-          </div>
-          <div className="box-border flex w-50 shrink-0 items-center justify-end gap-1 p-1">
-            <select
-              className={PRESET_SELECT}
-              value={selectedPresetValue({ presetId: selectedPresetId })}
-              onChange={(event) => choosePreset({ value: event.target.value })}
+        <div
+          ref={topBar}
+          className="relative z-1 box-border flex h-10 w-full shrink-0 items-center gap-1.5 border-b border-border ps-4 pe-1.5"
+        >
+          <span className="min-w-0 flex-1 truncate text-small font-medium tabular-nums">
+            {barTitle({ isHovering, viewMode, elapsed })}
+          </span>
+          <Select
+            items={presetItems}
+            value={selectedPresetValue({ presetId: selectedPresetId })}
+            onValueChange={(value) => {
+              if (value !== null) choosePreset({ value });
+            }}
+          >
+            <SelectTrigger
+              aria-label="Analysis preset"
+              className="box-border h-6 w-auto min-w-26 ps-2 pe-1.5 font-sans text-small"
             >
-              {presets.map((preset) => (
-                <option
-                  key={preset.id}
-                  value={preset.id}
-                  className={PRESET_OPTION}
-                >
-                  {preset.title}
-                </option>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {presetItems.map((preset) => (
+                <SelectItem key={preset.value} value={preset.value}>
+                  {preset.label}
+                </SelectItem>
               ))}
-            </select>
-            <button type="button" className={TOGGLE} onClick={toggleViewMode}>
-              {viewMode === "insights" ? (
-                <>
-                  <svg
-                    className="size-3 shrink-0"
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  <span>Show Transcript</span>
-                </>
-              ) : (
-                <>
-                  <svg
-                    className="size-3 shrink-0"
-                    width="8"
-                    height="8"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M9 11l3 3L22 4" />
-                    <path d="M22 12v7a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h11" />
-                  </svg>
-                  <span>Show Insights</span>
-                </>
-              )}
-            </button>
-            <button
-              type="button"
-              className={COPY_BUTTON}
-              aria-label="Copy"
-              onClick={copy}
-              onMouseEnter={() => setIsHovering(true)}
-              onMouseLeave={() => setIsHovering(false)}
-            >
-              <svg
-                className={`${COPY_ICON} ${copied ? "scale-50 opacity-0" : ""}`}
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
-              </svg>
-              <svg
-                className={`${COPY_ICON} ${copied ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-              >
-                <path d="M20 6L9 17l-5-5" />
-              </svg>
-            </button>
-          </div>
+            </SelectContent>
+          </Select>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="font-sans"
+            onClick={toggleViewMode}
+          >
+            {viewMode === "insights" ? (
+              <Eye data-icon="inline-start" />
+            ) : (
+              <CheckSquare data-icon="inline-start" />
+            )}
+            {viewMode === "insights" ? "Show Transcript" : "Show Insights"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Copy"
+            onClick={copy}
+            onMouseEnter={() => setIsHovering(true)}
+            onMouseLeave={() => setIsHovering(false)}
+          >
+            <CopyGlyph copied={copied} className="size-3.5" />
+          </Button>
         </div>
 
         <div ref={shownView} className="block w-full">
           {notice !== null && (
-            <FailureNoticeView notice={notice} className="mx-3 mt-3" />
+            <FailureNoticeView notice={notice} className="mx-3 mt-3 w-auto" />
           )}
           {viewMode === "transcript" ? (
             <TranscriptView
@@ -468,7 +427,10 @@ export function ListenWindow() {
         </div>
 
         {showListeningDots && (
-          <div className="absolute right-3 bottom-2 z-10 inline-flex items-center gap-0.75">
+          <div
+            aria-hidden
+            className="absolute right-3 bottom-2 z-10 inline-flex items-center gap-0.75"
+          >
             <span className={DOT} />
             <span className={`${DOT} [animation-delay:0.2s]`} />
             <span className={`${DOT} [animation-delay:0.4s]`} />

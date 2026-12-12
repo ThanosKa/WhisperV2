@@ -11,7 +11,7 @@ body {
 }
 
 body {
-  font-family: var(--font-inter);
+  font-family: var(--font-sans);
 }
 
 /*
@@ -30,316 +30,210 @@ body {
 }
 
 /*
- * What Tailwind's classes cannot say plainly: the
- * header's border while the thread is empty, the thread's scrollbar, the answers' markdown (its
- * elements come from the shared markdown component), and the status line's shine. Each reads only
- * theme variables.
+ * The answers' markdown: the elements of the shared markdown component, which keeps its own code
+ * and takes its colors, radii and type from Kosmos's tokens here.
  */
 
-/* The thread's scrollbar: 6px wide */
-@utility ask-scrollbar {
-  &::-webkit-scrollbar {
-    width: --spacing(1.5);
-  }
-  &::-webkit-scrollbar-track {
-    background: var(--white-a5);
-    border-radius: var(--radius-xs);
-  }
-  &::-webkit-scrollbar-thumb {
-    background: var(--white-a20);
-    border-radius: var(--radius-xs);
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--white-a30);
-  }
+.msg-content {
+  color: color-mix(in oklab, var(--foreground) 90%, transparent);
 }
 
-/* The Sources row scrolls sideways with no scrollbar */
-@utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
+.msg-content :is(p, ul, ol, blockquote, h1, h2, h3, h4) {
+  margin: 0 0 --spacing(2.5);
 }
 
-/* The status line's shine: a light band sweeping across the text (with `animate-ask-shiny`) */
-@utility ask-shiny {
-  background: linear-gradient(
-    90deg,
-    var(--white-a70) 0%,
-    var(--white-a95) 50%,
-    var(--white-a70) 100%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  display: inline;
+.msg-content > :last-child {
+  margin-bottom: 0;
 }
 
-/* While the thread shows nothing yet, the header has no border, so it reads as one box with the input */
-.response-header:has(+ .response-container:empty) {
-  border-bottom: none;
+.msg-content :is(ul, ol) {
+  padding-inline-start: --spacing(5);
 }
 
-.response-container:empty {
-  min-height: 0;
-  padding: 0;
+.msg-content :is(h1, h2, h3, h4) {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--foreground);
 }
 
-/* ── The answers' markdown: the elements of the shared markdown component ─────────────────────── */
+.msg-content strong {
+  font-weight: 600;
+  color: var(--foreground);
+}
 
-.response-container a {
-  color: var(--blue-300);
+.msg-content blockquote {
+  border-inline-start: 2px solid var(--primary);
+  padding-inline-start: --spacing(3);
+  color: var(--foreground);
+  font-style: italic;
+}
+
+.msg-content a {
+  color: var(--foreground);
   text-decoration: underline;
-  cursor: pointer;
-}
-.response-container a:hover {
-  color: var(--blue-200);
-  text-decoration: underline;
-}
-.response-container a:active {
-  color: var(--blue-400);
-}
-.response-container button {
+  text-decoration-color: var(--muted-foreground);
+  text-underline-offset: 2px;
   cursor: pointer;
 }
 
-.response-container .code-chrome {
-  background: var(--black-a40);
-  border-radius: var(--radius-old-lg);
+.msg-content a:hover {
+  text-decoration-color: var(--foreground);
+}
+
+.msg-content button {
+  cursor: pointer;
+}
+
+.msg-content .code-chrome {
+  position: relative;
   margin: --spacing(2) 0;
-  overflow-x: auto;
-  border: 1px solid var(--old-border);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
 }
 
-.response-container .code-bar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  background: var(--black-a60);
-  padding: --spacing(1.5) --spacing(3);
-  font-size: var(--text-label);
-  color: var(--white-a70);
-  font-family: var(--font-mono);
-  border-bottom: 1px solid var(--old-border);
+.msg-content .code-bar {
+  position: absolute;
+  top: --spacing(1.5);
+  right: --spacing(1.5);
 }
 
-.response-container .code-copy {
+.msg-content .code-copy {
   all: unset;
   cursor: pointer;
-  padding: --spacing(0.75) --spacing(2);
-  border-radius: var(--radius-old-sm);
-  background: var(--old-border);
-  color: var(--old-foreground);
-  font-size: var(--text-tiny);
-  font-family: var(--font-mono);
-  transition: background-color var(--transition-duration-old-fast)
-    var(--ease-css);
+  padding: --spacing(0.5) --spacing(2);
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  transition: background-color var(--transition-duration-fast)
+    var(--ease-power3-out);
 }
 
-.response-container .code-copy:hover {
-  background: var(--white-a20);
+.msg-content .code-copy:hover {
+  background: var(--accent);
+  color: var(--foreground);
 }
 
-.response-container .code-chrome pre {
+.msg-content .code-copy:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.msg-content .code-chrome pre {
   margin: 0;
-  padding: --spacing(3);
-  background: transparent;
-  border: none;
-  border-radius: 0;
+  padding: --spacing(3) --spacing(16) --spacing(3) --spacing(3);
   overflow-x: auto;
   white-space: pre;
   overflow-wrap: normal;
   word-break: normal;
 }
 
-.response-container code {
+.msg-content code {
   font-family: var(--font-mono);
-  font-size: var(--text-label);
-  background: transparent;
+  font-size: var(--text-caption);
   white-space: pre;
   overflow-wrap: normal;
   word-break: normal;
 }
 
-.response-container pre code {
+.msg-content pre code {
   display: block;
 }
 
-.response-container p code {
-  background: var(--old-border);
-  padding: --spacing(0.5) --spacing(1);
-  border-radius: var(--radius-xs);
-  color: var(--old-foreground);
+.msg-content :not(pre) > code {
+  padding: 0 --spacing(1);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--foreground);
+  white-space: pre-wrap;
 }
 
-.response-container .citation-link {
-  color: var(--blue-400);
-  text-decoration: none;
-  font-size: var(--text-code);
-  vertical-align: super;
-  margin: 0 --spacing(0.5);
-  opacity: 0.8;
-  transition: all var(--transition-duration-old-base) var(--ease-css);
-  font-weight: 600;
-  cursor: pointer;
+.msg-content .citation-link {
   display: inline-block;
-  line-height: 1;
-  background: var(--blue-4a9eff-a10);
-  padding: 0 --spacing(0.5);
-  border-radius: var(--radius-xs);
+  margin: 0 --spacing(0.5);
+  padding: 0 --spacing(1);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  vertical-align: super;
+  transition:
+    background-color var(--transition-duration-fast) var(--ease-power3-out),
+    color var(--transition-duration-fast) var(--ease-power3-out);
 }
 
-.response-container .citation-link:hover {
-  opacity: 1;
-  color: var(--blue-300);
-  text-decoration: underline;
-  background: var(--blue-400-a20);
+.msg-content .citation-link:hover {
+  background: var(--accent);
+  color: var(--foreground);
 }
 
-.response-container .table-wrapper {
+.msg-content .table-wrapper {
   position: relative;
-  margin: --spacing(4) 0;
+  margin: --spacing(6) 0 --spacing(2);
   width: 100%;
 }
 
-.response-container .table-copy {
+.msg-content .table-copy {
   position: absolute;
-  top: --spacing(-8);
+  top: --spacing(-6);
   right: 0;
-  background: var(--white-a5);
-  border: 1px solid var(--old-border);
-  border-radius: var(--radius-old-sm);
-  color: var(--zinc-400);
-  font-family: var(--font-system);
-  font-size: var(--text-label);
-  padding: --spacing(1) --spacing(2);
-  transition: all var(--transition-duration-old-base) var(--ease-css);
-  opacity: 0;
   z-index: 10;
+  padding: --spacing(0.5) --spacing(2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  opacity: 0;
+  transition:
+    opacity var(--transition-duration-fast) var(--ease-power3-out),
+    background-color var(--transition-duration-fast) var(--ease-power3-out);
 }
 
-.response-container .table-wrapper:hover .table-copy {
+.msg-content .table-wrapper:hover .table-copy,
+.msg-content .table-copy:focus-visible {
   opacity: 1;
 }
 
-.response-container .table-copy:hover {
-  background: var(--old-border);
-  color: var(--old-foreground);
+.msg-content .table-copy:hover {
+  background: var(--accent);
+  color: var(--foreground);
 }
 
-.response-container .msg-content table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0;
-  font-size: var(--text-old-body);
-  line-height: 1.5;
-  border: 1px solid var(--old-border);
-  border-radius: var(--radius-old-lg);
-  overflow: hidden;
+.msg-content table {
   display: table;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-small);
 }
 
-.response-container .msg-content thead {
-  background: var(--white-a5);
+.msg-content thead {
+  background: var(--muted);
 }
 
-.response-container .msg-content th {
-  padding: --spacing(2.5) --spacing(3);
-  text-align: left;
-  font-weight: 600;
-  color: var(--old-foreground);
-  border-bottom: 1px solid var(--old-border);
-  border-right: 1px solid var(--white-a5);
-}
-
-.response-container .msg-content td {
+.msg-content :is(th, td) {
   padding: --spacing(2) --spacing(3);
-  border-bottom: 1px solid var(--white-a5);
-  border-right: 1px solid var(--white-a5);
-  color: var(--white-a80);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
   vertical-align: top;
 }
 
-.response-container .msg-content th:last-child,
-.response-container .msg-content td:last-child {
-  border-right: none;
+.msg-content th {
+  font-weight: 600;
+  color: var(--foreground);
 }
 
-.response-container .msg-content tr:last-child td {
+.msg-content tr:last-child td {
   border-bottom: none;
-}
-
-.response-container .msg-content tr:hover td {
-  background: var(--white-a0);
-}
-
-/* The Ask window's motion */
-@theme {
-  --animate-ask-text-pulse: ask-text-pulse var(--animation-duration-pulse)
-    var(--ease-css-in-out) infinite;
-  --animate-ask-dot-bounce: ask-dot-bounce var(--animation-duration-bounce)
-    infinite var(--ease-css-in-out) both;
-  --animate-ask-message-in: ask-message-in var(--transition-duration-enter)
-    var(--ease-old-power3-out);
-  --animate-ask-status-in: ask-fade-in var(--transition-duration-old-slow)
-    var(--ease-css-out);
-  --animate-ask-sources-in: ask-fade-in var(--transition-duration-old-reveal)
-    var(--ease-css-out);
-  --animate-ask-interrupted-in: ask-fade-in var(--transition-duration-enter)
-    var(--ease-css) forwards;
-  --animate-ask-shiny: ask-shiny var(--animation-duration-shine) infinite
-    var(--ease-linear);
-
-  /* The header label and the empty input's placeholder */
-  @keyframes ask-text-pulse {
-    0%,
-    100% {
-      opacity: 0.7;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-
-  /* The three thinking dots */
-  @keyframes ask-dot-bounce {
-    0%,
-    80%,
-    100% {
-      transform: scale(0);
-    }
-    40% {
-      transform: scale(1);
-    }
-  }
-
-  @keyframes ask-message-in {
-    from {
-      opacity: 0;
-      transform: translateY(--spacing(2.5));
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes ask-fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes ask-shiny {
-    0% {
-      background-position: 100% 0;
-    }
-    100% {
-      background-position: -100% 0;
-    }
-  }
 }

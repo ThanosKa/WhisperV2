@@ -1,6 +1,13 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
+import {
+  Panel,
+  PanelContent,
+  PanelDescription,
+  PanelHeader,
+  PanelTitle,
+} from "@whisper/ui/components/panel";
 import { CopyButton } from "@/components/activity/copy-button";
 import { Markdown } from "@/components/activity/markdown";
 import { type QaPair } from "@/components/activity/qa-pairs";
@@ -9,48 +16,53 @@ type QaListProps = {
   pairs: QaPair[];
 };
 
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-1.5 text-small font-medium text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
 export function QaList({ pairs }: QaListProps) {
   return (
-    <div className="border-t border-session-line pt-6">
-      <h2 className="text-lg font-medium text-session-ink mb-4">Q&A</h2>
-      <div className="space-y-4">
-        {pairs.map(({ question, answer }) => (
-          <div
-            key={question.id}
-            className="rounded-lg border border-session-line bg-surface overflow-hidden shadow-xs"
-          >
-            <div className="p-4 bg-session-canvas border-b border-session-line">
-              <div className="flex items-start justify-between mb-2">
-                <p className="text-xs font-semibold text-session-ink-muted uppercase tracking-wide">
-                  Your Question
-                </p>
-                <CopyButton text={question.content ?? ""} look="card" />
-              </div>
-              <p className="text-session-ink-secondary font-medium text-sm">
-                {question.content}
-              </p>
-            </div>
-
-            {answer && (
-              <div className="p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-info-accent" />
-                    <p className="text-xs font-semibold text-session-ink-muted uppercase tracking-wide">
-                      AI Response
-                    </p>
-                  </div>
-                  <CopyButton text={answer.content ?? ""} look="card" />
+    <Panel>
+      <PanelHeader>
+        <PanelTitle>Q&A</PanelTitle>
+        <PanelDescription>
+          {pairs.length === 1 ? "1 question" : `${pairs.length} questions`}
+        </PanelDescription>
+      </PanelHeader>
+      <PanelContent>
+        <ul className="divide-y divide-border">
+          {pairs.map(({ question, answer }) => (
+            <li key={question.id} className="flex flex-col gap-4 p-5">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Your Question</Label>
+                  <CopyButton text={question.content ?? ""} look="card" />
                 </div>
-                <Markdown
-                  content={answer.content ?? ""}
-                  className="text-session-ink-secondary"
-                />
+                <p className="text-body font-medium text-pretty wrap-break-word text-foreground">
+                  {question.content}
+                </p>
               </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
+
+              {answer && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>
+                      <Sparkles aria-hidden className="size-3.5" />
+                      AI Response
+                    </Label>
+                    <CopyButton text={answer.content ?? ""} look="card" />
+                  </div>
+                  <Markdown content={answer.content ?? ""} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </PanelContent>
+    </Panel>
   );
 }

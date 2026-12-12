@@ -225,9 +225,10 @@ describe("SessionDetailsPage", () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
-    const qa = (await screen.findByRole("heading", { name: "Q&A" }))
-      .parentElement;
-    if (!qa) throw new Error("No Q&A section");
+    const qa = (await screen.findByRole("heading", { name: "Q&A" })).closest(
+      '[data-slot="panel"]',
+    );
+    if (!(qa instanceof HTMLElement)) throw new Error("No Q&A section");
     const [copyQuestion, copyAnswer] = within(qa).getAllByRole("button");
     if (!copyQuestion || !copyAnswer) throw new Error("No copy buttons");
 

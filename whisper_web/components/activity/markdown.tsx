@@ -28,51 +28,53 @@ export function Markdown({ content, className }: MarkdownProps) {
         remarkPlugins={[remarkGfm]}
         components={{
           h1: ({ children }) => (
-            <h1 className="text-2xl font-bold text-ink mt-6 mb-4 first:mt-0">
+            <h1 className="mt-6 mb-3 text-title font-semibold text-foreground first:mt-0">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-xl font-semibold text-ink mt-5 mb-3">
+            <h2 className="mt-5 mb-2 text-title font-semibold text-foreground">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-lg font-semibold text-ink mt-4 mb-2">
+            <h3 className="mt-4 mb-2 text-body font-semibold text-foreground">
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="text-base font-semibold text-ink mt-3 mb-2">
+            <h4 className="mt-3 mb-2 text-body font-semibold text-foreground">
               {children}
             </h4>
           ),
           p: ({ children }) => (
-            <p className="text-ink-body leading-7 mb-4 last:mb-0">{children}</p>
+            <p className="mb-3 text-pretty text-foreground last:mb-0">
+              {children}
+            </p>
           ),
           a: ({ href, children }) => (
             <a
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-info hover:text-info-strong underline transition-colors"
+              className="text-primary underline underline-offset-2 transition-colors hover:text-primary/80"
             >
               {children}
             </a>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc list-inside space-y-2 text-ink-body mb-4 ml-4">
+            <ul className="mb-3 ml-5 list-disc space-y-1.5 text-foreground marker:text-muted-foreground">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal list-inside space-y-2 text-ink-body mb-4 ml-4">
+            <ol className="mb-3 ml-5 list-decimal space-y-1.5 text-foreground marker:text-muted-foreground">
               {children}
             </ol>
           ),
-          li: ({ children }) => <li className="leading-7">{children}</li>,
+          li: ({ children }) => <li className="text-pretty">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="border-l-4 border-info-accent bg-info-wash pl-4 pr-4 py-2 italic text-ink-secondary my-4 rounded-r-md">
+            <blockquote className="my-3 border-s-2 border-border ps-4 text-muted-foreground">
               {children}
             </blockquote>
           ),
@@ -83,7 +85,7 @@ export function Markdown({ content, className }: MarkdownProps) {
             if (isInline) {
               return (
                 <code
-                  className="bg-well text-ink rounded-sm px-1.5 py-0.5 font-mono text-sm font-medium"
+                  className="rounded-sm bg-foreground/8 px-1.5 py-0.5 font-mono text-small text-foreground"
                   {...props}
                 >
                   {children}
@@ -93,12 +95,12 @@ export function Markdown({ content, className }: MarkdownProps) {
 
             if (match) {
               return (
-                <div className="my-4">
+                <div className="my-3">
                   <SyntaxHighlighter
                     style={oneDark}
                     language={match[1]}
                     PreTag="div"
-                    className="rounded-md bg-code! text-code-foreground!"
+                    className="rounded-lg bg-code! text-code-foreground!"
                     showLineNumbers={
                       textOf({ children }).split("\n").length > 5
                     }
@@ -110,7 +112,7 @@ export function Markdown({ content, className }: MarkdownProps) {
             }
 
             return (
-              <pre className="bg-code text-code-foreground rounded-md p-4 overflow-x-auto text-sm my-4">
+              <pre className="my-3 overflow-x-auto rounded-lg bg-code p-4 text-small text-code-foreground">
                 <code className="font-mono" {...props}>
                   {children}
                 </code>
@@ -118,35 +120,37 @@ export function Markdown({ content, className }: MarkdownProps) {
             );
           },
           table: ({ children }) => (
-            <div className="overflow-x-auto mb-6 rounded-lg border border-line">
-              <table className="min-w-full text-sm border-collapse">
+            <div className="mb-4 overflow-x-auto rounded-lg border border-border">
+              <table className="min-w-full border-collapse text-small">
                 {children}
               </table>
             </div>
           ),
           thead: ({ children }) => (
-            <thead className="bg-canvas border-b border-line">{children}</thead>
+            <thead className="border-b border-border bg-muted">
+              {children}
+            </thead>
           ),
           tbody: ({ children }) => (
-            <tbody className="divide-y divide-line">{children}</tbody>
+            <tbody className="divide-y divide-border">{children}</tbody>
           ),
           th: ({ children }) => (
-            <th className="px-4 py-3 font-semibold text-ink text-left border-r border-line last:border-r-0">
+            <th className="border-e border-border px-3 py-2 text-start font-medium text-foreground last:border-e-0">
               {children}
             </th>
           ),
           td: ({ children }) => (
-            <td className="px-4 py-3 border-r border-line last:border-r-0 text-ink-body">
+            <td className="border-e border-border px-3 py-2 text-foreground last:border-e-0">
               {children}
             </td>
           ),
-          hr: () => <hr className="my-8 border-line-strong" />,
+          hr: () => <hr className="my-6 border-border" />,
           strong: ({ children }) => (
-            <strong className="font-semibold text-ink">{children}</strong>
+            <strong className="font-semibold text-foreground">
+              {children}
+            </strong>
           ),
-          em: ({ children }) => (
-            <em className="italic text-ink-secondary">{children}</em>
-          ),
+          em: ({ children }) => <em className="italic">{children}</em>,
         }}
       >
         {content}

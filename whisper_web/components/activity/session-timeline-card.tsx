@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@whisper/ui/components/card";
+import { ChevronRight, PanelRightOpen } from "lucide-react";
 import { Badge } from "@whisper/ui/components/badge";
-import { ChevronRight } from "lucide-react";
 
 type SessionTimelineCardProps = {
   onClick: () => void;
@@ -21,41 +15,35 @@ export function SessionTimelineCard({
   messageCount = 0,
 }: SessionTimelineCardProps) {
   return (
-    <div className="flex flex-col gap-4">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-        Session Activity
-      </h2>
-
-      <Card
-        className="w-64 cursor-pointer hover:shadow-md transition-shadow"
-        onClick={onClick}
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-transparent bg-card p-4 text-start text-card-foreground shadow-card transition-[background-color] hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <span
+        aria-hidden
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground shadow-control"
       >
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg flex items-center justify-between">
-            Timeline & Questions
-            <ChevronRight className="h-4 w-4" />
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Review the transcript and questions
-            </p>
-
-            {(transcriptCount > 0 || messageCount > 0) && (
-              <div className="flex gap-2 flex-wrap">
-                {transcriptCount > 0 && (
-                  <Badge variant="secondary">{`${transcriptCount} transcripts`}</Badge>
-                )}
-                {messageCount > 0 && (
-                  <Badge variant="secondary">{`${messageCount} questions`}</Badge>
-                )}
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <PanelRightOpen className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-body font-medium text-foreground">
+          Timeline & Questions
+        </span>
+        <span className="text-small text-muted-foreground">
+          Review the transcript and questions
+        </span>
+      </span>
+      <span className="hidden shrink-0 flex-wrap items-center gap-1.5 sm:flex">
+        {transcriptCount > 0 && (
+          <Badge>{`${transcriptCount} transcripts`}</Badge>
+        )}
+        {messageCount > 0 && <Badge>{`${messageCount} questions`}</Badge>}
+      </span>
+      <ChevronRight
+        aria-hidden
+        className="size-4 shrink-0 text-muted-foreground"
+      />
+    </button>
   );
 }

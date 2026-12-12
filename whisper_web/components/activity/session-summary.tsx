@@ -1,20 +1,22 @@
 "use client";
 
+import {
+  Panel,
+  PanelContent,
+  PanelHeader,
+  PanelTitle,
+} from "@whisper/ui/components/panel";
 import { type SessionDetails } from "@/lib/api/types";
 
-type BulletListProps = {
-  heading: string;
-  items: string[];
-  spaced: boolean;
-};
-
-function BulletList({ heading, items, spaced }: BulletListProps) {
+function BulletList({ heading, items }: { heading: string; items: string[] }) {
   return (
-    <div className={spaced ? "mb-6" : undefined}>
-      <h3 className="text-sm font-semibold text-session-ink mb-3">{heading}</h3>
-      <ul className="my-4 ml-6 list-disc space-y-2 text-session-ink">
+    <div className="flex flex-col gap-2">
+      <h3 className="text-small font-medium text-muted-foreground">
+        {heading}
+      </h3>
+      <ul className="ml-5 list-disc space-y-1.5 text-body text-foreground marker:text-muted-foreground">
         {items.map((item, index) => (
-          <li key={index} className="leading-6">
+          <li key={index} className="text-pretty">
             {item}
           </li>
         ))}
@@ -39,23 +41,20 @@ const flattenInsights = (insights: SessionDetails["insights"]) => {
   };
 };
 
-function FinishedSummary({
-  summary,
+function Bullets({
+  keyPoints,
+  actionItems,
 }: {
-  summary: NonNullable<SessionDetails["summary"]>;
+  keyPoints: string[];
+  actionItems: string[];
 }) {
   return (
     <>
-      <p className="leading-7 text-session-ink mb-6">{summary.tldr}</p>
-      {summary.key_points.length > 0 && (
-        <BulletList heading="Key points" items={summary.key_points} spaced />
+      {keyPoints.length > 0 && (
+        <BulletList heading="Key points" items={keyPoints} />
       )}
-      {summary.action_items.length > 0 && (
-        <BulletList
-          heading="Action items"
-          items={summary.action_items}
-          spaced={false}
-        />
+      {actionItems.length > 0 && (
+        <BulletList heading="Action items" items={actionItems} />
       )}
     </>
   );
@@ -67,43 +66,49 @@ type SessionSummaryProps = {
   summary: SessionDetails["summary"];
 };
 
-export function SessionSummary({
+function SummaryBody({
   isActiveSession,
   insights,
   summary,
 }: SessionSummaryProps) {
-  const flattenedInsights = isActiveSession ? flattenInsights(insights) : null;
-
+  if (!isActiveSession) {
+    if (!summary)
+      return (
+        <p className="text-body text-muted-foreground">
+          This session has no summary.
+        </p>
+      );
+    return (
+      <>
+        <p className="text-body text-pretty text-foreground">{summary.tldr}</p>
+        <Bullets
+          keyPoints={summary.key_points}
+          actionItems={summary.action_items}
+        />
+      </>
+    );
+  }
+  const flattened = flattenInsights(insights);
+  if (!flattened)
+    return (
+      <p className="text-body text-muted-foreground">
+        Summary will appear here once the session is complete.
+      </p>
+    );
   return (
-    <div className="border-t border-session-line pt-6">
-      <h2 className="text-lg font-medium text-session-ink mb-4">Summary</h2>
+    <Bullets keyPoints={flattened.summary} actionItems={flattened.actions} />
+  );
+}
 
-      {isActiveSession ? (
-        flattenedInsights ? (
-          <>
-            {flattenedInsights.summary.length > 0 && (
-              <BulletList
-                heading="Key points"
-                items={flattenedInsights.summary}
-                spaced
-              />
-            )}
-            {flattenedInsights.actions.length > 0 && (
-              <BulletList
-                heading="Action items"
-                items={flattenedInsights.actions}
-                spaced={false}
-              />
-            )}
-          </>
-        ) : (
-          <p className="text-session-ink-subtle italic">
-            Summary will appear here once the session is complete.
-          </p>
-        )
-      ) : (
-        summary && <FinishedSummary summary={summary} />
-      )}
-    </div>
+export function SessionSummary(props: SessionSummaryProps) {
+  return (
+    <Panel>
+      <PanelHeader>
+        <PanelTitle>Summary</PanelTitle>
+      </PanelHeader>
+      <PanelContent className="flex flex-col gap-5 p-5">
+        <SummaryBody {...props} />
+      </PanelContent>
+    </Panel>
   );
 }

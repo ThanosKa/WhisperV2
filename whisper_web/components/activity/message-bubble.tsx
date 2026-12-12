@@ -44,36 +44,38 @@ export function MessageBubble({
 
   return (
     <div
-      className={cn(
-        "flex gap-3 mb-4 group/msg",
-        isUser ? "justify-end" : "justify-start",
-      )}
+      className={cn("group/msg flex", isUser ? "justify-end" : "justify-start")}
     >
       <div
         className={cn(
-          "flex items-end gap-2.5",
+          "flex max-w-[85%] items-end gap-1.5",
           isUser ? "flex-row-reverse" : "flex-row",
         )}
       >
-        <div className="flex flex-col items-start gap-1">
+        <div
+          className={cn(
+            "flex min-w-0 flex-col gap-1",
+            isUser ? "items-end" : "items-start",
+          )}
+        >
           <div
             className={cn(
-              "relative max-w-xs rounded-2xl px-5 py-3 text-sm leading-relaxed",
+              "rounded-2xl px-4 py-2.5 text-body",
               isUser
-                ? "bg-bubble-user text-on-solid"
-                : "bg-bubble-other text-ink",
+                ? "rounded-ee-md bg-primary text-primary-foreground"
+                : "rounded-es-md bg-muted text-foreground",
             )}
           >
             {isSpeaker && speaker && speaker.toLowerCase() !== "me" && (
-              <p className="mb-1 text-xs font-semibold text-ink-muted">
+              <p className="mb-0.5 text-caption font-medium text-muted-foreground">
                 {speaker}
               </p>
             )}
             {!isUser && !isSpeaker && (
-              <div className="mb-1 flex items-center gap-1">
-                <Sparkles className="h-3 w-3 text-ink-subtle" />
-                <p className="text-xs font-semibold text-ink-muted">Whisper</p>
-              </div>
+              <p className="mb-0.5 flex items-center gap-1 text-caption font-medium text-muted-foreground">
+                <Sparkles aria-hidden className="size-3" />
+                Whisper
+              </p>
             )}
             {role === "assistant" && !isTranscript ? (
               <Markdown
@@ -87,12 +89,7 @@ export function MessageBubble({
             )}
           </div>
           {timestamp ? (
-            <p
-              className={cn(
-                "text-xs font-medium text-ink-subtle",
-                isUser ? "self-end" : "self-start",
-              )}
-            >
+            <p className="px-1 text-caption text-muted-foreground tabular-nums">
               {formatTime(timestamp)}
             </p>
           ) : null}

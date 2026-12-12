@@ -164,7 +164,7 @@ const VISITS: Visit[] = [
     path: "/activity/",
     ready: textVisible("Team Sync #1"),
     act: async (page) => {
-      await page.getByRole("button", { name: "Questions" }).click();
+      await page.getByRole("radio", { name: "Questions" }).click();
       await expect(page.getByText("Question #1").first()).toBeVisible();
       await settle(page);
     },
@@ -270,7 +270,7 @@ const VISITS: Visit[] = [
     path: "/activity/",
     ready: textVisible("Your Past Activity"),
     act: async (page) => {
-      await page.getByRole("button", { name: "Questions" }).click();
+      await page.getByRole("radio", { name: "Questions" }).click();
       await settle(page);
     },
   },

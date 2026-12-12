@@ -41,9 +41,9 @@ const askMessage = ({
 });
 
 const card = async (title: string) => {
-  const link = (await screen.findByText(title)).closest("a");
-  if (!link) throw new Error(`No session card around ${title}`);
-  return within(link);
+  const row = (await screen.findByText(title)).closest("li");
+  if (!row) throw new Error(`No session row around ${title}`);
+  return within(row);
 };
 
 describe("ActivityPage", () => {
@@ -122,7 +122,7 @@ describe("ActivityPage", () => {
     render(<ActivityPage />);
     await screen.findByText("Team Sync");
 
-    await user.click(screen.getByRole("button", { name: "Questions" }));
+    await user.click(screen.getByRole("radio", { name: "Questions" }));
 
     expect(await screen.findByText("Question #1")).toBeInTheDocument();
     expect(screen.queryByText("Team Sync")).not.toBeInTheDocument();
@@ -144,7 +144,7 @@ describe("ActivityPage", () => {
     render(<ActivityPage />);
     await screen.findByText("Team Sync");
 
-    await user.click(screen.getByRole("button", { name: "Questions" }));
+    await user.click(screen.getByRole("radio", { name: "Questions" }));
 
     expect(await screen.findByText(/no questions yet/i)).toBeInTheDocument();
   });
@@ -358,7 +358,7 @@ describe("ActivityPage", () => {
     );
     const user = userEvent.setup();
     render(<ActivityPage />);
-    await user.click(await screen.findByRole("button", { name: "Questions" }));
+    await user.click(await screen.findByRole("radio", { name: "Questions" }));
     expect(await screen.findByText("Question 10")).toBeInTheDocument();
 
     scrollIntoView(screen.getByTestId("questions-sentinel"));
@@ -481,7 +481,7 @@ describe("ActivityPage", () => {
     expect(meeting.getByText("Meeting")).toBeInTheDocument();
     expect(meeting.getByText(startedAt("meeting-1"))).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Questions" }));
+    await user.click(screen.getByRole("radio", { name: "Questions" }));
     const question = await card("Question #1");
     expect(question.getByText("Question")).toBeInTheDocument();
     expect(question.getByText(startedAt("question-1"))).toBeInTheDocument();
@@ -509,7 +509,7 @@ describe("ActivityPage", () => {
     render(<ActivityPage />);
 
     expect(
-      await screen.findByText("Meeting", { selector: "div" }),
+      await screen.findByText("Meeting", { selector: "a" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/1969|1970/)).not.toBeInTheDocument();
   });

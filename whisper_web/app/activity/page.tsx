@@ -1,5 +1,17 @@
 "use client";
 
+import {
+  Panel,
+  PanelAction,
+  PanelContent,
+  PanelDescription,
+  PanelHeader,
+  PanelTitle,
+} from "@whisper/ui/components/panel";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@whisper/ui/components/segmented-control";
 import { useSignedInUser } from "@/lib/signed-in-user";
 import { SessionList } from "@/components/activity/session-list";
 import { StatsCards } from "@/components/activity/stats-cards";
@@ -29,23 +41,20 @@ function ActivityTabs({
   onPick: (tab: ActivityTab) => void;
 }) {
   return (
-    <div className="mb-8 flex justify-center">
-      <div className="rounded-lg bg-well p-1">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => onPick(tab.id)}
-            className={`rounded-md px-6 py-2 font-medium transition-colors ${
-              active === tab.id
-                ? "bg-surface text-ink shadow-xs"
-                : "text-ink-muted hover:text-ink"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SegmentedControl
+      aria-label="Activity type"
+      value={active}
+      onValueChange={(value) => {
+        const tab = TABS.find((item) => item.id === value);
+        if (tab) onPick(tab.id);
+      }}
+    >
+      {TABS.map((tab) => (
+        <SegmentedControlItem key={tab.id} value={tab.id}>
+          {tab.label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }
 
@@ -58,31 +67,34 @@ export default function ActivityPage() {
   const list = activity[activeTab];
 
   return (
-    <div className="min-h-screen bg-canvas">
-      <div className="max-w-4xl mx-auto px-8 py-12">
-        <div className="text-center mb-12">
-          <h1 className="text-2xl text-ink-muted">
-            {getGreeting()}, {userInfo.display_name}
-          </h1>
-        </div>
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto flex max-w-4xl flex-col gap-8 px-8 py-12">
+        <h1 className="text-heading font-semibold text-balance text-foreground">
+          {getGreeting()}, {userInfo.display_name}
+        </h1>
         <StatsCards stats={activity.stats} />
-        <div>
-          <h2 className="text-2xl font-semibold text-ink mb-8 text-center">
-            Your Past Activity
-          </h2>
-
-          <ActivityTabs active={activeTab} onPick={activity.setActiveTab} />
-
-          <SessionList
-            type={activeTab}
-            list={list.list}
-            onReachEnd={list.loadMore}
-            onRetry={list.retry}
-            deletingId={sessionDelete.deletingId}
-            onDelete={sessionDelete.ask}
-            onRenamed={list.replace}
-          />
-        </div>
+        <Panel>
+          <PanelHeader>
+            <PanelTitle>Your Past Activity</PanelTitle>
+            <PanelDescription>
+              Open a session to read its summary, transcript and answers.
+            </PanelDescription>
+            <PanelAction>
+              <ActivityTabs active={activeTab} onPick={activity.setActiveTab} />
+            </PanelAction>
+          </PanelHeader>
+          <PanelContent>
+            <SessionList
+              type={activeTab}
+              list={list.list}
+              onReachEnd={list.loadMore}
+              onRetry={list.retry}
+              deletingId={sessionDelete.deletingId}
+              onDelete={sessionDelete.ask}
+              onRenamed={list.replace}
+            />
+          </PanelContent>
+        </Panel>
       </div>
 
       {sessionDelete.dialog}

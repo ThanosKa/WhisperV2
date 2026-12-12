@@ -4,6 +4,17 @@ import { useState, Suspense } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { SearchX } from "lucide-react";
+import { buttonVariants } from "@whisper/ui/components/button";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyState,
+} from "@whisper/ui/components/empty";
+import { Skeleton } from "@whisper/ui/components/skeleton";
 import { getSessionDetails } from "@/lib/api/conversations";
 import { type SessionDetails } from "@/lib/api/types";
 import { SessionTimelineCard } from "@/components/activity/session-timeline-card";
@@ -14,28 +25,52 @@ import { QaList } from "@/components/activity/qa-list";
 import { pairQuestions } from "@/components/activity/qa-pairs";
 import { sessionDisplay } from "@/components/activity/session-display";
 import { useSessionDelete } from "@/components/activity/use-session-delete";
-import { LoadingScreen } from "@/components/shared/loading-screen";
-import { TryAgain } from "@/components/shared/try-again";
 import { reportError } from "@/lib/report-error";
 
 function SessionNotFound() {
   return (
-    <div className="min-h-screen bg-session-backdrop flex items-center justify-center">
-      <div className="max-w-xl rounded-3xl border border-session-line/60 bg-surface/90 px-8 py-10 text-center shadow-session-notice backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <h2 className="text-xl font-semibold text-session-ink">
-          Session not found
-        </h2>
-        <p className="mt-3 text-sm text-session-ink-subtle">
-          We couldn’t locate that session, it may have been removed.
-        </p>
-        <Link
-          href="/activity"
-          className="mt-6 inline-block text-sm font-medium text-session-link hover:text-session-link-hover"
-        >
-          Return to activity
-        </Link>
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-background p-8">
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchX />
+          </EmptyMedia>
+          <h1 className="text-title font-semibold text-balance text-foreground">
+            Session not found
+          </h1>
+          <EmptyDescription>
+            We couldn’t locate that session, it may have been removed.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Link
+            href="/activity"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            Return to activity
+          </Link>
+        </EmptyContent>
+      </Empty>
     </div>
+  );
+}
+
+function DetailsSkeleton() {
+  return (
+    <output className="block min-h-screen bg-background">
+      <span className="sr-only">Loading...</span>
+      <div
+        aria-hidden
+        className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-12"
+      >
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-7 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+        </div>
+        <Skeleton className="h-18 w-full rounded-2xl" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    </output>
   );
 }
 
@@ -69,14 +104,16 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
 
   switch (load.kind) {
     case "loading":
-      return <LoadingScreen />;
+      return <DetailsSkeleton />;
     case "notFound":
       return <SessionNotFound />;
     case "failed":
       return (
-        <div className="min-h-screen bg-canvas flex items-center justify-center">
-          <TryAgain
-            message="Could not load this session."
+        <div className="flex min-h-screen items-center justify-center bg-background p-8">
+          <EmptyState
+            variant="error"
+            title="Could not load this session."
+            description="The Whisper desktop app did not answer."
             onRetry={() => {
               setLoad({ kind: "loading" });
               void read();
@@ -100,43 +137,38 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <div className="min-h-screen bg-linear-to-br from-session-canvas via-info-wash/30 to-session-well text-session-ink">
-        <div className="mx-auto flex max-w-4xl flex-col gap-10 px-6 pb-16 pt-8">
-          <section className="space-y-8 rounded-lg border border-session-line bg-surface px-6 py-6">
-            <SessionHeader
-              session={session}
-              deleting={sessionDelete.deletingId !== null}
-              onDelete={() => sessionDelete.ask(session.id)}
-              onRenamed={(renamed) =>
-                setLoad({
-                  kind: "loaded",
-                  details: { ...details, session: renamed },
-                })
-              }
-              onNotFound={() => setLoad({ kind: "notFound" })}
+      <div className="min-h-screen bg-background text-foreground">
+        <div className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-12">
+          <SessionHeader
+            session={session}
+            deleting={sessionDelete.deletingId !== null}
+            onDelete={() => sessionDelete.ask(session.id)}
+            onRenamed={(renamed) =>
+              setLoad({
+                kind: "loaded",
+                details: { ...details, session: renamed },
+              })
+            }
+            onNotFound={() => setLoad({ kind: "notFound" })}
+          />
+
+          {isMeeting && (transcripts.length > 0 || askMessages.length > 0) && (
+            <SessionTimelineCard
+              onClick={() => setShowTimeline(true)}
+              transcriptCount={transcripts.length}
+              messageCount={pairs.length}
             />
+          )}
 
-            {isMeeting &&
-              (transcripts.length > 0 || askMessages.length > 0) && (
-                <div>
-                  <SessionTimelineCard
-                    onClick={() => setShowTimeline(true)}
-                    transcriptCount={transcripts.length}
-                    messageCount={pairs.length}
-                  />
-                </div>
-              )}
+          {isMeeting && (
+            <SessionSummary
+              isActiveSession={isActiveSession}
+              insights={details.insights}
+              summary={details.summary}
+            />
+          )}
 
-            {isMeeting && (
-              <SessionSummary
-                isActiveSession={isActiveSession}
-                insights={details.insights}
-                summary={details.summary}
-              />
-            )}
-
-            {askMessages.length > 0 && <QaList pairs={pairs} />}
-          </section>
+          {askMessages.length > 0 && <QaList pairs={pairs} />}
         </div>
       </div>
 
@@ -160,7 +192,7 @@ function SessionDetailsRoute() {
 
 export default function SessionDetailsPage() {
   return (
-    <Suspense fallback={<LoadingScreen background="bg-session-loading" />}>
+    <Suspense fallback={<DetailsSkeleton />}>
       <SessionDetailsRoute />
     </Suspense>
   );

@@ -22,6 +22,7 @@ import {
   askStatus,
   choiceLocked,
   closesOnEscape,
+  contextShown,
   emptyAsk,
   hasResponse,
   interruptsOnEscape,
@@ -43,6 +44,7 @@ import {
   QuestionMessage,
   StatusLine,
 } from "./ask-thread";
+import { ContextRing } from "./context-ring";
 
 const PANEL =
   "relative box-border flex h-full max-h-160 w-full flex-col rounded-2xl";
@@ -374,6 +376,7 @@ export function AskWindow() {
                 <AiChoiceButton
                   picker={picker}
                   use="ask"
+                  chatChoice={state.chat?.ai}
                   open={pickerOpen && !locked}
                   locked={locked}
                   onToggle={togglePicker}
@@ -388,6 +391,9 @@ export function AskWindow() {
                   <Monitor data-icon="inline-start" />
                   Use Screen
                 </Button>
+                {state.chat !== null && (
+                  <ContextRing context={contextShown({ chat: state.chat })} />
+                )}
               </>
             }
           />

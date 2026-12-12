@@ -130,6 +130,24 @@ describe("an Ask chat", () => {
     ).toHaveLength(1);
   });
 
+  test("Ask shows the chat's own model and effort, and none once a new chat starts", async () => {
+    await typeInAsk("One");
+    ask.server.aiSettings = {
+      ...ask.server.aiSettings,
+      ask: { model: "claude-haiku-5-5", effort: "low" },
+    };
+    await typeInAsk("Two");
+
+    expect(ask.lastState().chat?.ai).toEqual({
+      model: "claude-opus-5-5",
+      effort: "medium",
+    });
+
+    ask.askService.newChat();
+
+    expect(ask.lastState().chat).toBeNull();
+  });
+
   test("a paused answer is asked to go on, and shows as one answer", async () => {
     ask.answerWith([
       textEvent("Part one."),
@@ -383,6 +401,37 @@ describe("compaction", () => {
       );
     },
   );
+
+  test.each([
+    { tokens: COMPACT_AT_TOKENS - 10_000, compacts: false },
+    { tokens: COMPACT_AT_TOKENS + 10_000, compacts: true },
+  ])(
+    "a chat of $tokens inferred tokens shows its context past full: $compacts, and the next question compacts: $compacts",
+    async ({ tokens, compacts }) => {
+      ask.answerWith(longAnswer(tokens * 3));
+      await typeInAsk("Tell me everything");
+      const shown = ask.lastState().chat?.contextUsed ?? 0;
+      if (compacts) ask.answerWith(compacted());
+
+      await typeInAsk("And briefly?");
+
+      expect(shown > 1).toBe(compacts);
+      expect(ask.sent().some((request) => request.compact === true)).toBe(
+        compacts,
+      );
+    },
+  );
+
+  test("after a compaction the context shown starts again near empty", async () => {
+    ask.answerWith(longAnswer(COMPACT_AT_TOKENS * 4));
+    await typeInAsk("Tell me everything");
+    ask.answerWith(compacted());
+    ask.answerWith(answer("Short now."));
+
+    await typeInAsk("And briefly?");
+
+    expect(ask.lastState().chat?.contextUsed).toBeLessThan(0.05);
+  });
 
   test("Greek text counts by its UTF-8 bytes, so a Greek chat compacts where the same length of English does not", async () => {
     ask.answerWith(answer("α".repeat(300_000)));

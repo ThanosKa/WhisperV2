@@ -2,6 +2,7 @@ import type { AgentFailureCode } from "@/shared/agent-contract";
 import type {
   AskActivity,
   AskAnswer,
+  AskChat,
   AskScreenshot,
   AskState,
   AskTurn,
@@ -21,6 +22,7 @@ export type AskView = {
   turns: TypedTurn[];
   showTextInput: boolean;
   analyzing: number | null;
+  chat: AskChat | null;
 };
 
 export type AskAction =
@@ -35,6 +37,7 @@ export const emptyAsk: AskView = {
   turns: [],
   showTextInput: true,
   analyzing: null,
+  chat: null,
 };
 
 const TYPING_INTERVAL_MS = 4;
@@ -86,6 +89,7 @@ function applyMainState({
     turns,
     showTextInput: main.showTextInput,
     analyzing: asked ? newest.id : state.analyzing,
+    chat: main.chat,
   };
 }
 
@@ -247,6 +251,19 @@ export function askStatus({ state }: { state: AskView }): string | null {
   if (answer?.kind !== "streaming") return null;
   const activity = answer.activity ?? (answer.text === "" ? THINKING : null);
   return activity === null ? null : activityText({ activity });
+}
+
+const NEAR_FULL = 0.8;
+
+export type ContextShown = { percent: number; text: string; nearFull: boolean };
+
+export function contextShown({ chat }: { chat: AskChat }): ContextShown {
+  const percent = Math.min(100, Math.floor(chat.contextUsed * 100));
+  return {
+    percent,
+    text: `${percent}% of context used. At 100% the earlier messages are summarized automatically.`,
+    nearFull: chat.contextUsed >= NEAR_FULL,
+  };
 }
 
 export const choiceLocked = ({ state }: { state: AskView }): boolean =>

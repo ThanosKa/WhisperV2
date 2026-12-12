@@ -389,7 +389,11 @@ describe("closing Ask", () => {
 
     ask.askService.close();
 
-    expect(ask.lastState()).toEqual({ thread: [], showTextInput: true });
+    expect(ask.lastState()).toEqual({
+      thread: [],
+      showTextInput: true,
+      chat: null,
+    });
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
     ask.windows.open("ask", { visible: true });

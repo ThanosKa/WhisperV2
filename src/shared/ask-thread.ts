@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AgentFailureCode } from "./agent-contract";
+import type { AgentFailureCode, AiChoice } from "./agent-contract";
 import type { ScreenshotData } from "./ipc-types";
 
 export const CitationSchema = z.object({
@@ -41,7 +41,10 @@ export type AskTurn = {
 
 export type AskScreenshot = { turnId: number; screenshot: ScreenshotData };
 
+export type AskChat = { ai: AiChoice; contextUsed: number };
+
 export type AskState = {
   thread: AskTurn[];
   showTextInput: boolean;
+  chat: AskChat | null;
 };

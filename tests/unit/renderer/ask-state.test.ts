@@ -12,6 +12,7 @@ import {
   askStatus,
   choiceLocked,
   closesOnEscape,
+  contextShown,
   emptyAsk,
   hasResponse,
   interruptsOnEscape,
@@ -51,7 +52,7 @@ const main = ({
   showTextInput?: boolean;
 }): AskAction => ({
   kind: "main-state",
-  state: { thread, showTextInput },
+  state: { thread, showTextInput, chat: null },
 });
 
 const streaming = (
@@ -575,5 +576,35 @@ describe("a web search answer", () => {
       { id: 1, sources: [ATHENS], links: [ATHENS] },
       { id: 2, sources: [HEAT], links: [HEAT] },
     ]);
+  });
+});
+
+describe("the Context ring", () => {
+  const shown = (contextUsed: number) =>
+    contextShown({
+      chat: { ai: { model: "claude-opus-5-5", effort: "high" }, contextUsed },
+    });
+
+  test("says how full the chat is and that it is summarized at 100%", () => {
+    expect(shown(0.629)).toEqual({
+      percent: 62,
+      text: "62% of context used. At 100% the earlier messages are summarized automatically.",
+      nearFull: false,
+    });
+  });
+
+  test.each([
+    { contextUsed: 0.79, nearFull: false },
+    { contextUsed: 0.8, nearFull: true },
+    { contextUsed: 1.3, nearFull: true },
+  ])(
+    "at $contextUsed of the limit it is near full: $nearFull",
+    ({ contextUsed, nearFull }) => {
+      expect(shown(contextUsed).nearFull).toBe(nearFull);
+    },
+  );
+
+  test("a chat past the limit, which the next question compacts, shows 100%", () => {
+    expect(shown(1.3).percent).toBe(100);
   });
 });

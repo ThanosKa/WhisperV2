@@ -1,6 +1,10 @@
-import type { AskAnswer, AskState } from "@/shared/ask-thread";
+import type { AskAnswer, AskChat, AskState } from "@/shared/ask-thread";
 
-export const emptyPanel: AskState = { thread: [], showTextInput: true };
+export const emptyPanel: AskState = {
+  thread: [],
+  showTextInput: true,
+  chat: null,
+};
 
 export type PanelChange =
   | { kind: "asked"; turnId: number; question: string }
@@ -8,6 +12,7 @@ export type PanelChange =
   | { kind: "stopped"; turnId: number }
   | { kind: "input-shown" }
   | { kind: "input-toggled" }
+  | { kind: "chat"; chat: AskChat | null }
   | { kind: "cleared" };
 
 function stoppedAnswer(answer: AskAnswer): AskAnswer {
@@ -44,6 +49,7 @@ function withTurnAnswer({
 }): AskState {
   if (!panel.thread.some(({ id }) => id === turnId)) return panel;
   return {
+    ...panel,
     showTextInput,
     thread: panel.thread.map((turn) =>
       turn.id === turnId ? { ...turn, answer: answerOf(turn.answer) } : turn,
@@ -61,6 +67,7 @@ export function panelAfter({
   switch (change.kind) {
     case "asked":
       return {
+        ...panel,
         showTextInput: false,
         thread: [
           ...panel.thread,
@@ -90,6 +97,8 @@ export function panelAfter({
       return { ...panel, showTextInput: true };
     case "input-toggled":
       return { ...panel, showTextInput: !panel.showTextInput };
+    case "chat":
+      return { ...panel, chat: change.chat };
     case "cleared":
       return { ...emptyPanel };
     default: {

@@ -9,3 +9,6 @@ export function normalizePathname(pathname: string): string {
 
   return pathname.replace(/\/+$/, "");
 }
+
+export const withTrailingSlash = (href: string) =>
+  href.endsWith("/") ? href : `${href}/`;

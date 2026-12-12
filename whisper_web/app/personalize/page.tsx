@@ -24,7 +24,7 @@ import { SettingsCard } from "@whisper/ui/components/settings";
 import { Textarea } from "@whisper/ui/components/textarea";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { LoadingScreen } from "@/components/shared/loading-screen";
-import { TryAgain } from "@/components/shared/try-again";
+import { ErrorScreen } from "@/components/shared/error-screen";
 import {
   INSTRUCTIONS_LIMIT,
   roleText,
@@ -193,12 +193,10 @@ export default function PersonalizePage() {
       return <LoadingScreen />;
     case "failed":
       return (
-        <div className="flex min-h-screen items-center justify-center bg-background">
-          <TryAgain
-            message="Could not load your presets."
-            onRetry={editor.retry}
-          />
-        </div>
+        <ErrorScreen
+          title="Could not load your presets."
+          onRetry={editor.retry}
+        />
       );
     case "loaded":
       break;
@@ -212,7 +210,7 @@ export default function PersonalizePage() {
   const { selected } = editor;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-full bg-background">
       <div className="flex w-full max-w-6xl flex-col gap-6 p-6">
         <header className="flex flex-col gap-1">
           <p className="text-caption text-muted-foreground">Personalize</p>

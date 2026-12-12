@@ -29,7 +29,7 @@ import { reportError } from "@/lib/report-error";
 
 function SessionNotFound() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-8">
+    <div className="flex min-h-full items-center justify-center bg-background p-8">
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
@@ -57,7 +57,7 @@ function SessionNotFound() {
 
 function DetailsSkeleton() {
   return (
-    <output className="block min-h-screen bg-background">
+    <output className="block min-h-full bg-background">
       <span className="sr-only">Loading...</span>
       <div
         aria-hidden
@@ -109,7 +109,7 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
       return <SessionNotFound />;
     case "failed":
       return (
-        <div className="flex min-h-screen items-center justify-center bg-background p-8">
+        <div className="flex min-h-full items-center justify-center bg-background p-8">
           <EmptyState
             variant="error"
             title="Could not load this session."
@@ -137,7 +137,7 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="min-h-full bg-background text-foreground">
         <div className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-12">
           <SessionHeader
             session={session}

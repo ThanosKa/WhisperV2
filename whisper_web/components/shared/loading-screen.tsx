@@ -1,16 +1,13 @@
-export function LoadingScreen({
-  background = "bg-canvas",
-}: {
-  background?: "bg-canvas" | "bg-session-loading";
-}) {
+import { Loader2 } from "lucide-react";
+
+export function LoadingScreen() {
   return (
-    <div
-      className={`min-h-screen ${background} flex items-center justify-center`}
-    >
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-ink-muted mx-auto"></div>
-        <p className="mt-4 text-ink-muted">Loading...</p>
-      </div>
-    </div>
+    <output className="flex min-h-full items-center justify-center bg-background text-muted-foreground">
+      <Loader2
+        aria-hidden
+        className="size-5 motion-safe:animate-spin motion-reduce:animate-pulse"
+      />
+      <span className="sr-only">Loading...</span>
+    </output>
   );
 }

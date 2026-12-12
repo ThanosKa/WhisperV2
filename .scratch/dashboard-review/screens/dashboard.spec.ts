@@ -30,7 +30,7 @@ const test = base.extend({
   },
 });
 
-const spinners = (page: Page) => page.locator(".animate-spin");
+const spinners = (page: Page) => page.locator("[class*=animate-spin]");
 
 // Network quiet, fonts decoded, no loading spinner left, two frames painted.
 const settle = async (page: Page, { allowSpinner = false } = {}) => {
@@ -86,7 +86,7 @@ const OPEN_THE_DESKTOP = textVisible(
 const COULD_NOT_REACH = textVisible("Could not reach the Whisper desktop app.");
 
 const openSearch = async (page: Page) => {
-  await page.getByRole("button", { name: "Open search" }).click();
+  await page.getByRole("button", { name: "Search…" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByPlaceholder("Search conversations...")).toBeFocused();
 };
@@ -166,6 +166,22 @@ const VISITS: Visit[] = [
     act: async (page) => {
       await page.getByRole("radio", { name: "Questions" }).click();
       await expect(page.getByText("Question #1").first()).toBeVisible();
+      await settle(page);
+    },
+  },
+  {
+    name: "activity--sidebar-collapsed",
+    scenario: "full",
+    path: "/activity/",
+    ready: textVisible("Team Sync #1"),
+    act: async (page) => {
+      await page.getByRole("button", { name: "Toggle sidebar" }).click();
+      await expect(page.locator("[data-collapsible=icon]").first()).toBeVisible();
+      // Move off the trigger so its tooltip closes, then wait out the width transition.
+      await page.mouse.move(1000, 24);
+      await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((animation) => animation.finished)),
+      );
       await settle(page);
     },
   },

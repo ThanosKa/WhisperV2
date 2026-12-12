@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
@@ -47,6 +47,8 @@ const requests = () =>
 const identityReads = () =>
   requests().filter((request) => request === "GET /api/me");
 
+const page = () => within(screen.getByRole("main"));
+
 const quiet = () => new Promise((resolve) => setTimeout(resolve, 200));
 
 const landsAt = async (href: string) => {
@@ -71,20 +73,36 @@ describe("signed in on the desktop", () => {
   it("shows the user's name, email and plan on settings", async () => {
     open("/settings");
 
-    expect(await screen.findByText("test@example.com")).toBeInTheDocument();
-    expect(screen.getAllByText("Test User").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Pro").length).toBeGreaterThan(0);
+    expect(await page().findByText("test@example.com")).toBeInTheDocument();
+    expect(page().getAllByText("Test User").length).toBeGreaterThan(0);
+    expect(page().getAllByText("Pro").length).toBeGreaterThan(0);
   });
 
-  it("shows the user in the sidebar, whose avatar opens settings", async () => {
+  it("shows the user in the sidebar, whose account link opens settings", async () => {
     const user = userEvent.setup();
     open("/activity");
 
-    await user.click(
-      await screen.findByRole("button", { name: "User: Test User" }),
-    );
+    await user.click(await screen.findByRole("link", { name: /^Test User/ }));
 
     expect(navigation.visited).toContain("/settings");
+  });
+
+  it("opens the search with Cmd+K and Ctrl+K", async () => {
+    const user = userEvent.setup();
+    open("/activity");
+    await screen.findByText("Team Sync");
+
+    await user.keyboard("{Meta>}k{/Meta}");
+    expect(
+      await screen.findByRole("dialog", { name: "Search conversations" }),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.keyboard("{Control>}k{/Control}");
+    expect(
+      await screen.findByRole("dialog", { name: "Search conversations" }),
+    ).toBeInTheDocument();
   });
 
   it("goes from / to /personalize", async () => {
@@ -124,15 +142,39 @@ describe("signed out on the desktop", () => {
     await landsAt("/login");
   });
 
-  it("shows a guest in the sidebar, whose avatar opens login", async () => {
+  it("shows a guest in the sidebar, whose account link opens login", async () => {
     const user = userEvent.setup();
-    renderPage("/login", <LoginPage />);
+    open("/activity");
 
-    await user.click(
-      await screen.findByRole("button", { name: "User: Guest" }),
-    );
+    await user.click(await screen.findByRole("link", { name: /^Guest/ }));
 
     expect(navigation.visited.at(-1)).toBe("/login");
+  });
+
+  it("shows the login page without the sidebar", async () => {
+    open("/login");
+
+    expect(
+      await screen.findByText(
+        "Sign in to the Whisper desktop app, then check again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+  });
+
+  it("leaves Cmd+K to the browser on the login page, which has no search", async () => {
+    open("/login");
+    await screen.findByText(
+      "Sign in to the Whisper desktop app, then check again.",
+    );
+
+    const notPrevented = fireEvent.keyDown(document, {
+      key: "k",
+      metaKey: true,
+    });
+
+    expect(notPrevented).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("S12: sends settings to /login once", async () => {
@@ -245,7 +287,7 @@ describe("Y1, S8: one read of the signed-in user per page load", () => {
     },
     {
       path: "/settings",
-      ready: () => screen.findByText("test@example.com"),
+      ready: () => page().findByText("test@example.com"),
       sent: ["GET /api/me"],
     },
     {

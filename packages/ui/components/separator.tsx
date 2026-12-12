@@ -2,8 +2,8 @@ import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import type * as React from "react";
 import { cn } from "@whisper/ui/lib/cn";
 
-type SeparatorProps = SeparatorPrimitive.Props & {
-  children?: React.ReactNode;
+type SeparatorProps = Omit<SeparatorPrimitive.Props, "tw"> & {
+  children?: React.ReactNode | undefined;
 };
 
 function Separator({

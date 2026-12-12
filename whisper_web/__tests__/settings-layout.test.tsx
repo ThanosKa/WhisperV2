@@ -51,9 +51,11 @@ describe("settings header and tabs", () => {
         await page().findByRole("heading", { level: 1, name: heading }),
       ).toBeInTheDocument();
       expect(page().getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(page().getByText("Settings")).toBeInTheDocument();
+      expect(
+        page().getByText("Settings", { selector: "p" }),
+      ).toBeInTheDocument();
 
-      const tabs = within(page().getByRole("navigation"));
+      const tabs = within(page().getByRole("navigation", { name: "Settings" }));
       expect(tabs.getAllByRole("link")).toHaveLength(2);
       expect(
         tabs.getByRole("link", { name: "Personal Profile" }),

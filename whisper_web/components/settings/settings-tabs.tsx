@@ -1,10 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ShieldCheck, User, type LucideIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 
-import { normalizePathname } from "@/lib/path";
+import { normalizePathname, withTrailingSlash } from "@/lib/path";
 import { cn } from "@whisper/ui/lib/cn";
 
 type SettingsTab = {
@@ -12,13 +11,8 @@ type SettingsTab = {
   name: string;
   heading: string;
   href: string;
-  icon: LucideIcon;
-  ariaLabel: string;
   matchStrategy?: "exact" | "startsWith";
 };
-
-const withTrailingSlash = (href: string) =>
-  href.endsWith("/") ? href : `${href}/`;
 
 export const SETTINGS_TABS: SettingsTab[] = [
   {
@@ -26,8 +20,6 @@ export const SETTINGS_TABS: SettingsTab[] = [
     name: "Personal Profile",
     heading: "Personal Settings",
     href: "/settings",
-    icon: User,
-    ariaLabel: "Personal profile settings",
     matchStrategy: "exact",
   },
   {
@@ -35,8 +27,6 @@ export const SETTINGS_TABS: SettingsTab[] = [
     name: "Data & Privacy",
     heading: "Data & Privacy",
     href: "/settings/privacy",
-    icon: ShieldCheck,
-    ariaLabel: "Data and privacy settings",
   },
 ];
 

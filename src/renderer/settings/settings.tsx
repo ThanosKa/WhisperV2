@@ -28,6 +28,7 @@ import {
   type UpdateEvent,
   type UpdateStatus,
 } from "./settings-state";
+import { TransparencySlider } from "./transparency-slider";
 
 const SHORTCUT_NAMES = [
   { name: "Show / Hide", action: "toggleVisibility" },
@@ -246,6 +247,7 @@ export function Settings() {
         />
       </div>
       <ErrorReportsSwitch />
+      <TransparencySlider />
 
       <dl className="flex flex-col gap-0.5 py-1">
         {SHORTCUT_NAMES.map(({ name, action }) => (

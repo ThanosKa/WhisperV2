@@ -56,6 +56,7 @@ beforeEach(async () => {
     aiSettings,
     credits: { get: () => null },
     errorReports: { enabled: () => true, setEnabled: ({ enabled }) => enabled },
+    transparency: { get: () => 55, set: ({ transparency }) => transparency },
     listenService,
     dashboardUrl: null,
   });

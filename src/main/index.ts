@@ -31,6 +31,7 @@ import { createListenAgent } from "./agent/listen-agent";
 import { startAuth } from "./auth/auth";
 import { createPermissionService } from "./permissions/permission-service";
 import { createPresets } from "./presets/presets";
+import { createTransparency } from "./settings/transparency";
 import { createShortcutsService } from "./shortcuts/shortcuts-service";
 import { readTuningConfig, USER_CONFIG_FILE } from "./config/config";
 import {
@@ -144,12 +145,13 @@ void app.whenReady().then(async () => {
       settings: aiSettings,
     });
 
+    const desktopSettings = new Store<Record<string, unknown>>({
+      name: "whisper-settings",
+      defaults: { users: {} },
+    });
     const presets = createPresets({
       repository: repositories.preset,
-      store: new Store<Record<string, unknown>>({
-        name: "whisper-settings",
-        defaults: { users: {} },
-      }),
+      store: desktopSettings,
       currentUser: auth.currentUser,
       windows,
     });
@@ -237,6 +239,7 @@ void app.whenReady().then(async () => {
       aiSettings,
       credits,
       errorReports,
+      transparency: createTransparency({ store: desktopSettings, windows }),
       askService,
       listenService: listen,
       dashboardUrl,

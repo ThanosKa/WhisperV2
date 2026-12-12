@@ -3,6 +3,7 @@ import { createAiSettings } from "@/main/agent/ai-settings";
 import { createCredits } from "@/main/credits/credits";
 import { startErrorReports } from "@/main/error-reports/error-reports";
 import { registerSettingsIpc } from "@/main/settings/settings-ipc";
+import { createTransparency } from "@/main/settings/transparency";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import { electronMock } from "@/tests/setup/electron-mocks";
 import {
@@ -21,6 +22,7 @@ import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 let server: FakeWhisperApp;
 let credits: ReturnType<typeof createCredits>;
 let errorReportsSaved: Map<string, unknown>;
+let desktopSettingsSaved: Map<string, unknown>;
 
 beforeEach(() => {
   server = createFakeWhisperApp();
@@ -37,6 +39,7 @@ beforeEach(() => {
   const windows = createWindowsRecorder();
   credits = createCredits({ ...whisperApp, windows });
   errorReportsSaved = new Map();
+  desktopSettingsSaved = new Map();
   registerSettingsIpc({
     aiSettings: createAiSettings({ ...whisperApp, windows }),
     credits,
@@ -51,6 +54,13 @@ beforeEach(() => {
       homeDir: "/Users/ann",
       log: { info: () => undefined },
     }),
+    transparency: createTransparency({
+      store: {
+        get: (key) => desktopSettingsSaved.get(key),
+        set: (key, value) => void desktopSettingsSaved.set(key, value),
+      },
+      windows,
+    }),
   });
 });
 
@@ -58,15 +68,17 @@ const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerSettingsIpc", () => {
-  test("registers the seven Settings channels", () => {
+  test("registers the nine Settings channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "settings:get-ai",
       "settings:get-app-version",
       "settings:get-credits",
       "settings:get-error-reports",
+      "settings:get-transparency",
       "settings:open-data-folder",
       "settings:set-ai",
       "settings:set-error-reports",
+      "settings:set-transparency",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
   });
@@ -91,6 +103,20 @@ describe("registerSettingsIpc", () => {
 
     await expect(invoke("settings:get-error-reports")).resolves.toBe(false);
     expect(errorReportsSaved.get("enabled")).toBe(false);
+  });
+
+  test("answers the transparency, 55 by default, and saves a change as a step of 5", async () => {
+    await expect(invoke("settings:get-transparency")).resolves.toBe(55);
+
+    await expect(
+      invoke("settings:set-transparency", { transparency: 102 }),
+    ).resolves.toBe(100);
+
+    await expect(invoke("settings:get-transparency")).resolves.toBe(100);
+    expect(desktopSettingsSaved.get("transparency")).toBe(100);
+    await expect(
+      invoke("settings:set-transparency", { transparency: "clear" }),
+    ).rejects.toThrow(/settings:set-transparency/);
   });
 
   test("answers the last Credits balance, or none before it is read", async () => {

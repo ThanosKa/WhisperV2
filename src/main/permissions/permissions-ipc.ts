@@ -10,7 +10,7 @@ export function registerPermissionsIpc({
     "permissions:check": () => permissionService.check(),
     "permissions:request-microphone": () =>
       permissionService.requestMicrophone(),
-    "permissions:open-system-preferences": () =>
-      permissionService.openScreenRecordingSettings(),
+    "permissions:open-system-preferences": ({ pane }) =>
+      permissionService.openSettings({ pane }),
   } satisfies Partial<IpcHandlers>);
 }

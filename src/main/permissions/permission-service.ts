@@ -1,17 +1,27 @@
 import type { DesktopCapturer, Shell, SystemPreferences } from "electron";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
-import type { PermissionResult, SystemPermissions } from "@/shared/ipc-types";
+import type {
+  PermissionResult,
+  SystemPermissions,
+  SystemSettingsPane,
+} from "@/shared/ipc-types";
 
 const log = logger.child({ module: "Permissions" });
 
-const SCREEN_RECORDING_SETTINGS =
-  "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+const PRIVACY_PANES: Record<SystemSettingsPane, string> = {
+  "screen-recording":
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+  microphone:
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+};
 
 export type PermissionService = {
   check: () => Promise<SystemPermissions>;
   requestMicrophone: () => Promise<PermissionResult>;
-  openScreenRecordingSettings: () => Promise<PermissionResult>;
+  openSettings: (input: {
+    pane: SystemSettingsPane;
+  }) => Promise<PermissionResult>;
 };
 
 type MacApis = {
@@ -34,7 +44,7 @@ const WITHOUT_PROMPTS: PermissionService = {
     needsSetup: false,
   }),
   requestMicrophone: async () => ({ success: true }),
-  openScreenRecordingSettings: async () => ({
+  openSettings: async () => ({
     success: false,
     error: "Not supported on this platform",
   }),
@@ -104,13 +114,13 @@ function macPermissions({
       }
     },
 
-    async openScreenRecordingSettings() {
-      await listAppUnderScreenRecording();
+    async openSettings({ pane }) {
+      if (pane === "screen-recording") await listAppUnderScreenRecording();
       try {
-        await shell.openExternal(SCREEN_RECORDING_SETTINGS);
+        await shell.openExternal(PRIVACY_PANES[pane]);
         return { success: true };
       } catch (err) {
-        log.error({ err }, "Could not open the Screen Recording settings");
+        log.error({ err, pane }, "Could not open the privacy settings");
         return { success: false, error: errorMessage(err) };
       }
     },

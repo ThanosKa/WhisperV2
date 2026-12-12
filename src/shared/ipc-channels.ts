@@ -20,6 +20,7 @@ import {
   type SignInStart,
   type StrandedSessionInfo,
   type SystemPermissions,
+  SystemSettingsPaneSchema,
   type UserState,
 } from "./ipc-types";
 
@@ -80,7 +81,7 @@ const invoke = {
     result: result<PermissionResult>(),
   },
   "permissions:open-system-preferences": {
-    payload: z.object({ pane: z.literal("screen-recording") }),
+    payload: z.object({ pane: SystemSettingsPaneSchema }),
     result: result<PermissionResult>(),
   },
 

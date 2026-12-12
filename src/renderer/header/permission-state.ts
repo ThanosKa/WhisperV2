@@ -32,3 +32,88 @@ export function primaryButton({
       return { label: "Continue", disabled: !allGranted, action: "continue" };
   }
 }
+
+export type PermissionName = keyof Grants;
+
+export type PermissionRowState =
+  | "not-asked"
+  | "requesting"
+  | "granted"
+  | "denied";
+
+export function permissionRowState({
+  permission,
+  grants,
+  requesting,
+}: {
+  permission: PermissionName;
+  grants: Grants;
+  requesting: boolean;
+}): PermissionRowState {
+  const status = grants[permission];
+  if (status === "granted") return "granted";
+  if (requesting) return "requesting";
+  if (
+    permission === "microphone" &&
+    (status === "denied" || status === "restricted")
+  )
+    return "denied";
+  return "not-asked";
+}
+
+export type PermissionMark = "pending" | "running" | "done" | "error";
+
+export type PermissionRowAction = "request" | "open";
+
+export type PermissionRowView = {
+  mark: PermissionMark;
+  description: string;
+  button: {
+    label: "Request..." | "Open" | "Granted";
+    action: PermissionRowAction | null;
+  };
+};
+
+const DESCRIPTIONS: Record<PermissionName, string> = {
+  microphone: "Let Whisper hear audio for transcription.",
+  screen: "Let Whisper see your screen content.",
+};
+
+const DENIED =
+  "Access denied. macOS asks only once: turn it on in System Settings.";
+
+export function permissionRowView({
+  permission,
+  state,
+}: {
+  permission: PermissionName;
+  state: PermissionRowState;
+}): PermissionRowView {
+  const description = DESCRIPTIONS[permission];
+  const first =
+    permission === "microphone"
+      ? ({ label: "Request...", action: "request" } as const)
+      : ({ label: "Open", action: "open" } as const);
+  switch (state) {
+    case "not-asked":
+      return { mark: "pending", description, button: first };
+    case "requesting":
+      return {
+        mark: "running",
+        description,
+        button: { label: first.label, action: null },
+      };
+    case "granted":
+      return {
+        mark: "done",
+        description,
+        button: { label: "Granted", action: null },
+      };
+    case "denied":
+      return {
+        mark: "error",
+        description: DENIED,
+        button: { label: "Open", action: "open" },
+      };
+  }
+}

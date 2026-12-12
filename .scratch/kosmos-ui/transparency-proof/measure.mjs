@@ -5,7 +5,7 @@
 //            browser shows);
 //   no-blur: the same with backdrop-filter off. In the real app the window is transparent and
 //            Electron's backdrop-filter blurs only what the page draws, never the desktop behind
-//            it (src/renderer/DESIGN.md), so this is the closer picture of what the owner sees.
+//            it (packages/ui/DESIGN.md, Desktop), so this is the closer picture of what the owner sees.
 // It also proves the live path: a "drag" state presses End on the Settings slider; the fake main
 // answers settings.setTransparency by broadcasting settings:transparency-changed, as main does.
 //

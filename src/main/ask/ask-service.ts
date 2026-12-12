@@ -10,10 +10,11 @@ import {
   type AgentFailure,
   type AgentMessage,
 } from "@/shared/agent-contract";
-import type { AskState } from "@/shared/ask-thread";
+import type { AskChat, AskState } from "@/shared/ask-thread";
 import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
 import {
+  contextUsed,
   createAskLoop,
   type AnswerSoFar,
   type AskLoopChat,
@@ -166,6 +167,14 @@ export function createAskService({
     windows.send({ window: "ask", channel: "ask:state-update", args: [panel] });
   }
 
+  const shownChat = (chat: AskLoopChat): AskChat => ({
+    ai: chat.ai,
+    contextUsed: contextUsed({
+      ai: chat.ai,
+      messages: repositories.askChats.toSend(chat.id),
+    }),
+  });
+
   function stopLiveAnswer({ reason }: { reason: string }) {
     if (live === null) return;
     const { turnId, controller } = live;
@@ -178,6 +187,7 @@ export function createAskService({
     if (open === null) return;
     log.info({ chatId: open.id }, why);
     open = null;
+    update({ kind: "chat", chat: null });
   }
 
   function newChat() {
@@ -335,6 +345,7 @@ export function createAskService({
         };
       if (signal.aborted) return { kind: "cancelled" };
       open = opened.chat;
+      update({ kind: "chat", chat: shownChat(open) });
     }
     const chat = open;
 
@@ -409,7 +420,6 @@ export function createAskService({
     const turnId = ++lastTurnId;
     const controller = new AbortController();
     live = { turnId, controller };
-    const isLive = () => live?.turnId === turnId;
     windows.setVisibility({ window: "ask", visible: true });
     update({ kind: "asked", turnId, question });
 
@@ -420,6 +430,14 @@ export function createAskService({
       question,
       from,
     });
+    const outcome = settle({ turnId, end });
+    if (end.kind !== "cancelled" && open !== null)
+      update({ kind: "chat", chat: shownChat(open) });
+    return outcome;
+  }
+
+  function settle({ turnId, end }: { turnId: number; end: TurnEnd }): Outcome {
+    const isLive = () => live?.turnId === turnId;
     switch (end.kind) {
       case "cancelled":
         return STOPPED;

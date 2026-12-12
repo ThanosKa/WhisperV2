@@ -31,6 +31,7 @@ import {
   loadingPicker,
   modelOptions,
   pickChoice,
+  shownChoice,
   type AiUse,
   type PickerState,
 } from "./ai-picker-state";
@@ -84,18 +85,21 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
 export function AiChoiceButton({
   picker,
   use,
+  chatChoice,
   open,
   locked,
   onToggle,
 }: {
   picker: AiPicker;
   use: AiUse;
+  chatChoice?: AiChoice | undefined;
   open: boolean;
   locked: boolean;
   onToggle: () => void;
 }) {
   const { state } = picker;
-  if (state.kind !== "loaded") return null;
+  const choice = shownChoice({ state, use, chatChoice });
+  if (choice === undefined) return null;
   return (
     <Button
       size="sm"
@@ -110,9 +114,7 @@ export function AiChoiceButton({
       onClick={locked ? undefined : onToggle}
     >
       {locked && <LockIcon className="size-3" />}
-      <span className="truncate">
-        {choiceLabel({ choice: state.settings[use] })}
-      </span>
+      <span className="truncate">{choiceLabel({ choice })}</span>
       {locked && (
         <span className="sr-only">, start a new chat to change the model</span>
       )}

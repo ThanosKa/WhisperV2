@@ -3,6 +3,7 @@ import type { AgentFailureCode } from "@/shared/agent-contract";
 import type {
   AskActivity,
   AskAnswer,
+  AskChat,
   AskTurn,
   Citation,
 } from "@/shared/ask-thread";
@@ -12,6 +13,7 @@ import {
   askStatus,
   choiceLocked,
   closesOnEscape,
+  contextShown,
   emptyAsk,
   hasResponse,
   interruptsOnEscape,
@@ -46,12 +48,14 @@ const turn = ({
 const main = ({
   thread,
   showTextInput = false,
+  chat = null,
 }: {
   thread: AskTurn[];
   showTextInput?: boolean;
+  chat?: AskChat | null;
 }): AskAction => ({
   kind: "main-state",
-  state: { thread, showTextInput },
+  state: { thread, showTextInput, chat },
 });
 
 const streaming = (
@@ -575,5 +579,52 @@ describe("a web search answer", () => {
       { id: 1, sources: [ATHENS], links: [ATHENS] },
       { id: 2, sources: [HEAT], links: [HEAT] },
     ]);
+  });
+});
+
+describe("the Context ring", () => {
+  const shown = (contextUsed: number) =>
+    contextShown({
+      chat: { ai: { model: "claude-opus-5-5", effort: "high" }, contextUsed },
+    });
+
+  test("says how full the chat is and that it is summarized at 100%", () => {
+    expect(shown(0.629)).toEqual({
+      percent: 62,
+      text: "62% of context used. At 100% the earlier messages are summarized automatically.",
+      nearFull: false,
+    });
+  });
+
+  test.each([
+    { contextUsed: 0.79, nearFull: false },
+    { contextUsed: 0.8, nearFull: true },
+    { contextUsed: 1.3, nearFull: true },
+  ])(
+    "at $contextUsed of the limit it is near full: $nearFull",
+    ({ contextUsed, nearFull }) => {
+      expect(shown(contextUsed).nearFull).toBe(nearFull);
+    },
+  );
+
+  test("a chat past the limit, which the next question compacts, shows 100%", () => {
+    expect(shown(1.3).percent).toBe(100);
+  });
+
+  test("a share that is a whole percent shows that percent, not one less", () => {
+    expect(shown(85_500 / 150_000).percent).toBe(57);
+  });
+
+  test("shows the chat main sends, and none after a new chat", () => {
+    const chat: AskChat = {
+      ai: { model: "claude-opus-5-5", effort: "high" },
+      contextUsed: 0.4,
+    };
+    const open = run({ actions: [main({ thread: [], chat })] });
+
+    expect(open.chat).toEqual(chat);
+    expect(
+      run({ from: open, actions: [main({ thread: [] })] }).chat,
+    ).toBeNull();
   });
 });

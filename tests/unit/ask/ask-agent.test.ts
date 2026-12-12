@@ -41,6 +41,8 @@ const storedChat = () =>
     AskChatIdSchema.parse(ask.firstSent().conversationId),
   );
 
+const longAnswer = (chars: number) => answer("x".repeat(chars));
+
 describe("an Ask chat", () => {
   test("sends every earlier question and answer with the next question, in one chat", async () => {
     ask.answerWith(answer("Paris."));
@@ -128,6 +130,24 @@ describe("an Ask chat", () => {
     expect(
       ask.server.requests.filter((r) => r === "GET /api/settings/ai"),
     ).toHaveLength(1);
+  });
+
+  test("Ask shows the chat's own model and effort, and none once a new chat starts", async () => {
+    await typeInAsk("One");
+    ask.server.aiSettings = {
+      ...ask.server.aiSettings,
+      ask: { model: "claude-haiku-5-5", effort: "low" },
+    };
+    await typeInAsk("Two");
+
+    expect(ask.lastState().chat?.ai).toEqual({
+      model: "claude-opus-5-5",
+      effort: "medium",
+    });
+
+    ask.askService.newChat();
+
+    expect(ask.lastState().chat).toBeNull();
   });
 
   test("a paused answer is asked to go on, and shows as one answer", async () => {
@@ -334,8 +354,6 @@ describe("the live transcript", () => {
 });
 
 describe("compaction", () => {
-  const longAnswer = (chars: number) => answer("x".repeat(chars));
-
   test("a chat past the threshold is compacted before the next question, then sent from the summary on", async () => {
     ask.answerWith(longAnswer(COMPACT_AT_TOKENS * 4 + 1000));
     await typeInAsk("Tell me everything");
@@ -374,15 +392,48 @@ describe("compaction", () => {
       };
       ask.answerWith(longAnswer(300_000));
       await typeInAsk("Tell me everything");
+      const shown = ask.lastState().chat?.contextUsed ?? 0;
       if (compacts) ask.answerWith(compacted());
 
       await typeInAsk("And briefly?");
 
+      expect(shown > 1).toBe(compacts);
       expect(ask.sent().some((request) => request.compact === true)).toBe(
         compacts,
       );
     },
   );
+
+  test.each([
+    { tokens: COMPACT_AT_TOKENS - 10_000, compacts: false },
+    { tokens: COMPACT_AT_TOKENS + 10_000, compacts: true },
+  ])(
+    "a chat of $tokens inferred tokens shows its context past full: $compacts, and the next question compacts: $compacts",
+    async ({ tokens, compacts }) => {
+      ask.answerWith(longAnswer(tokens * 3));
+      await typeInAsk("Tell me everything");
+      const shown = ask.lastState().chat?.contextUsed ?? 0;
+      if (compacts) ask.answerWith(compacted());
+
+      await typeInAsk("And briefly?");
+
+      expect(shown > 1).toBe(compacts);
+      expect(ask.sent().some((request) => request.compact === true)).toBe(
+        compacts,
+      );
+    },
+  );
+
+  test("after a compaction the context shown starts again near empty", async () => {
+    ask.answerWith(longAnswer(COMPACT_AT_TOKENS * 4));
+    await typeInAsk("Tell me everything");
+    ask.answerWith(compacted());
+    ask.answerWith(answer("Short now."));
+
+    await typeInAsk("And briefly?");
+
+    expect(ask.lastState().chat?.contextUsed).toBeLessThan(0.05);
+  });
 
   test("Greek text counts by its UTF-8 bytes, so a Greek chat compacts where the same length of English does not", async () => {
     ask.answerWith(answer("α".repeat(300_000)));
@@ -430,6 +481,18 @@ describe("compaction", () => {
       text: "It fits now.",
       citations: [],
     });
+  });
+
+  test("after a context_full compaction the context shown starts again near empty", async () => {
+    ask.answerWith(longAnswer(COMPACT_AT_TOKENS * 2));
+    await typeInAsk("Earlier question");
+    ask.answerWith([errorEvent("context_full")]);
+    ask.answerWith(compacted());
+    ask.answerWith(answer("It fits now."));
+
+    await typeInAsk("One more?");
+
+    expect(ask.lastState().chat?.contextUsed).toBeLessThan(0.05);
   });
 
   test("context_full again after the compaction shows the failure, with no third try", async () => {
@@ -490,6 +553,17 @@ describe("compaction", () => {
 });
 
 describe("a failed answer", () => {
+  test("a failed answer still shows the chat's context, counting the text kept", async () => {
+    ask.answerWith([
+      textEvent("x".repeat(COMPACT_AT_TOKENS)),
+      errorEvent("upstream"),
+    ]);
+
+    await typeInAsk("Hi");
+
+    expect(ask.lastState().chat?.contextUsed).toBeGreaterThan(0.3);
+  });
+
   test.each(
     Object.entries(SERVER_MESSAGES).map(([code, message]) => ({
       code: code as AgentErrorCode,
@@ -841,6 +915,25 @@ describe("a change of account or plan", () => {
     expect(second?.conversationId).not.toBe(first?.conversationId);
     expect(second?.messages).toHaveLength(1);
     expect(lastQuestion(ask.lastSent()).text).toBe("Bob's question");
+  });
+
+  test("signing in as someone else shows the new chat's context, not the old one's", async () => {
+    ask.answerWith(longAnswer(COMPACT_AT_TOKENS * 2));
+    await typeInAsk("Ann's question");
+
+    ask.user.current = bob;
+    await typeInAsk("Bob's question");
+
+    expect(ask.lastState().chat?.contextUsed).toBeLessThan(0.05);
+  });
+
+  test("model_not_allowed takes the ended chat's model and Context ring off Ask", async () => {
+    await typeInAsk("One");
+    ask.answerWith([errorEvent("model_not_allowed")]);
+
+    await typeInAsk("Two");
+
+    expect(ask.lastState().chat).toBeNull();
   });
 
   test("signing out ends the chat, even when the same person signs back in", async () => {

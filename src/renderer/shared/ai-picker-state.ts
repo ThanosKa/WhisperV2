@@ -55,6 +55,17 @@ export const EFFORT_OPTIONS: EffortOption[] = EFFORTS.map((effort) => ({
 const shortEffort = (effort: Effort) =>
   EFFORT_LABELS[effort].replace(/ \(.*\)$/, "");
 
+export const shownChoice = ({
+  state,
+  use,
+  chatChoice,
+}: {
+  state: PickerState;
+  use: AiUse;
+  chatChoice: AiChoice | undefined;
+}): AiChoice | undefined =>
+  chatChoice ?? (state.kind === "loaded" ? state.settings[use] : undefined);
+
 export const choiceLabel = ({ choice }: { choice: AiChoice }): string =>
   `${AI_MODELS[choice.model].label} · ${shortEffort(choice.effort)}`;
 

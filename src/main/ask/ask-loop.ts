@@ -39,6 +39,14 @@ function inferredTokens(messages: AgentMessage[]): number {
   );
 }
 
+export const contextUsed = ({
+  ai,
+  messages,
+}: {
+  ai: AiChoice;
+  messages: AgentMessage[];
+}): number => inferredTokens(messages) / compactionThreshold(ai);
+
 const PAUSED_WITHOUT_PROGRESS: AgentFailure = {
   code: "bad_response",
   message: "The answer paused without going on.",
@@ -216,7 +224,7 @@ export function createAskLoop({
     const earlier = askChats.toSend(chat.id);
     if (
       earlier.length > 0 &&
-      inferredTokens(earlier) > compactionThreshold(chat.ai)
+      contextUsed({ ai: chat.ai, messages: earlier }) > 1
     ) {
       const compaction = await compact({ chat, signal });
       if (compaction.kind === "aborted") return { kind: "cancelled" };

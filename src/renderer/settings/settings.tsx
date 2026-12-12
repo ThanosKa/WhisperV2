@@ -1,11 +1,19 @@
-import { useEffectEvent, useState } from "react";
+import { Badge } from "@whisper/ui/components/badge";
+import { Button } from "@whisper/ui/components/button";
+import { Kbd, KbdGroup } from "@whisper/ui/components/kbd";
+import { Separator } from "@whisper/ui/components/separator";
+import { StatusIcon } from "@whisper/ui/components/status";
+import { Switch } from "@whisper/ui/components/switch";
+import { useEffectEvent, useState, type SVGProps } from "react";
 import {
   AiChoiceButton,
   AiChoicePanel,
   useAiPicker,
 } from "@/renderer/shared/ai-picker";
-import { creditLines, creditsText } from "@/renderer/shared/credits-text";
-import { openBuyCredits } from "@/renderer/shared/external-links";
+import { BusyButton } from "@/renderer/shared/busy-button";
+import { CreditsMeter } from "@/renderer/shared/credits-meter";
+import { creditsUsage } from "@/renderer/shared/credits-usage";
+import { openBuyCreditsPage } from "@/renderer/shared/external-links";
 import { useCredits } from "@/renderer/shared/hooks/use-credits";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -29,16 +37,19 @@ const SHORTCUT_NAMES = [
 const NO_DISPLAYS: DisplayList = { currentDisplayId: null, displays: [] };
 
 const CONTAINER =
-  "relative z-1000 box-border flex w-60 max-h-[max(calc(var(--spacing)*75),100vh)] cursor-default flex-col overflow-y-auto rounded-old-lg p-3 font-sans text-old-foreground select-none " +
-  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-xs [&::-webkit-scrollbar-thumb]:bg-white-a20 [&::-webkit-scrollbar-thumb:hover]:bg-white-a30 [&::-webkit-scrollbar-track]:rounded-xs [&::-webkit-scrollbar-track]:bg-white-a5";
+  "flex max-h-[max(calc(var(--spacing)*75),100vh)] w-60 cursor-default flex-col overflow-y-auto rounded-2xl p-3 font-sans text-foreground select-none " +
+  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-track]:bg-transparent";
 
-const BUTTON =
-  "focus-ring flex cursor-pointer items-center justify-center rounded-old-sm border px-2.5 py-1.25 font-sans text-old-caption font-normal whitespace-nowrap text-old-foreground transition-all active:translate-y-px";
-const BUTTON_PLAIN = `${BUTTON} border-old-border bg-white-a5 hover:border-white-a20 hover:bg-old-border`;
-const BUTTON_PRIMARY = `${BUTTON} border-blue-500-a60 bg-blue-500-a50 font-semibold hover:border-blue-500-a75 hover:bg-blue-500-a65`;
-
-const SHORTCUT_KEY =
-  "box-content flex h-4 min-w-4 items-center justify-center rounded-old-sm bg-white-a5 px-2 py-0.5 text-label leading-none font-medium text-old-foreground transition-all hover:bg-old-border";
+function StealthIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg aria-hidden viewBox="0 0 14 14" fill="none" {...props}>
+      <path
+        d="M9.785 7.41787C8.7 7.41787 7.79 8.19371 7.55667 9.22621C7.0025 8.98704 6.495 9.05121 6.11 9.22037C5.87083 8.18204 4.96083 7.41787 3.88167 7.41787C2.61583 7.41787 1.58333 8.46204 1.58333 9.75121C1.58333 11.0404 2.61583 12.0845 3.88167 12.0845C5.08333 12.0845 6.06333 11.1395 6.15667 9.93787C6.355 9.79787 6.87417 9.53537 7.51 9.94954C7.615 11.1454 8.58333 12.0845 9.785 12.0845C11.0508 12.0845 12.0833 11.0404 12.0833 9.75121C12.0833 8.46204 11.0508 7.41787 9.785 7.41787ZM3.88167 11.4195C2.97167 11.4195 2.2425 10.6729 2.2425 9.75121C2.2425 8.82954 2.9775 8.08287 3.88167 8.08287C4.79167 8.08287 5.52083 8.82954 5.52083 9.75121C5.52083 10.6729 4.79167 11.4195 3.88167 11.4195ZM9.785 11.4195C8.875 11.4195 8.14583 10.6729 8.14583 9.75121C8.14583 8.82954 8.875 8.08287 9.785 8.08287C10.695 8.08287 11.43 8.82954 11.43 9.75121C11.43 10.6729 10.6892 11.4195 9.785 11.4195ZM12.6667 5.95954H1V6.83454H12.6667V5.95954ZM8.8925 1.36871C8.76417 1.08287 8.4375 0.931207 8.12833 1.03037L6.83333 1.46204L5.5325 1.03037L5.50333 1.02454C5.19417 0.93704 4.8675 1.10037 4.75083 1.39787L3.33333 5.08454H10.3333L8.91 1.39787L8.8925 1.36871Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
 
 const isMac = navigator.userAgent.includes("Mac");
 
@@ -156,8 +167,8 @@ export function Settings() {
   if (loading) {
     return (
       <div data-glass="solid" className={CONTAINER}>
-        <div className="flex items-center justify-center p-5 text-old-caption text-white-a70">
-          <div className="mr-1.5 size-3 animate-spin rounded-circle border border-white-a20 border-t-white-a80" />
+        <div className="flex items-center justify-center gap-2 p-5 text-caption text-muted-foreground">
+          <StatusIcon status="running" className="size-3" />
           <span>Loading…</span>
         </div>
       </div>
@@ -174,274 +185,239 @@ export function Settings() {
       }}
       onMouseLeave={() => window.api.settings.hide()}
     >
-      <div className="relative z-1 flex items-start justify-between border-b border-old-border pb-1.5">
-        <div>
-          <h1 className="m-0 mb-1 text-old-caption font-medium text-old-foreground">
-            Whisper
-          </h1>
-          <div className="m-0 text-old-caption text-white-a70">
-            {accountLabel({ account })}
-          </div>
-        </div>
+      <div className="flex flex-col gap-1 pb-1.5">
+        <h1 className="text-caption font-medium">Whisper</h1>
+        <p className="truncate text-caption text-muted-foreground">
+          {accountLabel({ account })}
+        </p>
       </div>
+      <Separator />
 
       {account.kind === "signed-in" && (
-        <div className="flex flex-col gap-1 border-b border-old-border py-2">
-          <div className="flex items-baseline justify-between text-old-caption">
-            <span className="font-medium text-old-foreground">Credits</span>
-            <span className="font-medium text-old-foreground tabular-nums">
-              {credits === null
-                ? "Not available"
-                : creditsText(credits.balance)}
-            </span>
+        <>
+          <div className="flex flex-col gap-1 py-2">
+            <CreditsMeter
+              usage={creditsUsage({ plan: account.plan, credits })}
+            />
+            <BusyButton
+              size="sm"
+              variant="primary"
+              className="mt-1 w-full"
+              action={openBuyCreditsPage}
+            >
+              Buy Credits
+            </BusyButton>
           </div>
-          {credits !== null &&
-            creditLines({ credits }).map((line) => (
-              <div
-                key={line.label}
-                className="flex items-baseline justify-between gap-2 text-label text-white-a70 tabular-nums"
-              >
-                <span>
-                  {line.label}
-                  {line.note !== null && (
-                    <span className="text-white-a50"> · {line.note}</span>
-                  )}
-                </span>
-                <span>{line.amount}</span>
-              </div>
-            ))}
-          <button
-            type="button"
-            className={`${BUTTON_PRIMARY} mt-1 w-full`}
-            onClick={openBuyCredits}
-          >
-            Buy Credits
-          </button>
-        </div>
+          <Separator />
+        </>
       )}
 
       {account.kind === "signed-in" &&
         listenPicker.state.kind !== "loading" && (
-          <div className="flex flex-col gap-1.5 border-b border-old-border py-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-old-caption font-medium text-old-foreground">
-                Listen model
-              </span>
-              <AiChoiceButton
-                picker={listenPicker}
-                use="listen"
-                open={listenPickerOpen}
-                locked={false}
-                onToggle={() => setListenPickerOpen((open) => !open)}
-              />
+          <>
+            <div className="flex flex-col gap-1.5 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-caption font-medium">Listen model</span>
+                <AiChoiceButton
+                  picker={listenPicker}
+                  use="listen"
+                  open={listenPickerOpen}
+                  locked={false}
+                  onToggle={() => setListenPickerOpen((open) => !open)}
+                />
+              </div>
+              {(listenPickerOpen || listenPicker.state.kind === "failed") && (
+                <AiChoicePanel picker={listenPicker} use="listen" columns={1} />
+              )}
             </div>
-            {(listenPickerOpen || listenPicker.state.kind === "failed") && (
-              <AiChoicePanel picker={listenPicker} use="listen" columns={1} />
-            )}
-          </div>
+            <Separator />
+          </>
         )}
 
       <div
-        className={`flex items-center justify-between py-2 transition-all ${contentProtection ? "opacity-100" : "opacity-50"}`}
+        className={`flex items-center gap-2 py-2 transition-opacity ${contentProtection ? "" : "opacity-50"}`}
       >
-        <div
-          className={`mr-2 pt-0 opacity-100 transition-opacity duration-(--transition-duration-old-slow)`}
-        >
-          <svg
-            className="size-4"
-            viewBox="0 0 14 14"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M9.785 7.41787C8.7 7.41787 7.79 8.19371 7.55667 9.22621C7.0025 8.98704 6.495 9.05121 6.11 9.22037C5.87083 8.18204 4.96083 7.41787 3.88167 7.41787C2.61583 7.41787 1.58333 8.46204 1.58333 9.75121C1.58333 11.0404 2.61583 12.0845 3.88167 12.0845C5.08333 12.0845 6.06333 11.1395 6.15667 9.93787C6.355 9.79787 6.87417 9.53537 7.51 9.94954C7.615 11.1454 8.58333 12.0845 9.785 12.0845C11.0508 12.0845 12.0833 11.0404 12.0833 9.75121C12.0833 8.46204 11.0508 7.41787 9.785 7.41787ZM3.88167 11.4195C2.97167 11.4195 2.2425 10.6729 2.2425 9.75121C2.2425 8.82954 2.9775 8.08287 3.88167 8.08287C4.79167 8.08287 5.52083 8.82954 5.52083 9.75121C5.52083 10.6729 4.79167 11.4195 3.88167 11.4195ZM9.785 11.4195C8.875 11.4195 8.14583 10.6729 8.14583 9.75121C8.14583 8.82954 8.875 8.08287 9.785 8.08287C10.695 8.08287 11.43 8.82954 11.43 9.75121C11.43 10.6729 10.6892 11.4195 9.785 11.4195ZM12.6667 5.95954H1V6.83454H12.6667V5.95954ZM8.8925 1.36871C8.76417 1.08287 8.4375 0.931207 8.12833 1.03037L6.83333 1.46204L5.5325 1.03037L5.50333 1.02454C5.19417 0.93704 4.8675 1.10037 4.75083 1.39787L3.33333 5.08454H10.3333L8.91 1.39787L8.8925 1.36871Z"
-              fill="currentColor"
-            />
-          </svg>
-        </div>
-        <span className="flex-1 text-old-caption font-medium text-old-foreground">
-          Stealth Mode
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={contentProtection}
+        <StealthIcon className="size-4 shrink-0" />
+        <span className="flex-1 text-caption font-medium">Stealth Mode</span>
+        <Switch
           aria-label="Stealth Mode"
-          className={`plain-button relative block h-4 w-8 shrink-0 cursor-pointer rounded-full transition-all duration-(--transition-duration-old-base) ${contentProtection ? "bg-blue-500" : "bg-white-a20"}`}
-          onClick={toggleStealthMode}
-        >
-          <span
-            className={`absolute top-0.5 left-0.5 size-3 rounded-circle bg-old-foreground shadow-old-control transition-transform duration-(--transition-duration-old-base) ${contentProtection ? "translate-x-4" : ""}`}
-          />
-        </button>
+          checked={contentProtection}
+          onCheckedChange={toggleStealthMode}
+        />
       </div>
       <ErrorReportsSwitch />
 
-      <div className="relative z-1 flex flex-col gap-0.5 py-1">
+      <dl className="flex flex-col gap-0.5 py-1">
         {SHORTCUT_NAMES.map(({ name, action }) => (
           <div
             key={action}
-            className="flex items-center justify-between py-1 text-old-caption text-old-foreground"
+            className="flex items-center justify-between py-1 text-caption"
           >
-            <span className="font-light">{name}</span>
-            <div className="flex items-center gap-0.75">
-              {keyCaps({ actions: [action], isMac }).map((key) => (
-                <span key={key} className={SHORTCUT_KEY}>
-                  {key}
-                </span>
-              ))}
-            </div>
+            <dt className="font-light">{name}</dt>
+            <dd>
+              <KbdGroup>
+                {keyCaps({ actions: [action], isMac }).map((key) => (
+                  <Kbd key={key}>{key}</Kbd>
+                ))}
+              </KbdGroup>
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
       {displayList.displays.length > 1 && (
-        <div className="border-t border-old-border py-1.5">
-          <div className="mb-1 flex items-center justify-between">
-            <span className="text-old-caption font-medium text-old-foreground">
-              Monitor display
-            </span>
-          </div>
-          <div className="flex max-h-30 flex-col gap-0.5 overflow-y-auto">
-            {displayList.displays.map((display) => {
-              const selected = displayList.currentDisplayId === display.id;
-              return (
-                <button
-                  type="button"
-                  key={display.id}
-                  aria-pressed={selected}
-                  className={`plain-button flex cursor-pointer items-center text-left justify-between rounded-xs border px-1.5 py-1 text-label transition-all ${selected ? "border-system-blue-a60 bg-system-blue-a25 shadow-focus" : "border-white-a0 bg-white-a5 hover:border-old-border hover:bg-old-border"}`}
-                  onClick={() => selectDisplay(display.id)}
-                >
-                  <span
-                    className={`flex-1 truncate text-old-foreground ${selected ? "font-medium" : "font-light"}`}
+        <>
+          <Separator />
+          <div className="flex flex-col gap-1 py-1.5">
+            <span className="text-caption font-medium">Monitor display</span>
+            <div className="flex max-h-30 flex-col gap-0.5 overflow-y-auto">
+              {displayList.displays.map((display) => {
+                const selected = displayList.currentDisplayId === display.id;
+                return (
+                  <Button
+                    key={display.id}
+                    size="sm"
+                    variant={selected ? "secondary" : "item"}
+                    aria-pressed={selected}
+                    className="w-full shrink-0 justify-between text-caption"
+                    onClick={() => selectDisplay(display.id)}
                   >
-                    {display.name}
-                  </span>
-                  {selected && (
-                    <span className="ml-1.5 text-micro font-medium text-system-blue-a80">
-                      Current
+                    <span
+                      className={`truncate ${selected ? "font-medium" : "font-light"}`}
+                    >
+                      {display.name}
                     </span>
-                  )}
-                </button>
-              );
-            })}
+                    {selected && <Badge variant="blue">Current</Badge>}
+                  </Button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </>
       )}
 
-      <div className="relative z-1 flex flex-1 flex-col gap-1 border-t border-old-border pt-1.5">
-        <button
-          className={`${BUTTON_PLAIN} w-full`}
+      <Separator />
+      <div className="flex flex-col gap-1 pt-1.5">
+        <Button
+          size="sm"
+          variant="secondary"
+          className="w-full"
           onClick={() =>
             void window.api.settings
               .openPersonalizePage()
               .catch(() => undefined)
           }
         >
-          <span>Personalize / Meeting Notes</span>
-        </button>
-
+          Personalize / Meeting Notes
+        </Button>
         <div className="flex gap-1">
-          <button
-            className={`${BUTTON_PLAIN} flex-1`}
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
             onClick={() =>
               void window.api.settings
                 .moveWindowStep({ direction: "left" })
                 .catch(() => undefined)
             }
           >
-            <span>← Move</span>
-          </button>
-          <button
-            className={`${BUTTON_PLAIN} flex-1`}
+            ← Move
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
             onClick={() =>
               void window.api.settings
                 .moveWindowStep({ direction: "right" })
                 .catch(() => undefined)
             }
           >
-            <span>Move →</span>
-          </button>
+            Move →
+          </Button>
         </div>
-
         <div className="flex gap-1">
           {account.kind === "signed-in" ? (
-            <button
-              className={`${BUTTON_PLAIN} flex-1 ${loggingOut ? "pointer-events-none opacity-70" : ""}`}
+            <Button
+              size="sm"
+              variant="secondary"
+              className={`flex-1 ${loggingOut ? "pointer-events-none opacity-70" : ""}`}
               onClick={logout}
             >
-              <span>Logout</span>
+              Logout
               {loggingOut && (
-                <div className="ml-2 flex animate-slide-in-right items-center gap-0.5">
+                <span aria-hidden className="ml-1 flex items-center gap-0.5">
                   {THINKING_DOT_DELAYS_S.map((delay) => (
-                    <div
+                    <span
                       key={delay}
-                      className="size-1 animate-thinking-pulse rounded-circle bg-old-muted-foreground"
+                      className="size-1 animate-thinking-pulse rounded-full bg-muted-foreground"
                       style={{ animationDelay: `${delay}s` }}
                     />
                   ))}
-                </div>
+                </span>
               )}
-            </button>
+            </Button>
           ) : (
-            <button
-              className={`${BUTTON_PLAIN} flex-1`}
+            <Button
+              size="sm"
+              variant="secondary"
+              className="flex-1"
               onClick={() =>
                 void window.api.auth.startWebappAuth().catch(() => undefined)
               }
             >
-              <span>Login</span>
-            </button>
+              Login
+            </Button>
           )}
-          <button
-            className={`${BUTTON_PLAIN} flex-1`}
+          <Button
+            size="sm"
+            variant="secondary"
+            className="flex-1"
             onClick={() =>
               void window.api.app.quitApplication().catch(() => undefined)
             }
           >
-            <span>Quit</span>
-          </button>
+            Quit
+          </Button>
         </div>
-
-        <div className="flex gap-1">
-          <button
-            className={`${BUTTON_PLAIN} w-full`}
-            onClick={() =>
-              void window.api.settings
-                .showPermissionOnboarding()
-                .catch(() => undefined)
-            }
-          >
-            <span>View Onboarding</span>
-          </button>
-        </div>
-
-        <div className="flex gap-1">
-          <button
-            className={`${BUTTON_PLAIN} w-full`}
-            onClick={() =>
-              void window.api.settings.openDataFolder().catch(() => undefined)
-            }
-          >
-            <span>Open Whisper Storage</span>
-          </button>
-        </div>
-
+        <Button
+          size="sm"
+          variant="secondary"
+          className="w-full"
+          onClick={() =>
+            void window.api.settings
+              .showPermissionOnboarding()
+              .catch(() => undefined)
+          }
+        >
+          View Onboarding
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="w-full"
+          onClick={() =>
+            void window.api.settings.openDataFolder().catch(() => undefined)
+          }
+        >
+          Open Whisper Storage
+        </Button>
         {updateStatus === "ready" ? (
-          <button
-            className={`${BUTTON_PRIMARY} w-full`}
+          <Button
+            size="sm"
+            variant="primary"
+            className="w-full"
             onClick={installUpdate}
           >
-            <span>Update &amp; Restart</span>
-          </button>
+            Update &amp; Restart
+          </Button>
         ) : (
-          <div className="version-info m-0 mt-4 text-center text-old-caption text-white-a70">
+          <p className="mt-4 text-center text-caption text-muted-foreground tabular-nums">
             Version {appVersion || "Loading…"}
             {updateStatus === "failed" && (
-              <span className="text-old-destructive"> · Update failed</span>
+              <span className="text-destructive"> · Update failed</span>
             )}
-          </div>
+          </p>
         )}
       </div>
     </div>

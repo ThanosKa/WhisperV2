@@ -1,4 +1,5 @@
 @import "../styles/tailwind.css";
+@import "tailwindcss/preflight.css" layer(base);
 
 /* The page: transparent, no scroll. */
 html,
@@ -18,16 +19,13 @@ body {
 #root {
   display: block;
   width: 100%;
-  box-sizing: border-box;
   contain: layout style paint;
 }
 
-/* The logout dots' pulse and slide */
+/* The logout dots' pulse: `animate-thinking-pulse` */
 @theme {
   --animate-thinking-pulse: thinking-pulse var(--animation-duration-bounce)
     var(--ease-css-in-out) infinite;
-  --animate-slide-in-right: slide-in-from-right
-    var(--transition-duration-old-slow) var(--ease-css-out);
 
   @keyframes thinking-pulse {
     0%,
@@ -38,17 +36,6 @@ body {
     }
     40% {
       transform: scale(1);
-      opacity: 1;
-    }
-  }
-
-  @keyframes slide-in-from-right {
-    0% {
-      transform: translateX(10px);
-      opacity: 0;
-    }
-    100% {
-      transform: translateX(0);
       opacity: 1;
     }
   }

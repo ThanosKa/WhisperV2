@@ -1,14 +1,16 @@
 import type { UserState } from "@/shared/ipc-types";
+import type { Plan } from "@/shared/plan";
 
 export type Account =
   | { kind: "signed-out" }
-  | { kind: "signed-in"; email: string | undefined };
+  | { kind: "signed-in"; email: string | undefined; plan: Plan | null };
 
 export function accountOf({ userState }: { userState: UserState }): Account {
   if (!userState.isLoggedIn) return { kind: "signed-out" };
   return {
     kind: "signed-in",
     email: userState.currentUser?.email || undefined,
+    plan: userState.currentUser?.plan ?? null,
   };
 }
 

@@ -57,14 +57,16 @@ describe("the plan card's texts", () => {
     });
   });
 
-  test("show the balance in whole Credits, plan Credits first with their reset date, then packs", () => {
+  test("show the share of the plan used, the plan's name and Buy Credits", () => {
     expect(planTexts({ state: loaded(madeUpPlan()), credits })).toEqual({
       kind: "shown",
-      balance: "1,240 Credits",
-      lines: [
-        { label: "Plan", amount: "840 Credits", note: "Resets Jan 1" },
-        { label: "Packs", amount: "400 Credits", note: null },
-      ],
+      usage: {
+        kind: "used",
+        percent: 15,
+        label: "15% used this month",
+        caption: "Renews Jan 1 · Plus pack Credits",
+        tone: "primary",
+      },
       plan: "Pro plan",
       upgrade: false,
     });
@@ -82,8 +84,7 @@ describe("the plan card's texts", () => {
   test("say the balance is not available when it could not be read, and never guess one", () => {
     expect(planTexts({ state: loaded(null), credits: null })).toEqual({
       kind: "shown",
-      balance: "Your Credits balance is not available right now.",
-      lines: [],
+      usage: { kind: "unavailable" },
       plan: null,
       upgrade: false,
     });

@@ -1,39 +1,17 @@
 ---
 version: alpha
 name: Whisper Desktop
-description: "A dark, translucent overlay: smoky glass panels over the desktop, white text at a few opacities, thin white edges, small blue accents, system and Helvetica type, soft corners and quick, plain motion."
+description: "A dark, translucent overlay: smoky glass panels over the desktop, white text at a few opacities, thin white edges, small blue accents, system type, soft corners and quick, plain motion."
 
 colors:
   glass-shell: "#15171c8c"
   glass-solid: "#15171cd9"
-  old-foreground: "#ffffff"
-  old-muted-foreground: "#ffffff99"
-  old-border: "#ffffff1a"
-  old-destructive: "#ef4444"
-  old-warning: "#ffaa00"
   foreground-soft: "#e5e5e7"
-  white-a0: "#ffffff00"
-  white-a5: "#ffffff0d"
   white-a15: "#ffffff26"
-  white-a20: "#ffffff33"
-  white-a25: "#ffffff40"
-  white-a30: "#ffffff4c"
-  white-a40: "#ffffff66"
-  white-a50: "#ffffff80"
-  white-a70: "#ffffffb2"
   white-a80: "#ffffffcc"
-  white-a90: "#ffffffe6"
-  white-a95: "#fffffff2"
   black-a15: "#00000026"
   black: "#000000"
   gray-500: "#6b7280"
-  blue-500-a50: "#3b82f680"
-  blue-500-a60: "#3b82f699"
-  blue-500-a65: "#3b82f6a6"
-  blue-500-a75: "#3b82f6bf"
-  blue-500: "#3b82f6"
-  system-blue-a25: "#007aff40"
-  system-blue-a60: "#007aff99"
   system-blue-a80: "#007affcc"
   system-blue: "#007aff"
   green-28a745-a30: "#28a7454c"
@@ -42,10 +20,6 @@ colors:
   red-500-a10: "#ef44441a"
   red-500-a20: "#ef444433"
   red-500-a30: "#ef44444c"
-  system-red-a15: "#ff3b3026"
-  system-red-a30: "#ff3b304c"
-  system-red-a40: "#ff3b3066"
-  system-red-a90: "#ff3b30e6"
   syntax-comment: "#6272a4"
   syntax-cyan: "#8be9fd"
   syntax-foreground: "#f8f8f2"
@@ -66,7 +40,7 @@ typography:
     fontSize: 13px
     fontWeight: 500
   body:
-    fontFamily: Helvetica Neue
+    fontFamily: system-ui
     fontSize: 14px
     fontWeight: 400
   label:
@@ -79,15 +53,7 @@ typography:
     fontWeight: 400
 
 rounded:
-  2xs: 2px
-  xs: 3px
-  old-sm: 4px
-  old-md: 6px
   window: 7px
-  old-lg: 8px
-  panel: 10px
-  full: 9999px
-  circle: 50%
 
 spacing:
   unit: 4px
@@ -95,31 +61,14 @@ spacing:
 components:
   header:
     backgroundColor: "{colors.glass-shell}"
-    textColor: "{colors.old-foreground}"
     typography: "{typography.small}"
-    rounded: "{rounded.full}"
-  settings-window:
-    backgroundColor: "{colors.glass-solid}"
-    textColor: "{colors.old-foreground}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.old-lg}"
-  plan-menu:
-    backgroundColor: "{colors.glass-solid}"
-    textColor: "{colors.old-foreground}"
-    typography: "{typography.caption}"
-    rounded: "{rounded.panel}"
-  recovery-toast:
-    backgroundColor: "{colors.glass-solid}"
-    textColor: "{colors.white-a95}"
-    typography: "{typography.small}"
-    rounded: "{rounded.panel}"
 ---
 
 # Whisper Desktop
 
 The look of the Electron windows in `src/renderer`: the header bar, Ask, Listen (transcript and summary), Settings, the Plan menu, the Screenshot view, the permission setup and the recovery toast. The values below are today's; this file records them and does not change them.
 
-**Kosmos owns the role names; the theme file keeps today's values.** The windows load Kosmos (`packages/ui/styles/kosmos.css`, the Soft preset, dark through the `dark` class every window's `<html>` carries), so `--background`, `--foreground`, `--border`, `--radius-lg`, `--text-body`, `--transition-duration-fast` and the other Kosmos names hold Soft's dark values, which Kosmos components read. Whisper's own values live in `src/renderer/styles/theme.css`: where Kosmos uses a name, under an `old-` form (`--old-border`, `--shadow-old-control`, `--radius-old-lg`, `--text-old-body`, `--transition-duration-old-fast`), and under Whisper's own names elsewhere. Today's controls read the `old-` tokens until tickets 09 to 11 replace them with Kosmos components; delete an `old-` token when nothing reads it. Two theme.css names win over Kosmos's on purpose: `--font-sans` (the system font) and `--font-mono` (Geist Mono). `styles/theme-reset.css` clears Tailwind's own namespaces before Kosmos loads. The React windows read the theme file through `src/renderer/styles/tailwind.css`, which names every token for Tailwind (`bg-gray-11-a66`, `rounded-panel`, `text-old-small`, `shadow-screenshot`, `duration-(--transition-duration-old-fast)`). Components never write a value themselves. To change a look, change the theme file, then this file in the same change.
+**Kosmos owns the role names; the theme file keeps today's values.** The windows load Kosmos (`packages/ui/styles/kosmos.css`, the Soft preset, dark through the `dark` class every window's `<html>` carries), so `--background`, `--foreground`, `--border`, `--radius-lg`, `--text-body`, `--transition-duration-fast` and the other Kosmos names hold Soft's dark values, which Kosmos components read. Whisper's own values live in `src/renderer/styles/theme.css`: where Kosmos uses a name, under an `old-` form (`--transition-duration-old-fast`), and under Whisper's own names elsewhere. Controls that are not Kosmos components yet read the `old-` tokens; delete an `old-` token when nothing reads it. Two theme.css names win over Kosmos's on purpose: `--font-sans` (the system font) and `--font-mono` (Geist Mono). `styles/theme-reset.css` clears Tailwind's own namespaces before Kosmos loads. The React windows read the theme file through `src/renderer/styles/tailwind.css`, which names every token for Tailwind (`border-white-a15`, `rounded-window`, `font-mono`, `duration-(--transition-duration-old-fast)`). Components never write a value themselves. To change a look, change the theme file, then this file in the same change.
 
 ## Overview
 
@@ -127,61 +76,35 @@ A heads-up overlay that floats over whatever the user is doing. Every window is 
 
 ## Colors
 
-51 color tokens. Names: Kosmos's role names under their `old-` form first; `white-aNN` and `black-aNN` are white and black at NN% opacity; `gray-N` is `rgb(N, N, N)` (and `gray-11-aNN` is the dark glass); `blue-500`, `red-500`, `green-500` and the like are Tailwind's palette values; `system-blue` and `system-red` are Apple's; a Whisper hue with no such name is named by its hex (`green-28a745`); `syntax-*` is the code-highlighting palette. `transparent` and `currentColor` stay CSS keywords.
+23 color tokens. Names: `white-aNN` and `black-aNN` are white and black at NN% opacity; `gray-N` is `rgb(N, N, N)`; `red-500`, `green-500` and the like are Tailwind's palette values; `system-blue` is Apple's; a Whisper hue with no such name is named by its hex (`green-28a745`); `syntax-*` is the code-highlighting palette. `transparent` and `currentColor` stay CSS keywords.
 
 Colors were merged only where the eye cannot tell them apart: a CIEDE2000 difference under 2, measured on the color as drawn (alpha included) over black, over white and over the gray a screenshot shows under a window, since the desktop under a window is unknown. Ticket 03 records the 16 merges.
 
-| Token                    | Value                       | Used for                                                    |
-| ------------------------ | --------------------------- | ----------------------------------------------------------- |
-| `--old-foreground`       | `#ffffff`                   | text and icons: the main text color                         |
-| `--old-muted-foreground` | `rgba(255, 255, 255, 0.6)`  | secondary text                                              |
-| `--old-border`           | `rgba(255, 255, 255, 0.1)`  | dividers and the edges of controls; also hover fills        |
-| `--old-destructive`      | `#ef4444`                   | error text (Ask's character limit, Settings' failed update) |
-| `--old-warning`          | `#ffaa00`                   | the recovery toast's status dot                             |
-| `--foreground-soft`      | `#e5e5e7`                   | the default text color of the content windows               |
-| `--white-a0`             | `rgba(255, 255, 255, 0)`    | the clear end of gradients and fades                        |
-| `--white-a5`             | `rgba(255, 255, 255, 0.05)` | quiet fills: hover rows, cards inside a window              |
-| `--white-a15`            | `rgba(255, 255, 255, 0.15)` | white at this opacity: text, borders and fills              |
-| `--white-a20`            | `rgba(255, 255, 255, 0.2)`  | white at this opacity: text, borders and fills              |
-| `--white-a25`            | `rgba(255, 255, 255, 0.25)` | white at this opacity: text, borders and fills              |
-| `--white-a30`            | `rgba(255, 255, 255, 0.3)`  | white at this opacity: text, borders and fills              |
-| `--white-a40`            | `rgba(255, 255, 255, 0.4)`  | the 1px edge of every window                                |
-| `--white-a50`            | `rgba(255, 255, 255, 0.5)`  | white at this opacity: text, borders and fills              |
-| `--white-a70`            | `rgba(255, 255, 255, 0.7)`  | white at this opacity: text, borders and fills              |
-| `--white-a80`            | `rgba(255, 255, 255, 0.8)`  | white at this opacity: text, borders and fills              |
-| `--white-a90`            | `rgba(255, 255, 255, 0.9)`  | white at this opacity: text, borders and fills              |
-| `--white-a95`            | `rgba(255, 255, 255, 0.95)` | white at this opacity: text, borders and fills              |
-| `--black-a15`            | `rgba(0, 0, 0, 0.15)`       | black at this opacity: scrims and dark fills                |
-| `--black`                | `#000000`                   |                                                             |
-| `--gray-500`             | `#6b7280`                   | neutral text, edges and fills                               |
-| `--blue-500-a50`         | `rgba(59, 130, 246, 0.5)`   | accents, focus, selection and links                         |
-| `--blue-500-a60`         | `rgba(59, 130, 246, 0.6)`   | accents, focus, selection and links                         |
-| `--blue-500-a65`         | `rgba(59, 130, 246, 0.65)`  | accents, focus, selection and links                         |
-| `--blue-500-a75`         | `rgba(59, 130, 246, 0.75)`  | accents, focus, selection and links                         |
-| `--blue-500`             | `#3b82f6`                   | accents, focus, selection and links                         |
-| `--system-blue-a25`      | `rgba(0, 122, 255, 0.25)`   | accents, focus, selection and links                         |
-| `--system-blue-a60`      | `rgba(0, 122, 255, 0.6)`    | accents, focus, selection and links                         |
-| `--system-blue-a80`      | `rgba(0, 122, 255, 0.8)`    | accents, focus, selection and links                         |
-| `--system-blue`          | `#007aff`                   | links and the selected state in Settings                    |
-| `--green-28a745-a30`     | `rgba(40, 167, 69, 0.3)`    | success states                                              |
-| `--green-500-a85`        | `rgba(34, 197, 94, 0.85)`   | unused: no window draws it                                  |
-| `--red-400`              | `#f87171`                   | errors and destructive buttons                              |
-| `--red-500-a10`          | `rgba(239, 68, 68, 0.1)`    | errors and destructive buttons                              |
-| `--red-500-a20`          | `rgba(239, 68, 68, 0.2)`    | errors and destructive buttons                              |
-| `--red-500-a30`          | `rgba(239, 68, 68, 0.3)`    | errors and destructive buttons                              |
-| `--system-red-a15`       | `rgba(255, 59, 48, 0.15)`   | Settings' destructive buttons                               |
-| `--system-red-a30`       | `rgba(255, 59, 48, 0.3)`    | Settings' destructive buttons                               |
-| `--system-red-a40`       | `rgba(255, 59, 48, 0.4)`    | Settings' destructive buttons                               |
-| `--system-red-a90`       | `rgba(255, 59, 48, 0.9)`    | Settings' destructive buttons                               |
-| `--syntax-comment`       | `#6272a4`                   | code highlighting                                           |
-| `--syntax-cyan`          | `#8be9fd`                   | code highlighting                                           |
-| `--syntax-foreground`    | `#f8f8f2`                   | code highlighting                                           |
-| `--syntax-gold`          | `#ffd700`                   | code highlighting                                           |
-| `--syntax-green`         | `#50fa7b`                   | code highlighting                                           |
-| `--syntax-orange`        | `#ffb86c`                   | code highlighting                                           |
-| `--syntax-pink`          | `#ff79c6`                   | code highlighting                                           |
-| `--syntax-purple`        | `#bd93f9`                   | code highlighting                                           |
-| `--syntax-yellow`        | `#f1fa8c`                   | code highlighting                                           |
+| Token                 | Value                       | Used for                                       |
+| --------------------- | --------------------------- | ---------------------------------------------- |
+| `--foreground-soft`   | `#e5e5e7`                   | the default text color of the content windows  |
+| `--white-a15`         | `rgba(255, 255, 255, 0.15)` | white at this opacity: text, borders and fills |
+| `--white-a80`         | `rgba(255, 255, 255, 0.8)`  | white at this opacity: text, borders and fills |
+| `--black-a15`         | `rgba(0, 0, 0, 0.15)`       | black at this opacity: scrims and dark fills   |
+| `--black`             | `#000000`                   |                                                |
+| `--gray-500`          | `#6b7280`                   | neutral text, edges and fills                  |
+| `--system-blue-a80`   | `rgba(0, 122, 255, 0.8)`    | accents, focus, selection and links            |
+| `--system-blue`       | `#007aff`                   | links                                          |
+| `--green-28a745-a30`  | `rgba(40, 167, 69, 0.3)`    | success states                                 |
+| `--green-500-a85`     | `rgba(34, 197, 94, 0.85)`   | unused: no window draws it                     |
+| `--red-400`           | `#f87171`                   | errors and destructive buttons                 |
+| `--red-500-a10`       | `rgba(239, 68, 68, 0.1)`    | errors and destructive buttons                 |
+| `--red-500-a20`       | `rgba(239, 68, 68, 0.2)`    | errors and destructive buttons                 |
+| `--red-500-a30`       | `rgba(239, 68, 68, 0.3)`    | errors and destructive buttons                 |
+| `--syntax-comment`    | `#6272a4`                   | code highlighting                              |
+| `--syntax-cyan`       | `#8be9fd`                   | code highlighting                              |
+| `--syntax-foreground` | `#f8f8f2`                   | code highlighting                              |
+| `--syntax-gold`       | `#ffd700`                   | code highlighting                              |
+| `--syntax-green`      | `#50fa7b`                   | code highlighting                              |
+| `--syntax-orange`     | `#ffb86c`                   | code highlighting                              |
+| `--syntax-pink`       | `#ff79c6`                   | code highlighting                              |
+| `--syntax-purple`     | `#bd93f9`                   | code highlighting                              |
+| `--syntax-yellow`     | `#f1fa8c`                   | code highlighting                              |
 
 ## Glass
 
@@ -200,23 +123,13 @@ The fill is `color-mix(in oklab, var(--background) <level opacity>, transparent)
 
 ## Typography
 
-The windows use the Mac's system font in the header, toast, Settings, Ask and Listen (`--font-sans`), Helvetica Neue in Plan (`--font-helvetica-system`), the longer system stack in Plan and Screenshot (`--font-system`), and Geist Mono for code and numbers (`--font-mono`, bundled from `@fontsource-variable/geist-mono`). Sizes run from 9px to 48px; most text is 12px (`--text-old-caption`), with 13px header text and 14px body; Ask and Listen use Kosmos's sizes (`--text-caption`, `--text-small`, `--text-body`). Weights (400, 500, 600) and line heights stay in the component CSS: they are not tokens.
+The windows use the Mac's system font (`--font-sans`), with the longer system stack (`--font-system`) as the page font of Plan and Screenshot, and Geist Mono for code and numbers (`--font-mono`, bundled from `@fontsource-variable/geist-mono`). Text takes Kosmos's sizes (`--text-caption`, `--text-small`, `--text-body`); Whisper has no size tokens of its own. Weights (400, 500, 600) and line heights stay in the component CSS: they are not tokens.
 
-| Token                     | Value                                                                                                                 | Used for                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `--font-sans`             | `system-ui, -apple-system, sans-serif`                                                                                | the header, toast, Settings, Ask and Listen |
-| `--font-mono`             | `"Geist Mono Variable", ui-monospace, monospace`                                                                      | code and inline code in Ask's answers       |
-| `--font-helvetica-system` | `'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`                                 | Plan                                        |
-| `--font-system`           | `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif` | Plan and Screenshot                         |
-
-| Token                | Value  | Used for                           |
-| -------------------- | ------ | ---------------------------------- |
-| `--text-micro`       | `9px`  | Settings' tiny counters            |
-| `--text-label`       | `11px` | labels and shortcut keys           |
-| `--text-old-caption` | `12px` | captions, buttons, most small text |
-| `--text-old-small`   | `13px` | toast titles, small text           |
-| `--text-old-body`    | `14px` | body text                          |
-| `--text-old-lead`    | `18px` | close glyphs                       |
+| Token           | Value                                                                                                                 | Used for                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `--font-sans`   | `system-ui, -apple-system, sans-serif`                                                                                | every window                          |
+| `--font-mono`   | `"Geist Mono Variable", ui-monospace, monospace`                                                                      | code and inline code in Ask's answers |
+| `--font-system` | `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif` | the page font of Plan and Screenshot  |
 
 ## Layout
 
@@ -224,29 +137,15 @@ Spacing is Tailwind 4's spacing scale: a 4px step, and any multiple of a quarter
 
 ## Elevation & Depth
 
-Depth comes from glass, not from layers of gray: each window shell is the glass above, with its blur, 1px edge and `--glass-shadow`. Inside a window, raised things use a lighter white fill (`--white-a5` to `--white-a15`) and an `--old-border` edge. Blurs inside a window stay in the component CSS.
-
-| Token                  | Value                              | Used for                                    |
-| ---------------------- | ---------------------------------- | ------------------------------------------- |
-| `--shadow-old-control` | `0 1px 2px rgba(0, 0, 0, 0.1)`     | the knob of Settings' toggle switch         |
-| `--shadow-screenshot`  | `0 4px 16px rgba(0, 0, 0, 0.4)`    | the captured image in the Screenshot window |
-| `--shadow-focus`       | `0 0 0 1px rgba(0, 122, 255, 0.3)` | the selected monitor in Settings            |
+Depth comes from glass, not from layers of gray: each window shell is the glass above, with its blur, 1px edge and `--glass-shadow`. Inside a window, raised things use Kosmos's surfaces (`Card`, `--muted`) and its `--border` edge. Blurs inside a window stay in the component CSS.
 
 ## Shapes
 
-Soft corners on panels, round pills in the header. The header bar and its buttons are full pills (Kosmos's `rounded-full`; `--radius-full`, 9999px, is the same look for the Settings switch). Ask and Listen take Kosmos's `--radius-2xl`, the other content windows 6 to 8px (`--radius-old-md`, `--radius-old-lg`); buttons and small controls 3 to 8px; dots and round buttons are circles (`--radius-circle`). Values are kept as they were, so near neighbours (5px, 7px, 10px) have their own tokens.
+Soft corners on panels, round pills in the header. The header bar and its buttons are full pills (Kosmos's `rounded-full`). Ask, Listen, Settings, the Plan menu, the recovery toast and Screenshot take Kosmos's `--radius-2xl`; controls take Kosmos's radii; dots and round buttons are `rounded-full`. `--radius-window` (7px) is Whisper's own.
 
-| Token             | Value    | Used for                                 |
-| ----------------- | -------- | ---------------------------------------- |
-| `--radius-2xs`    | `2px`    | Settings' preset toggle                  |
-| `--radius-xs`     | `3px`    | scrollbar thumbs, small chips            |
-| `--radius-old-sm` | `4px`    | small buttons, code blocks               |
-| `--radius-old-md` | `6px`    | the Ask window, small cards              |
-| `--radius-window` | `7px`    | the content window root, toast buttons   |
-| `--radius-old-lg` | `8px`    | Settings and Screenshot windows, buttons |
-| `--radius-panel`  | `10px`   | the recovery toast and the Plan menu     |
-| `--radius-full`   | `9999px` | Settings' toggle switch                  |
-| `--radius-circle` | `50%`    | dots, avatars, round icon buttons        |
+| Token             | Value | Used for                            |
+| ----------------- | ----- | ----------------------------------- |
+| `--radius-window` | `7px` | the Plan and Screenshot window root |
 
 ## Motion
 
@@ -255,10 +154,8 @@ Quick and plain. Hover and color changes take 150ms with `ease` (`--transition-d
 | Token                            | Value   | Used for                                |
 | -------------------------------- | ------- | --------------------------------------- |
 | `--transition-duration-old-fast` | `0.15s` | hover and color changes (the most used) |
-| `--transition-duration-old-base` | `0.2s`  | fades, small moves                      |
 | `--transition-duration-old-slow` | `0.3s`  | toasts and slides                       |
 | `--transition-duration-drop`     | `0.35s` | the windows' slide down                 |
-| `--transition-duration-ripple`   | `0.6s`  | the toast's ripple                      |
 | `--animation-duration-spin`      | `1s`    | spinners (loop)                         |
 | `--animation-duration-wave`      | `1.2s`  | the listen audio wave (loop)            |
 | `--animation-duration-bounce`    | `1.4s`  | typing dots (loop)                      |
@@ -283,11 +180,11 @@ The windows, all React components:
 - **Header bar (React):** a shell-glass pill (`rounded-full`) holding Kosmos `Button`s: the plan as a small primary, Listen and Done as small secondaries, the rest ghost, all round; shortcuts as Kosmos `Kbd` keycaps. The Move handle and the sign-in's Reset login sit in their own round shell glass. Hover hints stay native `title`s: the 50px window cannot draw a Kosmos `Tooltip` outside itself. Whisper's own icons live in `header/header-icons.tsx`, with the Whisper logo.
 - **Ask (React):** shell glass, Kosmos components on Soft's dark tokens: `button`s in the header ("New chat", copy, close), the question in `assistant-message`'s user bubble, the answer in `assistant-message` headed "Whisper" around the shared markdown component (`src/renderer/shared/markdown`, styled in `ask/ask.css` from Kosmos tokens: code blocks on `--muted` in `--font-mono`, not highlighted), the question box in `prompt-composer` (its footer holds the model chip and Use Screen), errors in `alert`.
 - **Listen (React):** shell glass, Kosmos components on Soft's dark tokens: the preset picker is a `select`, the bar's toggle and copy are `button`s; the transcript puts "me" in `--primary` bubbles on the right and "them" in `--secondary` bubbles on the left; the summary's lines are `--text-small`, its actions `item` buttons; errors in `alert`.
-- **Settings (React):** solid glass, `--radius-old-lg`; destructive buttons use the `system-red-*` tints; selection uses `system-blue-*` and `blue-500-*`.
-- **Plan menu (React):** solid glass, `--radius-panel`.
-- **Screenshot view (React):** shell glass, `--radius-old-lg`, the image lifted by `--shadow-screenshot`.
+- **Settings (React):** a solid-glass panel (`rounded-2xl`) of Kosmos parts: `Separator`s between sections, the Credits `Meter` (the share of the month used) with a primary Buy Credits `Button`, the AI picker, the Stealth and Error reports `Switch` rows, the shortcuts as `Kbd` keycaps, the displays as `Button`s with a blue "Current" `Badge`, and small secondary `Button`s for the actions. Whisper's Stealth icon stays.
+- **Plan menu (React):** a solid-glass panel (`rounded-2xl`): the Credits `Meter` (the share of the month, or of the free Credits, used; amber from 80%, red when empty) and small `Button`s for Upgrade and Buy Credits, which show a spinner and "Processing…" until the browser has the link.
+- **Screenshot view (React):** a shell-glass panel (`rounded-2xl`); the image sits inside with Kosmos's `rounded-md` and `shadow-card`.
 - **Permission setup (React):** a shell-glass panel (`rounded-3xl`) with the Whisper logo; each permission is a Kosmos `Card` (a faint `foreground/5` fill and an inset `ring-border` edge) with a Kosmos `StatusIcon` (not asked, requesting, granted, denied) and a secondary `Button`; the commands are one `Card` of `Kbd` rows; Back and Next/Continue are large secondary and primary buttons; the close × has a Kosmos `Tooltip`.
-- **Recovery toast (React):** solid glass, `--radius-panel`, an `--old-warning` dot.
+- **Recovery toast (React):** a solid-glass panel (`rounded-2xl`) in Kosmos's toast layout: a pulsing `bg-warning` dot, the title and subtitle, a ghost × `Button`, and small Resume (secondary, a `StatusIcon` spinner while it resumes) and Finalize (ghost) `Button`s.
 
 ## Do's and Don'ts
 
@@ -295,7 +192,7 @@ The windows, all React components:
 - Do give a window's outer shell `data-glass="shell"` or `data-glass="solid"`, and no background, border, shadow or blur of its own.
 - Do add a new variable to the theme file (in Kosmos's naming style) when a value has no token, and record it here.
 - Do merge a new color into an existing token only when the CIEDE2000 difference is under 2 over black, white and the screenshot gray, and check the screenshots.
-- Do build a React window from Kosmos components where one fits, added with the shadcn CLI into the shared package `packages/ui` (`packages/ui/components.json`; the registry is the local Kosmos checkout, served at `http://localhost:3000/r/{name}.json` by `pnpm dev` in `kosmos/kosmos-ui`, or by any static server on `public/r` after `pnpm registry:build`). A Kosmos component is restyled only through Kosmos's variables (the Soft preset); a look it cannot give through values is the window's own component, in the window's folder, styled from the same tokens. The recovery toast is its own component.
+- Do build a React window from Kosmos components where one fits, added with the shadcn CLI into the shared package `packages/ui` (`packages/ui/components.json`; the registry is the local Kosmos checkout, served at `http://localhost:3000/r/{name}.json` by `pnpm dev` in `kosmos/kosmos-ui`, or by any static server on `public/r` after `pnpm registry:build`). A Kosmos component is restyled only through Kosmos's variables (the Soft preset); a look it cannot give through values is the window's own component, in the window's folder, styled from the same tokens. The recovery toast is its own component, styled like Kosmos's toast.
 - Don't write a hex, `rgb()`, `rgba()`, shadow, radius, font size or duration in a component's CSS, nor in a Tailwind class (`bg-[#111]`, `rounded-[10px]`, `text-[13px]`, `duration-300`). (SVG attributes such as `stroke="white"` and colors inside a `url(data:...)` image cannot read variables, so they stay.)
 - Don't add a light mode: the windows have one dark look.
 - Don't change a theme value without checking the screenshots.

@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 
 const CONTAINER =
-  "relative box-border flex h-full w-full cursor-default select-none items-center justify-center overflow-auto rounded-old-lg p-3 text-old-foreground " +
-  "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-xs [&::-webkit-scrollbar-thumb]:bg-white-a20 [&::-webkit-scrollbar-thumb:hover]:bg-white-a30 [&::-webkit-scrollbar-track]:rounded-xs [&::-webkit-scrollbar-track]:bg-white-a5";
+  "relative flex h-full w-full cursor-default items-center justify-center overflow-hidden rounded-2xl p-3 font-sans text-foreground select-none";
 
 export function Screenshot() {
   const [screenshotData, setScreenshotData] = useState<string | null>(null);
@@ -20,7 +19,7 @@ export function Screenshot() {
       onMouseLeave={() => window.api.screenshot.hide()}
     >
       {screenshotData === null || screenshotData === "" ? (
-        <div className="flex items-center justify-center p-5 text-old-caption text-white-a70">
+        <div className="flex items-center justify-center p-5 text-caption text-muted-foreground">
           Loading screenshot...
         </div>
       ) : (
@@ -28,7 +27,7 @@ export function Screenshot() {
           <img
             src={`data:image/jpeg;base64,${screenshotData}`}
             alt="Screenshot"
-            className="max-h-full max-w-full cursor-default select-none rounded-old-md object-contain shadow-screenshot"
+            className="max-h-full max-w-full rounded-md object-contain shadow-card"
           />
         </picture>
       )}

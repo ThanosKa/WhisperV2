@@ -5,9 +5,9 @@
  * Kosmos owns its token names (`--background`, `--border`, `--shadow-card`, `--radius-lg`,
  * `--text-body`, the durations, ...): @whisper/ui/styles/kosmos.css fills them with the Soft
  * preset's dark values, and the glass (@whisper/ui/styles/glass.css) reads them. Where Whisper had
- * a value under one of those names, it is kept here under an `old-` form (`--old-border`,
- * `--radius-old-lg`, `text-old-body`), so today's controls keep their look until tickets 09 to 11
- * replace them with Kosmos components; delete an `old-` token when nothing reads it any more.
+ * a value under one of those names, it is kept here under an `old-` form
+ * (`--transition-duration-old-fast`), so the controls that still read it keep their look; delete
+ * an `old-` token when nothing reads it any more.
  * The other names are Whisper's own, in Kosmos's style, recorded in src/renderer/DESIGN.md.
  * The two font families stay Whisper's: the system font and Geist Mono.
  *
@@ -17,27 +17,12 @@
 :root {
   /* Colors */
 
-  /* Today's values under Kosmos role names (old-), plus foreground-soft (Whisper's own) */
-  --old-foreground: #ffffff;
+  /* Whisper's own soft foreground */
   --foreground-soft: #e5e5e7;
-  --old-muted-foreground: rgba(255, 255, 255, 0.6);
-  --old-border: rgba(255, 255, 255, 0.1);
-  --old-destructive: #ef4444;
-  --old-warning: #ffaa00;
 
   /* White at an opacity: -aNN is NN% white */
-  --white-a0: rgba(255, 255, 255, 0);
-  --white-a5: rgba(255, 255, 255, 0.05);
   --white-a15: rgba(255, 255, 255, 0.15);
-  --white-a20: rgba(255, 255, 255, 0.2);
-  --white-a25: rgba(255, 255, 255, 0.25);
-  --white-a30: rgba(255, 255, 255, 0.3);
-  --white-a40: rgba(255, 255, 255, 0.4);
-  --white-a50: rgba(255, 255, 255, 0.5);
-  --white-a70: rgba(255, 255, 255, 0.7);
   --white-a80: rgba(255, 255, 255, 0.8);
-  --white-a90: rgba(255, 255, 255, 0.9);
-  --white-a95: rgba(255, 255, 255, 0.95);
 
   /* Black and the dark glass (gray-11) at an opacity */
   --black-a15: rgba(0, 0, 0, 0.15);
@@ -46,28 +31,17 @@
   /* Neutral grays: gray-N is rgb(N, N, N) */
   --gray-500: #6b7280;
 
-  /* Blues: Tailwind blue-NNN, Apple system blue, and Whisper blues named by their hex */
-  --blue-500-a50: rgba(59, 130, 246, 0.5);
-  --blue-500-a60: rgba(59, 130, 246, 0.6);
-  --blue-500-a65: rgba(59, 130, 246, 0.65);
-  --blue-500-a75: rgba(59, 130, 246, 0.75);
-  --blue-500: #3b82f6;
-  --system-blue-a25: rgba(0, 122, 255, 0.25);
-  --system-blue-a60: rgba(0, 122, 255, 0.6);
+  /* Blues: Apple system blue */
   --system-blue-a80: rgba(0, 122, 255, 0.8);
   --system-blue: #007aff;
 
-  /* Reds and greens: Tailwind red-500, red-400, green-500, Apple system red */
+  /* Reds and greens: Tailwind red-500, red-400, green-500, and a green named by its hex */
   --green-28a745-a30: rgba(40, 167, 69, 0.3);
   --green-500-a85: rgba(34, 197, 94, 0.85);
   --red-400: #f87171;
   --red-500-a10: rgba(239, 68, 68, 0.1);
   --red-500-a20: rgba(239, 68, 68, 0.2);
   --red-500-a30: rgba(239, 68, 68, 0.3);
-  --system-red-a15: rgba(255, 59, 48, 0.15);
-  --system-red-a30: rgba(255, 59, 48, 0.3);
-  --system-red-a40: rgba(255, 59, 48, 0.4);
-  --system-red-a90: rgba(255, 59, 48, 0.9);
 
   /* Code highlighting (the Dracula palette) in Listen and the summary */
   --syntax-comment: #6272a4;
@@ -80,44 +54,20 @@
   --syntax-purple: #bd93f9;
   --syntax-yellow: #f1fa8c;
 
-  /* Shadows */
-  --shadow-old-control: 0 1px 2px rgba(0, 0, 0, 0.1);
-  --shadow-screenshot: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-focus: 0 0 0 1px rgba(0, 122, 255, 0.3);
-
   /* Radius */
-  --radius-2xs: 2px;
-  --radius-xs: 3px;
-  --radius-old-sm: 4px;
-  --radius-old-md: 6px;
   --radius-window: 7px;
-  --radius-old-lg: 8px;
-  --radius-panel: 10px;
-  --radius-full: 9999px;
-  --radius-circle: 50%;
 
-  /* Type: families, then sizes */
+  /* Type: families */
   --font-sans: system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
-  --font-helvetica-system:
-    "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    sans-serif;
   --font-system:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu,
     Cantarell, "Helvetica Neue", sans-serif;
-  --text-micro: 9px;
-  --text-label: 11px;
-  --text-old-caption: 12px;
-  --text-old-small: 13px;
-  --text-old-body: 14px;
-  --text-old-lead: 18px;
 
   /* Motion: durations, then easings (the ease-css-* names are the CSS keywords) */
   --transition-duration-old-fast: 0.15s;
-  --transition-duration-old-base: 0.2s;
   --transition-duration-old-slow: 0.3s;
   --transition-duration-drop: 0.35s;
-  --transition-duration-ripple: 0.6s;
   --animation-duration-spin: 1s;
   --animation-duration-wave: 1.2s;
   --animation-duration-bounce: 1.4s;

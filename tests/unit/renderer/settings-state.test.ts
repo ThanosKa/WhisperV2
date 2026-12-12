@@ -7,6 +7,7 @@ import {
   type UpdateEvent,
   type UpdateStatus,
 } from "@/renderer/settings/settings-state";
+import { madeUpPlan } from "@/tests/support/made-up-plan";
 
 const userState = ({
   isLoggedIn,
@@ -72,7 +73,23 @@ describe("accountOf", () => {
       ...userState({ isLoggedIn: true }),
       currentUser: null,
     };
-    expect(accountOf({ userState: state }).kind).toBe("signed-in");
+    expect(accountOf({ userState: state })).toEqual({
+      kind: "signed-in",
+      email: undefined,
+      plan: null,
+    });
+  });
+
+  test("carries the signed-in user's plan, for the Credits meter", () => {
+    const state: UserState = {
+      isLoggedIn: true,
+      currentUser: { uid: "u1", email: "a@b.c", plan: madeUpPlan() },
+    };
+    expect(accountOf({ userState: state })).toEqual({
+      kind: "signed-in",
+      email: "a@b.c",
+      plan: madeUpPlan(),
+    });
   });
 });
 

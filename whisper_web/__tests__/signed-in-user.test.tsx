@@ -73,7 +73,7 @@ describe("signed in on the desktop", () => {
 
     expect(await screen.findByText("test@example.com")).toBeInTheDocument();
     expect(screen.getAllByText("Test User").length).toBeGreaterThan(0);
-    expect(screen.getByRole("link", { name: "Pro" })).toBeInTheDocument();
+    expect(screen.getAllByText("Pro").length).toBeGreaterThan(0);
   });
 
   it("shows the user in the sidebar, whose avatar opens settings", async () => {

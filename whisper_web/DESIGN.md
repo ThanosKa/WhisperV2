@@ -180,7 +180,7 @@ All names come from Kosmos; the Soft preset sets them.
 
 - **Background (#f5f6f8) and Foreground (#1c1f24):** the page and its text. Dark: #15171c and #eceef2.
 - **Card, Popover (#ffffff):** surfaces that sit on the page, set apart by color and shadow. Dark: card #1d2027, popover #22262e.
-- **Primary (blue, about #0f5ef1) with Primary Foreground (#ffffff):** the main button, the user's transcript bubble and active states. **Accent text:** the same blue (#6ea1ff in dark) for links and the selected preset.
+- **Primary (blue, about #0f5ef1) with Primary Foreground (#ffffff):** the main button, the user's transcript bubble and active states. **Accent text:** the same blue (#6ea1ff in dark) for links.
 - **Secondary (#ffffff), Muted (#eef0f3), Accent (a 6% blue-gray wash):** quiet fills for secondary buttons, wells, hover rows and tab backgrounds. Muted Foreground (#5f6670, dark #a0a7b3) is secondary text and captions.
 - **Destructive (red):** delete confirmations and error text.
 - **Border (#e8eaee) and Input (#dfe2e7):** every divider and field edge, and the default border color: `globals.css` sets `border-border` on every element and on `::before`, `::after`, `::backdrop` and `::file-selector-button`. **Ring (#1f6bff):** the focus ring.
@@ -190,7 +190,7 @@ All names come from Kosmos; the Soft preset sets them.
 
 ### Page colors
 
-The pages (activity, session details, settings, personalize, login) and the sidebar still read their own token names, older than Kosmos, until tickets 04 to 06 move each area onto Kosmos parts (ticket 07 deletes the names nothing reads). `app/theme.css` points each name at the Kosmos variable for its role, so the pages follow the preset and dark mode with the components:
+Settings, personalize and login now use Kosmos classes directly. The other pages (activity, session details) and the sidebar still read their own token names, older than Kosmos, until tickets 04 to 06 move each area onto Kosmos parts (ticket 07 deletes the names nothing reads). `app/theme.css` points each name at the Kosmos variable for its role, so the pages follow the preset and dark mode with the components:
 
 - **Page neutrals:** Surface is Card; Canvas, Settings canvas and the session canvas, backdrop and loading colors are Background; Well and the session well and chip are Muted; Line and Session line are Border; Line strong is Input.
 - **The ink ladder** keeps its five steps: Ink and Ink body are Foreground, Ink subtle is Muted Foreground, Ink secondary and Ink muted are Foreground mixed with Muted Foreground (75% and 35% Foreground), and Ink faint (also the input placeholder) is Muted Foreground mixed 70% with the Background. The session ink ladder is the same. On solid is Primary Foreground.
@@ -203,7 +203,7 @@ The pages (activity, session details, settings, personalize, login) and the side
 
 **Inter**, loaded by Next's font loader, is the sans family: Kosmos reads `--font-geist-sans`, and `globals.css` points it at Inter. **Geist Mono** is the mono family (`font-mono`), for numbers and code. Every page uses a tight letter spacing of -0.03em, set on the body.
 
-- **Headings:** 30px page titles and 20px section titles, semibold (600); Tailwind sizes `text-3xl`, `text-xl`.
+- **Headings:** 30px page titles and 20px section titles, semibold (600); Tailwind sizes `text-3xl`, `text-xl`. Settings, personalize and login use the Kosmos header instead: a `text-caption` caption over a `text-title` medium heading.
 - **Body:** 14px (`text-sm`), regular. This is the size of most text on the dashboard.
 - **Labels:** 14px medium for buttons, tabs and form labels.
 - **Captions:** 12px (`text-xs`) for dates, counts and helper text, in Muted Foreground.
@@ -228,7 +228,7 @@ Short and plain. Color changes on buttons and rows use Tailwind's `transition-co
 
 ## Components
 
-Only the components the dashboard uses, from the shared package (`@whisper/ui/components/<name>`, in `packages/ui/components`), installed from Kosmos with the shadcn CLI and changed only through tokens: button, card, input, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `app-toaster` (with `hooks/use-toast.ts`), next to `loading-screen` (the one full-page spinner), `try-again`, `run-after` and `load-more-sentinel`.
+Only the components the dashboard uses, from the shared package (`@whisper/ui/components/<name>`, in `packages/ui/components`), installed from Kosmos and changed only through tokens: button, card, input, textarea, field, radio-group, meter, badge, avatar, dialog, drawer, select, tabs, toast (plus scroll-area, which dialog, drawer and tabs use), and two trimmed Kosmos blocks: `settings` (only `SettingsCard`, the form card on personalize) and `auth-forms` (only `AuthShell`, the login card). The dashboard's own wrappers on top of them live in `components/shared`: `confirm-dialog` and `app-toaster` (with `hooks/use-toast.ts`), next to `loading-screen` (the one full-page spinner), `try-again`, `run-after` and `load-more-sentinel`.
 
 - **Buttons:** `primary` (alias `default`), `secondary` (alias `outline`), `destructive` (Secondary fill, Destructive text), `ghost`, `link`. Height 30px (`sm` 24px, `lg` 36px), medium 14px text. Hover moves primary to Primary hover and secondary to Muted. Focus shows a 2px Ring outline. A Button with `href` renders a link.
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.
@@ -236,7 +236,7 @@ Only the components the dashboard uses, from the shared package (`@whisper/ui/co
 - **Dialogs and the drawer:** Popover color, `--shadow-modal`, Scrim behind, 28px corners. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
 - **Toasts:** bottom right, one at a time, closing after 5 seconds; an `error` toast shows an error icon. They sit in a `z-60` layer (`components/shared/app-toaster.tsx`), so a toast fired from the drawer or a dialog shows above it.
 - **Badges:** small pills: `primary`, `secondary` and Kosmos's colored variants.
-- **A failed load:** `try-again` shows what failed in Ink ("Could not load your meetings.") above a "Try again" button drawn as an underlined Info strong link, which loads it again. The Could-not-reach-the-desktop screen, the activity lists, the search results and the session details use it; personalize does not yet. The activity totals show "—" instead of zeros. A failed next page keeps the items already shown.
+- **A failed load:** `try-again` shows what failed in Ink ("Could not load your meetings.") above a "Try again" button drawn as an underlined Info strong link, which loads it again. The Could-not-reach-the-desktop screen, the activity lists, the search results, the session details and personalize use it. The activity totals show "—" instead of zeros. A failed next page keeps the items already shown.
 
 ## Do's and Don'ts
 

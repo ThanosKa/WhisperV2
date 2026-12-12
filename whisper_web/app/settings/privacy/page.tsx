@@ -3,8 +3,8 @@ import { ExternalLink } from "lucide-react";
 import { Button } from "@whisper/ui/components/button";
 import {
   Card,
-  CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@whisper/ui/components/card";
@@ -28,25 +28,28 @@ const POLICIES = [
 
 export default function DataPrivacyPage() {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {POLICIES.map((policy) => (
-        <Card key={policy.href} className="flex flex-col">
-          <CardHeader className="grow">
-            <CardTitle className="text-lg">{policy.title}</CardTitle>
+        <Card key={policy.href} className="gap-4 py-5">
+          <CardHeader className="grow px-5">
+            <CardTitle>
+              <h2>{policy.title}</h2>
+            </CardTitle>
             <CardDescription>{policy.description}</CardDescription>
           </CardHeader>
-          <CardContent className="pt-0">
+          <CardFooter className="px-5">
             <Button
-              variant="outline"
+              variant="secondary"
               className="w-full"
               href={policy.href}
               target="_blank"
               rel="noopener noreferrer"
             >
               {policy.action}
-              <ExternalLink className="ml-2 h-4 w-4" />
+              <ExternalLink aria-hidden data-icon="inline-end" />
+              <span className="sr-only">(opens in a new tab)</span>
             </Button>
-          </CardContent>
+          </CardFooter>
         </Card>
       ))}
     </div>

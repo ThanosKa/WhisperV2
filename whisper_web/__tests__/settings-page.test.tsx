@@ -101,15 +101,17 @@ describe("SettingsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("links the free plan to the WhisperApp pricing page", async () => {
+  it("shows the free plan and links to the WhisperApp pricing page", async () => {
     desktop.user = makeUser({ plan: "free" });
 
     render(<SettingsPage />);
 
-    expect(await screen.findByRole("link", { name: "Free" })).toHaveAttribute(
-      "href",
-      "https://www.app-whisper.com/pricing",
-    );
+    expect(
+      (await detail(/current plan/i)).getByText("Free"),
+    ).toBeInTheDocument();
+    expect(
+      (await detail(/current plan/i)).getByRole("link", { name: /see plans/i }),
+    ).toHaveAttribute("href", "https://www.app-whisper.com/pricing");
   });
 
   it("shows the plan the desktop got from WhisperApp", async () => {
@@ -118,7 +120,7 @@ describe("SettingsPage", () => {
     render(<SettingsPage />);
 
     expect(
-      await screen.findByRole("link", { name: "Pro" }),
+      (await detail(/current plan/i)).getByText("Pro"),
     ).toBeInTheDocument();
   });
 });

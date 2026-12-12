@@ -135,7 +135,7 @@ components:
 
 The design file for Whisper's two looks: the dashboard (`whisper_web/`) and the desktop windows (`src/renderer/`). Both are Kosmos UI with the **Soft** preset and its blue accent, from the one shared package `packages/ui` (`@whisper/ui`). The preset is `styles/presets/soft.css`, the last import of `styles/kosmos.css`. The full token list, every shadow included, is in the Kosmos UI repo at `public/r/preset-soft/DESIGN.md`. The hex values here are the light ones unless a `-dark` name says otherwise; the preset writes some in `oklch()`, and the hex is the nearest sRGB color.
 
-The shared parts come first. What only the dashboard decides (its tokens, its trims of the Kosmos components, how its pages read the tokens) is in [Dashboard](#dashboard-whisper_web) at the end. The desktop windows keep their own tokens, glass and per-window rules in `src/renderer/DESIGN.md`.
+The shared parts come first. What only the dashboard decides (its tokens, its trims of the Kosmos components, how its pages read the tokens) is in [Dashboard](#dashboard-whisper_web), and what only the desktop windows decide (their tokens, the glass, the reset and each window's parts) in [Desktop](#desktop-srcrenderer), at the end.
 
 ## Overview
 
@@ -314,3 +314,79 @@ The dashboard's own parts on top of them: `components/layout/app-sidebar` (built
 - Don't redefine a Kosmos name in `theme.css` or `globals.css`, and don't edit the preset copy.
 - Don't add colors outside the tokens above.
 - Don't change a token without checking the dashboard screenshots, in light and dark (`.scratch/dashboard-review/screens/run.sh`).
+
+## Desktop (`src/renderer`)
+
+The look of the Electron windows: the header bar, Ask, Listen (transcript and summary), Settings, the Plan menu, the Screenshot view, the permission setup and the recovery toast. One dark look, no light mode: every window's `<html>` carries `.dark`.
+
+### Tokens
+
+**Kosmos owns every name it has.** The windows load `@whisper/ui/styles/kosmos.css` through `src/renderer/styles/tailwind.css`, so `--background`, `--foreground`, `--border`, `--radius-lg`, `--text-body`, the durations and the default transition hold Soft's dark values. `src/renderer/styles/theme.css` holds only Whisper's own values, the few Kosmos has no name for, in Kosmos's naming style; two of its names win over Kosmos's on purpose: `--font-sans` (the system font) and `--font-mono` (Geist Mono). `styles/theme-reset.css` clears Tailwind's own namespaces before Kosmos loads, and `tailwind.css` names every theme token for Tailwind (`border-white-a15`, `rounded-window`, `font-mono`). Components never write a value themselves. To change a look, change the theme file, then this section in the same change; `tests/unit/renderer/theme.test.ts` checks that this section records every token.
+
+**The base styles.** The header, Settings, the Plan menu, Screenshot and the recovery toast import Tailwind's preflight in their own `.css` (border-box, no margins, bare buttons and headings). Ask and Listen do not: they set only `margin`, `padding` and a border-box `#root` in their own `.css`, and Kosmos's parts there are drawn content-box with the browser's own button padding. Preflight there would move them (the copy icon, the preset menu's rows, the empty summary), so a shared preflight in `tailwind.css` waits for the owner to approve those screenshots. Beyond that, a window's `.css` keeps only its page styles (`html`, `body`, `#root`) and its animations.
+
+| Token             | Value                                                                                                                 | Used for                              |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `--white-a15`     | `rgba(255, 255, 255, 0.15)`                                                                                           | the header's Listen button ring       |
+| `--radius-window` | `7px`                                                                                                                 | the Plan and Screenshot window root   |
+| `--font-sans`     | `system-ui, -apple-system, sans-serif`                                                                                | every window                          |
+| `--font-mono`     | `"Geist Mono Variable", ui-monospace, monospace`                                                                      | code and inline code in Ask's answers |
+| `--font-system`   | `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell, 'Helvetica Neue', sans-serif` | the page font of Plan and Screenshot  |
+
+Text takes Kosmos's sizes (`--text-caption`, `--text-small`, `--text-body`); Geist Mono is bundled from `@fontsource-variable/geist-mono`. Spacing is Tailwind's 4px scale (any quarter step allowed), so spacing, weights and line heights are not tokens. Windows are small and dense: 8 to 16px of padding, 4 to 12px gaps; each is its own Electron window, sized by main.
+
+### Glass
+
+The window shells draw one glass, from `packages/ui/styles/glass.css`, imported by `tailwind.css` after Kosmos. A shell opts in with `data-glass="shell"` (header, Ask, Listen, Screenshot) or `data-glass="solid"` (Settings, the Plan menu, the recovery toast: more solid, since they hold controls). The rules are unlayered, so they win over a utility on the same element. Electron's `backdrop-filter` blurs only what the page itself draws, not the desktop behind the window.
+
+| Variable                | Value                                              | Used for                                                              |
+| ----------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
+| `--glass-transparency`  | `55`                                               | the one input: 0 (solid) to 100 (most see-through), from Settings     |
+| `--glass-shell-opacity` | `calc(100% - var(--glass-transparency) * 9% / 11)` | 55% at the default, 100% at 0, about 18% at 100                       |
+| `--glass-solid-opacity` | `calc(100% - var(--glass-transparency) * 3% / 11)` | 85% at the default, 100% at 0, about 73% at 100                       |
+| `--glass-blur`          | `blur(20px) saturate(1.4)`                         | every shell, at every transparency                                    |
+| `--glass-edge`          | `rgb(255 255 255 / 0.4)`                           | the 1px border of every shell (a real border, so layouts do not move) |
+| `--glass-shadow`        | `0 20px 50px rgb(0 0 0 / 0.45)`                    | every shell                                                           |
+
+The fill is `color-mix(in oklab, var(--background) <level opacity>, transparent)`, so it follows the preset's page color. The Transparency slider in Settings (0 to 100, step 5) saves the value in main, and `mountWindow` (`shared/glass-transparency.ts`) sets `--glass-transparency` on each window's `<html>` from it, at start and on every `settings:transparency-changed`; nothing else changes. Inside a window, raised things use Kosmos's surfaces (`Card`, `--muted`) and its `--border` edge.
+
+### Shapes
+
+The header bar and its buttons are full pills (`rounded-full`). Ask, Listen, Settings, the Plan menu, the recovery toast and Screenshot take Kosmos's `rounded-2xl`, the permission setup `rounded-3xl`; controls take Kosmos's radii. `--radius-window` is Whisper's own.
+
+### Motion
+
+A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. Kosmos components use Kosmos's durations. Loops (spinners, pulses, the audio wave, typing dots) and the recovery toast's fade have their own durations; animation delays (the typing-dot offsets, the header's sound bars) stay in the component as choreography, like spacing. Playwright's screenshots stop animations.
+
+| Token                          | Value         | Used for                                                     |
+| ------------------------------ | ------------- | ------------------------------------------------------------ |
+| `--animation-duration-toast`   | `0.3s`        | the recovery toast's fade in and out (`FADE_OUT_MS` in step) |
+| `--animation-duration-spin`    | `1s`          | spinners (loop, `animate-spin`)                              |
+| `--animation-duration-wave`    | `1.2s`        | the Listen audio wave (loop)                                 |
+| `--animation-duration-bounce`  | `1.4s`        | typing dots (loop)                                           |
+| `--animation-duration-breathe` | `2s`          | the toast dot's pulse (loop)                                 |
+| `--animation-duration-ripple`  | `2.5s`        | ripple rings (loop)                                          |
+| `--ease-css-out`               | `ease-out`    | the CSS keyword `ease-out`: entrances                        |
+| `--ease-css-in-out`            | `ease-in-out` | the CSS keyword `ease-in-out`: loops                         |
+| `--ease-linear`                | `linear`      | spinners                                                     |
+
+### Components
+
+- **Header bar:** a shell-glass pill holding Kosmos `Button`s: the plan as a small primary, Listen and Done as small secondaries, the rest ghost, all round; shortcuts as Kosmos `Kbd` keycaps. The Move handle and the sign-in's Reset login sit in their own round shell glass. Hover hints stay native `title`s: the 50px window cannot draw a Kosmos `Tooltip` outside itself. Whisper's own icons live in `header/header-icons.tsx`, with the Whisper logo.
+- **Ask:** shell glass: `button`s in the header ("New chat", copy, close), the question in `assistant-message`'s user bubble, the answer in `assistant-message` headed "Whisper" around the shared markdown component (`src/renderer/shared/markdown`, styled in `ask/ask.css` from Kosmos tokens: code blocks on `--muted` in `--font-mono`, not highlighted), the question box in `prompt-composer` (its footer holds the model chip, Use Screen and, once a chat is open, the Context ring: Ask's own `ask/context-ring.tsx`, drawn like Kosmos `usage-meter`'s ring, in `--muted-foreground`, `--warning` from 80%, in a ghost icon `button` whose `tooltip` says how much of the context is used), errors in `alert`.
+- **Listen:** shell glass: the preset picker is a `select` ("Analysis preset"), the bar's toggle and copy are `button`s; the transcript puts "me" in `--primary` bubbles on the right and "them" in `--secondary` bubbles on the left; the summary's lines are `--text-small`, its actions `item` buttons; errors in `alert`.
+- **Settings:** a solid-glass panel of Kosmos parts: `Separator`s between sections, the Credits `Meter` with a primary Buy Credits `Button`, the AI picker (the Effort `SegmentedControl` says "Medium", and "Medium is recommended" sits beside the Effort label, so the 240px column holds every option on one line), the Stealth and Error reports `Switch` rows, the shortcuts as `Kbd` keycaps, the displays as `Button`s with a blue "Current" `Badge`, and small secondary `Button`s for the actions. Whisper's Stealth icon stays.
+- **Plan menu:** a solid-glass panel: the Credits `Meter` (amber from 80%, red when empty) and small `Button`s for Upgrade and Buy Credits, which show a spinner and "Processing…" until the browser has the link.
+- **Screenshot view:** a shell-glass panel; the image sits inside with Kosmos's `rounded-md` and `shadow-card`.
+- **Permission setup:** a shell-glass panel with the Whisper logo; each permission is a Kosmos `Card` with a `StatusIcon` (not asked, requesting, granted, denied) and a secondary `Button`; the commands are one `Card` of `Kbd` rows; Back and Next/Continue are large secondary and primary buttons; the close × has a Kosmos `Tooltip`. It fades between its two steps with Kosmos's `duration-fast`.
+- **Recovery toast:** a solid-glass panel in Kosmos's toast layout: a pulsing `bg-warning` dot, the title and subtitle, a ghost × `Button`, and small Resume (secondary, a `StatusIcon` spinner while it resumes) and Finalize (ghost) `Button`s.
+
+### Do's and Don'ts
+
+- Do read every value from Kosmos's names or from `src/renderer/styles/theme.css` with `var(--name)`.
+- Do give a window's outer shell `data-glass="shell"` or `data-glass="solid"`, and no background, border, shadow or blur of its own.
+- Do add a theme token (in Kosmos's naming style) only when no Kosmos name fits, in `theme.css`, `tailwind.css` and this section in the same change.
+- Do build a window from Kosmos components where one fits, added with the shadcn CLI into `packages/ui` (`packages/ui/components.json`; the registry is the local Kosmos checkout, served at `http://localhost:3000/r/{name}.json` by `pnpm dev` in `kosmos/kosmos-ui`, or by any static server on `public/r` after `pnpm registry:build`). A look Kosmos cannot give through values is the window's own component, in the window's folder, styled from the same tokens.
+- Don't write a hex, `rgb()`, `rgba()`, shadow, radius, font size or duration in a component's CSS, nor in a Tailwind class (`bg-[#111]`, `rounded-[10px]`, `text-[13px]`, `duration-300`). SVG attributes such as `stroke="white"` and colors inside a `url(data:...)` image cannot read variables, so they stay.
+- Don't write a reset by hand: a window takes Tailwind's preflight, or keeps its own base as Ask and Listen do.
+- Don't change a theme value without checking the window screenshots.

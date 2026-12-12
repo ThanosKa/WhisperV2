@@ -32,6 +32,7 @@ const AI = {
 };
 
 const ANSWERS = {
+  "settings.getTransparency": 55,
   "settings.getCredits": { balance: 1200, grants: [] },
   "settings.getAi": AI,
 };

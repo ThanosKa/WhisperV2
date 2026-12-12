@@ -35,13 +35,18 @@ describe("the model list", () => {
 });
 
 describe("the effort list", () => {
-  test("uses the contract's labels and warns only on Max", () => {
+  test("uses the contract's labels without the Recommended note, marks Medium as recommended and warns only on Max", () => {
     expect(EFFORT_OPTIONS).toEqual([
-      { effort: "low", label: "Low", warning: null },
-      { effort: "medium", label: "Medium (Recommended)", warning: null },
-      { effort: "high", label: "High", warning: null },
-      { effort: "xhigh", label: "Extra", warning: null },
-      { effort: "max", label: "Max", warning: "Max uses far more Credits." },
+      { effort: "low", label: "Low", recommended: false, warning: null },
+      { effort: "medium", label: "Medium", recommended: true, warning: null },
+      { effort: "high", label: "High", recommended: false, warning: null },
+      { effort: "xhigh", label: "Extra", recommended: false, warning: null },
+      {
+        effort: "max",
+        label: "Max",
+        recommended: false,
+        warning: "Max uses far more Credits.",
+      },
     ]);
   });
 });

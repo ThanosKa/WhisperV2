@@ -194,7 +194,7 @@ for (const state of STATES) {
     const page = await browser.newPage({ viewport: state.size, deviceScaleFactor: large ? 1 : 2, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.addInitScript(fakeApi, { "settings.getCredits": CREDITS, "listen.isWindowVisible": false, "listen.getStrandedSession": null, ...state.answers });
+    await page.addInitScript(fakeApi, { "settings.getTransparency": 55, "settings.getCredits": CREDITS, "listen.isWindowVisible": false, "listen.getStrandedSession": null, ...state.answers });
     await page.goto(`${base}/header/index.html`);
     await page.addStyleTag({ content: `html { ${background} }` });
     await page.waitForTimeout(400);

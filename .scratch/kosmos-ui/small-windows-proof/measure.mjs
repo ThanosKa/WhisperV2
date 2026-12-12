@@ -197,7 +197,7 @@ for (const state of STATES) {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const answers = state.window === "settings" ? { ...SETTINGS_ANSWERS, ...state.answers } : (state.answers ?? {});
-    await page.addInitScript(fakeApi, answers);
+    await page.addInitScript(fakeApi, { "settings.getTransparency": 55, ...answers });
     await page.goto(`${base}/${state.window}/index.html`);
     await page.addStyleTag({ content: `html { ${background} }` });
     await page.waitForTimeout(400);

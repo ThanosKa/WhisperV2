@@ -4,8 +4,6 @@
 /* The page: transparent, fills the window, no scroll. */
 html,
 body {
-  margin: 0;
-  padding: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -25,9 +23,9 @@ body {
 
 /* The toast's own motion: `animate-toast-in`, `animate-toast-out`, `animate-status-pulse` */
 @theme {
-  --animate-toast-in: toast-slide-in-up var(--transition-duration-old-slow)
+  --animate-toast-in: toast-slide-in-up var(--animation-duration-toast)
     var(--ease-css-out);
-  --animate-toast-out: toast-fade-out var(--transition-duration-old-slow)
+  --animate-toast-out: toast-fade-out var(--animation-duration-toast)
     var(--ease-css-out) forwards;
   --animate-status-pulse: toast-status-pulse var(--animation-duration-breathe)
     var(--ease-css-in-out) infinite;

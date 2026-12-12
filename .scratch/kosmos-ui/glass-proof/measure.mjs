@@ -26,6 +26,7 @@ const USER = {
 
 // What every window.api call answers unless a window says otherwise.
 const COMMON_ANSWERS = {
+  "settings.getTransparency": 55,
   "settings.getCredits": { balance: 1200, grants: [{ source: "free", remaining: 1200, expiresAt: null }] },
   "listen.getAnalysisPreset": { presetId: null },
   "listen.listAnalysisPresets": [],

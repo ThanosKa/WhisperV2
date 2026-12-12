@@ -5,6 +5,7 @@ import {
   type CaptureMedia,
   type CapturePlatform,
 } from "@/renderer/audio/capture";
+import { log } from "@/renderer/audio/log";
 
 class FakeTrack {
   stopped = false;
@@ -182,6 +183,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -290,24 +292,56 @@ describe("macOS", () => {
     expect(world.macosStops).toBe(1);
   });
 
-  test("sends the microphone unchanged until system audio arrives, then echo-cancelled, always in 100 ms chunks", async () => {
+  test("sends the microphone unchanged until system audio arrives, then holds each 100 ms chunk until the system audio it is cancelled against has arrived", async () => {
     await capture("macos").start();
     const mic = world.micStreams[0];
+    const tenthOfSecond = () => {
+      emit({ stream: mic, samples: constant({ length: 1600, value: 0.5 }) });
+      world.listeners.get("audio:system-audio-data")?.({
+        data: halfScaleChunk(),
+      });
+    };
 
-    emit({ stream: mic, samples: constant({ length: 1600, value: 0.5 }) });
+    tenthOfSecond();
+    tenthOfSecond();
+    tenthOfSecond();
+    await settle();
+    expect(world.sentMic).toEqual([
+      { data: halfScaleChunk(), mimeType: "audio/pcm;rate=16000" },
+    ]);
+
+    tenthOfSecond();
+    await settle();
+    expect(world.sentMic).toHaveLength(2);
+    expect(world.sentMic[1]).not.toEqual(world.sentMic[0]);
+    expect(decodedBytes(world.sentMic[1])).toBe(3200);
+    expect(world.sentSystem).toEqual([]);
+  });
+
+  test("logs once per stretch without system audio, not once per chunk", async () => {
+    const info = vi.spyOn(log, "info").mockImplementation(() => {});
+    await capture("macos").start();
+    const mic = world.micStreams[0];
+    const noSystemAudio = () =>
+      info.mock.calls.filter(([line]) =>
+        line.message.startsWith("No system audio"),
+      ).length;
+    const micOnly = (chunks: number) => {
+      for (let chunk = 0; chunk < chunks; chunk++)
+        emit({ stream: mic, samples: constant({ length: 1600, value: 0 }) });
+    };
+
+    micOnly(10);
+    expect(noSystemAudio()).toBe(1);
+
     world.listeners.get("audio:system-audio-data")?.({
       data: halfScaleChunk(),
     });
-    emit({ stream: mic, samples: constant({ length: 1600, value: 0.5 }) });
-    await settle();
+    micOnly(1);
+    expect(noSystemAudio()).toBe(1);
 
-    expect(world.sentMic).toHaveLength(2);
-    expect(world.sentMic[0]).toEqual({
-      data: halfScaleChunk(),
-      mimeType: "audio/pcm;rate=16000",
-    });
-    expect(decodedBytes(world.sentMic[1])).toBe(3200);
-    expect(world.sentSystem).toEqual([]);
+    micOnly(10);
+    expect(noSystemAudio()).toBe(2);
   });
 
   test("Stop while main is asked whether Listen is on starts no SystemAudioDump", async () => {

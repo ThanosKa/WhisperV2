@@ -18,7 +18,6 @@ import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import { AskHeader } from "./ask-header";
 import {
   askHeader,
-  askQuestion,
   askReducer,
   askStatus,
   choiceLocked,
@@ -310,7 +309,6 @@ export function AskWindow() {
         <AskHeader
           visible={showsResponse}
           header={askHeader({ state })}
-          question={askQuestion({ state })}
           copied={copied}
           onCopy={copyConversation}
           onNewChat={newChat}

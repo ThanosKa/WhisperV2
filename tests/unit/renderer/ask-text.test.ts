@@ -6,7 +6,6 @@ import {
   messageCopyText,
   screenshotLabel,
   sourceCards,
-  truncatedQuestion,
 } from "@/renderer/ask/ask-text";
 
 const SOURCES = [
@@ -67,15 +66,6 @@ describe("a message's copy button", () => {
 });
 
 describe("the labels", () => {
-  test("the header shows the question cut to 30 characters", () => {
-    expect(
-      truncatedQuestion({ question: "What does the fake server say?" }),
-    ).toBe("What does the fake server say?");
-    expect(
-      truncatedQuestion({ question: "What does the fake server say today?" }),
-    ).toBe("What does the fake server say ...");
-  });
-
   test("the screenshot label gives the date and time it was taken", () => {
     expect(
       screenshotLabel({ timestamp: new Date(2026, 10, 29, 14, 5).getTime() }),

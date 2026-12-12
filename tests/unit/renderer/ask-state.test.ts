@@ -8,7 +8,6 @@ import type {
 } from "@/shared/ask-thread";
 import {
   askHeader,
-  askQuestion,
   askReducer,
   askStatus,
   choiceLocked,
@@ -122,7 +121,6 @@ describe("the question in the thread", () => {
         failure: null,
       },
     ]);
-    expect(askQuestion({ state })).toBe("What is due today?");
   });
 
   test("main sending the same thread again adds nothing", () => {

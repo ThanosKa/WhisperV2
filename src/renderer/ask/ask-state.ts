@@ -198,10 +198,6 @@ export function closesOnEscape({ state }: { state: AskView }): boolean {
   return !hasResponse({ state });
 }
 
-export function askQuestion({ state }: { state: AskView }): string {
-  return state.turns.at(-1)?.turn.question ?? "";
-}
-
 const waitsForText = (answer: AskAnswer | undefined): boolean =>
   answer?.kind === "waiting" ||
   (answer?.kind === "streaming" && answer.text === "");

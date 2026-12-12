@@ -46,14 +46,6 @@ export function messageCopyText({
     : null;
 }
 
-const QUESTION_LABEL_LENGTH = 30;
-
-export function truncatedQuestion({ question }: { question: string }): string {
-  return question.length <= QUESTION_LABEL_LENGTH
-    ? question
-    : `${question.substring(0, QUESTION_LABEL_LENGTH)}...`;
-}
-
 export function screenshotLabel({ timestamp }: { timestamp: number }): string {
   const taken = new Date(timestamp);
   const date = taken.toLocaleDateString("en-US", {

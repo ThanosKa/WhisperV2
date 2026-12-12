@@ -1,15 +1,12 @@
 import { Brain, Plus, Sparkles, X } from "lucide-react";
-import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
 import { Shimmer } from "@whisper/ui/components/shimmer";
 import { CopyGlyph } from "@/renderer/shared/copy-glyph";
 import type { AskHeader as AskHeaderState } from "./ask-state";
-import { truncatedQuestion } from "./ask-text";
 
 export function AskHeader({
   visible,
   header,
-  question,
   copied,
   onCopy,
   onNewChat,
@@ -17,7 +14,6 @@ export function AskHeader({
 }: {
   visible: boolean;
   header: AskHeaderState;
-  question: string;
   copied: boolean;
   onCopy: () => void;
   onNewChat: () => void;
@@ -37,11 +33,6 @@ export function AskHeader({
         )}
       </span>
       <span className="min-w-0 flex-1" />
-      {question !== "" && (
-        <Badge variant="secondary" className="max-w-65 min-w-0">
-          {truncatedQuestion({ question })}
-        </Badge>
-      )}
       <div className="flex shrink-0 items-center gap-0.5">
         <Button
           variant="ghost"

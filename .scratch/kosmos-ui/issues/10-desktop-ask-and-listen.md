@@ -1,6 +1,6 @@
 # 10: Ask and Listen
 
-Status: open
+Status: claimed
 Type: task
 **Model:** Opus (the two windows used during a call, where streaming answers and live transcript must stay smooth)
 Blocked by: 08
@@ -18,3 +18,5 @@ Blocked by: 08
 - The owner runs the ask and listen screenshot tests alone and approves the new images.
 
 ## Comments
+
+- Built on `feat/kosmos-desktop-ask-listen`. Ask: `prompt-composer`, `assistant-message` ("Whisper", no model name, no thumbs), header `button`s with a visible New chat. Listen: chat bubbles (me right, them left), `select` presets whose list scrolls inside 400x250, summary on `button variant="item"` and tokens. `failure-notice` is a Kosmos `alert`; the markdown CSS reads Kosmos tokens. Panel skipped: the catalog draws none around the summary. Proof: `.scratch/kosmos-ui/ask-listen-proof/` (`shoot.mjs`, `page.mjs`, `shots/index.html`). Waiting on the owner's run of the ask and listen screenshot tests.

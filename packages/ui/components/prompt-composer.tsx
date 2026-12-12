@@ -86,7 +86,7 @@ function PromptComposer({
         }}
         onKeyDown={handleKeyDown}
         className={cn(
-          "m-0 flex w-full min-w-0 flex-col gap-1.5 rounded-2xl border border-transparent bg-secondary p-1.5 shadow-field transition-[box-shadow]",
+          "m-0 box-border flex w-full min-w-0 flex-col gap-1.5 rounded-2xl border border-transparent bg-secondary p-1.5 shadow-field transition-[box-shadow]",
           "has-[textarea:focus-visible]:outline-1 has-[textarea:focus-visible]:outline-offset-0 has-[textarea:focus-visible]:outline-transparent has-[textarea:focus-visible]:ring-offset-1 has-[textarea:focus-visible]:ring-offset-ring has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-ring/20",
           "data-disabled:opacity-50 data-disabled:**:data-disabled:opacity-100",
           className,

@@ -319,7 +319,7 @@ export function AskWindow() {
         <ScrollArea
           viewportRef={thread}
           className={showsResponse ? "min-h-0 flex-1" : "hidden"}
-          viewportClassName="max-h-125"
+          viewportClassName="max-h-112.5"
           onScrollCapture={trackScroll}
         >
           <div className="flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text">

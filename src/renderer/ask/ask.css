@@ -85,6 +85,7 @@ body {
 }
 
 .msg-content .code-chrome {
+  position: relative;
   margin: --spacing(2) 0;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -93,11 +94,9 @@ body {
 }
 
 .msg-content .code-bar {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  padding: --spacing(1) --spacing(1.5);
-  border-bottom: 1px solid var(--border);
+  position: absolute;
+  top: --spacing(1.5);
+  right: --spacing(1.5);
 }
 
 .msg-content .code-copy {
@@ -124,7 +123,7 @@ body {
 
 .msg-content .code-chrome pre {
   margin: 0;
-  padding: --spacing(3);
+  padding: --spacing(3) --spacing(16) --spacing(3) --spacing(3);
   overflow-x: auto;
   white-space: pre;
   overflow-wrap: normal;
@@ -175,13 +174,13 @@ body {
 
 .msg-content .table-wrapper {
   position: relative;
-  margin: --spacing(8) 0 --spacing(2);
+  margin: --spacing(6) 0 --spacing(2);
   width: 100%;
 }
 
 .msg-content .table-copy {
   position: absolute;
-  top: --spacing(-7);
+  top: --spacing(-6);
   right: 0;
   z-index: 10;
   padding: --spacing(0.5) --spacing(2);

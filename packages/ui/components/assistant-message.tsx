@@ -200,20 +200,22 @@ function AssistantMessage({
         data-role="user"
         className={cn("group/message flex flex-col items-end gap-1", className)}
       >
-        <div
-          ref={bodyRef}
-          className="max-w-[80%] rounded-2xl border border-transparent bg-secondary px-3 py-2 text-body wrap-break-word whitespace-pre-wrap text-secondary-foreground shadow-control"
-        >
-          {children}
+        <div className="flex w-full items-center justify-end gap-1">
+          {copyText ? (
+            <TooltipProvider>
+              <div className={cn("flex shrink-0 items-center", hoverOnly)}>
+                <CopyAction copyText={copyText} label="Copy message" />
+              </div>
+            </TooltipProvider>
+          ) : null}
+          <div
+            ref={bodyRef}
+            className="box-border max-w-[80%] rounded-2xl border border-transparent bg-secondary px-3 py-2 text-body wrap-break-word whitespace-pre-wrap text-secondary-foreground shadow-control"
+          >
+            {children}
+          </div>
         </div>
         {footer}
-        {copyText ? (
-          <TooltipProvider>
-            <div className={cn("-me-1.5 flex items-center", hoverOnly)}>
-              <CopyAction copyText={copyText} label="Copy message" />
-            </div>
-          </TooltipProvider>
-        ) : null}
       </article>
     );
   }

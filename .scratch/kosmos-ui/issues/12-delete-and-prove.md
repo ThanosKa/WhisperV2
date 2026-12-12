@@ -3,7 +3,7 @@
 Status: open
 Type: task
 **Model:** Sonnet (follows the spec's delete list, and the owner runs the screenshots)
-Blocked by: 07, 09, 10, 11
+Blocked by: 07, 09, 10, 11, 13, 14
 
 ## What to build
 

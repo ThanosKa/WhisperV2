@@ -65,7 +65,7 @@ export function SignInBar({ startLogin }: { startLogin: boolean }) {
   return (
     <>
       <div className="flex p-0.5">
-        <div data-glass="shell" className={cn(CAPSULE, "px-2.5")}>
+        <div data-glass className={cn(CAPSULE, "px-2.5")}>
           <Button
             variant="ghost"
             size="sm"
@@ -89,7 +89,7 @@ export function SignInBar({ startLogin }: { startLogin: boolean }) {
         </div>
       </div>
       {refreshShown && (
-        <div data-glass="shell" className={ROUND_GLASS}>
+        <div data-glass className={ROUND_GLASS}>
           <Button
             variant="ghost"
             size="icon-sm"

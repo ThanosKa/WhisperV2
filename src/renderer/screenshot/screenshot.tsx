@@ -13,7 +13,7 @@ export function Screenshot() {
 
   return (
     <div
-      data-glass="shell"
+      data-glass
       className={CONTAINER}
       onMouseEnter={() => window.api.screenshot.cancelHide()}
       onMouseLeave={() => window.api.screenshot.hide()}

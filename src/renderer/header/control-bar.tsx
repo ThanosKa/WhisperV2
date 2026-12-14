@@ -143,11 +143,11 @@ export function ControlBar() {
 
   return (
     <div className="flex p-0.5">
-      <div data-glass="shell" className={cn(CAPSULE, "gap-1 ps-2.5 pe-1.5")}>
+      <div data-glass className={cn(CAPSULE, "gap-1 ps-2.5 pe-1.5")}>
         <Button
-          variant="primary"
+          variant="secondary"
           size="sm"
-          className="rounded-full me-1 px-3 font-semibold"
+          className="rounded-full me-1 px-3 font-semibold text-accent-text"
           onMouseEnter={() => window.api.plan.setVisible({ visible: true })}
           onMouseLeave={() => window.api.plan.setVisible({ visible: false })}
           onClick={openPricing}
@@ -313,7 +313,7 @@ export function DragHandle() {
   };
 
   return (
-    <div data-glass="shell" className={ROUND_GLASS}>
+    <div data-glass className={ROUND_GLASS}>
       <Button
         variant="ghost"
         size="icon-sm"

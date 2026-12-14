@@ -161,7 +161,7 @@ export function Settings() {
 
   if (loading) {
     return (
-      <div data-glass="solid" className={CONTAINER}>
+      <div data-glass className={CONTAINER}>
         <div className="flex items-center justify-center gap-2 p-5 text-caption text-muted-foreground">
           <StatusIcon status="running" className="size-3" />
           <span>Loading…</span>
@@ -172,7 +172,7 @@ export function Settings() {
 
   return (
     <div
-      data-glass="solid"
+      data-glass
       className={CONTAINER}
       onMouseEnter={() => {
         window.api.settings.show();
@@ -210,9 +210,7 @@ export function Settings() {
           </>
         )}
 
-      <div
-        className={`flex items-center gap-2 py-2 transition-opacity ${contentProtection ? "" : "opacity-50"}`}
-      >
+      <div className="flex items-center gap-2 py-2">
         <StealthIcon className="size-4 shrink-0" />
         <span className="flex-1 text-caption font-medium">Stealth Mode</span>
         <Switch

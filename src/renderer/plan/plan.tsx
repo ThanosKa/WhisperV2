@@ -41,7 +41,7 @@ export function Plan() {
 
   return (
     <div
-      data-glass="solid"
+      data-glass
       className="flex h-full min-h-15 w-full flex-col overflow-hidden rounded-2xl px-4 py-3 font-sans text-foreground"
       onMouseEnter={() => window.api.plan.cancelHide()}
       onMouseLeave={() => window.api.plan.hide()}

@@ -38,7 +38,7 @@ export function RecoveryToast() {
 
   return (
     <div
-      data-glass="solid"
+      data-glass
       className={`flex h-full w-full flex-col justify-between rounded-2xl p-4 font-sans text-foreground ${fadingOut ? "animate-toast-out" : "animate-toast-in"}`}
     >
       {fadingOut && (

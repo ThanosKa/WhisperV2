@@ -57,7 +57,7 @@ export function Markdown({ content, className }: MarkdownProps) {
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary underline underline-offset-2 transition-colors hover:text-primary/80"
+              className="text-accent-text underline underline-offset-2 transition-colors hover:text-accent-text/80"
             >
               {children}
             </a>

@@ -38,7 +38,7 @@ body {
   --animate-audio-wave: audio-wave var(--animation-duration-wave)
     var(--ease-css-in-out) infinite;
   --animate-listen-ripple: listen-ripple var(--animation-duration-ripple)
-    infinite var(--ease-css-out);
+    infinite var(--ease-css-out) backwards;
   /* Sign-in: the three dots while the browser sign-in is pending */
   --animate-login-pulse: login-pulse var(--animation-duration-bounce) infinite
     var(--ease-css-in-out) both;
@@ -63,22 +63,16 @@ body {
 
   @keyframes listen-ripple {
     0% {
-      width: --spacing(1);
-      height: --spacing(1);
+      transform: scale(0.11);
       opacity: 1;
-      border-width: 1.5px;
     }
     70% {
-      width: --spacing(6);
-      height: --spacing(6);
+      transform: scale(0.67);
       opacity: 0.6;
-      border-width: 1px;
     }
     100% {
-      width: --spacing(9);
-      height: --spacing(9);
+      transform: scale(1);
       opacity: 0;
-      border-width: 0.5px;
     }
   }
 

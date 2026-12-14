@@ -58,3 +58,28 @@ body {
     }
   }
 }
+
+/* Reduced motion: the toast fades in and out in place, with no slide or shrink */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --animate-toast-in: toast-fade-in var(--animation-duration-toast)
+      var(--ease-css-out);
+    --animate-toast-out: toast-fade-away var(--animation-duration-toast)
+      var(--ease-css-out) forwards;
+  }
+
+  @keyframes toast-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes toast-fade-away {
+    to {
+      opacity: 0;
+    }
+  }
+}

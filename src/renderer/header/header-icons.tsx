@@ -56,7 +56,9 @@ export const SoundBarsIcon = ({
       <path
         key={d}
         d={d}
-        className={animated ? "origin-center animate-audio-wave" : undefined}
+        className={
+          animated ? "origin-center motion-safe:animate-audio-wave" : undefined
+        }
         style={
           animated ? { animationDelay: `${-0.2 * (index + 1)}s` } : undefined
         }

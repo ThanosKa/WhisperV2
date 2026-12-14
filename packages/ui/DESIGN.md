@@ -363,6 +363,7 @@ A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. 
 | `--animation-duration-wave`    | `1.2s`        | the Listen audio wave (loop)                                 |
 | `--animation-duration-bounce`  | `1.4s`        | typing dots (loop)                                           |
 | `--animation-duration-breathe` | `2s`          | the toast dot's pulse (loop)                                 |
+| `--animation-duration-pulse`   | `2s`          | the loading pulse and reduced-motion fallback (loop)         |
 | `--animation-duration-ripple`  | `2.5s`        | ripple rings (loop)                                          |
 | `--ease-css-out`               | `ease-out`    | the CSS keyword `ease-out`: entrances                        |
 | `--ease-css-in-out`            | `ease-in-out` | the CSS keyword `ease-in-out`: loops                         |

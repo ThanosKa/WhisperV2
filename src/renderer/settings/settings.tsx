@@ -325,7 +325,7 @@ export function Settings() {
                   {THINKING_DOT_DELAYS_S.map((delay) => (
                     <span
                       key={delay}
-                      className="size-1 animate-thinking-pulse rounded-full bg-muted-foreground"
+                      className="size-1 rounded-full bg-muted-foreground motion-safe:animate-thinking-pulse motion-reduce:animate-pulse"
                       style={{ animationDelay: `${delay}s` }}
                     />
                   ))}

@@ -55,6 +55,18 @@
   }
 }
 
+/* The loading pulse and the reduced-motion fallback: `animate-pulse` */
+@theme {
+  --animate-pulse: pulse var(--animation-duration-pulse) var(--ease-css-in-out)
+    infinite;
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
 @theme inline reference {
   /* Colors: `border-white-a15` */
   --color-white-a15: var(--white-a15);

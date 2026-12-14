@@ -44,6 +44,16 @@
     color-scheme: dark;
   }
 
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
   body {
     @apply bg-background text-foreground font-sans;
     letter-spacing: -0.03em;

@@ -13,6 +13,8 @@ import { ResetAfter } from "@/renderer/shared/reset-after";
 import { CopyGlyph } from "@/renderer/shared/copy-glyph";
 import { speakerSide, type SttMessage } from "./transcript-state";
 
+const ENTER = "motion-safe:animate-reveal-fade";
+
 const BUBBLE =
   "group relative box-border max-w-[80%] cursor-text rounded-xl py-2 ps-3 pe-9 text-small wrap-break-word select-text";
 
@@ -35,7 +37,7 @@ function MessageBubble({ message }: { message: SttMessage }) {
   };
 
   return (
-    <div data-speaker={side} className={cn(BUBBLE, BUBBLE_SIDE[side])}>
+    <div data-speaker={side} className={cn(BUBBLE, BUBBLE_SIDE[side], ENTER)}>
       {copied && (
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}

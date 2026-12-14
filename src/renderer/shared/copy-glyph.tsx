@@ -15,11 +15,13 @@ export function CopyGlyph({
       aria-hidden
       className={cn("relative grid place-items-center", className)}
     >
-      <Copy className={cn(ICON, copied && "scale-50 opacity-0")} />
+      <Copy className={cn(ICON, copied && "opacity-0 motion-safe:scale-50")} />
       <Check
         className={cn(
           ICON,
-          copied ? "scale-100 opacity-100" : "scale-50 opacity-0",
+          copied
+            ? "opacity-100 motion-safe:scale-100"
+            : "opacity-0 motion-safe:scale-50",
         )}
       />
     </span>

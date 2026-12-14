@@ -255,7 +255,7 @@ function ListenIcon({
         {RIPPLE_DELAYS_S.map((delay) => (
           <span
             key={delay}
-            className="absolute animate-listen-ripple rounded-full border-2 border-foreground"
+            className="absolute size-9 rounded-full border-2 border-foreground motion-safe:animate-listen-ripple motion-reduce:scale-67 motion-reduce:animate-pulse"
             style={{ animationDelay: `${delay}s` }}
           />
         ))}

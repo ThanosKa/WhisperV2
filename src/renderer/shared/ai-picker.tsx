@@ -21,7 +21,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@whisper/ui/components/segmented-control";
-import { AlertTriangle, ChevronDown, Lock } from "lucide-react";
+import { AlertTriangle, ChevronDown, Lock, RotateCw } from "lucide-react";
 import { useState, type SVGProps } from "react";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
 import { BusyButton } from "@/renderer/shared/busy-button";
@@ -54,6 +54,7 @@ import {
 export type AiPicker = {
   state: PickerState;
   choose: (choice: Partial<AiChoice>) => void;
+  retry: () => void;
 };
 
 export function useAiPicker({ use }: { use: AiUse }): AiPicker {
@@ -94,7 +95,12 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
       );
   };
 
-  return { state, choose };
+  const retry = () => {
+    setState(loadingPicker);
+    void load();
+  };
+
+  return { state, choose, retry };
 }
 
 export function AiChoiceButton({
@@ -153,8 +159,21 @@ export function AiChoiceMenu({
   locked: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { state, choose } = picker;
+  const { state, choose, retry } = picker;
   const choice = shownChoice({ state, use, chatChoice });
+  if (choice === undefined && state.kind === "failed")
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        title={`${askFailureNotice(state.code).text} Click to try again.`}
+        className="min-w-0 gap-1.5 font-sans text-muted-foreground"
+        onClick={retry}
+      >
+        <RotateCw aria-hidden className="size-3" />
+        Model unavailable
+      </Button>
+    );
   if (choice === undefined) return null;
   return (
     <DropdownMenu onOpenChange={onOpenChange}>

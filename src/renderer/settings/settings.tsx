@@ -10,11 +10,6 @@ import {
   AiChoicePanel,
   useAiPicker,
 } from "@/renderer/shared/ai-picker";
-import { BusyButton } from "@/renderer/shared/busy-button";
-import { CreditsMeter } from "@/renderer/shared/credits-meter";
-import { creditsUsage } from "@/renderer/shared/credits-usage";
-import { openBuyCreditsPage } from "@/renderer/shared/external-links";
-import { useCredits } from "@/renderer/shared/hooks/use-credits";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { DisplayList } from "@/shared/ipc-types";
@@ -62,7 +57,6 @@ export function Settings() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
   const [appVersion, setAppVersion] = useState<string | null>(null);
-  const credits = useCredits();
   const listenPicker = useAiPicker({ use: "listen" });
   const [listenPickerOpen, setListenPickerOpen] = useState(false);
 
@@ -193,25 +187,6 @@ export function Settings() {
         </p>
       </div>
       <Separator />
-
-      {account.kind === "signed-in" && (
-        <>
-          <div className="flex flex-col gap-1 py-2">
-            <CreditsMeter
-              usage={creditsUsage({ plan: account.plan, credits })}
-            />
-            <BusyButton
-              size="sm"
-              variant="primary"
-              className="mt-1 w-full"
-              action={openBuyCreditsPage}
-            >
-              Buy Credits
-            </BusyButton>
-          </div>
-          <Separator />
-        </>
-      )}
 
       {account.kind === "signed-in" &&
         listenPicker.state.kind !== "loading" && (

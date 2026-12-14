@@ -8,8 +8,8 @@
   --default-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
-@theme {
-  /* Code blocks in answers and summaries: dark in both modes. */
-  --color-code: #111827;
-  --color-code-foreground: #f3f4f6;
+@theme inline {
+  /* Code blocks in answers and summaries: the muted surface, as on the desktop. */
+  --color-code: var(--muted);
+  --color-code-foreground: var(--foreground);
 }

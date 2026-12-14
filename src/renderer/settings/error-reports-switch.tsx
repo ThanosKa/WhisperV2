@@ -22,9 +22,7 @@ export function ErrorReportsSwitch() {
 
   const on = enabled === true;
   return (
-    <div
-      className={`flex items-center gap-2 py-2 transition-opacity ${on ? "" : "opacity-50"}`}
-    >
+    <div className="flex items-center gap-2 py-2">
       <span className="flex flex-1 flex-col">
         <span className="text-caption font-medium">Send error reports</span>
         <span className="text-caption text-muted-foreground">

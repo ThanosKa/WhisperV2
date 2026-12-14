@@ -353,7 +353,7 @@ export function ListenWindow() {
       {copied && (
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}
-      <div ref={panel} data-glass="shell" className={PANEL}>
+      <div ref={panel} data-glass className={PANEL}>
         <div
           ref={topBar}
           className="relative z-1 box-border flex h-10 w-full shrink-0 items-center gap-1.5 border-b border-border ps-4 pe-1.5"

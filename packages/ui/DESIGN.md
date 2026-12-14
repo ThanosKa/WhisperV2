@@ -27,7 +27,6 @@ colors:
   error: "oklch(0.55 0.225 28.5)"
   success: "oklch(0.627 0.17 149.2)"
   warning: "oklch(0.65 0.157 58.3)"
-  code: "#111827"
   code-foreground: "#f3f4f6"
 
 typography:
@@ -139,13 +138,13 @@ The shared parts come first. What only the dashboard decides (its tokens, its tr
 
 ## Overview
 
-A cool gray page and white cards that float on deep, soft shadows under a 16px radius, with pills for tags, segments and the sidebar. Each surface reads as a soft cushion, like a notes app with rounded paper. Nothing competes with the user's own content (transcripts, answers, session summaries). The blue accent is close to the old Whisper blue. Color is rare: the primary button and links are blue, and red marks destructive actions.
+A cool gray page and white cards that float on deep, soft shadows under a 16px radius, with pills for tags, segments and the sidebar. Each surface reads as a soft cushion, like a notes app with rounded paper. Nothing competes with the user's own content (transcripts, answers, session summaries). The blue accent is close to the old Whisper blue. Color is rare: the primary button is a blue fill, links and blue text use Accent text (never the fill, `text-primary`), red (`text-destructive`) marks destructive actions and every error message.
 
 Whisper has two faces. The desktop windows float over a live call, always dark, as glass: a tint over a blurred view of the screen behind. The dashboard opens after the call to read sessions and change settings, and follows the system's light or dark setting. Both use the same Kosmos components and the same preset file, so a button looks the same in both.
 
 ## Colors
 
-- **Primary (`oklch(0.537 0.232 261.9)` light, `oklch(0.55 0.2 262)` dark).** The accent. Blue. It stays clear of every status color. It fills the one main button per view, switches, checkboxes, active states and your own lines in the transcript. **Accent text** is the same blue (`#0f5ef1`, `#6ea1ff` in dark) for links.
+- **Primary (`oklch(0.537 0.232 261.9)` light, `oklch(0.55 0.2 262)` dark).** The accent. Blue. It stays clear of every status color. It fills the one main button per view, switches, checkboxes and your own lines in the transcript; a toggle that is on takes it at 15%, not as a fill. **Accent text** is the same blue (`#0f5ef1`, `#6ea1ff` in dark) for links, blue text and blue icons: the fill as text (`text-primary`) is too dark to read on a dark surface.
 - **Neutral (`#f5f6f8` light, `#15171c` dark).** The page. On the desktop the dark page color is the glass tint.
 - **Surface (`#ffffff` light, `#1d2027` dark).** Cards and panels, and the secondary fill. Menus and popovers in dark are `#22262e`.
 - **On-surface (`#1c1f24` light, `#eceef2` dark).** Text.
@@ -154,7 +153,7 @@ Whisper has two faces. The desktop windows float over a live call, always dark, 
 - **Border (`#e8eaee` light, `#2a2e37` dark) and Input (`#dfe2e7` light).** Dividers between rows and field edges. Edges of cards and menus are shadows.
 - **Ring (`#1f6bff` light, `#6ea1ff` dark).** The keyboard focus outline.
 - **Status.** Error `oklch(0.55 0.225 28.5)` (Kosmos's Destructive: delete confirmations and error text), success `oklch(0.627 0.17 149.2)`, warning `oklch(0.65 0.157 58.3)`. The six tints (gray, blue, green, amber, red, violet), the Scrim behind dialogs and the scrollbar thumb are Kosmos's own values, light and dark. Charts use the fixed Kosmos chart palette.
-- **Code (`#111827`) with Code foreground (`#f3f4f6`).** Code blocks in answers and summaries, dark in both modes. The one pair of colors Whisper adds to Kosmos, in `whisper_web/app/theme.css`.
+- **Code (`--muted`) with Code foreground (`--foreground`).** Code blocks in answers and summaries: the Muted surface, as on the desktop, in both modes. Named in `whisper_web/app/theme.css`.
 
 ## Typography
 
@@ -183,7 +182,7 @@ Soft swaps hairlines for deep, diffuse, cool shadows. Dialogs get a larger radiu
 
 Kosmos draws a part's edge as a faint 1px ring inside its shadow token: `--shadow-control` and `--shadow-field` on secondary buttons, badges, fields and selects; `--shadow-primary` on primary buttons; `--shadow-card` (a ring and two long soft shadows) on cards; `--shadow-popover` on select menus and toasts; `--shadow-modal` on dialogs and the drawer. In dark, each adds a faint light top edge and deeper black shadows. A panel is a Muted tray with `--shadow-inset` holding a Card-colored sheet with `--shadow-card`.
 
-**Glass on the desktop.** Every window is dark (`.dark` on its `html`). The window shell is glass: the dark page color mixed into transparent, with a blur of 20px (saturate 1.4), a 1px white edge at 40% and a soft drop shadow. The header, Ask, Listen and Screenshot use the shell level (55% of the page color at the default), and Settings, the Plan menu and the recovery toast the solid level (85%), so their text reads over any call. One variable, `--glass-transparency` (0 solid to 100 most see-through), drives both levels. Everything inside a window (buttons, fields, menus, dialogs) is solid Kosmos in dark colors. `packages/ui/styles/glass.css` holds the two levels, and only the desktop loads it.
+**Glass on the desktop.** Every window is dark (`.dark` on its `html`). The window shell is glass: the dark page color mixed into transparent, with a blur of 20px (saturate 1.4), a 1px white edge at 14% and a soft drop shadow. Every window takes 85% of the page color at the default, so its text, gray text included, reads at 4.5:1 or more over a white app behind it. One variable, `--glass-transparency` (0 solid to 100 most see-through), drives it. Everything inside a window (fields, menus, dialogs) is solid Kosmos in dark colors, except secondary buttons, which are the text color at 8% so they follow the glass, and the off switch track, the text color at 30% with the glass edge. A focused control gets a dark halo under its ring, so the ring shows over a bright app. `packages/ui/styles/glass.css` holds it, and only the desktop loads it.
 
 ## Shapes
 
@@ -231,8 +230,8 @@ Buttons, text fields and tabs keep the Kosmos shape under every preset.
 
 ## Do's and Don'ts
 
-- Do use one primary button per view. Every other button is secondary or ghost.
-- Do keep the glass on the window shell only, and keep controls inside it solid.
+- Do use one primary button per view. Every other button is secondary or ghost; a toggle that is on or an upsell is not a primary.
+- Do keep the glass on the window shell only, and keep controls inside it solid, except the secondary buttons and the off switch track that `glass.css` makes translucent.
 - Do take every color from a token. A literal color fails the theme tests.
 - Do check a look in both light and dark: every Kosmos color has a `.dark` value.
 - Don't edit `packages/ui/styles/presets/*.css` by hand. Regenerate it from Kosmos.
@@ -337,18 +336,17 @@ Text takes Kosmos's sizes (`--text-caption`, `--text-small`, `--text-body`); Gei
 
 ### Glass
 
-The window shells draw one glass, from `packages/ui/styles/glass.css`, imported by `tailwind.css` after Kosmos. A shell opts in with `data-glass="shell"` (header, Ask, Listen, Screenshot) or `data-glass="solid"` (Settings, the Plan menu, the recovery toast: more solid, since they hold controls). The rules are unlayered, so they win over a utility on the same element. Electron's `backdrop-filter` blurs only what the page itself draws, not the desktop behind the window.
+The window shells draw one glass, from `packages/ui/styles/glass.css`, imported by `tailwind.css` after Kosmos. A shell opts in with `data-glass` (every window: the header, Ask, Listen, Settings, the Plan menu, the recovery toast, Screenshot). The rules are unlayered, so they win over a utility on the same element. Electron's `backdrop-filter` blurs only what the page itself draws, not the desktop behind the window.
 
-| Variable                | Value                                              | Used for                                                              |
-| ----------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
-| `--glass-transparency`  | `55`                                               | the one input: 0 (solid) to 100 (most see-through), from Settings     |
-| `--glass-shell-opacity` | `calc(100% - var(--glass-transparency) * 9% / 11)` | 55% at the default, 100% at 0, about 18% at 100                       |
-| `--glass-solid-opacity` | `calc(100% - var(--glass-transparency) * 3% / 11)` | 85% at the default, 100% at 0, about 73% at 100                       |
-| `--glass-blur`          | `blur(20px) saturate(1.4)`                         | every shell, at every transparency                                    |
-| `--glass-edge`          | `rgb(255 255 255 / 0.4)`                           | the 1px border of every shell (a real border, so layouts do not move) |
-| `--glass-shadow`        | `0 20px 50px rgb(0 0 0 / 0.45)`                    | every shell                                                           |
+| Variable               | Value                                              | Used for                                                              |
+| ---------------------- | -------------------------------------------------- | --------------------------------------------------------------------- |
+| `--glass-transparency` | `55`                                               | the one input: 0 (solid) to 100 (most see-through), from Settings     |
+| `--glass-opacity`      | `calc(100% - var(--glass-transparency) * 3% / 11)` | 85% at the default, 100% at 0, about 73% at 100                       |
+| `--glass-blur`         | `blur(20px) saturate(1.4)`                         | every shell, at every transparency                                    |
+| `--glass-edge`         | `rgb(255 255 255 / 0.14)`                          | the 1px border of every shell (a real border, so layouts do not move) |
+| `--glass-shadow`       | `0 20px 50px rgb(0 0 0 / 0.45)`                    | every shell                                                           |
 
-The fill is `color-mix(in oklab, var(--background) <level opacity>, transparent)`, so it follows the preset's page color. The Transparency slider in Settings (0 to 100, step 5) saves the value in main, and `mountWindow` (`shared/glass-transparency.ts`) sets `--glass-transparency` on each window's `<html>` from it, at start and on every `settings:transparency-changed`; nothing else changes. Inside a window, raised things use Kosmos's surfaces (`Card`, `--muted`) and its `--border` edge.
+The fill is `color-mix(in oklab, var(--background) var(--glass-opacity), transparent)`, so it follows the preset's page color. The Transparency slider in Settings (0 to 100, step 5) saves the value in main, and `mountWindow` (`shared/glass-transparency.ts`) sets `--glass-transparency` on each window's `<html>` from it, at start and on every `settings:transparency-changed`; nothing else changes. Inside a window, raised things use Kosmos's surfaces (`Card`, `--muted`) and its `--border` edge.
 
 ### Shapes
 
@@ -372,19 +370,19 @@ A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. 
 
 ### Components
 
-- **Header bar:** a shell-glass pill holding Kosmos `Button`s: the plan as a small primary, Listen and Done as small secondaries, the rest ghost, all round; shortcuts as Kosmos `Kbd` keycaps. The Move handle and the sign-in's Reset login sit in their own round shell glass. Hover hints stay native `title`s: the 50px window cannot draw a Kosmos `Tooltip` outside itself. Whisper's own icons live in `header/header-icons.tsx`, with the Whisper logo.
-- **Ask:** shell glass: `button`s in the header ("New chat", copy, close), the question in `assistant-message`'s user bubble, the answer in `assistant-message` with no author row (`author={null}`, Whisper's one addition to that component: the window is Whisper's, so the name and avatar say nothing) around the shared markdown component (`src/renderer/shared/markdown`, styled in `ask/ask.css` from Kosmos tokens: code blocks on `--muted` in `--font-mono`, not highlighted), the question box in `prompt-composer` laid flat on the glass (no box of its own; a `--border` hairline above it once the chat has turns), its footer holding the model `dropdown-menu` (a ghost `button` reading model then effort, "Sonnet 5.5 Medium"; the menu lists the models as radio items with their descriptions and a gray "Pro" `badge` on a locked one, then an Effort submenu with "Recommended" and an amber "Uses far more Credits" `badge`; it opens below the glass, and the window grows by transparent room while it is open, so the glass keeps its size), Use Screen (a ghost `button`, `--primary` at 15% behind it and on its icon while on) and, once a chat is open, the Context ring: Ask's own `ask/context-ring.tsx`, drawn like Kosmos `usage-meter`'s ring, in `--muted-foreground`, `--warning` from 80%, in a ghost icon `button` whose `tooltip` says how much of the context is used), errors in `alert`.
-- **Listen:** shell glass: the preset picker is a `select` ("Analysis preset"), the bar's toggle and copy are `button`s; the transcript puts "me" in `--primary` bubbles on the right and "them" in `--secondary` bubbles on the left; the summary's lines are `--text-small`, its actions `item` buttons; errors in `alert`.
-- **Settings:** a solid-glass panel of Kosmos parts: `Separator`s between sections, the Listen AI picker (the cards and Effort control of `shared/ai-picker.tsx`; Ask uses that file's menu instead: the Effort `SegmentedControl` says "Medium", and "Medium is recommended" sits beside the Effort label, so no option's label wraps in the 240px column), the Stealth and Error reports `Switch` rows, the shortcuts as `Kbd` keycaps, the displays as `Button`s with a blue "Current" `Badge`, and small secondary `Button`s for the actions. Whisper's Stealth icon stays.
-- **Plan menu:** a solid-glass panel: the Credits `Meter` (amber from 80%, red when empty) and small `Button`s for Upgrade and Buy Credits, which show a spinner and "Processing…" until the browser has the link.
-- **Screenshot view:** a shell-glass panel; the image sits inside with Kosmos's `rounded-md` and `shadow-card`.
-- **Permission setup:** a shell-glass panel with the Whisper logo; each permission is a Kosmos `Card` with a `StatusIcon` (not asked, requesting, granted, denied) and a secondary `Button`; the commands are one `Card` of `Kbd` rows; Back and Next/Continue are large secondary and primary buttons; the close × has a Kosmos `Tooltip`. It fades between its two steps with Kosmos's `duration-fast`.
-- **Recovery toast:** a solid-glass panel in Kosmos's toast layout: a pulsing `bg-warning` dot, the title and subtitle, a ghost × `Button`, and small Resume (secondary, a `StatusIcon` spinner while it resumes) and Finalize (ghost) `Button`s.
+- **Header bar:** a glass pill holding Kosmos `Button`s: the plan as a small secondary with Accent text (the send button stays the one blue fill), Listen and Done as small secondaries, the rest ghost, all round; shortcuts as Kosmos `Kbd` keycaps. The Move handle and the sign-in's Reset login sit in their own round glass. Hover hints stay native `title`s: the 50px window cannot draw a Kosmos `Tooltip` outside itself. Whisper's own icons live in `header/header-icons.tsx`, with the Whisper logo.
+- **Ask:** glass: `button`s in the header ("New chat", copy, close), the question in `assistant-message`'s user bubble, the answer in `assistant-message` with no author row (`author={null}`, Whisper's one addition to that component: the window is Whisper's, so the name and avatar say nothing) around the shared markdown component (`src/renderer/shared/markdown`, styled in `ask/ask.css` from Kosmos tokens: code blocks on `--muted` in `--font-mono`, not highlighted), the question box in `prompt-composer` laid flat on the glass (no box of its own; a `--border` hairline above it once the chat has turns), its footer holding the model `dropdown-menu` (a ghost `button` reading model then effort, "Sonnet 5.5 Medium"; the menu lists the models as radio items with their descriptions and a gray "Pro" `badge` on a locked one, then an Effort submenu with "Recommended" and an amber "Uses far more Credits" `badge`; it opens below the glass, and the window grows by transparent room while it is open, so the glass keeps its size), Use Screen (a ghost `button`, `--primary` at 15% behind it and on its icon while on) and, once a chat is open, the Context ring: Ask's own `ask/context-ring.tsx`, drawn like Kosmos `usage-meter`'s ring, in `--muted-foreground`, `--warning` from 80%, in a ghost icon `button` whose `tooltip` says how much of the context is used), errors in `alert`.
+- **Listen:** glass: the preset picker is a `select` ("Analysis preset"), the bar's toggle and copy are `button`s; the transcript puts "me" in `--primary` bubbles on the right and "them" in `--secondary` bubbles on the left; the summary's lines are `--text-small`, its actions `item` buttons; errors in `alert`.
+- **Settings:** a glass panel of Kosmos parts: `Separator`s between sections, the Listen AI picker (the cards and Effort control of `shared/ai-picker.tsx`; Ask uses that file's menu instead: the Effort `SegmentedControl` says "Medium", and "Medium is recommended" sits beside the Effort label, so no option's label wraps in the 240px column), the Stealth and Error reports `Switch` rows, the shortcuts as `Kbd` keycaps, the displays as `Button`s with a blue "Current" `Badge`, and small secondary `Button`s for the actions. Whisper's Stealth icon stays.
+- **Plan menu:** a glass panel: the Credits `Meter` (amber from 80%, red when empty) and small `Button`s for Upgrade and Buy Credits, which show a spinner and "Processing…" until the browser has the link.
+- **Screenshot view:** a glass panel; the image sits inside with Kosmos's `rounded-md` and `shadow-card`.
+- **Permission setup:** a glass panel with the Whisper logo; each permission is a Kosmos `Card` with a `StatusIcon` (not asked, requesting, granted, denied) and a secondary `Button`; the commands are one `Card` of `Kbd` rows; Back and Next/Continue are large secondary and primary buttons; the close × has a Kosmos `Tooltip`. It fades between its two steps with Kosmos's `duration-fast`.
+- **Recovery toast:** a glass panel in Kosmos's toast layout: a pulsing `bg-warning` dot, the title and subtitle, a ghost × `Button`, and small Resume (secondary, a `StatusIcon` spinner while it resumes) and Finalize (ghost) `Button`s.
 
 ### Do's and Don'ts
 
 - Do read every value from Kosmos's names or from `src/renderer/styles/theme.css` with `var(--name)`.
-- Do give a window's outer shell `data-glass="shell"` or `data-glass="solid"`, and no background, border, shadow or blur of its own.
+- Do give a window's outer shell `data-glass`, and no background, border, shadow or blur of its own.
 - Do add a theme token (in Kosmos's naming style) only when no Kosmos name fits, in `theme.css`, `tailwind.css` and this section in the same change.
 - Do build a window from Kosmos components where one fits, added with the shadcn CLI into `packages/ui` (`packages/ui/components.json`; the registry is the local Kosmos checkout, served at `http://localhost:3000/r/{name}.json` by `pnpm dev` in `kosmos/kosmos-ui`, or by any static server on `public/r` after `pnpm registry:build`). A look Kosmos cannot give through values is the window's own component, in the window's folder, styled from the same tokens.
 - Don't write a hex, `rgb()`, `rgba()`, shadow, radius, font size or duration in a component's CSS, nor in a Tailwind class (`bg-[#111]`, `rounded-[10px]`, `text-[13px]`, `duration-300`). SVG attributes such as `stroke="white"` and colors inside a `url(data:...)` image cannot read variables, so they stay.

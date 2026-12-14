@@ -4,28 +4,23 @@
  * page color, so the windows' <html> carries `.dark`. The desktop imports this file after
  * kosmos.css (src/renderer/styles/tailwind.css); the dashboard does not use it.
  *
- * A shell opts in with one attribute:
- *   data-glass="shell"  the header, Ask, Listen and Screenshot: see-through, today's look
- *   data-glass="solid"  Settings, the Plan menu and the recovery toast: more solid, so their
- *                       text reads over any call
+ * A shell opts in with one attribute, data-glass. One variable drives how see-through it is:
+ * --glass-transparency, a plain number on the owner's 0 to 100 scale (0 the most solid, 100 the
+ * most see-through), 55 by default. The Transparency slider in Settings sets only it, on each
+ * window's <html>. At 55 the glass mixes 85% of the page color, at 0 it is fully solid, at 100 it
+ * keeps 73%. The floor is what keeps text readable over a bright app behind the window: below
+ * about 85% the gray text falls under 4.5:1 over a white page.
  *
- * One variable drives how see-through both levels are: --glass-transparency, a plain number on the
- * owner's 0 to 100 scale (0 the most solid, 100 the most see-through), 55 by default. The
- * Transparency slider in Settings sets only it, on each window's <html>. At 55 the shell mixes
- * 55% of the page color into the glass and the solid level 85%; at 0 both are fully solid; at
- * 100 the shell keeps 18% and the solid level 73%, so the solid level's text stays readable while
- * the shell's grows faint over a bright screen. The blur and the 1px edge never change.
- * Values: the approved prototype (proto/kosmos-desktop, prototypes/kosmos/glass.css), blur 20px
- * with saturate 1.4, a white 40% edge and a soft drop shadow.
+ * Inside the glass, secondary buttons are a tint of the text color instead of an opaque fill, so
+ * they follow the glass instead of reading as dark holes, and a focus ring gets a dark halo, so it
+ * stays visible over a bright app.
  */
 :root {
   --glass-transparency: 55;
   --glass-blur: blur(20px) saturate(1.4);
-  --glass-edge: rgb(255 255 255 / 0.4);
+  --glass-edge: rgb(255 255 255 / 0.14);
   --glass-shadow: 0 20px 50px rgb(0 0 0 / 0.45);
-  /* Share of the page color in the glass: 55% (shell) and 85% (solid) at 55. */
-  --glass-shell-opacity: calc(100% - var(--glass-transparency) * 9% / 11);
-  --glass-solid-opacity: calc(100% - var(--glass-transparency) * 3% / 11);
+  --glass-opacity: calc(100% - var(--glass-transparency) * 3% / 11);
 }
 
 /* The edge is a border, as the shells had, so no window's layout moves. */
@@ -33,20 +28,27 @@
   border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-shadow);
   backdrop-filter: var(--glass-blur);
-}
-
-[data-glass="shell"] {
   background-color: color-mix(
     in oklab,
-    var(--background) var(--glass-shell-opacity),
+    var(--background) var(--glass-opacity),
     transparent
   );
 }
 
-[data-glass="solid"] {
-  background-color: color-mix(
-    in oklab,
-    var(--background) var(--glass-solid-opacity),
-    transparent
-  );
+[data-glass] [data-slot="button"][data-variant="secondary"] {
+  background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+[data-glass]
+  [data-slot="button"][data-variant="secondary"]:hover:not([data-disabled]) {
+  background-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+
+[data-glass] [data-slot="switch"]:not([data-checked]) {
+  background-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
+[data-glass] :is([data-slot="button"], [data-slot="switch"]):focus-visible {
+  box-shadow: 0 0 0 6px var(--background);
 }

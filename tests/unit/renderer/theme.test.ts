@@ -54,8 +54,8 @@ describe("the theme file", () => {
 describe("the desktop glass", () => {
   const glass = definedTokens(GLASS_FILE);
 
-  function opacityAt(level: "shell" | "solid", transparency: number): number {
-    const formula = glass.get(`glass-${level}-opacity`) ?? "";
+  function opacityAt(transparency: number): number {
+    const formula = glass.get("glass-opacity") ?? "";
     const match =
       /^calc\(100% - var\(--glass-transparency\) \* ([\d.]+)% \/ ([\d.]+)\)$/.exec(
         formula,
@@ -67,30 +67,17 @@ describe("the desktop glass", () => {
 
   test("is driven by one variable, --glass-transparency, 55 by default", () => {
     expect(glass.get("glass-transparency")).toBe("55");
-    expect(glass.get("glass-shell-opacity")).toContain(
-      "var(--glass-transparency)",
-    );
-    expect(glass.get("glass-solid-opacity")).toContain(
-      "var(--glass-transparency)",
-    );
+    expect(glass.get("glass-opacity")).toContain("var(--glass-transparency)");
   });
 
-  test("mixes the preset's page color at 55% (shell) and 85% (solid) by default, solid at 0, and keeps the solid level more solid", () => {
-    expect(opacityAt("shell", 55)).toBeCloseTo(55);
-    expect(opacityAt("solid", 55)).toBeCloseTo(85);
-    for (const level of ["shell", "solid"] as const)
-      expect(opacityAt(level, 0)).toBe(100);
-    for (const transparency of [0, 25, 55, 100])
-      expect(opacityAt("solid", transparency)).toBeGreaterThanOrEqual(
-        opacityAt("shell", transparency),
-      );
+  test("mixes the preset's page color at 85% by default, solid at 0, and never under 70%, so text reads over a white app", () => {
+    expect(opacityAt(55)).toBeCloseTo(85);
+    expect(opacityAt(0)).toBe(100);
+    expect(opacityAt(100)).toBeGreaterThanOrEqual(70);
     const css = withoutComments(read(GLASS_FILE));
-    for (const level of ["shell", "solid"])
-      expect(css).toMatch(
-        new RegExp(
-          String.raw`\[data-glass="${level}"\]\s*\{[^}]*color-mix\(\s*in oklab,\s*var\(--background\) var\(--glass-${level}-opacity\),\s*transparent\s*\)`,
-        ),
-      );
+    expect(css).toMatch(
+      /\[data-glass\]\s*\{[^}]*color-mix\(\s*in oklab,\s*var\(--background\) var\(--glass-opacity\),\s*transparent\s*\)/,
+    );
   });
 
   test("keeps the blur and the 1px edge on every shell, at every transparency", () => {
@@ -101,38 +88,32 @@ describe("the desktop glass", () => {
     expect(glass.get("glass-blur")).toBe("blur(20px) saturate(1.4)");
   });
 
-  const SHELLS: Record<string, "shell" | "solid"> = {
-    header: "shell",
-    ask: "shell",
-    listen: "shell",
-    screenshot: "shell",
-    settings: "solid",
-    plan: "solid",
-    "recovery-toast": "solid",
-  };
+  const WINDOWS = [
+    "header",
+    "ask",
+    "listen",
+    "screenshot",
+    "settings",
+    "plan",
+    "recovery-toast",
+  ];
 
-  test.each(Object.entries(SHELLS))(
-    "the %s window's outer shell is the %s glass",
-    (window, level) => {
-      const files = rendererFiles([".tsx"]).filter((file) =>
-        file.startsWith(`src/renderer/${window}/`),
-      );
-      const levels = files.flatMap((file) =>
-        [...read(file).matchAll(/data-glass="(\w+)"/g)].map(
-          ([, found = ""]) => found,
-        ),
-      );
-      expect(levels.length).toBeGreaterThan(0);
-      expect(new Set(levels)).toEqual(new Set([level]));
-    },
-  );
+  test.each(WINDOWS)("the %s window's outer shell is the glass", (window) => {
+    const files = rendererFiles([".tsx"]).filter((file) =>
+      file.startsWith(`src/renderer/${window}/`),
+    );
+    const shells = files.flatMap((file) => [
+      ...read(file).matchAll(/data-glass(?![\w-])/g),
+    ]);
+    expect(shells.length).toBeGreaterThan(0);
+  });
 
   test("covers every window", () => {
     expect(
       rendererFiles(["index.html"])
         .map((entry) => path.basename(path.dirname(entry)))
         .sort(),
-    ).toEqual(Object.keys(SHELLS).sort());
+    ).toEqual([...WINDOWS].sort());
   });
 });
 

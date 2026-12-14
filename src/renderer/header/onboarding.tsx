@@ -222,7 +222,7 @@ export function Onboarding({
 
   return (
     <div
-      data-glass="shell"
+      data-glass
       className="relative flex h-187.5 w-237.5 flex-col overflow-hidden rounded-3xl p-10 text-foreground [-webkit-app-region:no-drag]"
     >
       <Tooltip>

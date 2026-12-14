@@ -128,7 +128,7 @@ function FieldError({ className, match, ...props }: FieldErrorProps) {
       data-slot="field-error"
       match={match ?? (invalid && hasMessage ? true : undefined)}
       className={cn(
-        "flex items-start gap-1.5 text-small text-tint-red-foreground",
+        "flex items-start gap-1.5 text-small text-destructive",
         className,
       )}
       render={(errorProps) => (

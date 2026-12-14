@@ -169,7 +169,7 @@ function InstructionsCard({
           Reset
         </Button>
       </div>
-      <output className="-mt-2 flex items-start gap-1.5 text-small text-tint-red-foreground empty:sr-only">
+      <output className="-mt-2 flex items-start gap-1.5 text-small text-destructive empty:sr-only">
         {editor.overLimit ? (
           <>
             <AlertCircle aria-hidden className="mt-0.5 size-3.5 shrink-0" />

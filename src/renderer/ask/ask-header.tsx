@@ -25,7 +25,7 @@ export function AskHeader({
       className={`box-border h-12 shrink-0 items-center gap-2 ps-4 pe-2.5 ${visible ? "flex" : "hidden"}`}
     >
       <span className="flex shrink-0 items-center gap-1.5 text-small font-medium whitespace-nowrap">
-        <Icon aria-hidden className="size-4 text-primary" />
+        <Icon aria-hidden className="size-4 text-accent-text" />
         {header.pulsing ? (
           <Shimmer>{header.dots ? `${header.label}…` : header.label}</Shimmer>
         ) : (

@@ -309,7 +309,7 @@ export function AskWindow() {
       {copied && (
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}
-      <div ref={panel} data-glass="shell" className={PANEL}>
+      <div ref={panel} data-glass className={PANEL}>
         <AskHeader
           visible={showsResponse}
           header={askHeader({ state })}

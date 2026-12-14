@@ -58,7 +58,7 @@ export function AnswerMessage({
   const content = useRef<HTMLDivElement | null>(null);
   return (
     <AssistantMessage
-      author={{ name: "Whisper" }}
+      author={null}
       status={done ? "done" : "streaming"}
       className={ENTER}
       bodyRef={(element) => {

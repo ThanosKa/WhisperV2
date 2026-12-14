@@ -1,0 +1,7 @@
+{
+  "extends": "../../src/renderer/tsconfig.json",
+  "compilerOptions": {
+    "paths": { "@/*": ["../../src/*"], "@renderer/*": ["../../src/renderer/*"] }
+  },
+  "include": ["*.ts", "*.tsx", "../../src/preload/window-api.d.ts"]
+}

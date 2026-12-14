@@ -233,7 +233,7 @@ export function AiChoiceMenu({
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
+              <DropdownMenuSubTrigger className="[&>svg:last-child]:ms-0">
                 Effort
                 <span className="ms-auto text-muted-foreground">
                   {effortLabel({ effort: state.settings[use].effort })}

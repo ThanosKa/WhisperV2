@@ -9,7 +9,7 @@ The Whisper desktop app: an Electron overlay that listens to a call, transcribes
 - `src/renderer/`: React windows, one folder per window. Look: `packages/ui/DESIGN.md`, its Desktop section.
 - `src/shared/`: the typed IPC channel list (`ipc-channels.ts`, channels named `feature:kebab-action`), and the types and texts main and renderer both import (the pill texts: `summary-prompts.ts`).
 - `whisper_web/`: the dashboard, a Next.js static export that main serves, with its API (Hono, in `src/main/dashboard/`), on one local port. It is its own pnpm workspace package. Look: `packages/ui/DESIGN.md`.
-- `tests/`: Vitest (`unit`, `integration`) and Playwright (`e2e`). The dashboard keeps its Vitest tests in `whisper_web/__tests__/`.
+- `tests/`: Vitest (`unit`, `integration`), Playwright (`e2e`) and the `break-ui` browser harness (`pnpm break-ui`, see `src/renderer/CLAUDE.md`). The dashboard keeps its Vitest tests in `whisper_web/__tests__/`.
 - Terms: `GLOSSARY.md`. Tickets: `.scratch/` (committed, statuses in `docs/agents/issue-tracker.md`).
 - Before changing structure, docs or tooling while the cleanup lasts, read `.scratch/whisper-cleanup/map.md`.
 

@@ -7,7 +7,7 @@ export type HeaderView =
   | { kind: "permission" };
 
 export const HEADER_WINDOW_SIZES = {
-  main: { width: 600, height: 50 },
+  main: { width: 640, height: 50 },
   auth: { width: 260, height: 50 },
   permission: { width: 950, height: 750 },
 } as const satisfies Record<HeaderKind, { width: number; height: number }>;

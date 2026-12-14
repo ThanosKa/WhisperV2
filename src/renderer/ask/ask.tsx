@@ -298,10 +298,13 @@ export function AskWindow() {
 
   return (
     <div className="block h-full w-full cursor-default font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
-      <RunOnMount key={objectKey({ object: state })} run={runStateEffects} />
+      <RunOnMount
+        key={`state-${objectKey({ object: state })}`}
+        run={runStateEffects}
+      />
       {state.analyzing !== null && (
         <ResetAfter
-          key={state.analyzing}
+          key={`analyzing-${state.analyzing}`}
           ms={ANALYZE_MS}
           onElapsed={() => dispatch({ kind: "analyze-elapsed" })}
         />
@@ -325,7 +328,7 @@ export function AskWindow() {
           viewportClassName="max-h-112.5"
           onScrollCapture={trackScroll}
         >
-          <div className="flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text">
+          <div className="flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text contain-inline-size">
             {state.turns.map((typed) => {
               const { id, question, screenshot, answer, interrupted, failure } =
                 shownTurn({ typed });

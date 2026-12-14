@@ -3,12 +3,9 @@ import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
 import { Button } from "@whisper/ui/components/button";
 import { PromptComposer } from "@whisper/ui/components/prompt-composer";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
+import { cn } from "@whisper/ui/lib/cn";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
-import {
-  AiChoiceButton,
-  AiChoicePanel,
-  useAiPicker,
-} from "@/renderer/shared/ai-picker";
+import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -53,6 +50,7 @@ const ANALYZE_MS = 800;
 const COPIED_FOR_MS = 1500;
 const FIRST_HEIGHT_DELAY_MS = 300;
 const BOTTOM_TOLERANCE = 24;
+const MODEL_MENU_ROOM = 360;
 
 const askViewReducer = (state: AskView, action: AskAction) =>
   askReducer({ state, action });
@@ -77,7 +75,6 @@ export function AskWindow() {
   const [state, dispatch] = useReducer(askViewReducer, emptyAsk);
   const [useScreenCapture, setUseScreenCapture] = useState(true);
   const picker = useAiPicker({ use: "ask" });
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const panel = useRef<HTMLDivElement>(null);
@@ -89,6 +86,7 @@ export function AskWindow() {
   const lastMarks = useRef(scrollMarks({ state: emptyAsk }));
   const lastTick = useRef(0);
   const typingIdle = useRef(true);
+  const menuOpen = useRef(false);
 
   const status = askStatus({ state });
   const locked = choiceLocked({ state });
@@ -96,9 +94,10 @@ export function AskWindow() {
 
   const adjustHeight = () => {
     if (panel.current === null) return;
-    const height = askWindowHeight({
-      contentHeight: panel.current.scrollHeight,
-    });
+    const contentHeight = panel.current.scrollHeight;
+    const height = menuOpen.current
+      ? contentHeight + MODEL_MENU_ROOM
+      : askWindowHeight({ contentHeight });
     window.api.ask.adjustWindowHeight({ height }).catch(() => undefined);
   };
 
@@ -140,15 +139,14 @@ export function AskWindow() {
 
   const send = ({ text: typed }: { text: string }) => {
     const text = typed.trim() || "Assist me";
-    setPickerOpen(false);
     window.api.ask
       .sendQuestion({ text, useScreenCapture })
       .catch(() => undefined);
   };
 
-  const togglePicker = () => {
-    setPickerOpen((open) => !open);
-    requestAnimationFrame(adjustHeight);
+  const onMenuOpenChange = (open: boolean) => {
+    menuOpen.current = open;
+    adjustHeight();
   };
 
   const newChat = () => {
@@ -247,6 +245,10 @@ export function AskWindow() {
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
+    const inMenu =
+      event.target instanceof Element &&
+      event.target.closest("[role=menu]") !== null;
+    if (inMenu) return;
     event.preventDefault();
     if (interruptsOnEscape({ state })) interrupt();
     else if (closesOnEscape({ state })) close();
@@ -359,7 +361,10 @@ export function AskWindow() {
         <div
           className={
             state.showTextInput
-              ? "box-border shrink-0 px-3 pt-1 pb-3"
+              ? cn(
+                  "box-border shrink-0 px-4 pt-3 pb-3",
+                  showsResponse && "border-t border-border",
+                )
               : "hidden"
           }
         >
@@ -371,21 +376,21 @@ export function AskWindow() {
             status={interruptsOnEscape({ state }) ? "streaming" : "idle"}
             onStop={interrupt}
             onSubmit={send}
+            className="rounded-none bg-transparent p-0 shadow-none has-[textarea:focus-visible]:ring-0"
             tools={
-              <>
-                <AiChoiceButton
+              <div className="-ms-2 flex min-w-0 items-center gap-1">
+                <AiChoiceMenu
                   picker={picker}
                   use="ask"
                   chatChoice={state.chat?.ai}
-                  open={pickerOpen && !locked}
                   locked={locked}
-                  onToggle={togglePicker}
+                  onOpenChange={onMenuOpenChange}
                 />
                 <Button
-                  variant={useScreenCapture ? "primary" : "secondary"}
+                  variant="ghost"
                   size="sm"
                   aria-pressed={useScreenCapture}
-                  className="font-sans"
+                  className="font-sans aria-pressed:bg-primary/15 aria-pressed:[&_svg]:text-primary"
                   onClick={toggleScreenCapture}
                 >
                   <Monitor data-icon="inline-start" />
@@ -394,15 +399,10 @@ export function AskWindow() {
                 {state.chat !== null && (
                   <ContextRing context={contextShown({ chat: state.chat })} />
                 )}
-              </>
+              </div>
             }
           />
         </div>
-        {pickerOpen && !locked && state.showTextInput && (
-          <div className="border-t border-border px-4 py-3">
-            <AiChoicePanel picker={picker} use="ask" columns={2} />
-          </div>
-        )}
       </div>
     </div>
   );

@@ -137,7 +137,7 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <div className="min-h-full bg-background text-foreground">
+      <div className="min-h-full bg-background text-foreground motion-safe:animate-reveal-fade">
         <div className="mx-auto flex max-w-4xl flex-col gap-6 px-8 py-12">
           <SessionHeader
             session={session}

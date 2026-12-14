@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 /* Kosmos UI with the chosen preset, then the dashboard's own page tokens on top. */
 @import "@whisper/ui/styles/kosmos.css";
 @import "./theme.css";

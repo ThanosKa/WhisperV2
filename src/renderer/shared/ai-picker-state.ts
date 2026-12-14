@@ -71,6 +71,9 @@ export const shownChoice = ({
 export const choiceLabel = ({ choice }: { choice: AiChoice }): string =>
   `${AI_MODELS[choice.model].label} · ${shortEffort(choice.effort)}`;
 
+export const effortLabel = ({ effort }: { effort: Effort }): string =>
+  shortEffort(effort);
+
 export type Pick =
   | { kind: "save"; change: AiSettingsChange; settings: AiSettings }
   | { kind: "locked" }

@@ -89,6 +89,7 @@ type DropdownMenuContentProps = MenuPrimitive.Popup.Props &
     | "align"
     | "alignOffset"
     | "collisionPadding"
+    | "collisionAvoidance"
     | "anchor"
   > & {
     container?: MenuPrimitive.Portal.Props["container"] | undefined;
@@ -100,6 +101,7 @@ function DropdownMenuContent({
   align = "start",
   alignOffset,
   collisionPadding,
+  collisionAvoidance,
   anchor,
   container,
   ...props
@@ -112,6 +114,7 @@ function DropdownMenuContent({
         align={align}
         alignOffset={alignOffset}
         collisionPadding={collisionPadding}
+        collisionAvoidance={collisionAvoidance}
         anchor={anchor}
       >
         <DropdownMenuPopup data-slot="dropdown-menu-content" {...props} />

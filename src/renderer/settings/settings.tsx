@@ -203,7 +203,7 @@ export function Settings() {
                 />
               </div>
               {(listenPickerOpen || listenPicker.state.kind === "failed") && (
-                <AiChoicePanel picker={listenPicker} use="listen" columns={1} />
+                <AiChoicePanel picker={listenPicker} use="listen" />
               )}
             </div>
             <Separator />

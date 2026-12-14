@@ -258,7 +258,10 @@ describe("SessionDetailsPage", () => {
 
     await user.click(copyQuestion);
     expect(await navigator.clipboard.readText()).toBe("What did we decide?");
-    expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(copyQuestion.querySelector(".lucide-check")).toBeInTheDocument(),
+    );
+    expect(screen.queryByText("Copied to clipboard")).not.toBeInTheDocument();
 
     await user.click(copyAnswer);
     expect(await navigator.clipboard.readText()).toBe(
@@ -286,16 +289,18 @@ describe("SessionDetailsPage", () => {
     expect(await navigator.clipboard.readText()).toBe("Shall we start?");
   });
 
-  it("Y8: says Copied to clipboard after a copy from the sidebar, as the Q&A list does", async () => {
+  it("Y8: shows a check after a copy from the sidebar, without a toast", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
     await user.click(await screen.findByText("Timeline & Questions"));
-    await user.click(
-      await screen.findByRole("button", { name: "Copy message" }),
-    );
+    const copy = await screen.findByRole("button", { name: "Copy message" });
+    await user.click(copy);
 
-    expect(await screen.findByText("Copied to clipboard")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(copy.querySelector(".lucide-check")).toBeInTheDocument(),
+    );
+    expect(screen.queryByText("Copied to clipboard")).not.toBeInTheDocument();
   });
 
   it("Y8: says it could not copy when the clipboard refuses a copy from the sidebar", async () => {

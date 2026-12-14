@@ -12,7 +12,7 @@ const LOOKS = {
   bubble: {
     label: "Copy message",
     className:
-      "opacity-0 transition-[background-color,scale,opacity] group-hover/msg:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100",
+      "opacity-0 transition-[background-color,scale,opacity] group-hover/msg:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 pointer-coarse:opacity-100",
   },
 } satisfies Record<string, { label: string; className: string | undefined }>;
 
@@ -32,7 +32,6 @@ export function CopyButton({ text, look }: CopyButtonProps) {
       setCopied(true);
       clearTimeout(resetTimer.current);
       resetTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
-      toast({ title: "Copied to clipboard" });
     } catch {
       toast({ title: "Could not copy to clipboard", variant: "error" });
     }

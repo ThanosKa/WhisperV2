@@ -101,7 +101,7 @@ export function SessionList({
     );
 
   return (
-    <div className="p-1">
+    <div className="p-1 motion-safe:animate-reveal-fade">
       <ul className="flex flex-col">
         {list.items.map((session) => (
           <SessionCard

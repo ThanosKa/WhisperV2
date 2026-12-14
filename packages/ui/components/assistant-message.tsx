@@ -31,7 +31,7 @@ type Source = {
 
 type AssistantMessageProps = {
   from?: "assistant" | "user" | undefined;
-  author?: { name: string } | undefined;
+  author?: { name: string } | null | undefined;
   status?: "streaming" | "done" | "error" | undefined;
   error?: string | undefined;
   children: React.ReactNode;
@@ -228,14 +228,16 @@ function AssistantMessage({
       aria-busy={status === "streaming"}
       className={cn("group/message flex flex-col gap-2", className)}
     >
-      <header className="flex items-center gap-2">
-        <Avatar size="sm">
-          <AvatarFallback>{author.name.charAt(0)}</AvatarFallback>
-        </Avatar>
-        <span className="min-w-0 text-small font-medium wrap-break-word">
-          {author.name}
-        </span>
-      </header>
+      {author === null ? null : (
+        <header className="flex items-center gap-2">
+          <Avatar size="sm">
+            <AvatarFallback>{author.name.charAt(0)}</AvatarFallback>
+          </Avatar>
+          <span className="min-w-0 text-small font-medium wrap-break-word">
+            {author.name}
+          </span>
+        </header>
+      )}
 
       <div
         ref={bodyRef}

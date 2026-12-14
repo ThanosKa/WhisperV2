@@ -209,7 +209,7 @@ describe("Listen button", () => {
       ),
     );
     expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
-      tldr: "Meeting transcript analysis completed. 1 conversation turns recorded.",
+      tldr: "Meeting transcript analysis completed. 1 conversation turn recorded.",
       text: "Sorry, I cannot help with that.",
       bullet_json: '["Meeting recorded"]',
       action_json: "[]",

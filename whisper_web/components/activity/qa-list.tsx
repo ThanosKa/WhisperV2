@@ -10,6 +10,7 @@ import {
 } from "@whisper/ui/components/panel";
 import { CopyButton } from "@/components/activity/copy-button";
 import { Markdown } from "@/components/activity/markdown";
+import { countOf } from "@/lib/count";
 import { type QaPair } from "@/components/activity/qa-pairs";
 
 type QaListProps = {
@@ -30,7 +31,7 @@ export function QaList({ pairs }: QaListProps) {
       <PanelHeader>
         <PanelTitle>Q&A</PanelTitle>
         <PanelDescription>
-          {pairs.length === 1 ? "1 question" : `${pairs.length} questions`}
+          {countOf({ count: pairs.length, one: "question", many: "questions" })}
         </PanelDescription>
       </PanelHeader>
       <PanelContent>
@@ -42,7 +43,7 @@ export function QaList({ pairs }: QaListProps) {
                   <Label>Your Question</Label>
                   <CopyButton text={question.content ?? ""} look="card" />
                 </div>
-                <p className="text-body font-medium text-pretty wrap-break-word text-foreground">
+                <p className="text-body font-medium text-pretty whitespace-pre-wrap wrap-break-word text-foreground">
                   {question.content}
                 </p>
               </div>

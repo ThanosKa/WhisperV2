@@ -33,6 +33,11 @@ const getGreeting = () => {
   return "Good evening";
 };
 
+const greetingFor = (displayName: string) => {
+  const name = displayName.trim();
+  return name ? `${getGreeting()}, ${name}` : getGreeting();
+};
+
 function ActivityTabs({
   active,
   onPick,
@@ -70,7 +75,7 @@ export default function ActivityPage() {
     <div className="min-h-full bg-background">
       <div className="mx-auto flex max-w-4xl flex-col gap-8 px-8 py-12">
         <h1 className="text-heading font-semibold text-balance text-foreground">
-          {getGreeting()}, {userInfo.display_name}
+          {greetingFor(userInfo.display_name)}
         </h1>
         <StatsCards stats={activity.stats} />
         <Panel>

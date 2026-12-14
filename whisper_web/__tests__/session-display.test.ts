@@ -28,6 +28,11 @@ describe("sessionDisplay", () => {
       started_at: STARTED_AT,
       shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
     },
+    {
+      title: "   ",
+      started_at: STARTED_AT,
+      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
+    },
     { title: null, started_at: null, shown: "Meeting" },
   ])(
     "titles a meeting with title $title started at $started_at as $shown",

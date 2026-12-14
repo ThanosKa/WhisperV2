@@ -16,7 +16,7 @@ function BulletList({ heading, items }: { heading: string; items: string[] }) {
       </h3>
       <ul className="ml-5 list-disc space-y-1.5 text-body text-foreground marker:text-muted-foreground">
         {items.map((item, index) => (
-          <li key={index} className="text-pretty">
+          <li key={index} className="text-pretty wrap-anywhere">
             {item}
           </li>
         ))}
@@ -60,6 +60,11 @@ function Bullets({
   );
 }
 
+const isBlank = (summary: NonNullable<SessionDetails["summary"]>) =>
+  !summary.tldr?.trim() &&
+  summary.key_points.length === 0 &&
+  summary.action_items.length === 0;
+
 type SessionSummaryProps = {
   isActiveSession: boolean;
   insights: SessionDetails["insights"];
@@ -72,7 +77,7 @@ function SummaryBody({
   summary,
 }: SessionSummaryProps) {
   if (!isActiveSession) {
-    if (!summary)
+    if (!summary || isBlank(summary))
       return (
         <p className="text-body text-muted-foreground">
           This session has no summary.
@@ -80,7 +85,11 @@ function SummaryBody({
       );
     return (
       <>
-        <p className="text-body text-pretty text-foreground">{summary.tldr}</p>
+        {summary.tldr?.trim() && (
+          <p className="text-body text-pretty wrap-anywhere text-foreground">
+            {summary.tldr}
+          </p>
+        )}
         <Bullets
           keyPoints={summary.key_points}
           actionItems={summary.action_items}

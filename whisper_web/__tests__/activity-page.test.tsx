@@ -92,6 +92,18 @@ describe("ActivityPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("greets a desktop user with no name without a trailing comma", async () => {
+    desktop.user = makeUser({ display_name: "  " });
+
+    render(<ActivityPage />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: /^good (morning|afternoon|evening)$/i,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("sends the user to login when the desktop has no signed-in user", async () => {
     desktop.user = null;
 
@@ -107,6 +119,21 @@ describe("ActivityPage", () => {
     expect(screen.getByText(/total time in meetings/i)).toBeInTheDocument();
     expect(screen.getByText(/questions asked/i)).toBeInTheDocument();
     expect(screen.getByText("5")).toBeInTheDocument();
+  });
+
+  it("groups the thousands of a large meeting time", async () => {
+    desktop.sessions = [
+      makeMeeting({
+        id: "meeting-1",
+        title: "Team Sync",
+        minutes: 1_234 * 60,
+        hoursAgo: 1_300,
+      }),
+    ];
+
+    render(<ActivityPage />);
+
+    expect(await screen.findByText("1,234h 00m")).toBeInTheDocument();
   });
 
   it("lists the meetings first", async () => {

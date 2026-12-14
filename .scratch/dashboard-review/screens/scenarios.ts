@@ -1,5 +1,6 @@
-// The five states the dashboard is shot in. A browser reaches one by the
+// The states the dashboard is shot in. A browser reaches one by the
 // subdomain it opens: http://<scenario>.localhost:<port>/ (see server.ts).
+// worst, one and huge are the worst-case data sets of worst-case.ts.
 export const SCENARIOS = [
   "full",
   "empty",
@@ -7,6 +8,9 @@ export const SCENARIOS = [
   "fail",
   "faildata",
   "plain",
+  "worst",
+  "one",
+  "huge",
 ] as const;
 
 export type Scenario = (typeof SCENARIOS)[number];

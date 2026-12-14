@@ -143,6 +143,30 @@ describe("SessionDetailsPage", () => {
     },
   );
 
+  it("says a finished meeting has no summary when its summary is blank", async () => {
+    const details = finishedMeeting();
+    if (details.summary) {
+      details.summary.tldr = null;
+      details.summary.bullet_json = JSON.stringify([{ topic: "Launch" }]);
+      details.summary.action_json = "[]";
+    }
+    open(details);
+
+    expect(
+      await screen.findByText("This session has no summary."),
+    ).toBeInTheDocument();
+  });
+
+  it("names a session whose title is only spaces by its kind and day", async () => {
+    const details = finishedMeeting();
+    details.session = { ...details.session, title: "   " };
+    open(details);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /^Meeting - / }),
+    ).toBeInTheDocument();
+  });
+
   it("shows a placeholder while a meeting is still running and has no insights", async () => {
     const details = finishedMeeting();
     details.session = { ...details.session, ended_at: null };
@@ -370,7 +394,8 @@ describe("SessionDetailsPage", () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
-    expect(await screen.findByText("1 transcripts")).toBeInTheDocument();
+    expect(await screen.findByText("1 transcript")).toBeInTheDocument();
+    expect(screen.getAllByText("1 question")).toHaveLength(2);
     await user.click(screen.getByText("Timeline & Questions"));
 
     expect(await screen.findByText("Shall we start?")).toBeInTheDocument();

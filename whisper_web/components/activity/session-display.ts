@@ -61,5 +61,5 @@ export const sessionDisplay = (
   const look = KINDS[kind];
   const started = startedOf(session.started_at);
   const untitled = started ? `${look.label} - ${started.day}` : look.label;
-  return { ...look, kind, started, title: session.title || untitled };
+  return { ...look, kind, started, title: session.title?.trim() || untitled };
 };

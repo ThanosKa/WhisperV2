@@ -22,4 +22,17 @@ describe("MessageBubble", () => {
 
     expect(screen.getByText("Shall we start?")).toBeInTheDocument();
   });
+
+  it("draws an answer's code blocks without a pre around them", () => {
+    const { container } = render(
+      <MessageBubble
+        content={
+          "Run:\n\n```yaml\nport: 8080\n```\n\n```\nkubectl get pods\n```"
+        }
+      />,
+    );
+
+    expect(screen.getByText("kubectl get pods")).toBeInTheDocument();
+    expect(container.querySelectorAll("pre pre, pre div")).toHaveLength(0);
+  });
 });

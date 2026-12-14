@@ -24,6 +24,7 @@ import {
   TabsTrigger,
 } from "@whisper/ui/components/tabs";
 import { type Transcript } from "@/lib/api/types";
+import { formatCount } from "@/lib/count";
 import { MessageBubble } from "./message-bubble";
 import { type QaPair } from "./qa-pairs";
 
@@ -113,13 +114,13 @@ export function SessionTimelineDrawer({
           onValueChange={(next) => setTab(String(next))}
           className="mt-3 min-h-0 flex-1 gap-0"
         >
-          <div className="flex items-center gap-3 border-b border-border px-5">
+          <div className="flex flex-wrap items-center gap-x-3 border-b border-border px-5">
             <TabsList className="data-[orientation=horizontal]:border-b-0">
               <TabsTrigger value="transcript">
-                Transcript ({transcripts.length})
+                Transcript ({formatCount(transcripts.length)})
               </TabsTrigger>
               <TabsTrigger value="questions">
-                Questions ({pairs.length})
+                Questions ({formatCount(pairs.length)})
               </TabsTrigger>
             </TabsList>
             {tab === "transcript" && speakers.length > 0 && (

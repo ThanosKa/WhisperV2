@@ -5,6 +5,8 @@
 #   run.sh update [--build]     rewrite baselines/ and baselines-dark/
 #   run.sh shoot <dir> [--build]  save every screen to <dir>/light/ and <dir>/dark/, compare nothing
 #                               (side-by-side.mjs turns two such folders into one page)
+#   run.sh serve [--build]      serve the dashboard on http://full.localhost:4455/ (SCREENS_PORT to change it)
+#                               with a dev-only toggle at the bottom: Demo / Worst case / Empty / One / 1,000 rows
 # Other arguments go to Playwright, e.g. -g activity--empty --repeat-each 8.
 # --build runs `pnpm build:web` first (whisper_web/out must be current).
 set -euo pipefail
@@ -20,6 +22,7 @@ extra=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     update) mode=update ;;
+    serve) mode=serve ;;
     shoot)
       mode=shoot
       shift
@@ -50,6 +53,12 @@ fi
   --target=node26 --packages=external --tsconfig="$here/tsconfig.json" \
   --alias:@/main/logger/logger="$here/stubs/logger.ts" \
   --outfile="$here/.build/server.mjs" --log-level=warning
+
+if [ "$mode" = serve ]; then
+  export SCREENS_PORT="${SCREENS_PORT:-4455}"
+  echo "open http://full.localhost:$SCREENS_PORT/activity"
+  SCREENS_TOGGLE=1 exec node "$here/.build/server.mjs"
+fi
 
 SCREENS_PORT="$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')"
 export SCREENS_PORT

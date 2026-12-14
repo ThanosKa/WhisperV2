@@ -10,6 +10,7 @@ import {
   StatCardValue,
 } from "@whisper/ui/components/stat-card";
 import { type ConversationStats } from "@/lib/api/types";
+import { formatCount } from "@/lib/count";
 
 export type StatsLoad =
   | { kind: "loading" }
@@ -20,7 +21,7 @@ function formatDuration(totalSeconds: number) {
   if (!totalSeconds || totalSeconds <= 0) return "0h 00m";
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
-  return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+  return `${formatCount(hours)}h ${String(minutes).padStart(2, "0")}m`;
 }
 
 type Totals = { meetingTime: string; questions: string };
@@ -32,7 +33,7 @@ const totalsOf = (stats: StatsLoad): Totals | null => {
     case "loaded":
       return {
         meetingTime: formatDuration(stats.stats.totalMeetingSeconds),
-        questions: String(stats.stats.totalQuestions),
+        questions: formatCount(stats.stats.totalQuestions),
       };
     case "failed":
       return { meetingTime: "—", questions: "—" };

@@ -83,7 +83,7 @@ export function MessageBubble({
                 className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
               />
             ) : (
-              <p className="whitespace-pre-wrap wrap-break-word">
+              <p className="whitespace-pre-wrap wrap-anywhere">
                 {filteredContent}
               </p>
             )}

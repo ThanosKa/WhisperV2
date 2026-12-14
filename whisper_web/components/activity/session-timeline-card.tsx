@@ -2,6 +2,7 @@
 
 import { ChevronRight, PanelRightOpen } from "lucide-react";
 import { Badge } from "@whisper/ui/components/badge";
+import { countOf } from "@/lib/count";
 
 type SessionTimelineCardProps = {
   onClick: () => void;
@@ -36,9 +37,23 @@ export function SessionTimelineCard({
       </span>
       <span className="hidden shrink-0 flex-wrap items-center gap-1.5 sm:flex">
         {transcriptCount > 0 && (
-          <Badge>{`${transcriptCount} transcripts`}</Badge>
+          <Badge>
+            {countOf({
+              count: transcriptCount,
+              one: "transcript",
+              many: "transcripts",
+            })}
+          </Badge>
         )}
-        {messageCount > 0 && <Badge>{`${messageCount} questions`}</Badge>}
+        {messageCount > 0 && (
+          <Badge>
+            {countOf({
+              count: messageCount,
+              one: "question",
+              many: "questions",
+            })}
+          </Badge>
+        )}
       </span>
       <ChevronRight
         aria-hidden

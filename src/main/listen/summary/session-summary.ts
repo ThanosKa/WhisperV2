@@ -149,7 +149,7 @@ export function createSessionSummary({
             if (saveLatestRound({ sessionId, text: answer.text })) return;
             repositories.conversations.record.summary({
               sessionId,
-              tldr: `Meeting transcript analysis completed. ${transcripts.length} conversation turns recorded.`,
+              tldr: `Meeting transcript analysis completed. ${transcripts.length} conversation ${transcripts.length === 1 ? "turn" : "turns"} recorded.`,
               text: answer.text,
               bullet_json: JSON.stringify(["Meeting recorded"]),
               action_json: JSON.stringify([]),

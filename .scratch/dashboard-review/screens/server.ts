@@ -8,6 +8,8 @@ import { createMemoryDashboardData } from "@desktop-tests/support/memory-dashboa
 import { FIXTURE_NOW, fixtureState } from "./dataset";
 import { failingData, failingDataButProfile } from "./failing-data";
 import { isScenario, SCENARIOS, type Scenario } from "./scenarios";
+import { toggleScript } from "./toggle";
+import { hugeState, oneState, worstState } from "./worst-case";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const staticDir = path.resolve(here, "../../../../whisper_web/out");
@@ -24,6 +26,9 @@ const desktopOf = (scenario: Scenario) => {
   const state = fixtureState();
   if (scenario === "empty") return { ...state, sessions: [], content: {} };
   if (scenario === "signedout") return { ...state, user: null };
+  if (scenario === "worst") return worstState();
+  if (scenario === "one") return oneState();
+  if (scenario === "huge") return hugeState();
   return state;
 };
 
@@ -55,7 +60,19 @@ const scenarioOf = (request: Request): Scenario | null => {
   return isScenario(name) ? name : null;
 };
 
-const router = new Hono().all("*", (c) => {
+const withToggle = async (response: Response) => {
+  if (!process.env["SCREENS_TOGGLE"]) return response;
+  if (!response.headers.get("content-type")?.includes("text/html")) return response;
+  const html = await response.text();
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(html.replace("</body>", `${toggleScript}</body>`), {
+    status: response.status,
+    headers,
+  });
+};
+
+const router = new Hono().all("*", async (c) => {
   const url = new URL(c.req.url);
   if (url.pathname === "/__ping") return c.text(`fixture-now ${FIXTURE_NOW}`);
   const scenario = scenarioOf(c.req.raw);
@@ -66,7 +83,7 @@ const router = new Hono().all("*", (c) => {
   if (scenario === "plain" && url.pathname.startsWith("/api/")) {
     return c.text("404 Not Found", 404);
   }
-  return app.fetch(c.req.raw);
+  return withToggle(await app.fetch(c.req.raw));
 });
 
 serve({ fetch: router.fetch, hostname: "127.0.0.1", port }, () => {

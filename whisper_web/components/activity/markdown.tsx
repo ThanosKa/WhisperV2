@@ -4,6 +4,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { cn } from "@whisper/ui/lib/cn";
 import { oneDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
 
 function textOf({ children }: { children: React.ReactNode }): string {
@@ -23,7 +24,7 @@ type MarkdownProps = {
 
 export function Markdown({ content, className }: MarkdownProps) {
   return (
-    <div className={className}>
+    <div className={cn("wrap-anywhere", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -73,6 +74,7 @@ export function Markdown({ content, className }: MarkdownProps) {
             </ol>
           ),
           li: ({ children }) => <li className="text-pretty">{children}</li>,
+          pre: ({ children }) => <>{children}</>,
           blockquote: ({ children }) => (
             <blockquote className="my-3 border-s-2 border-border ps-4 text-muted-foreground">
               {children}
@@ -95,11 +97,12 @@ export function Markdown({ content, className }: MarkdownProps) {
 
             if (match) {
               return (
-                <div className="my-3">
+                <div className="my-3 contain-inline-size">
                   <SyntaxHighlighter
                     style={oneDark}
                     language={match[1]}
                     PreTag="div"
+                    codeTagProps={{ className: "font-mono" }}
                     className="rounded-lg bg-code! text-code-foreground!"
                     showLineNumbers={
                       textOf({ children }).split("\n").length > 5
@@ -112,7 +115,7 @@ export function Markdown({ content, className }: MarkdownProps) {
             }
 
             return (
-              <pre className="my-3 overflow-x-auto rounded-lg bg-code p-4 text-small text-code-foreground">
+              <pre className="my-3 overflow-x-auto contain-inline-size rounded-lg bg-code p-4 text-small text-code-foreground">
                 <code className="font-mono" {...props}>
                   {children}
                 </code>
@@ -120,7 +123,7 @@ export function Markdown({ content, className }: MarkdownProps) {
             );
           },
           table: ({ children }) => (
-            <div className="mb-4 overflow-x-auto rounded-lg border border-border">
+            <div className="mb-4 overflow-x-auto rounded-lg contain-inline-size border border-border">
               <table className="min-w-full border-collapse text-small">
                 {children}
               </table>

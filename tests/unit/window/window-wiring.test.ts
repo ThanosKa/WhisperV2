@@ -72,14 +72,16 @@ describe("window wiring", () => {
   });
 
   test("a header moved while an animation runs leaves the windows to it", () => {
+    windowManager.windows.setVisibility({ window: "ask", visible: true });
+    vi.advanceTimersByTime(400);
     windowManager.windows.setVisibility({ window: "listen", visible: true });
     vi.advanceTimersByTime(100);
-    const during = view("listen").getBounds();
+    const during = view("ask").getBounds();
 
     header().setPosition(header().getBounds().x + 100, header().getBounds().y);
     header().emit("moved");
 
-    expect(view("listen").getBounds()).toEqual(during);
+    expect(view("ask").getBounds()).toEqual(during);
   });
 
   test("leaving the main header state closes every window but the header", () => {

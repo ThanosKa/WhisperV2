@@ -54,10 +54,6 @@ type Popover = "settings" | "plan" | "screenshot";
 type StrandedSession = EventArgs["recovery:show-toast"][0];
 
 const PANELS = ["ask", "listen"] as const satisfies readonly Panel[];
-const PANEL_ENTRY: Record<Panel, Point> = {
-  listen: { x: -50, y: 0 },
-  ask: { x: 0, y: -20 },
-};
 const MAIN_WINDOWS: FeatureWindowName[] = ["listen", "ask", "settings", "plan"];
 
 export type OverlayHooks = {
@@ -90,12 +86,6 @@ const workAreaOf = (win: BrowserWindow): Rectangle =>
 
 const isPanel = (name: WindowName): name is Panel =>
   name === "listen" || name === "ask";
-
-const offset = ({ frame, by }: { frame: Rectangle; by: Point }): Rectangle => ({
-  ...frame,
-  x: frame.x + by.x,
-  y: frame.y + by.y,
-});
 
 function send<C extends EventChannel>({
   window,
@@ -241,7 +231,7 @@ function placePanels({
     const to = frames[panel];
     if (!win || !to) continue;
     if (animate) motion.slide({ win, to });
-    else win.setBounds(to);
+    else motion.place({ win, to });
   }
 }
 
@@ -250,14 +240,15 @@ function followHeader({ animate }: { animate: boolean }) {
 }
 
 function showPanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
-  const frames = panelTargets({ shown: { ...shownPanels(), [panel]: true } });
-  const target = frames[panel];
+  const { [panel]: target, ...others } = panelTargets({
+    shown: { ...shownPanels(), [panel]: true },
+  });
   if (!target) return;
+  motion.place({ win, to: target });
   win.setOpacity(0);
-  win.setBounds(offset({ frame: target, by: PANEL_ENTRY[panel] }));
   win.show();
   motion.fade({ win, to: 1 });
-  placePanels({ frames, animate: true });
+  placePanels({ frames: others, animate: true });
   tellHeaderShown({ window: panel, shown: true });
 }
 
@@ -270,10 +261,6 @@ function hidePanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
       win.hide();
       tellHeaderShown({ window: panel, shown: false });
     },
-  });
-  motion.slide({
-    win,
-    to: offset({ frame: win.getBounds(), by: PANEL_ENTRY[panel] }),
   });
   placePanels({ frames: others, animate: true });
 }
@@ -305,17 +292,12 @@ function setVisibility({
   else hidePanel({ panel: window, win });
 }
 
-function slideResizing({ win, to }: { win: BrowserWindow; to: Rectangle }) {
+function resizeTo({ win, to }: { win: BrowserWindow; to: Rectangle }) {
   const fixedSize = !win.isResizable();
   if (fixedSize) win.setResizable(true);
-  motion.slide({
-    win,
-    to,
-    onDone: () => {
-      if (fixedSize) win.setResizable(false);
-      followHeader({ animate: true });
-    },
-  });
+  motion.place({ win, to });
+  if (fixedSize) win.setResizable(false);
+  followHeader({ animate: false });
 }
 
 export function fitPanelHeight({
@@ -329,7 +311,7 @@ export function fitPanelHeight({
   if (!win) return;
   const [, min = 0] = win.getMinimumSize();
   const [, max = 0] = win.getMaximumSize();
-  slideResizing({
+  resizeTo({
     win,
     to: fittedHeight({
       frame: win.getBounds(),
@@ -491,7 +473,7 @@ export function dragHeaderTo(point: Point) {
 export function resizeHeader(size: Size) {
   const header = registry.get("header");
   if (!header || motion.isSliding()) return;
-  slideResizing({
+  resizeTo({
     win: header,
     to: resizedHeader({
       header: header.getBounds(),
@@ -524,27 +506,25 @@ export function stepHeader(direction: Direction) {
     direction,
     screen: workAreaOf(header),
   });
-  motion.slide({ win: header, to: { ...from, ...point } });
+  const to = { ...from, ...point };
+  motion.place({ win: header, to });
   placePanels({
-    frames: panelTargets({
-      shown: shownPanels(),
-      header: { ...from, ...point },
-    }),
-    animate: true,
+    frames: panelTargets({ shown: shownPanels(), header: to }),
+    animate: false,
   });
 }
 
 function snapHeader(direction: Direction) {
   const header = registry.get("header");
   if (!header) return;
-  slideHeaderTo({
-    header,
-    point: snappedHeader({
-      header: header.getBounds(),
-      direction,
-      screen: workAreaOf(header),
-    }),
+  const from = header.getBounds();
+  const point = snappedHeader({
+    header: from,
+    direction,
+    screen: workAreaOf(header),
   });
+  motion.place({ win: header, to: { ...from, ...point } });
+  followHeader({ animate: false });
 }
 
 function spotOnDisplay({

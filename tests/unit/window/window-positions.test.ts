@@ -376,6 +376,8 @@ describe("window positions, sizes, show order and animation timing", () => {
   });
 
   test("a resize while another window animates is skipped", () => {
+    windowManager.windows.setVisibility({ window: "ask", visible: true });
+    vi.advanceTimersByTime(400);
     windowManager.windows.setVisibility({ window: "listen", visible: true });
     vi.advanceTimersByTime(100);
     windowManager.resizeHeader({ width: 500, height: 60 });

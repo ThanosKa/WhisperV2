@@ -100,20 +100,24 @@ describe("windowManager", () => {
       expect(() => vi.advanceTimersByTime(400)).not.toThrow();
     });
 
-    test("a window destroyed while its height animates does not throw when the animation ends", () => {
-      const listen = windowWithView("listen");
-      windowManager.fitPanelHeight({ panel: "listen", height: 450 });
+    test("a panel destroyed while it slides to make room does not throw when the slide ends", () => {
+      const ask = windowWithView("ask");
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      vi.advanceTimersByTime(400);
+      windowManager.windows.setVisibility({ window: "listen", visible: true });
       vi.advanceTimersByTime(50);
-      listen.destroy();
+      ask.destroy();
 
       expect(() => vi.advanceTimersByTime(400)).not.toThrow();
     });
 
-    test("a window destroyed while its height animates leaves the next move free to run", () => {
-      const listen = windowWithView("listen");
-      windowManager.fitPanelHeight({ panel: "listen", height: 450 });
+    test("a panel destroyed while it slides to make room leaves the next move free to run", () => {
+      const ask = windowWithView("ask");
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      vi.advanceTimersByTime(400);
+      windowManager.windows.setVisibility({ window: "listen", visible: true });
       vi.advanceTimersByTime(50);
-      listen.destroy();
+      ask.destroy();
       vi.advanceTimersByTime(400);
 
       windowManager.resizeHeader({ width: 500, height: 60 });
@@ -146,6 +150,94 @@ describe("windowManager", () => {
         "listen:window-visibility",
         false,
       );
+    });
+  });
+
+  describe("moving and sizing the windows", () => {
+    beforeEach(() => {
+      windowManager.setHeaderKind("main");
+      windowManager.windows.setVisibility({ window: "listen", visible: true });
+      vi.advanceTimersByTime(400);
+    });
+
+    test("an arrow-key step moves the header and the open panel at once, with no animation", () => {
+      const headerBefore = header().getBounds();
+      const listenBefore = windowWithView("listen").getBounds();
+
+      windowManager.windows.moveStep({ direction: "down" });
+
+      expect(header().getBounds()).toEqual({
+        ...headerBefore,
+        y: headerBefore.y + 80,
+      });
+      expect(windowWithView("listen").getBounds()).toEqual({
+        ...listenBefore,
+        y: listenBefore.y + 80,
+      });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test("an edge snap moves the header and the open panel at once, with no animation", () => {
+      const listenBefore = windowWithView("listen").getBounds();
+
+      windowManager.windows.moveToEdge({ direction: "right" });
+
+      const headerFrame = header().getBounds();
+      const listenFrame = windowWithView("listen").getBounds();
+      expect(headerFrame.x + headerFrame.width).toBe(1920);
+      expect(listenFrame).not.toEqual(listenBefore);
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(400);
+      expect(windowWithView("listen").getBounds()).toEqual(listenFrame);
+    });
+
+    test("fitting a panel's height sets it at once and leaves the window fixed-size", () => {
+      const listen = windowWithView("listen");
+
+      windowManager.fitPanelHeight({ panel: "listen", height: 450 });
+
+      expect(listen.getBounds().height).toBe(450);
+      expect(listen.isResizable()).toBe(false);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test("fitting a panel's height right after it opens is not undone by the opening", () => {
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+
+      windowManager.fitPanelHeight({ panel: "ask", height: 450 });
+      vi.advanceTimersByTime(400);
+
+      expect(windowWithView("ask").getBounds().height).toBe(450);
+    });
+
+    test("a panel opens in place and fades in over 150 ms", () => {
+      const ask = windowWithView("ask");
+
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      const opened = ask.getBounds();
+
+      expect(ask.isVisible()).toBe(true);
+      expect(ask.getOpacity()).toBe(0);
+      vi.advanceTimersByTime(152);
+      expect(ask.getOpacity()).toBe(1);
+      expect(ask.getBounds()).toEqual(opened);
+    });
+
+    test("the other open panel still slides over 200 ms to make room", () => {
+      const listen = windowWithView("listen");
+      const before = listen.getBounds();
+
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      vi.advanceTimersByTime(16);
+      const midway = listen.getBounds();
+      vi.advanceTimersByTime(184);
+      const landed = listen.getBounds();
+      vi.advanceTimersByTime(400);
+
+      expect(landed).not.toEqual(before);
+      expect(midway).not.toEqual(before);
+      expect(midway).not.toEqual(landed);
+      expect(listen.getBounds()).toEqual(landed);
     });
   });
 

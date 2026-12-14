@@ -1,0 +1,318 @@
+import type { AiSettingsResult } from "@/shared/agent-contract";
+import type { AskScreenshot, AskState, AskTurn } from "@/shared/ask-thread";
+import type { Credits } from "@/shared/credits";
+import type { UserState } from "@/shared/ipc-types";
+import type { PlanName } from "@/shared/plan";
+
+export const DATA_SETS = [
+  "demo",
+  "worst",
+  "empty",
+  "one",
+  "picker-failed",
+] as const;
+export type DataSet = (typeof DATA_SETS)[number];
+
+export const DATA_SET_LABELS: Record<DataSet, string> = {
+  demo: "Demo",
+  worst: "Worst case",
+  empty: "Empty",
+  one: "One",
+  "picker-failed": "Failed",
+};
+
+export const dataSetOf = (value: string | null): DataSet =>
+  DATA_SETS.find((set) => set === value) ?? "demo";
+
+const ALL_MODELS: AiSettingsResult = {
+  kind: "loaded",
+  settings: {
+    ask: { model: "claude-sonnet-5-5", effort: "medium" },
+    listen: { model: "claude-haiku-5-5", effort: "low" },
+    allowedModels: [
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5",
+    ],
+  },
+};
+
+const FREE_PLAN_MODELS: AiSettingsResult = {
+  kind: "loaded",
+  settings: {
+    ask: { model: "claude-sonnet-5-5", effort: "max" },
+    listen: { model: "claude-haiku-5-5", effort: "xhigh" },
+    allowedModels: ["claude-sonnet-5-5", "claude-haiku-5-5"],
+  },
+};
+
+const PICKER_FAILED: AiSettingsResult = {
+  kind: "failed",
+  failure: { code: "network", message: "fetch failed" },
+};
+
+const LONG_URL =
+  "https://console.example.com/v2/organizations/northwind-industries-holdings/projects/q3-launch/deployments/9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f/logs?since=2026-12-14T09%3A30%3A00Z&level=error&cursor=eyJvZmZzZXQiOjEyODQsImxpbWl0Ijo1MH0";
+
+export const LONG_PASTE = `Can you explain this error from our deploy? It started right after the call with Aleksandra Wiśniewska-Kowalczyk and nobody on the team knows what changed.
+
+Here is the log line, copied straight from the console:
+
+${LONG_URL}
+
+Error: ECONNREFUSED 10.0.12.48:5432 at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16) — retried 12 times over 4 minutes, then the job marked itself as failed and paged the on-call rotation.
+
+What should I tell them on the call, in two or three sentences, and what should we check first?`;
+
+const WIDE_ANSWER = `The deploy cannot reach the database: **ECONNREFUSED** on \`10.0.12.48:5432\` means nothing is listening on Postgres's port at that address, so the job gave up after its retries.
+
+Tell them: *"The new release points at the old database host. We're switching it back now; no data was lost."*
+
+Check the connection string first:
+
+\`\`\`bash
+psql "postgresql://deploy_readonly:\${PGPASSWORD}@northwind-prod-db.cluster-c9xk2lq8w1ab.eu-central-1.rds.example.com:5432/northwind_production?sslmode=require&application_name=q3-launch-migration-runner"
+\`\`\`
+
+Then compare what each environment points at:
+
+| Environment | Host | Port | Pool size | Last successful migration | Owner |
+| --- | --- | --- | --- | --- | --- |
+| production | northwind-prod-db.cluster-c9xk2lq8w1ab.eu-central-1.rds.example.com | 5432 | 40 | 2026-12-11 23:58 UTC (0047_add_invoice_currency) | Aleksandra Wiśniewska-Kowalczyk |
+| staging | northwind-staging-db.cluster-c9xk2lq8w1ab.eu-central-1.rds.example.com | 5432 | 10 | 2026-12-14 08:12 UTC (0048_drop_legacy_invoice_columns) | Christopher Alexander Montgomery III |
+| preview | 10.0.12.48 | 5432 | 5 | never | Jo |
+
+The file to look at is \`infrastructure/environments/production/services/q3-launch-migration-runner/config/database.connection.ts\`, and the full log is at ${LONG_URL}.`;
+
+const FILLER_QUESTIONS = [
+  "What did they say about the renewal date?",
+  "Who owns the migration on their side?",
+  "Did anyone mention the budget for next quarter?",
+  "What was the objection about the onboarding timeline?",
+  "Summarize the last five minutes.",
+  "What should I ask next?",
+];
+
+const FILLER_ANSWER = `They want the renewal moved to **March 1** so it lines up with their fiscal year, and they asked for the invoice to be split between two cost centers.
+
+- Konstantin Oberhauser-Wettstein owns the migration and wants a written rollback plan.
+- Budget is approved, but only after legal signs the data processing addendum.`;
+
+const done = ({
+  id,
+  question,
+  text,
+}: {
+  id: number;
+  question: string;
+  text: string;
+}): AskTurn => ({
+  id,
+  question,
+  answer: { kind: "done", text, citations: [] },
+});
+
+const fillerTurns = (count: number): AskTurn[] =>
+  Array.from({ length: count }, (_, index) =>
+    done({
+      id: index + 1,
+      question: FILLER_QUESTIONS[index % FILLER_QUESTIONS.length] ?? "",
+      text: FILLER_ANSWER,
+    }),
+  );
+
+const WORST_THREAD: AskTurn[] = [
+  ...fillerTurns(36),
+  {
+    id: 37,
+    question: LONG_PASTE,
+    answer: {
+      kind: "done",
+      text: WIDE_ANSWER,
+      citations: [
+        {
+          url: "https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-LISTEN-ADDRESSES",
+          title:
+            "PostgreSQL: Documentation: 18: 19.3. Connections and Authentication — listen_addresses, port, max_connections, superuser_reserved_connections",
+        },
+        { url: LONG_URL, title: "" },
+        {
+          url: "https://docs.example.com/rds/troubleshooting#connection-refused",
+          title: "Troubleshooting connection refused errors",
+        },
+      ],
+    },
+  },
+  {
+    id: 38,
+    question: "Assist me",
+    answer: {
+      kind: "failed",
+      text: "Based on your screen, the failing step is",
+      citations: [],
+      code: "out_of_credits",
+      error: "402 Payment Required",
+    },
+  },
+  {
+    id: 39,
+    question:
+      "Benachrichtigungseinstellungen — where do they live in their admin console?",
+    answer: {
+      kind: "failed",
+      text: "",
+      citations: [],
+      code: "network",
+      error: "fetch failed",
+    },
+  },
+  {
+    id: 40,
+    question:
+      "What did Christopher Alexander Montgomery III promise about the Q3 Board Deck?",
+    answer: {
+      kind: "streaming",
+      text: "",
+      citations: [],
+      activity: {
+        kind: "reading_conversation",
+        title:
+          "Q3 Board Deck — FINAL (revised) v12 [approved by legal] with Northwind Industries Holdings, Christopher Alexander Montgomery III and Aleksandra Wiśniewska-Kowalczyk",
+      },
+    },
+  },
+];
+
+const DEMO_THREAD: AskTurn[] = [
+  done({
+    id: 1,
+    question: "What did they say about the renewal date?",
+    text: FILLER_ANSWER,
+  }),
+];
+
+const ONE_THREAD: AskTurn[] = [
+  done({ id: 1, question: "Assist me", text: "Yes." }),
+];
+
+export const PNG_1X1 =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+export type AskFixture = {
+  state: AskState;
+  screenshots: AskScreenshot[];
+  ai: AiSettingsResult;
+  saveFails: boolean;
+};
+
+const SHOT_AT = Date.UTC(2026, 11, 14, 9, 41);
+
+export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
+  demo: {
+    state: {
+      thread: DEMO_THREAD,
+      showTextInput: true,
+      chat: {
+        ai: { model: "claude-sonnet-5-5", effort: "medium" },
+        contextUsed: 0.12,
+      },
+    },
+    screenshots: [],
+    ai: ALL_MODELS,
+    saveFails: false,
+  },
+  worst: {
+    state: {
+      thread: WORST_THREAD,
+      showTextInput: true,
+      chat: {
+        ai: { model: "claude-fable-5-2", effort: "xhigh" },
+        contextUsed: 0.997,
+      },
+    },
+    screenshots: [
+      {
+        turnId: 38,
+        screenshot: { base64: PNG_1X1, timestamp: SHOT_AT },
+      },
+    ],
+    ai: FREE_PLAN_MODELS,
+    saveFails: true,
+  },
+  empty: {
+    state: { thread: [], showTextInput: true, chat: null },
+    screenshots: [],
+    ai: FREE_PLAN_MODELS,
+    saveFails: true,
+  },
+  one: {
+    state: {
+      thread: ONE_THREAD,
+      showTextInput: true,
+      chat: {
+        ai: { model: "claude-haiku-5-5", effort: "low" },
+        contextUsed: 0.01,
+      },
+    },
+    screenshots: [],
+    ai: ALL_MODELS,
+    saveFails: false,
+  },
+  "picker-failed": {
+    state: { thread: [], showTextInput: true, chat: null },
+    screenshots: [],
+    ai: PICKER_FAILED,
+    saveFails: false,
+  },
+};
+
+export type HeaderFixture = {
+  user: UserState;
+  credits: Credits | null;
+  listenStatus: "beforeSession" | "inSession" | "paused" | "afterSession";
+  isMac: boolean;
+};
+
+const signedIn = (plan: PlanName | null): UserState => ({
+  isLoggedIn: true,
+  currentUser: {
+    uid: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f",
+    displayName: "Aleksandra Wiśniewska-Kowalczyk",
+    email: "bartholomew.fitzgerald@northwind-industries-holdings.example.com",
+    plan: plan === null ? null : { name: plan },
+  },
+});
+
+export const HEADER_FIXTURES: Record<DataSet, HeaderFixture> = {
+  demo: {
+    user: signedIn("pro"),
+    credits: { balance: 999, grants: [] },
+    listenStatus: "beforeSession",
+    isMac: true,
+  },
+  worst: {
+    user: signedIn("free"),
+    credits: { balance: 1_284_567, grants: [] },
+    listenStatus: "paused",
+    isMac: false,
+  },
+  empty: {
+    user: signedIn(null),
+    credits: null,
+    listenStatus: "afterSession",
+    isMac: false,
+  },
+  one: {
+    user: signedIn("pro_plus"),
+    credits: { balance: 1, grants: [] },
+    listenStatus: "inSession",
+    isMac: true,
+  },
+  "picker-failed": {
+    user: signedIn("ultra"),
+    credits: { balance: 0, grants: [] },
+    listenStatus: "paused",
+    isMac: true,
+  },
+};

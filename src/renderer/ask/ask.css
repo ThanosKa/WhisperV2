@@ -148,6 +148,7 @@ body {
   background: var(--muted);
   color: var(--foreground);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .msg-content .citation-link {
@@ -206,15 +207,18 @@ body {
   color: var(--foreground);
 }
 
+.msg-content .table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
 .msg-content table {
   display: table;
   width: 100%;
   margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
   border-collapse: separate;
   border-spacing: 0;
-  border-radius: var(--radius-lg);
   font-size: var(--text-small);
 }
 

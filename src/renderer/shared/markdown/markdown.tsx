@@ -76,7 +76,9 @@ function Table({ children }: { children?: ReactNode }) {
       <button type="button" className="table-copy" onClick={copy}>
         {copied ? "Copied" : "Copy Table"}
       </button>
-      <table ref={table}>{children}</table>
+      <div className="table-scroll">
+        <table ref={table}>{children}</table>
+      </div>
     </div>
   );
 }

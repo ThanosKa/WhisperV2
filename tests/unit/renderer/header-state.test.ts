@@ -67,9 +67,9 @@ describe("headerKindFor", () => {
 });
 
 describe("HEADER_WINDOW_SIZES", () => {
-  test("are the window sizes: main 600x50, sign-in 260x50, permission setup 950x750", () => {
+  test("are the window sizes: main 640x50, sign-in 260x50, permission setup 950x750", () => {
     expect(HEADER_WINDOW_SIZES).toEqual({
-      main: { width: 600, height: 50 },
+      main: { width: 640, height: 50 },
       auth: { width: 260, height: 50 },
       permission: { width: 950, height: 750 },
     });

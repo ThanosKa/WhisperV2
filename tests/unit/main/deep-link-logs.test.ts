@@ -112,10 +112,11 @@ describe("deep link logs", () => {
     expect(leakedSecrets()).toEqual([]);
   });
 
-  test("starting and reusing the signed-in user's session logs no uid", () => {
+  test("starting a session and ending the ones left open logs no uid", () => {
     const sessions = createSessionRepository({ db });
-    sessions.getOrCreateActive({ userId: ada.uid, requestedType: "ask" });
-    sessions.getOrCreateActive({ userId: ada.uid, requestedType: "listen" });
+    sessions.create({ userId: ada.uid, type: "listen" });
+    const keep = sessions.create({ userId: ada.uid, type: "listen" });
+    sessions.endOtherListens({ userId: ada.uid, keep });
 
     expect(lines.length).toBeGreaterThan(0);
     expect(leakedSecrets()).toEqual([]);
@@ -130,12 +131,13 @@ describe("deep link logs", () => {
     };
     try {
       await listen.listenService.bootstrapRecovery();
+      listen.repositories.session.create({ userId: ada.uid, type: "listen" });
+      await listen.listenService.bootstrapRecovery();
       const sessionId = listen.repositories.session.create({
         userId: ada.uid,
         type: "listen",
       });
       if (!sessionId) throw new Error("No session created");
-      await listen.listenService.bootstrapRecovery();
       listen.repositories.conversations.record.transcript({
         sessionId,
         stream: "me",

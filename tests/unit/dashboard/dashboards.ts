@@ -7,7 +7,7 @@ import {
   SpeakerSchema,
   type InsightPayload,
 } from "@/main/db/conversations";
-import { SessionIdSchema } from "@/shared/session-id";
+import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import {
   createMemoryDashboardData,
   type MemoryDesktop,
@@ -37,7 +37,9 @@ export type DashboardDriver = {
     sessionId: string;
     speaker: string;
     text: string;
+    at?: number;
   }) => void;
+  setLive: (sessionId: string | null) => void;
   saveSummary: (s: {
     sessionId: string;
     tldr: string;
@@ -56,12 +58,17 @@ export type DashboardDriver = {
 const sqliteDashboard = (): DashboardDriver => {
   const desktop = createDesktop();
   const { repositories } = desktop;
+  let live: SessionId | null = null;
   return {
     data: createCurrentUserData({
       repositories,
       currentUser: desktop.currentUser,
+      liveSessionId: () => live,
       log: logger,
     }),
+    setLive: (sessionId) => {
+      live = sessionId === null ? null : SessionIdSchema.parse(sessionId);
+    },
     signIn: desktop.signIn,
     signOut: desktop.signOut,
     seedSession: desktop.seedSession,
@@ -71,12 +78,17 @@ const sqliteDashboard = (): DashboardDriver => {
         role: AskRoleSchema.parse(role),
         content,
       }),
-    addTranscript: ({ sessionId, speaker, text }) =>
-      void repositories.conversations.record.transcript({
+    addTranscript: ({ sessionId, speaker, text, at }) => {
+      if (at !== undefined) {
+        desktop.seedTranscript({ sessionId, speaker, text, at });
+        return;
+      }
+      repositories.conversations.record.transcript({
         sessionId: SessionIdSchema.parse(sessionId),
         stream: SpeakerSchema.parse(speaker) === "Me" ? "me" : "them",
         text,
-      }),
+      });
+    },
     saveSummary: ({
       sessionId,
       tldr,
@@ -152,8 +164,11 @@ const memoryDashboard = (): DashboardDriver => {
         },
       ];
     },
-    addTranscript: ({ sessionId, speaker, text }) => {
-      const at = tick();
+    setLive: (sessionId) => {
+      desktop.live =
+        sessionId === null ? null : SessionIdSchema.parse(sessionId);
+    },
+    addTranscript: ({ sessionId, speaker, text, at = tick() }) => {
       const c = contentOf(sessionId);
       c.transcripts = [
         ...(c.transcripts ?? []),

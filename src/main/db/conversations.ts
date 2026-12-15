@@ -393,19 +393,29 @@ export function createConversations({
       for (const row of rows) yield TextUnitSchema.parse(row);
     };
 
-    const stats = (): z.infer<typeof StatsSchema> =>
+    const stats = ({
+      liveSessionId,
+    }: {
+      liveSessionId: SessionId | null;
+    }): z.infer<typeof StatsSchema> =>
       StatsSchema.parse(
         db
           .prepare(
             `SELECT
                COALESCE(SUM(CASE WHEN session_type = 'listen' AND started_at <> 0
-                 THEN MAX(0, COALESCE(NULLIF(ended_at, 0), @now) - started_at) END), 0)
+                 THEN MAX(0, CASE
+                   WHEN ended_at > 0 THEN ended_at
+                   WHEN id IS @live THEN @now
+                   ELSE COALESCE(
+                     (SELECT MAX(t.start_at) FROM transcripts t WHERE t.session_id = sessions.id),
+                     started_at)
+                 END - started_at) END), 0)
                  AS totalMeetingSeconds,
                (SELECT COUNT(*) FROM ai_messages a JOIN sessions q ON q.id = a.session_id
                  WHERE q.uid = @uid AND a.role = 'user') AS totalQuestions
              FROM sessions WHERE uid = @uid`,
           )
-          .get({ uid, now: now() }),
+          .get({ uid, now: now(), live: liveSessionId }),
       );
 
     return {

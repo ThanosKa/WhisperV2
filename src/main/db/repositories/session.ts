@@ -21,10 +21,11 @@ export type SessionRow = z.infer<typeof SessionRowSchema>;
 
 export type SessionType = "ask" | "listen";
 
-const ActiveSessionSchema = SessionRowSchema.pick({
-  id: true,
-  session_type: true,
-});
+const LAST_WORDS_OR_START = `COALESCE(
+  (SELECT MAX(t.start_at) FROM transcripts t WHERE t.session_id = sessions.id),
+  started_at,
+  @now
+)`;
 
 const parseOptionalRow = (row: unknown): SessionRow | undefined =>
   row === undefined ? undefined : SessionRowSchema.parse(row);
@@ -96,67 +97,11 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     return { changes: result.changes };
   }
 
-  function updateType({ id, type }: { id: SessionId; type: SessionType }): {
-    changes: number;
-  } {
-    const now = nowSeconds();
-    const query =
-      "UPDATE sessions SET session_type = ?, updated_at = ? WHERE id = ?";
-    const result = db.prepare(query).run(type, now, id);
-    return { changes: result.changes };
-  }
-
   function touch(id: SessionId): { changes: number } {
     const now = nowSeconds();
     const query = "UPDATE sessions SET updated_at = ? WHERE id = ?";
     const result = db.prepare(query).run(now, id);
     return { changes: result.changes };
-  }
-
-  function getOrCreateActive({
-    userId,
-    requestedType = "ask",
-  }: {
-    userId: string | null;
-    requestedType?: SessionType;
-  }): SessionId | null {
-    if (!userId) {
-      log.warn("Cannot get or create active session: user not authenticated");
-      return null;
-    }
-    const uid = userId;
-
-    const findQuery = `
-            SELECT id, session_type FROM sessions
-            WHERE uid = ? AND ended_at IS NULL
-            ORDER BY CASE session_type WHEN 'listen' THEN 1 WHEN 'ask' THEN 2 ELSE 3 END
-            LIMIT 1
-        `;
-
-    const row = db.prepare(findQuery).get(uid);
-    const activeSession =
-      row === undefined ? undefined : ActiveSessionSchema.parse(row);
-
-    if (activeSession) {
-      log.info(
-        { sessionId: activeSession.id, type: activeSession.session_type },
-        "Found active session",
-      );
-
-      if (activeSession.session_type === "ask" && requestedType === "listen") {
-        updateType({ id: activeSession.id, type: "listen" });
-        log.info(
-          { sessionId: activeSession.id },
-          "Promoted session to 'listen'",
-        );
-      }
-
-      touch(activeSession.id);
-      return activeSession.id;
-    } else {
-      log.info({ type: requestedType }, "No active session, creating one");
-      return create({ userId: uid, type: requestedType });
-    }
   }
 
   function endAllActiveSessions({ userId }: { userId: string | null }): {
@@ -166,18 +111,35 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
       log.info("Skipping endAllActiveSessions: user not authenticated");
       return { changes: 0 };
     }
-    const uid = userId;
-    const now = nowSeconds();
-    const query = `UPDATE sessions SET ended_at = ?, updated_at = ? WHERE ended_at IS NULL AND uid = ?`;
+    const query = `UPDATE sessions SET ended_at = ${LAST_WORDS_OR_START}, updated_at = @now
+      WHERE ended_at IS NULL AND uid = @uid`;
 
     try {
-      const result = db.prepare(query).run(now, now, uid);
+      const result = db.prepare(query).run({ uid: userId, now: nowSeconds() });
       log.info({ ended: result.changes }, "Ended active sessions");
       return { changes: result.changes };
     } catch (err) {
       log.error({ err }, "Failed to end all active sessions");
       throw err;
     }
+  }
+
+  function endOtherListens({
+    userId,
+    keep,
+  }: {
+    userId: string | null;
+    keep: SessionId | null;
+  }): { changes: number } {
+    if (!userId) return { changes: 0 };
+    const query = `UPDATE sessions SET ended_at = ${LAST_WORDS_OR_START}, updated_at = @now
+      WHERE uid = @uid AND session_type = 'listen' AND ended_at IS NULL AND id IS NOT @keep`;
+    const result = db
+      .prepare(query)
+      .run({ uid: userId, keep, now: nowSeconds() });
+    if (result.changes > 0)
+      log.info({ ended: result.changes }, "Ended listen sessions left open");
+    return { changes: result.changes };
   }
 
   function findLatestUnfinishedListen({
@@ -204,10 +166,9 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     getAllByUserId,
     updateTitle,
     end,
-    updateType,
     touch,
-    getOrCreateActive,
     endAllActiveSessions,
+    endOtherListens,
     findLatestUnfinishedListen,
   };
 }

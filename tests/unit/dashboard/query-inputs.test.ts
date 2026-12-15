@@ -15,6 +15,7 @@ beforeEach(() => {
     data: createCurrentUserData({
       repositories: desktop.repositories,
       currentUser: desktop.currentUser,
+      liveSessionId: () => null,
       log: logger,
     }),
     notifyPresetUpdate: () => undefined,

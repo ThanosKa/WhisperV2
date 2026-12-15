@@ -6,6 +6,7 @@ import type {
 import type { SessionRow } from "@/main/db/repositories/session";
 import { DEFAULT_PRESETS } from "@/main/presets/default-presets";
 import type { ResolvedPreset } from "@/shared/preset";
+import type { SessionId } from "@/shared/session-id";
 
 export type SessionContent = Omit<SessionDetails, "session">;
 
@@ -14,6 +15,7 @@ export type MemoryDesktop = {
   sessions: SessionRow[];
   content: Record<string, Partial<SessionContent>>;
   appendTexts?: Record<string, Record<string, string>>;
+  live?: SessionId | null;
 };
 
 const newestFirst = (a: SessionRow, b: SessionRow) =>
@@ -46,6 +48,7 @@ export function createMemoryDashboardData(
   return {
     profile: () => desktop.user,
     sessions,
+    liveSessionId: () => desktop.live ?? null,
     questionCount: () =>
       sessions().reduce(
         (count, s) =>

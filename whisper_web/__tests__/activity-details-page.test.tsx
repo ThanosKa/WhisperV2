@@ -170,6 +170,7 @@ describe("SessionDetailsPage", () => {
   it("shows a placeholder while a meeting is still running and has no insights", async () => {
     const details = finishedMeeting();
     details.session = { ...details.session, ended_at: null };
+    desktop.live = details.session.id;
     open(details);
 
     expect(
@@ -182,6 +183,7 @@ describe("SessionDetailsPage", () => {
   it("merges the insights of a running meeting, without repeats", async () => {
     const details = finishedMeeting();
     details.session = { ...details.session, ended_at: null };
+    desktop.live = details.session.id;
     const insight = ({
       round,
       summary,
@@ -599,6 +601,35 @@ describe("SessionDetailsPage", () => {
     ).toBeInTheDocument();
     expect(input).toHaveValue("Team Sync 2");
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it("asks for a title, and sends nothing, when the title is only spaces", async () => {
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const input = screen.getByPlaceholderText("Enter title...");
+    await user.clear(input);
+    await user.type(input, "   {Enter}");
+
+    expect(await screen.findByText("Enter a title")).toBeInTheDocument();
+    expect(input).toHaveValue("   ");
+    expect(sentRequests.some((request) => request.startsWith("PUT "))).toBe(
+      false,
+    );
+  });
+
+  it("stops the title at 200 characters", async () => {
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const input = screen.getByPlaceholderText("Enter title...");
+    await user.clear(input);
+    await user.click(input);
+    await user.paste("a".repeat(250));
+
+    expect(input).toHaveValue("a".repeat(200));
   });
 
   it("cancels a rename without saving", async () => {

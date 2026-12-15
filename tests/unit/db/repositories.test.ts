@@ -4,6 +4,7 @@ import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import { createPresetRepository } from "@/main/db/repositories/preset";
 import { createRepositories } from "@/main/db/create-repositories";
+import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 
 let db: Database.Database;
 
@@ -14,6 +15,26 @@ beforeEach(() => {
 afterEach(() => {
   db.close();
 });
+
+const openListen = ({
+  uid,
+  startedAt,
+}: {
+  uid: string;
+  startedAt: number;
+}): SessionId => {
+  const id = SessionIdSchema.parse(`${uid}-${startedAt}`);
+  db.prepare(
+    "INSERT INTO sessions (id, uid, session_type, started_at, updated_at) VALUES (?, ?, 'listen', ?, ?)",
+  ).run(id, uid, startedAt, startedAt);
+  return id;
+};
+
+const lineAt = ({ sessionId, at }: { sessionId: SessionId; at: number }) => {
+  db.prepare(
+    "INSERT INTO transcripts (id, session_id, start_at, speaker, text, created_at) VALUES (?, ?, ?, 'Me', 'hi', ?)",
+  ).run(`${sessionId}-${at}`, sessionId, at, at);
+};
 
 describe("session repository", () => {
   test("a user only gets their own sessions back", () => {
@@ -31,7 +52,9 @@ describe("session repository", () => {
     const sessions = createSessionRepository({ db });
 
     expect(sessions.create({ userId: null })).toBeNull();
-    expect(sessions.getOrCreateActive({ userId: null })).toBeNull();
+    expect(sessions.endOtherListens({ userId: null, keep: null })).toEqual({
+      changes: 0,
+    });
     expect(sessions.getAllByUserId({ userId: null })).toEqual([]);
     expect(
       sessions.findLatestUnfinishedListen({ userId: null }),
@@ -44,22 +67,40 @@ describe("session repository", () => {
     });
   });
 
-  test("getOrCreateActive reuses the open session and promotes ask to listen", () => {
+  test("ending other listens closes each one at its last line, or its start", () => {
     const sessions = createSessionRepository({ db });
-    const askId = sessions.getOrCreateActive({
-      userId: "ann",
-      requestedType: "ask",
-    });
-    const listenId = sessions.getOrCreateActive({
-      userId: "ann",
-      requestedType: "listen",
-    });
+    const spoke = openListen({ uid: "ann", startedAt: 1_000 });
+    lineAt({ sessionId: spoke, at: 1_040 });
+    lineAt({ sessionId: spoke, at: 1_020 });
+    const silent = openListen({ uid: "ann", startedAt: 2_000 });
+    const kept = openListen({ uid: "ann", startedAt: 3_000 });
+    const bob = openListen({ uid: "bob", startedAt: 1_000 });
+    const question = sessions.create({ userId: "ann", type: "ask" });
 
-    expect(listenId).toBe(askId);
-    expect(askId && sessions.getById(askId)?.session_type).toBe("listen");
-    expect(
-      sessions.getOrCreateActive({ userId: "bob", requestedType: "ask" }),
-    ).not.toBe(askId);
+    expect(sessions.endOtherListens({ userId: "ann", keep: kept })).toEqual({
+      changes: 2,
+    });
+    expect(sessions.getById(spoke)?.ended_at).toBe(1_040);
+    expect(sessions.getById(silent)?.ended_at).toBe(2_000);
+    expect(sessions.getById(kept)?.ended_at).toBeNull();
+    expect(sessions.getById(bob)?.ended_at).toBeNull();
+    expect(question && sessions.getById(question)?.ended_at).toBeNull();
+    expect(sessions.endOtherListens({ userId: "ann", keep: kept })).toEqual({
+      changes: 0,
+    });
+    expect(sessions.endOtherListens({ userId: "ann", keep: null })).toEqual({
+      changes: 1,
+    });
+  });
+
+  test("signing out closes open sessions at their last line, not at the sign-out", () => {
+    const sessions = createSessionRepository({ db });
+    const spoke = openListen({ uid: "ann", startedAt: 1_000 });
+    lineAt({ sessionId: spoke, at: 1_500 });
+
+    sessions.endAllActiveSessions({ userId: "ann" });
+
+    expect(sessions.getById(spoke)?.ended_at).toBe(1_500);
   });
 
   test("ending all active sessions leaves other users open", () => {

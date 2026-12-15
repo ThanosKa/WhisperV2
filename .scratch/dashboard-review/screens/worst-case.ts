@@ -345,6 +345,7 @@ export const worstState = (): MemoryDesktop => {
   return {
     user: user(""),
     sessions: [...meetings, ...questions],
+    live: live.id,
     content: {
       [longTitle.id]: {
         transcripts: transcriptLines({

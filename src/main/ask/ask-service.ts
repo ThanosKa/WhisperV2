@@ -341,6 +341,7 @@ export function createAskService({
           kind: "failed",
           failure: opened.failure,
           text: "",
+          thinking: "",
           citations: [],
         };
       if (signal.aborted) return { kind: "cancelled" };
@@ -448,7 +449,7 @@ export function createAskService({
         if (isLive()) live = null;
         return { success: false, error: "Ask window is not available." };
       case "failed": {
-        const { failure, text, citations } = end;
+        const { failure, text, thinking, citations } = end;
         if (failure.code === "model_not_allowed")
           endChat({ why: "Ask chat ended: model not allowed" });
         if (!isLive()) return STOPPED;
@@ -460,6 +461,7 @@ export function createAskService({
           answer: {
             kind: "failed",
             text,
+            thinking,
             citations,
             code: failure.code,
             error: failure.message,
@@ -473,7 +475,12 @@ export function createAskService({
           update({
             kind: "answered",
             turnId,
-            answer: { kind: "done", text: end.text, citations: end.citations },
+            answer: {
+              kind: "done",
+              text: end.text,
+              thinking: end.thinking,
+              citations: end.citations,
+            },
           });
         }
         return { success: true };

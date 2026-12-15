@@ -30,6 +30,9 @@ export const textEvent = (delta: string) =>
 
 export const thinkingEvent = () => sse({ event: "thinking", data: {} });
 
+export const thinkingDeltaEvent = (delta: string) =>
+  sse({ event: "thinking_delta", data: { delta } });
+
 export const serverToolEvent = (name: WebToolName) =>
   sse({ event: "server_tool", data: { name } });
 

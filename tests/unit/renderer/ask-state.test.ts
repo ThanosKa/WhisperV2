@@ -64,6 +64,7 @@ const streaming = (
 ): AskAnswer => ({
   kind: "streaming",
   text,
+  thinking: "",
   citations: [],
   activity: null,
   ...more,
@@ -72,6 +73,7 @@ const streaming = (
 const done = (text: string, citations: Citation[] = []): AskAnswer => ({
   kind: "done",
   text,
+  thinking: "",
   citations,
 });
 
@@ -120,6 +122,7 @@ describe("the question in the thread", () => {
         id: 1,
         question: "What is due today?",
         screenshot: SHOT,
+        thinking: null,
         answer: null,
         interrupted: false,
         failure: null,
@@ -237,6 +240,62 @@ describe("the answer", () => {
   });
 });
 
+describe("the model's thinking", () => {
+  const thinkingOf = (actions: AskAction[]) =>
+    shown({ state: run({ actions }) })[0]?.thinking;
+  const THOUGHT = "Checking the call.\n\nThe date holds.";
+
+  test("shows nothing while main loads or when the model sent no thinking text", () => {
+    expect(
+      thinkingOf([main({ thread: [turn({ answer: { kind: "waiting" } })] })]),
+    ).toBeNull();
+    expect(
+      thinkingOf([main({ thread: [turn({ answer: streaming("") })] })]),
+    ).toBeNull();
+    expect(
+      thinkingOf([main({ thread: [turn({ answer: done("Yes.") })] })]),
+    ).toBeNull();
+  });
+
+  test("shows live while the answer has no text, then settles once text starts", () => {
+    expect(
+      thinkingOf([
+        main({
+          thread: [turn({ answer: streaming("", { thinking: THOUGHT }) })],
+        }),
+      ]),
+    ).toEqual({ text: THOUGHT, live: true });
+    expect(
+      thinkingOf([
+        main({
+          thread: [turn({ answer: streaming("Ma", { thinking: THOUGHT }) })],
+        }),
+      ]),
+    ).toEqual({ text: THOUGHT, live: false });
+  });
+
+  test("stays, settled, on a finished, interrupted or failed answer", () => {
+    const ended: AskAnswer[] = [
+      { kind: "done", text: "March 1.", thinking: THOUGHT, citations: [] },
+      { kind: "interrupted", text: "", thinking: THOUGHT, citations: [] },
+      {
+        kind: "failed",
+        text: "",
+        thinking: THOUGHT,
+        citations: [],
+        code: "network",
+        error: "network",
+      },
+    ];
+
+    for (const answer of ended)
+      expect(thinkingOf([main({ thread: [turn({ answer })] })])).toEqual({
+        text: THOUGHT,
+        live: false,
+      });
+  });
+});
+
 describe("the header", () => {
   test("is hidden until there is something to answer", () => {
     expect(hasResponse({ state: emptyAsk })).toBe(false);
@@ -334,6 +393,20 @@ describe("the status line while an answer is on its way", () => {
     ).toBe("Searching the web…");
   });
 
+  test("leaves Thinking to the thinking row while its text shows, but still names a tool", () => {
+    const thinking = "Checking the call.";
+
+    expect(
+      statusOf(streaming("", { thinking, activity: { kind: "thinking" } })),
+    ).toBeNull();
+    expect(
+      statusOf(streaming("", { thinking, activity: { kind: "web_search" } })),
+    ).toBe("Searching the web…");
+    expect(
+      statusOf(streaming("Yes.", { thinking, activity: { kind: "thinking" } })),
+    ).toBe("Thinking…");
+  });
+
   test("goes away once text streams with no activity, and once the answer ends", () => {
     expect(statusOf(streaming("Hi"))).toBeNull();
     expect(statusOf(done(""))).toBeNull();
@@ -376,6 +449,7 @@ describe("Escape", () => {
               answer: {
                 kind: "interrupted",
                 text: "One two three four",
+                thinking: "",
                 citations: [],
               },
             }),
@@ -390,6 +464,7 @@ describe("Escape", () => {
         id: 1,
         question: "Q",
         screenshot: null,
+        thinking: null,
         answer: { text: "One", done: true, sources: null, links: [] },
         interrupted: true,
         failure: null,
@@ -455,7 +530,14 @@ describe("a failed request", () => {
     text?: string;
     citations?: Citation[];
     code: AgentFailureCode;
-  }): AskAnswer => ({ kind: "failed", text, citations, code, error: code });
+  }): AskAnswer => ({
+    kind: "failed",
+    text,
+    thinking: "",
+    citations,
+    code,
+    error: code,
+  });
 
   test("shows no answer text, names the failure by its code, then shows the input again", () => {
     const state = typeAll(

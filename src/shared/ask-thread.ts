@@ -20,14 +20,21 @@ export type AskAnswer =
   | {
       kind: "streaming";
       text: string;
+      thinking: string;
       citations: Citation[];
       activity: AskActivity | null;
     }
-  | { kind: "done"; text: string; citations: Citation[] }
-  | { kind: "interrupted"; text: string; citations: Citation[] }
+  | { kind: "done"; text: string; thinking: string; citations: Citation[] }
+  | {
+      kind: "interrupted";
+      text: string;
+      thinking: string;
+      citations: Citation[];
+    }
   | {
       kind: "failed";
       text: string;
+      thinking: string;
       citations: Citation[];
       code: AgentFailureCode;
       error: string;

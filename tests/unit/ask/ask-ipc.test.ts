@@ -123,6 +123,7 @@ describe("registerAskIpc", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "interrupted",
       text: "Once upon",
+      thinking: "",
       citations: [],
     });
   });

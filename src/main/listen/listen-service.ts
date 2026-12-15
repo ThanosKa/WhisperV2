@@ -44,6 +44,7 @@ export type ListenServiceDependencies = {
       | "create"
       | "touch"
       | "end"
+      | "endAtLastLine"
       | "updateTitle"
     >;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
@@ -383,11 +384,28 @@ export function createListenService({
     return { kind: "streamsClosed" };
   }
 
-  async function endSession(sessionId: SessionId): Promise<void> {
+  async function endSession({
+    sessionId,
+    endsAt,
+  }: {
+    sessionId: SessionId;
+    endsAt: "now" | "lastLine";
+  }): Promise<void> {
     summarizing.add(sessionId);
     try {
       await summaries.write({ sessionId });
-      repositories.session.end(sessionId);
+      switch (endsAt) {
+        case "now":
+          repositories.session.end(sessionId);
+          break;
+        case "lastLine":
+          repositories.session.endAtLastLine(sessionId);
+          break;
+        default: {
+          const _exhaustive: never = endsAt;
+          return _exhaustive;
+        }
+      }
       log.info({ sessionId }, "Session summarized and ended");
     } catch (err) {
       log.error({ err, sessionId }, "Session could not be marked as ended");
@@ -429,7 +447,10 @@ export function createListenService({
         streams.stopSystemAudio();
         return null;
       case "finalize":
-        await endSession(effect.sessionId);
+        await endSession({
+          sessionId: effect.sessionId,
+          endsAt: effect.endsAt,
+        });
         return null;
       case "showWindow":
         windows.setVisibility({ window: "listen", visible: effect.visible });

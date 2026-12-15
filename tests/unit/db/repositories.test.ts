@@ -103,6 +103,19 @@ describe("session repository", () => {
     expect(sessions.getById(spoke)?.ended_at).toBe(1_500);
   });
 
+  test("ending one session at its last line uses its last line, or its start", () => {
+    const sessions = createSessionRepository({ db });
+    const spoke = openListen({ uid: "ann", startedAt: 1_000 });
+    lineAt({ sessionId: spoke, at: 1_500 });
+    const silent = openListen({ uid: "ann", startedAt: 2_000 });
+
+    expect(sessions.endAtLastLine(spoke)).toEqual({ changes: 1 });
+    sessions.endAtLastLine(silent);
+
+    expect(sessions.getById(spoke)?.ended_at).toBe(1_500);
+    expect(sessions.getById(silent)?.ended_at).toBe(2_000);
+  });
+
   test("ending all active sessions leaves other users open", () => {
     const sessions = createSessionRepository({ db });
     const annId = sessions.create({ userId: "ann" });

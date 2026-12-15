@@ -281,7 +281,7 @@ describe("the Listen session chart", () => {
         ).toBe(world.heard);
   });
 
-  test("a session is summarized, then ended, exactly when the streams of a Done close or a stranded session is finalized", () => {
+  test("a session is summarized, then ended, exactly when the streams of a Done close (now) or a stranded session is finalized (at its last line)", () => {
     for (const { from, event, effects } of walk(DEPTH)) {
       const done =
         from.session.kind === "finishing" && event.kind === "streamsClosed";
@@ -296,6 +296,7 @@ describe("the Listen session chart", () => {
               {
                 kind: "finalize",
                 sessionId: sessionIdOf(from.session) ?? stranded.session.id,
+                endsAt: done ? "now" : "lastLine",
               },
             ]
           : [],

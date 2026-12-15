@@ -97,6 +97,7 @@ export type AskLoopChat = {
 export type AnswerSoFar = {
   text: string;
   thinking: string;
+  thinkingMs: number | null;
   citations: Citation[];
   activity: AskActivity | null;
 };
@@ -109,9 +110,16 @@ export type AskLoopEnd =
       failure: AgentFailure;
       text: string;
       thinking: string;
+      thinkingMs: number | null;
       citations: Citation[];
     }
-  | { kind: "answered"; text: string; thinking: string; citations: Citation[] };
+  | {
+      kind: "answered";
+      text: string;
+      thinking: string;
+      thinkingMs: number | null;
+      citations: Citation[];
+    };
 
 type Compaction =
   | { kind: "compacted" }
@@ -236,6 +244,7 @@ export function createAskLoop({
           failure: compaction.failure,
           text: "",
           thinking: "",
+          thinkingMs: null,
           citations: [],
         };
     }
@@ -243,7 +252,7 @@ export function createAskLoop({
     const question = composeQuestion();
     askChats.append({ chatId: chat.id, message: question });
 
-    const soFar: AnswerSoFar = {
+    const soFar: Omit<AnswerSoFar, "thinkingMs"> = {
       text: "",
       thinking: "",
       citations: [],
@@ -251,24 +260,37 @@ export function createAskLoop({
     };
     let roundText = "";
     let blockThinking = "";
-    const report = () => onProgress({ ...soFar });
+    let thinkingSince: number | null = null;
+    let thoughtMs = 0;
+    const endThinking = () => {
+      if (thinkingSince === null) return;
+      thoughtMs += Date.now() - thinkingSince;
+      thinkingSince = null;
+    };
+    const thinkingMs = (): number | null =>
+      thinkingSince === null && soFar.thinking !== "" ? thoughtMs : null;
+    const report = () => onProgress({ ...soFar, thinkingMs: thinkingMs() });
     const failed = (failure: AgentFailure): AskLoopEnd => ({
       kind: "failed",
       failure,
       text: soFar.text,
       thinking: soFar.thinking,
+      thinkingMs: thinkingMs(),
       citations: soFar.citations,
     });
 
     const onEvent = (event: AgentProgress) => {
       switch (event.event) {
         case "text":
+          endThinking();
           if (roundText === "" && soFar.text !== "") soFar.text += "\n\n";
           roundText += event.data.delta;
           soFar.text += event.data.delta;
           soFar.activity = null;
           break;
         case "thinking":
+          endThinking();
+          thinkingSince = Date.now();
           blockThinking = "";
           soFar.activity = { kind: "thinking" };
           break;
@@ -279,6 +301,7 @@ export function createAskLoop({
           soFar.thinking += event.data.delta;
           break;
         case "server_tool":
+          endThinking();
           soFar.activity = { kind: event.data.name };
           break;
         default: {
@@ -302,6 +325,7 @@ export function createAskLoop({
         signal,
         onEvent,
       });
+      if (result.kind !== "aborted") endThinking();
       switch (result.kind) {
         case "aborted":
           log.info({ chatId: chat.id }, "Ask answer stopped");
@@ -392,6 +416,7 @@ export function createAskLoop({
               kind: "answered",
               text: soFar.text,
               thinking: soFar.thinking,
+              thinkingMs: thinkingMs(),
               citations: soFar.citations,
             };
           }

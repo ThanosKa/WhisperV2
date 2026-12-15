@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { COMPACT_AT_TOKENS } from "@/main/ask/ask-loop";
 import type { AgentErrorCode } from "@/shared/agent-contract";
 import { AskChatIdSchema } from "@/main/db/ask-chats";
@@ -74,8 +74,20 @@ describe("an Ask chat", () => {
       "How many people live there?",
     );
     expect(ask.lastState().thread.map(({ answer }) => answer)).toEqual([
-      { kind: "done", text: "Paris.", thinking: "", citations: [] },
-      { kind: "done", text: "About two million.", thinking: "", citations: [] },
+      {
+        kind: "done",
+        text: "Paris.",
+        thinking: "",
+        thinkingMs: null,
+        citations: [],
+      },
+      {
+        kind: "done",
+        text: "About two million.",
+        thinking: "",
+        thinkingMs: null,
+        citations: [],
+      },
     ]);
   });
 
@@ -172,6 +184,7 @@ describe("an Ask chat", () => {
       kind: "done",
       text: "Part one.\n\nPart two.",
       thinking: "",
+      thinkingMs: null,
       citations: [],
     });
   });
@@ -286,6 +299,7 @@ describe("the conversation tools", () => {
       kind: "done",
       text: "Their budget is ten thousand.",
       thinking: "",
+      thinkingMs: null,
       citations: [],
     });
   });
@@ -380,6 +394,7 @@ describe("compaction", () => {
       kind: "done",
       text: "Short now.",
       thinking: "",
+      thinkingMs: null,
       citations: [],
     });
   });
@@ -484,6 +499,7 @@ describe("compaction", () => {
       kind: "done",
       text: "It fits now.",
       thinking: "",
+      thinkingMs: null,
       citations: [],
     });
   });
@@ -588,6 +604,7 @@ describe("a failed answer", () => {
         kind: "failed",
         text: "So far",
         thinking: "",
+        thinkingMs: null,
         citations: [],
         code,
         error: message,
@@ -736,6 +753,7 @@ describe("the web tools and the sources", () => {
       kind: "done",
       text: "March 1.",
       thinking: "Checking the call.\n\nThe date holds.",
+      thinkingMs: expect.any(Number),
       citations: [],
     });
     expect(ask.savedSessions().flatMap(({ messages }) => messages)).toEqual([
@@ -744,7 +762,34 @@ describe("the web tools and the sources", () => {
     ]);
   });
 
-  test("an answer stopped while thinking keeps the thinking so far", async () => {
+  test("the answer says how long the model thought, leaving out the web search between its thoughts", async () => {
+    const wait = (ms: number) => () => vi.setSystemTime(Date.now() + ms);
+    ask.answerWith([
+      thinkingEvent(),
+      thinkingDeltaEvent("Checking the call."),
+      wait(3_000),
+      serverToolEvent("web_search"),
+      wait(20_000),
+      thinkingEvent(),
+      thinkingDeltaEvent("The date holds."),
+      wait(9_000),
+      ...answer("March 1."),
+    ]);
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      await typeInAsk("When is the renewal?");
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "done",
+      thinkingMs: 12_000,
+    });
+  });
+
+  test("an answer stopped while thinking keeps the thinking so far, with no length to show", async () => {
     ask.server.answerAgentWith({
       chunks: [thinkingEvent(), thinkingDeltaEvent("Reading the screen.")],
       end: "hold",
@@ -764,6 +809,7 @@ describe("the web tools and the sources", () => {
       kind: "interrupted",
       text: "",
       thinking: "Reading the screen.",
+      thinkingMs: null,
       citations: [],
     });
   });
@@ -806,6 +852,7 @@ describe("the web tools and the sources", () => {
       kind: "done",
       text: "Result",
       thinking: "",
+      thinkingMs: null,
       citations: [
         { url: "https://a.com/1", title: "A" },
         { url: "https://b.com/2", title: "b.com" },
@@ -826,6 +873,7 @@ describe("the web tools and the sources", () => {
       kind: "done",
       text: "Fine",
       thinking: "",
+      thinkingMs: null,
       citations: [],
     });
   });
@@ -840,8 +888,20 @@ describe("the web tools and the sources", () => {
     await first;
 
     expect(ask.lastState().thread.map(({ answer }) => answer)).toEqual([
-      { kind: "interrupted", text: "Half", thinking: "", citations: [] },
-      { kind: "done", text: "Second answer", thinking: "", citations: [] },
+      {
+        kind: "interrupted",
+        text: "Half",
+        thinking: "",
+        thinkingMs: null,
+        citations: [],
+      },
+      {
+        kind: "done",
+        text: "Second answer",
+        thinking: "",
+        thinkingMs: null,
+        citations: [],
+      },
     ]);
   });
 });

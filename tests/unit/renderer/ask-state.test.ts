@@ -65,6 +65,7 @@ const streaming = (
   kind: "streaming",
   text,
   thinking: "",
+  thinkingMs: null,
   citations: [],
   activity: null,
   ...more,
@@ -74,6 +75,7 @@ const done = (text: string, citations: Citation[] = []): AskAnswer => ({
   kind: "done",
   text,
   thinking: "",
+  thinkingMs: null,
   citations,
 });
 
@@ -264,24 +266,54 @@ describe("the model's thinking", () => {
           thread: [turn({ answer: streaming("", { thinking: THOUGHT }) })],
         }),
       ]),
-    ).toEqual({ text: THOUGHT, live: true });
+    ).toEqual({ text: THOUGHT, live: true, durationMs: null });
     expect(
       thinkingOf([
         main({
           thread: [turn({ answer: streaming("Ma", { thinking: THOUGHT }) })],
         }),
       ]),
-    ).toEqual({ text: THOUGHT, live: false });
+    ).toEqual({ text: THOUGHT, live: false, durationMs: null });
+  });
+
+  test("carries how long the model thought to the folded row", () => {
+    expect(
+      thinkingOf([
+        main({
+          thread: [
+            turn({
+              answer: streaming("Ma", {
+                thinking: THOUGHT,
+                thinkingMs: 12_000,
+              }),
+            }),
+          ],
+        }),
+      ]),
+    ).toEqual({ text: THOUGHT, live: false, durationMs: 12_000 });
   });
 
   test("stays, settled, on a finished, interrupted or failed answer", () => {
     const ended: AskAnswer[] = [
-      { kind: "done", text: "March 1.", thinking: THOUGHT, citations: [] },
-      { kind: "interrupted", text: "", thinking: THOUGHT, citations: [] },
+      {
+        kind: "done",
+        text: "March 1.",
+        thinking: THOUGHT,
+        thinkingMs: 4_000,
+        citations: [],
+      },
+      {
+        kind: "interrupted",
+        text: "",
+        thinking: THOUGHT,
+        thinkingMs: 4_000,
+        citations: [],
+      },
       {
         kind: "failed",
         text: "",
         thinking: THOUGHT,
+        thinkingMs: 4_000,
         citations: [],
         code: "network",
         error: "network",
@@ -292,6 +324,7 @@ describe("the model's thinking", () => {
       expect(thinkingOf([main({ thread: [turn({ answer })] })])).toEqual({
         text: THOUGHT,
         live: false,
+        durationMs: 4_000,
       });
   });
 });
@@ -450,6 +483,7 @@ describe("Escape", () => {
                 kind: "interrupted",
                 text: "One two three four",
                 thinking: "",
+                thinkingMs: null,
                 citations: [],
               },
             }),
@@ -534,6 +568,7 @@ describe("a failed request", () => {
     kind: "failed",
     text,
     thinking: "",
+    thinkingMs: null,
     citations,
     code,
     error: code,

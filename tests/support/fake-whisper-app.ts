@@ -34,7 +34,7 @@ export type ReceivedRequest = {
   body: unknown;
 };
 
-export type StreamChunk = string | Uint8Array;
+export type StreamChunk = string | Uint8Array | (() => void);
 
 export type FakeWhisperApp = {
   baseUrl: string;
@@ -147,13 +147,18 @@ const eventStream = ({
   reply: AgentReply;
   signal: AbortSignal | null | undefined;
 }) => {
-  const queued = chunks.map((chunk) =>
-    typeof chunk === "string" ? encoder.encode(chunk) : chunk,
-  );
+  const queued = [...chunks];
   return new Response(
     new ReadableStream<Uint8Array>({
-      pull(controller) {
-        const chunk = queued.shift();
+      async pull(controller) {
+        let chunk = queued.shift();
+        while (typeof chunk === "function") {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          chunk();
+          chunk = queued.shift();
+        }
+        if (typeof chunk === "string")
+          return controller.enqueue(encoder.encode(chunk));
         if (chunk !== undefined) return controller.enqueue(chunk);
         if (end === "close") return controller.close();
         if (end === "break")

@@ -352,6 +352,7 @@ export function AskWindow() {
                     <ThinkingMessage
                       text={thinking.text}
                       live={thinking.live}
+                      durationMs={thinking.durationMs}
                     />
                   )}
                   {answer !== null && (

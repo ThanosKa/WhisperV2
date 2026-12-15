@@ -122,7 +122,7 @@ const done = ({
 }): AskTurn => ({
   id,
   question,
-  answer: { kind: "done", text, thinking: "", citations: [] },
+  answer: { kind: "done", text, thinking: "", thinkingMs: null, citations: [] },
 });
 
 const fillerTurns = (count: number): AskTurn[] =>
@@ -143,6 +143,7 @@ const WORST_THREAD: AskTurn[] = [
       kind: "done",
       text: WIDE_ANSWER,
       thinking: LONG_THINKING,
+      thinkingMs: 754_000,
       citations: [
         {
           url: "https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-LISTEN-ADDRESSES",
@@ -164,6 +165,7 @@ const WORST_THREAD: AskTurn[] = [
       kind: "failed",
       text: "Based on your screen, the failing step is",
       thinking: "I'm reading the error on screen.",
+      thinkingMs: null,
       citations: [],
       code: "out_of_credits",
       error: "402 Payment Required",
@@ -177,6 +179,7 @@ const WORST_THREAD: AskTurn[] = [
       kind: "failed",
       text: "",
       thinking: "",
+      thinkingMs: null,
       citations: [],
       code: "network",
       error: "fetch failed",
@@ -190,6 +193,7 @@ const WORST_THREAD: AskTurn[] = [
       kind: "streaming",
       text: "",
       thinking: LONG_THINKING,
+      thinkingMs: 754_000,
       citations: [],
       activity: {
         kind: "reading_conversation",

@@ -124,6 +124,7 @@ describe("registerAskIpc", () => {
       kind: "interrupted",
       text: "Once upon",
       thinking: "",
+      thinkingMs: null,
       citations: [],
     });
   });

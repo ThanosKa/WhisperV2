@@ -108,7 +108,12 @@ describe("SearchMenu", () => {
       const startedAt = new Date((session?.started_at ?? 0) * 1000);
       expect(within(row).getByText(kind)).toBeInTheDocument();
       expect(
-        within(row).getByText(startedAt.toLocaleString()),
+        within(row).getByText(
+          startedAt.toLocaleString("en-US", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          }),
+        ),
       ).toBeInTheDocument();
     }
   });

@@ -96,6 +96,7 @@ export type AskLoopChat = {
 
 export type AnswerSoFar = {
   text: string;
+  thinking: string;
   citations: Citation[];
   activity: AskActivity | null;
 };
@@ -107,9 +108,10 @@ export type AskLoopEnd =
       kind: "failed";
       failure: AgentFailure;
       text: string;
+      thinking: string;
       citations: Citation[];
     }
-  | { kind: "answered"; text: string; citations: Citation[] };
+  | { kind: "answered"; text: string; thinking: string; citations: Citation[] };
 
 type Compaction =
   | { kind: "compacted" }
@@ -233,6 +235,7 @@ export function createAskLoop({
           kind: "failed",
           failure: compaction.failure,
           text: "",
+          thinking: "",
           citations: [],
         };
     }
@@ -240,13 +243,20 @@ export function createAskLoop({
     const question = composeQuestion();
     askChats.append({ chatId: chat.id, message: question });
 
-    const soFar: AnswerSoFar = { text: "", citations: [], activity: null };
+    const soFar: AnswerSoFar = {
+      text: "",
+      thinking: "",
+      citations: [],
+      activity: null,
+    };
     let roundText = "";
+    let blockThinking = "";
     const report = () => onProgress({ ...soFar });
     const failed = (failure: AgentFailure): AskLoopEnd => ({
       kind: "failed",
       failure,
       text: soFar.text,
+      thinking: soFar.thinking,
       citations: soFar.citations,
     });
 
@@ -259,7 +269,14 @@ export function createAskLoop({
           soFar.activity = null;
           break;
         case "thinking":
+          blockThinking = "";
           soFar.activity = { kind: "thinking" };
+          break;
+        case "thinking_delta":
+          if (blockThinking === "" && soFar.thinking !== "")
+            soFar.thinking = `${soFar.thinking.trimEnd()}\n\n`;
+          blockThinking += event.data.delta;
+          soFar.thinking += event.data.delta;
           break;
         case "server_tool":
           soFar.activity = { kind: event.data.name };
@@ -374,6 +391,7 @@ export function createAskLoop({
             return {
               kind: "answered",
               text: soFar.text,
+              thinking: soFar.thinking,
               citations: soFar.citations,
             };
           }

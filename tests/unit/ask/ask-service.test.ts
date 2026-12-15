@@ -34,6 +34,7 @@ describe("a question typed in the Ask window", () => {
     expect(ask.states().map(({ thread }) => thread[0]?.answer)).toContainEqual({
       kind: "streaming",
       text: "Hello",
+      thinking: "",
       citations: [],
       activity: null,
     });
@@ -41,7 +42,12 @@ describe("a question typed in the Ask window", () => {
       {
         id: expect.any(Number),
         question: "✨ what is the main topic of this meeting? And more.",
-        answer: { kind: "done", text: "Hello world", citations: [] },
+        answer: {
+          kind: "done",
+          text: "Hello world",
+          thinking: "",
+          citations: [],
+        },
       },
     ]);
     expect(ask.savedSessions()).toEqual([
@@ -541,6 +547,7 @@ describe("interrupting", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "interrupted",
       text: "Hello",
+      thinking: "",
       citations: [],
     });
     expect(ask.savedSessions()[0]?.messages).toEqual([
@@ -565,6 +572,7 @@ describe("interrupting", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "Done",
+      thinking: "",
       citations: [],
     });
   });

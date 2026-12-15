@@ -12,6 +12,7 @@ import {
   errorEvent,
   serverToolEvent,
   textEvent,
+  thinkingDeltaEvent,
   thinkingEvent,
   toolCallEvent,
 } from "@/tests/support/agent-events";
@@ -73,8 +74,8 @@ describe("an Ask chat", () => {
       "How many people live there?",
     );
     expect(ask.lastState().thread.map(({ answer }) => answer)).toEqual([
-      { kind: "done", text: "Paris.", citations: [] },
-      { kind: "done", text: "About two million.", citations: [] },
+      { kind: "done", text: "Paris.", thinking: "", citations: [] },
+      { kind: "done", text: "About two million.", thinking: "", citations: [] },
     ]);
   });
 
@@ -170,6 +171,7 @@ describe("an Ask chat", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "Part one.\n\nPart two.",
+      thinking: "",
       citations: [],
     });
   });
@@ -283,6 +285,7 @@ describe("the conversation tools", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "Their budget is ten thousand.",
+      thinking: "",
       citations: [],
     });
   });
@@ -376,6 +379,7 @@ describe("compaction", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "Short now.",
+      thinking: "",
       citations: [],
     });
   });
@@ -479,6 +483,7 @@ describe("compaction", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "It fits now.",
+      thinking: "",
       citations: [],
     });
   });
@@ -582,6 +587,7 @@ describe("a failed answer", () => {
       expect(ask.lastTurn().answer).toEqual({
         kind: "failed",
         text: "So far",
+        thinking: "",
         citations: [],
         code,
         error: message,
@@ -700,6 +706,68 @@ describe("the web tools and the sources", () => {
     expect(ask.answerText()).toBe("Found it.");
   });
 
+  test("the model's thinking streams in before the answer, each thinking block its own paragraph", async () => {
+    ask.answerWith([
+      thinkingEvent(),
+      thinkingDeltaEvent("Checking "),
+      thinkingDeltaEvent("the call.\n\n"),
+      serverToolEvent("web_search"),
+      thinkingEvent(),
+      thinkingDeltaEvent("The date holds."),
+      ...answer("March 1."),
+    ]);
+
+    await typeInAsk("When is the renewal?");
+
+    const streamed = answers().flatMap((answer) =>
+      answer?.kind === "streaming"
+        ? [{ thinking: answer.thinking, text: answer.text }]
+        : [],
+    );
+    expect(streamed).toContainEqual({
+      thinking: "Checking the call.\n\n",
+      text: "",
+    });
+    expect(streamed).toContainEqual({
+      thinking: "Checking the call.\n\nThe date holds.",
+      text: "",
+    });
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "done",
+      text: "March 1.",
+      thinking: "Checking the call.\n\nThe date holds.",
+      citations: [],
+    });
+    expect(ask.savedSessions().flatMap(({ messages }) => messages)).toEqual([
+      { role: "user", content: "When is the renewal?" },
+      { role: "assistant", content: "March 1." },
+    ]);
+  });
+
+  test("an answer stopped while thinking keeps the thinking so far", async () => {
+    ask.server.answerAgentWith({
+      chunks: [thinkingEvent(), thinkingDeltaEvent("Reading the screen.")],
+      end: "hold",
+    });
+    const asking = typeInAsk("What is this?");
+    await expect
+      .poll(() => {
+        const answer = ask.lastTurn().answer;
+        return answer.kind === "streaming" ? answer.thinking : "";
+      })
+      .toBe("Reading the screen.");
+
+    ask.askService.interruptStream();
+    await asking;
+
+    expect(ask.lastTurn().answer).toEqual({
+      kind: "interrupted",
+      text: "",
+      thinking: "Reading the screen.",
+      citations: [],
+    });
+  });
+
   test("the sources the answer cites are shown once each; an untitled one by its host, a broken one dropped", async () => {
     const cited = (citations: unknown[]) => ({
       type: "text",
@@ -737,6 +805,7 @@ describe("the web tools and the sources", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "Result",
+      thinking: "",
       citations: [
         { url: "https://a.com/1", title: "A" },
         { url: "https://b.com/2", title: "b.com" },
@@ -756,6 +825,7 @@ describe("the web tools and the sources", () => {
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "Fine",
+      thinking: "",
       citations: [],
     });
   });
@@ -770,8 +840,8 @@ describe("the web tools and the sources", () => {
     await first;
 
     expect(ask.lastState().thread.map(({ answer }) => answer)).toEqual([
-      { kind: "interrupted", text: "Half", citations: [] },
-      { kind: "done", text: "Second answer", citations: [] },
+      { kind: "interrupted", text: "Half", thinking: "", citations: [] },
+      { kind: "done", text: "Second answer", thinking: "", citations: [] },
     ]);
   });
 });

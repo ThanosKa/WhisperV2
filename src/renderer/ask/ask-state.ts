@@ -142,16 +142,28 @@ export type ShownAnswer = {
   links: Citation[];
 };
 
+export type ShownThinking = { text: string; live: boolean };
+
 export type ShownTurn = {
   id: number;
   question: string;
   screenshot: ScreenshotData | null;
+  thinking: ShownThinking | null;
   answer: ShownAnswer | null;
   interrupted: boolean;
   failure: AgentFailureCode | null;
 };
 
 const NO_CITATIONS: Citation[] = [];
+
+function shownThinking({ typed }: { typed: TypedTurn }): ShownThinking | null {
+  const { answer } = typed.turn;
+  if (answer.kind === "waiting" || answer.thinking === "") return null;
+  return {
+    text: answer.thinking,
+    live: answer.kind === "streaming" && answer.text === "" && !typed.stopped,
+  };
+}
 
 export function shownTurn({ typed }: { typed: TypedTurn }): ShownTurn {
   const { turn, screenshot, text, shown, stopped } = typed;
@@ -167,6 +179,7 @@ export function shownTurn({ typed }: { typed: TypedTurn }): ShownTurn {
     id: turn.id,
     question: turn.question,
     screenshot,
+    thinking: shownThinking({ typed }),
     answer:
       text === ""
         ? null
@@ -250,7 +263,10 @@ export function askStatus({ state }: { state: AskView }): string | null {
   if (answer?.kind === "waiting") return activityText({ activity: THINKING });
   if (answer?.kind !== "streaming") return null;
   const activity = answer.activity ?? (answer.text === "" ? THINKING : null);
-  return activity === null ? null : activityText({ activity });
+  if (activity === null) return null;
+  const thinkingShown = answer.text === "" && answer.thinking !== "";
+  if (activity.kind === "thinking" && thinkingShown) return null;
+  return activityText({ activity });
 }
 
 const NEAR_FULL = 0.8;

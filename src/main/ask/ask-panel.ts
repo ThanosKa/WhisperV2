@@ -18,11 +18,12 @@ export type PanelChange =
 function stoppedAnswer(answer: AskAnswer): AskAnswer {
   switch (answer.kind) {
     case "waiting":
-      return { kind: "interrupted", text: "", citations: [] };
+      return { kind: "interrupted", text: "", thinking: "", citations: [] };
     case "streaming":
       return {
         kind: "interrupted",
         text: answer.text,
+        thinking: answer.thinking,
         citations: answer.citations,
       };
     case "done":

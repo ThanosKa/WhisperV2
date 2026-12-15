@@ -247,6 +247,22 @@ describe("SessionDetailsPage", () => {
     expect(screen.getAllByText("A2")).toHaveLength(2);
   });
 
+  it("says No answer under a question that got none, in the Q&A list", async () => {
+    const meeting = finishedMeeting();
+    meeting.ai_messages = [
+      makeAiMessage({ id: "m1", role: "user", content: "Q1" }),
+      makeAiMessage({ id: "m2", role: "user", content: "Q2" }),
+      makeAiMessage({ id: "m3", role: "assistant", content: "A2" }),
+    ];
+    open(meeting);
+
+    const first = (await screen.findByText("Q1")).closest("li");
+    const second = screen.getByText("Q2").closest("li");
+    if (!first || !second) throw new Error("No Q&A rows");
+    expect(within(first).getByText("No answer")).toBeInTheDocument();
+    expect(within(second).queryByText("No answer")).not.toBeInTheDocument();
+  });
+
   it("copies a question and its answer from the Q&A list", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());

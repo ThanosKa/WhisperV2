@@ -16,7 +16,7 @@ import { sseEvents } from "./sse-events";
 
 export type AgentProgress = Extract<
   AgentEvent,
-  { event: "text" | "thinking" | "server_tool" }
+  { event: "text" | "thinking" | "thinking_delta" | "server_tool" }
 >;
 
 export type AgentCallResult =
@@ -146,6 +146,7 @@ export function createAgentClient({
         switch (event.event) {
           case "text":
           case "thinking":
+          case "thinking_delta":
           case "server_tool":
             onEvent(event);
             break;

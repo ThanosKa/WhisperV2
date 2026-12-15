@@ -97,6 +97,13 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     return { changes: result.changes };
   }
 
+  function endAtLastLine(id: SessionId): { changes: number } {
+    const query = `UPDATE sessions SET ended_at = ${LAST_WORDS_OR_START}, updated_at = @now
+      WHERE id = @id`;
+    const result = db.prepare(query).run({ id, now: nowSeconds() });
+    return { changes: result.changes };
+  }
+
   function touch(id: SessionId): { changes: number } {
     const now = nowSeconds();
     const query = "UPDATE sessions SET updated_at = ? WHERE id = ?";
@@ -166,6 +173,7 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     getAllByUserId,
     updateTitle,
     end,
+    endAtLastLine,
     touch,
     endAllActiveSessions,
     endOtherListens,

@@ -64,7 +64,7 @@ One recording from Listen to Done, kept as a `sessions` row of type `listen`. In
 _Avoid_: call, meeting (for the record), recording state
 
 **Stranded session**:
-A Listen session with transcripts that never ended, because the app quit or crashed during it or before its Done summary was written. At the next start the recovery toast offers the latest one, to resume it (same session, a new lease) or finalize it (write its session summary, then end it). Any older one, or one with nothing said, is ended at that start at its last transcript line, or its start.
+A Listen session with transcripts that never ended, because the app quit or crashed during it or before its Done summary was written. At the next start the recovery toast offers the latest one, to resume it (same session, a new lease) or finalize it (write its session summary, then end it at its last transcript line, so the time until the finalize does not count). Any older one, or one with nothing said, is ended at that start at its last transcript line, or its start.
 _Avoid_: orphan session, crashed session
 
 **Analysis round**:

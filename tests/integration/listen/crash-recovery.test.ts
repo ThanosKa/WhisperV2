@@ -615,6 +615,43 @@ describe("finalize", () => {
     });
   });
 
+  test("a session finalized a day after the crash ends at its last line, not at the finalize", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T10:00:00Z"));
+    const sessionId = leaveSessionOpen();
+    vi.setSystemTime(new Date("2026-11-28T10:00:00Z"));
+    await w.listenService.bootstrapRecovery();
+
+    await w.listenService.handleRecoveryAction({
+      action: "finalize",
+      sessionId,
+    });
+
+    await vi.waitFor(() =>
+      expect(w.repositories.session.getById(sessionId)?.ended_at).toBe(
+        Date.parse("2026-11-27T10:00:00Z") / 1000,
+      ),
+    );
+  });
+
+  test("a Done on a live recording still ends the session when Done is pressed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-28T10:00:00Z"));
+    await w.listenService.act({ action: "start" });
+    const { sessionId } = w.listenService.getCurrentSessionData();
+    if (!sessionId) throw new Error("No listen session");
+    await say({ sessionId, text: "One last point", count: 1 });
+    vi.setSystemTime(new Date("2026-11-28T10:30:00Z"));
+
+    await w.listenService.act({ action: "finish" });
+
+    await vi.waitFor(() =>
+      expect(w.repositories.session.getById(sessionId)?.ended_at).toBe(
+        Date.parse("2026-11-28T10:30:00Z") / 1000,
+      ),
+    );
+  });
+
   test("ends the session even when the summary cannot be made", async () => {
     w.answer.mockResolvedValue({
       kind: "failed",

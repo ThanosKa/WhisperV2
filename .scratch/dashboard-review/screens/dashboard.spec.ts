@@ -224,6 +224,20 @@ const VISITS: Visit[] = [
     ready: textVisible("Session not found"),
   },
 
+  // Worst case: a meeting left open 400 days ago next to the one recording now
+  {
+    name: "activity--worst",
+    scenario: "worst",
+    path: "/activity/",
+    ready: textVisible("Q3 Platform Infrastructure"),
+  },
+  {
+    name: "details--worst-left-open",
+    scenario: "worst",
+    path: "/activity/details/?sessionId=worst-m12",
+    ready: textVisible("Christopher Alexander Montgomery III"),
+  },
+
   // Personalize, settings, login, static pages
   {
     name: "personalize--default",

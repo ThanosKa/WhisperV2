@@ -5,6 +5,7 @@ import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
 import { Input } from "@whisper/ui/components/input";
 import { type Session } from "@/lib/api/types";
+import { SESSION_TITLE_MAX_LENGTH } from "@desktop/shared/session-title";
 import { sessionDisplay } from "@/components/activity/session-display";
 import { useSessionRename } from "@/components/activity/use-session-rename";
 
@@ -47,6 +48,7 @@ export function SessionHeader({
             onChange={(event) => rename.change(event.target.value)}
             placeholder="Enter title..."
             aria-label="Title"
+            maxLength={SESSION_TITLE_MAX_LENGTH}
             onKeyDown={(event) => {
               if (event.key === "Enter") void rename.save();
               if (event.key === "Escape") rename.cancel();

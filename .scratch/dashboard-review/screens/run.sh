@@ -52,6 +52,7 @@ fi
 "${esbuild[@]}" "$here/server.ts" --bundle --platform=node --format=esm \
   --target=node26 --packages=external --tsconfig="$here/tsconfig.json" \
   --alias:@/main/logger/logger="$here/stubs/logger.ts" \
+  --alias:@/main/db/now-seconds="$here/stubs/now-seconds.ts" \
   --outfile="$here/.build/server.mjs" --log-level=warning
 
 if [ "$mode" = serve ]; then

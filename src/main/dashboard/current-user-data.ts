@@ -18,12 +18,14 @@ type CurrentUserDataInputs = {
     >;
   };
   currentUser: ReadCurrentUser;
+  liveSessionId: () => SessionId | null;
   log: Logger;
 };
 
 export function createCurrentUserData({
   repositories,
   currentUser,
+  liveSessionId,
   log,
 }: CurrentUserDataInputs): DashboardData {
   const currentUserId = () => userIdOf(currentUser());
@@ -103,6 +105,7 @@ export function createCurrentUserData({
   return {
     profile: userProfile,
     sessions,
+    liveSessionId,
     questionCount,
     meetingSummaries,
     sessionDetails,

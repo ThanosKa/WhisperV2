@@ -244,6 +244,78 @@ describe("Starting a session", () => {
   });
 });
 
+describe("Sessions left open", () => {
+  const leftOpenYesterday = ({ type }: { type: "listen" | "ask" }) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-27T10:00:00Z"));
+      const sessionId = w.repositories.session.create({
+        userId: "user-1",
+        type,
+      });
+      if (!sessionId) throw new Error("No session created");
+      vi.setSystemTime(new Date("2026-11-27T10:30:00Z"));
+      w.repositories.conversations.record.transcript({
+        sessionId,
+        stream: "me",
+        text: "Last thing said",
+      });
+      return sessionId;
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  test("Listen starts a new session and ends the old one at its last line", async () => {
+    const old = leftOpenYesterday({ type: "listen" });
+
+    await w.listenService.act({ action: "start" });
+
+    expect(currentSessionId()).not.toBe(old);
+    expect(w.repositories.session.getById(old)?.ended_at).toBe(
+      Date.parse("2026-11-27T10:30:00Z") / 1000,
+    );
+    expect(
+      w.repositories.session.getById(currentSessionId())?.ended_at,
+    ).toBeNull();
+  });
+
+  test("Listen does not turn an open question into the meeting", async () => {
+    const question = leftOpenYesterday({ type: "ask" });
+
+    await w.listenService.act({ action: "start" });
+
+    expect(currentSessionId()).not.toBe(question);
+    expect(w.repositories.session.getById(question)).toMatchObject({
+      session_type: "ask",
+      ended_at: null,
+    });
+  });
+
+  test("Listen again after a refused start keeps the same session", async () => {
+    w.whisperApp.refuseLeasesWith({
+      status: 429,
+      body: {
+        ok: false,
+        code: "STT_AUDIO_QUOTA_EXCEEDED",
+        reason: "out_of_credits",
+        message: "Transcription stopped",
+      },
+    });
+
+    await w.listenService.act({ action: "start" });
+    await w.listenService.act({ action: "start" });
+
+    expect(
+      w.repositories.session
+        .getAllByUserId({ userId: "user-1" })
+        .filter(
+          (row) => row.session_type === "listen" && row.ended_at === null,
+        ),
+    ).toHaveLength(1);
+  });
+});
+
 describe("Asking for a lease", () => {
   const leaseAsks = () =>
     w.whisperApp.requests.filter((request) => request === "POST /api/stt/lease")

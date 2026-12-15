@@ -6,6 +6,7 @@ import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
 import { Input } from "@whisper/ui/components/input";
 import { type Session } from "@/lib/api/types";
+import { SESSION_TITLE_MAX_LENGTH } from "@desktop/shared/session-title";
 import { sessionDisplay } from "@/components/activity/session-display";
 import { TipButton } from "@/components/activity/tip-button";
 import { toast } from "@/hooks/use-toast";
@@ -61,6 +62,7 @@ export function SessionCard({
             onChange={(e) => rename.change(e.target.value)}
             placeholder="Enter title..."
             aria-label="Title"
+            maxLength={SESSION_TITLE_MAX_LENGTH}
             disabled={edit.kind === "saving"}
             onKeyDown={(e) => {
               if (e.key === "Enter") void rename.save();

@@ -2,6 +2,10 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
+import {
+  SESSION_TITLE_MAX_LENGTH,
+  SESSION_TITLE_PROBLEM,
+} from "@/shared/session-title";
 import { nowSeconds } from "@/main/db/now-seconds";
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { SummaryRow } from "@/main/db/conversations";
@@ -11,7 +15,13 @@ import { PageQuerySchema, paged } from "@/main/dashboard/paging";
 
 const SessionParamSchema = z.object({ session_id: SessionIdSchema });
 
-const RenameBodySchema = z.looseObject({ title: z.string().min(1) });
+const RenameBodySchema = z.looseObject({
+  title: z
+    .string({ error: SESSION_TITLE_PROBLEM.empty })
+    .trim()
+    .min(1, SESSION_TITLE_PROBLEM.empty)
+    .max(SESSION_TITLE_MAX_LENGTH, SESSION_TITLE_PROBLEM.tooLong),
+});
 
 const SearchScopeSchema = z
   .string()
@@ -101,8 +111,27 @@ export function conversationRoutes({
         .map((summary) => summary.session_id),
     );
 
+  const lastSpokenAt = (sessionId: SessionId): number | null =>
+    (data.sessionDetails(sessionId)?.transcripts ?? []).reduce<number | null>(
+      (latest, { start_at: at }) =>
+        at !== null && (latest === null || at > latest) ? at : latest,
+      null,
+    );
+
+  const settled = (session: SessionRow): SessionRow =>
+    session.session_type !== "listen" ||
+    session.ended_at ||
+    session.id === data.liveSessionId()
+      ? session
+      : {
+          ...session,
+          ended_at: lastSpokenAt(session.id) ?? session.started_at,
+        };
+
+  const sessions = () => data.sessions().map(settled);
+
   const ofType = (type: "listen" | "ask") =>
-    data.sessions().filter((s) => s.session_type === type);
+    sessions().filter((s) => s.session_type === type);
 
   return new Hono()
     .get("/meetings", zValidator("query", PageQuerySchema), (c) =>
@@ -115,7 +144,14 @@ export function conversationRoutes({
       "/:session_id",
       zValidator("param", SessionParamSchema),
       zValidator("json", RenameBodySchema, (result, c) => {
-        if (!result.success) return c.json({ error: "title is required" }, 400);
+        if (!result.success)
+          return c.json(
+            {
+              error:
+                result.error.issues[0]?.message ?? SESSION_TITLE_PROBLEM.empty,
+            },
+            400,
+          );
       }),
       (c) => {
         const { session_id: sessionId } = c.req.valid("param");
@@ -134,9 +170,8 @@ export function conversationRoutes({
       return c.json({ message: "Session deleted successfully" }, 200);
     })
     .get("/stats", (c) => {
-      const sessions = data.sessions();
       const now = nowSeconds();
-      const totalMeetingSeconds = sessions
+      const totalMeetingSeconds = sessions()
         .filter((s) => s.session_type === "listen")
         .reduce(
           (sum, s) =>
@@ -152,16 +187,16 @@ export function conversationRoutes({
     })
     .get("/search", zValidator("query", SearchQuerySchema), (c) => {
       const { q, scope, limit, offset } = c.req.valid("query");
-      const sessions = data.sessions();
+      const mine = sessions();
       const page = (items: SessionRow[]) => paged({ items, limit, offset });
 
       switch (scope) {
         case "all": {
-          if (!q) return c.json(page(sessions), 200);
+          if (!q) return c.json(page(mine), 200);
           const bySummary = summaryMatches(q);
           return c.json(
             page(
-              sessions.filter(
+              mine.filter(
                 (s) =>
                   includesText({ text: s.title, needle: q }) ||
                   bySummary.has(s.id),
@@ -174,9 +209,7 @@ export function conversationRoutes({
           if (!q) return c.json(page([]), 200);
           return c.json(
             page(
-              sessions.filter((s) =>
-                includesText({ text: s.title, needle: q }),
-              ),
+              mine.filter((s) => includesText({ text: s.title, needle: q })),
             ),
             200,
           );
@@ -187,9 +220,12 @@ export function conversationRoutes({
       if (!details) {
         return c.json({ error: "Session not found" }, 404);
       }
+      const session = settled(details.session);
       return c.json(
         {
           ...details,
+          session,
+          insights: session.ended_at ? null : details.insights,
           summary: details.summary && dashboardSummary(details.summary),
         },
         200,

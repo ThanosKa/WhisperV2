@@ -198,8 +198,8 @@ describe("finding a session left open", () => {
     });
   });
 
-  test("a session left open with nothing said is not offered", async () => {
-    leaveSessionOpen({ transcripts: [], insights: [] });
+  test("a session left open with nothing said is not offered, and ends at its start", async () => {
+    const sessionId = leaveSessionOpen({ transcripts: [], insights: [] });
 
     await w.listenService.bootstrapRecovery();
 
@@ -207,6 +207,8 @@ describe("finding a session left open", () => {
       sentTo({ window: "header", channel: "listen:stranded-session-detected" }),
     ).toEqual([]);
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
+    const row = w.repositories.session.getById(sessionId);
+    expect(row?.ended_at).toBe(row?.started_at);
   });
 
   test("nothing is offered while signed out", async () => {
@@ -221,18 +223,21 @@ describe("finding a session left open", () => {
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
   });
 
-  test("another user's open session is not offered", async () => {
-    leaveSessionOpen({ userId: "someone-else" });
+  test("another user's open session is not offered, and stays open", async () => {
+    const sessionId = leaveSessionOpen({ userId: "someone-else" });
 
     await w.listenService.bootstrapRecovery();
 
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
+    expect(w.repositories.session.getById(sessionId)?.ended_at).toBeNull();
   });
 
-  test("of several open sessions, the latest is offered", async () => {
+  test("of several open sessions, the latest is offered and the older ones end at their last line", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-27T10:00:00Z"));
-    leaveSessionOpen({ transcripts: [{ stream: "me", text: "Yesterday" }] });
+    const older = leaveSessionOpen({
+      transcripts: [{ stream: "me", text: "Yesterday" }],
+    });
     vi.setSystemTime(new Date("2026-11-28T10:00:00Z"));
     const latest = leaveSessionOpen({
       transcripts: [{ stream: "me", text: "Today" }],
@@ -244,6 +249,10 @@ describe("finding a session left open", () => {
     expect(w.listenService.getStrandedSessionInfo()).toMatchObject({
       id: latest,
     });
+    expect(w.repositories.session.getById(older)?.ended_at).toBe(
+      Date.parse("2026-11-27T10:00:00Z") / 1000,
+    );
+    expect(w.repositories.session.getById(latest)?.ended_at).toBeNull();
   });
 
   test("a database error while looking offers nothing and does not throw", async () => {

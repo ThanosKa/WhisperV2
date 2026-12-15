@@ -202,9 +202,14 @@ describe("a user's conversations", () => {
     ).toMatchObject({ items: [{ id: "a" }], nextOffset: 1, total: 2 });
   });
 
-  test("stats add up listen time, open sessions to now, and the user's own questions", () => {
+  test("stats add up listen time, the live session to now, one left open to its last line, and the user's own questions", () => {
     seed({ id: "done", startedAt: 100, endedAt: 160 });
-    seed({ id: "open", startedAt: NOW - 30 });
+    const live = seed({ id: "live", startedAt: NOW - 30 });
+    const leftOpen = seed({ id: "left-open", startedAt: 1_000 });
+    db.prepare(
+      "INSERT INTO transcripts (id, session_id, start_at, speaker, text, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run("last-line", leftOpen, 1_040, "Me", "bye", 1_040);
+    seed({ id: "left-open-silent", startedAt: 2_000 });
     seed({ id: "never", startedAt: 0, endedAt: 50 });
     const ask = seed({ id: "ask", type: "ask", startedAt: 1, endedAt: 9_000 });
     const bob = seed({ id: "bob", uid: "bob", startedAt: 1, endedAt: 500 });
@@ -224,11 +229,15 @@ describe("a user's conversations", () => {
       content: "q2",
     });
 
-    expect(conversations.forUser("ann").stats()).toEqual({
-      totalMeetingSeconds: 90,
-      totalQuestions: 1,
-    });
-    expect(conversations.forUser("carl").stats()).toEqual({
+    expect(conversations.forUser("ann").stats({ liveSessionId: live })).toEqual(
+      {
+        totalMeetingSeconds: 130,
+        totalQuestions: 1,
+      },
+    );
+    expect(
+      conversations.forUser("carl").stats({ liveSessionId: null }),
+    ).toEqual({
       totalMeetingSeconds: 0,
       totalQuestions: 0,
     });

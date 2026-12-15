@@ -242,15 +242,50 @@ describe.each(DASHBOARDS)(
         });
       });
 
-      test("rename without a title is a 400", async () => {
+      test.each([{ title: "" }, { title: "   " }, {}])(
+        "rename to %j is a 400 that asks for a title and keeps the old one",
+        async (body) => {
+          seedTwoUsers();
+
+          expect(
+            await call("/api/conversations/m1", json(body, "PUT")),
+          ).toEqual({ status: 400, body: { error: "Enter a title" } });
+          expect((await call("/api/conversations/m1")).body).toMatchObject({
+            session: { title: "Planning sync" },
+          });
+        },
+      );
+
+      test("rename past 200 characters is a 400 that names the limit", async () => {
         seedTwoUsers();
 
         expect(
-          await call("/api/conversations/m1", json({ title: "" }, "PUT")),
-        ).toEqual({ status: 400, body: { error: "title is required" } });
-        expect(await call("/api/conversations/m1", json({}, "PUT"))).toEqual({
+          await call(
+            "/api/conversations/m1",
+            json({ title: "a".repeat(201) }, "PUT"),
+          ),
+        ).toEqual({
           status: 400,
-          body: { error: "title is required" },
+          body: { error: "Keep the title to 200 characters or fewer" },
+        });
+        expect(
+          await call(
+            "/api/conversations/m1",
+            json({ title: "a".repeat(200) }, "PUT"),
+          ),
+        ).toEqual({ status: 200, body: { changes: 1 } });
+      });
+
+      test("rename saves the title without the spaces around it", async () => {
+        seedTwoUsers();
+
+        await call(
+          "/api/conversations/m1",
+          json({ title: "  Kickoff  " }, "PUT"),
+        );
+
+        expect((await call("/api/conversations/m1")).body).toMatchObject({
+          session: { title: "Kickoff" },
         });
       });
 
@@ -356,6 +391,99 @@ describe.each(DASHBOARDS)(
         });
       });
 
+      describe("a meeting the app left open", () => {
+        const NOW = T0 + 400 * 24 * HOUR;
+
+        beforeEach(() => {
+          vi.useFakeTimers({ toFake: ["Date"] });
+          vi.setSystemTime(NOW * 1000);
+          desktop.signIn({ uid: "ann", name: "Ann" });
+          desktop.seedSession({
+            id: "left",
+            uid: "ann",
+            type: "listen",
+            title: "Left open",
+            startedAt: T0,
+          });
+          desktop.addTranscript({
+            sessionId: "left",
+            speaker: "Me",
+            text: "first",
+            at: T0 + 60,
+          });
+          desktop.addTranscript({
+            sessionId: "left",
+            speaker: "Them",
+            text: "last",
+            at: T0 + 1800,
+          });
+        });
+
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        test("adds its length up to its last line to the total, not the time until now", async () => {
+          expect((await call("/api/conversations/stats")).body).toEqual({
+            totalMeetingSeconds: 1800,
+            totalQuestions: 0,
+          });
+        });
+
+        test("with no line said, adds no time", async () => {
+          desktop.seedSession({
+            id: "silent",
+            uid: "ann",
+            type: "listen",
+            title: "Silent",
+            startedAt: T0 + HOUR,
+          });
+
+          expect((await call("/api/conversations/stats")).body).toMatchObject({
+            totalMeetingSeconds: 1800,
+          });
+        });
+
+        test("while the meeting recording now counts up to now", async () => {
+          desktop.seedSession({
+            id: "live",
+            uid: "ann",
+            type: "listen",
+            title: "Live",
+            startedAt: NOW - 600,
+          });
+          desktop.setLive("live");
+
+          expect((await call("/api/conversations/stats")).body).toMatchObject({
+            totalMeetingSeconds: 1800 + 600,
+          });
+        });
+
+        test("is listed and shown as ended at its last line, with no live insights", async () => {
+          desktop.saveInsight({
+            sessionId: "left",
+            analysisRound: 1,
+            payload: {
+              summary: ["old"],
+              actions: [],
+              followUps: [],
+              sections: [],
+            },
+          });
+
+          expect(
+            PageSchema.parse((await call("/api/conversations/meetings")).body)
+              .items,
+          ).toEqual([
+            expect.objectContaining({ id: "left", ended_at: T0 + 1800 }),
+          ]);
+          expect((await call("/api/conversations/left")).body).toMatchObject({
+            session: { ended_at: T0 + 1800 },
+            insights: null,
+          });
+        });
+      });
+
       describe("search page", () => {
         const page = async (query: string) => {
           const { status, body } = await call(
@@ -450,7 +578,7 @@ describe.each(DASHBOARDS)(
         });
       });
 
-      test("details of an active meeting hold its insights", async () => {
+      test("details of the meeting recording now hold its insights", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
         desktop.seedSession({
           id: "live",
@@ -459,6 +587,7 @@ describe.each(DASHBOARDS)(
           title: "Live",
           startedAt: T0,
         });
+        desktop.setLive("live");
         desktop.saveInsight({
           sessionId: "live",
           analysisRound: 1,
@@ -687,6 +816,7 @@ describe("routes on SQLite only", () => {
       data: createCurrentUserData({
         repositories: desktop.repositories,
         currentUser: desktop.currentUser,
+        liveSessionId: () => null,
         log: logger,
       }),
       presetNotices: [],

@@ -162,9 +162,9 @@ describe("a question typed in the Ask window", () => {
   });
 
   test("joins the open Listen session instead of starting one", async () => {
-    const listenSession = ask.repositories.session.getOrCreateActive({
+    const listenSession = ask.repositories.session.create({
       userId: "ann",
-      requestedType: "listen",
+      type: "listen",
     });
     ask.listen.sessionId = listenSession;
     answered("Sure");

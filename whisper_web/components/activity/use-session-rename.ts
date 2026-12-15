@@ -2,6 +2,10 @@ import { useState } from "react";
 import { updateSessionTitle } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
 import { toast } from "@/hooks/use-toast";
+import {
+  SESSION_TITLE_MAX_LENGTH,
+  SESSION_TITLE_PROBLEM,
+} from "@desktop/shared/session-title";
 
 export type TitleEdit =
   | { kind: "viewing" }
@@ -33,7 +37,14 @@ export function useSessionRename({
   const save = async () => {
     if (edit.kind !== "editing") return;
     const title = edit.draft.trim();
-    if (!title) return;
+    if (!title) {
+      toast({ title: SESSION_TITLE_PROBLEM.empty, variant: "error" });
+      return;
+    }
+    if (title.length > SESSION_TITLE_MAX_LENGTH) {
+      toast({ title: SESSION_TITLE_PROBLEM.tooLong, variant: "error" });
+      return;
+    }
 
     setEdit({ kind: "saving", draft: edit.draft });
     try {

@@ -34,7 +34,7 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 ## Recovery and updates
 
-- Crash recovery: a listen session without an end time is stranded. `listen-service.ts` (`bootstrapRecovery`, run at the end of startup in `index.ts`) finds the latest one with transcripts and shows the `recoveryToast` window; the user's choice comes back through `recovery:handle-action`. A resume that gets no lease leaves the session stranded, so the toast can try again.
+- Crash recovery: a listen session without an end time is stranded. `listen-service.ts` (`bootstrapRecovery`, run at the end of startup in `index.ts`) finds the latest one with transcripts and shows the `recoveryToast` window; the user's choice comes back through `recovery:handle-action`. A resume that gets no lease leaves the session stranded, so the toast can try again. Every other open listen session of the user is ended then, and again whenever Listen opens a session (`endOtherListens`), at its last transcript line or, with none, at its start. Listen reuses an open session only when this run opened it and it never ended (a refused lease, a transcription stop); otherwise it creates one.
 - Quit: `before-quit` (`app-lifecycle.ts` `createShutdown`, wired in `index.ts`) stops audio capture, which ends capture and the lease and saves the last words (the session stays open, so the next start offers it); quit waits at most 5 seconds in total for that and for a Done still in progress, which writes its summary and then ends the session (a Done cut off leaves its session open, so the next start offers it); then it closes the database. New shutdown work belongs in that path.
 - Auto-update (`updates/auto-update.ts`, `updates/auto-update-ipc.ts`) checks once at startup and broadcasts what happens. Whisper needs macOS 13; the update feed's `minimumSystemVersion` is Darwin `22.0.0`, so an older Mac is never offered an update (see `docs/agents/release.md`).
 
@@ -44,7 +44,7 @@ The Electron main process. It owns every window, all state, the database, and ev
 
 ## Dashboard
 
-`dashboard/` serves the dashboard (`whisper_web/out`) and its Hono API on `127.0.0.1` with a random port, one origin for pages and `/api`. `start-dashboard.ts` starts it and returns the URL (`registerWindowIpc` hands it to windows); it quits the app when the dashboard build is missing. Routes are in `dashboard/routes/`, each reading the current user from `auth`. The renderer's `window.api` and the dashboard never share a transport: change one without assuming the other.
+`dashboard/` serves the dashboard (`whisper_web/out`) and its Hono API on `127.0.0.1` with a random port, one origin for pages and `/api`. `start-dashboard.ts` starts it and returns the URL (`registerWindowIpc` hands it to windows); it quits the app when the dashboard build is missing. Routes are in `dashboard/routes/`, each reading the current user from `auth`. A listen session with no end time is running only when it is the one Listen is recording (`DashboardData.liveSessionId`); the routes treat any other as ended at its last transcript line, or its start. The renderer's `window.api` and the dashboard never share a transport: change one without assuming the other.
 
 ## Listen
 

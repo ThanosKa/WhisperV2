@@ -39,7 +39,8 @@ export type ListenServiceDependencies = {
     session: Pick<
       Repositories["session"],
       | "findLatestUnfinishedListen"
-      | "getOrCreateActive"
+      | "endOtherListens"
+      | "getById"
       | "create"
       | "touch"
       | "end"
@@ -117,6 +118,7 @@ export function createListenService({
   currentUser,
 }: ListenServiceDependencies) {
   let session: ListenSession = { kind: "idle" };
+  let lastOpened: SessionId | null = null;
   const summaries = createSessionSummary({ listenAgent, repositories });
   const summarizing = new Set<SessionId>();
   const unsettled = new Set<Promise<void>>();
@@ -245,21 +247,39 @@ export function createListenService({
     }
   }
 
+  function leftOpenByThisRun(userId: string | null): SessionId | null {
+    if (lastOpened === null || summarizing.has(lastOpened)) return null;
+    const row = repositories.session.getById(lastOpened);
+    return row !== undefined && row.uid === userId && row.ended_at === null
+      ? row.id
+      : null;
+  }
+
+  function endOtherListens({
+    userId,
+    keep,
+  }: {
+    userId: string | null;
+    keep: SessionId | null;
+  }): void {
+    try {
+      repositories.session.endOtherListens({ userId, keep });
+    } catch (err) {
+      log.error({ err, keep }, "Listen sessions left open could not be ended");
+    }
+  }
+
   function openSession(): ListenEvent {
     try {
       const userId = userIdOf(currentUser());
-      const open = repositories.session.getOrCreateActive({
-        userId,
-        requestedType: "listen",
-      });
       const sessionId =
-        open !== null && summarizing.has(open)
-          ? repositories.session.create({ userId, type: "listen" })
-          : open;
+        leftOpenByThisRun(userId) ??
+        repositories.session.create({ userId, type: "listen" });
       if (sessionId === null) {
         log.error("No listen session opened: nobody is signed in");
         return { kind: "openFailed" };
       }
+      endOtherListens({ userId, keep: sessionId });
       insights.start({ sessionId });
       insights.usePreset({ presetId: presets.selected() });
       log.info({ sessionId }, "Listen session open");
@@ -497,6 +517,7 @@ export function createListenService({
       "Listen session step",
     );
     session = next.session;
+    lastOpened = sessionIdOf(session) ?? lastOpened;
     const effects = runEffects(next.effects);
     outlive(effects);
     await effects;
@@ -542,6 +563,10 @@ export function createListenService({
     async bootstrapRecovery(): Promise<void> {
       log.info("Recovery: looking for a stranded session");
       const stranded = findStranded();
+      endOtherListens({
+        userId: userIdOf(currentUser()),
+        keep: stranded?.session.id ?? null,
+      });
       if (stranded !== null) await feed({ kind: "found", stranded });
     },
 

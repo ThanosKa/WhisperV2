@@ -308,9 +308,9 @@ describe("the conversation tools", () => {
 
 describe("the live transcript", () => {
   test("each question carries only the lines said since the last one", async () => {
-    ask.listen.sessionId = ask.repositories.session.getOrCreateActive({
+    ask.listen.sessionId = ask.repositories.session.create({
       userId: "ann",
-      requestedType: "listen",
+      type: "listen",
     });
     ask.listen.history = ["me: hello", "them: hi"];
     await typeInAsk("First");

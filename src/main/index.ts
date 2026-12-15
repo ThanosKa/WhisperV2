@@ -219,6 +219,7 @@ void app.whenReady().then(async () => {
       auth,
       repositories,
       settingsService: presets,
+      liveSessionId: () => listen.getCurrentSessionData().sessionId,
     });
     log.info({ dashboardUrl }, "Dashboard listening");
 

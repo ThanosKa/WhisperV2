@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { openDatabase } from "@/main/db/database";
 import type { CurrentUser, UserProfile } from "@/main/auth/current-user";
 import { createRepositories } from "@/main/db/create-repositories";
@@ -34,6 +35,22 @@ export function createDesktop() {
     ).run(id, uid, title, type, startedAt, endedAt, startedAt);
   };
 
+  const seedTranscript = ({
+    sessionId,
+    speaker,
+    text,
+    at,
+  }: {
+    sessionId: string;
+    speaker: string;
+    text: string;
+    at: number;
+  }) => {
+    db.prepare(
+      "INSERT INTO transcripts (id, session_id, start_at, speaker, text, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run(randomUUID(), sessionId, at, speaker, text, at);
+  };
+
   const signIn = ({
     uid,
     name,
@@ -55,6 +72,7 @@ export function createDesktop() {
     },
     presetNotices,
     seedSession,
+    seedTranscript,
     signIn,
     breakTable: (table: "ai_messages" | "summaries") => {
       db.exec(`DROP TABLE ${table}`);

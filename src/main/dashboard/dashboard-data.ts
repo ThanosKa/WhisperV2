@@ -25,6 +25,7 @@ export type SessionDetails = {
 export type DashboardData = {
   profile: () => DashboardProfile | null;
   sessions: () => SessionRow[];
+  liveSessionId: () => SessionId | null;
   questionCount: () => number;
   meetingSummaries: () => SummaryRow[];
   sessionDetails: (sessionId: SessionId) => SessionDetails | null;

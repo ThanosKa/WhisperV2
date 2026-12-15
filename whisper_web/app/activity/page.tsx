@@ -73,7 +73,7 @@ export default function ActivityPage() {
 
   return (
     <div className="min-h-full bg-background">
-      <div className="mx-auto flex max-w-4xl flex-col gap-8 px-8 py-12">
+      <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-12 sm:px-8">
         <h1 className="text-heading font-semibold text-balance text-foreground">
           {greetingFor(userInfo.display_name)}
         </h1>

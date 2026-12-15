@@ -49,7 +49,8 @@ export function SessionCard({
         {edit.kind === "viewing" ? (
           <Link
             href={`/activity/details?sessionId=${session.id}`}
-            className="block truncate text-body font-medium text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
+            title={display.title}
+            className="line-clamp-2 text-body font-medium wrap-break-word text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
           >
             {display.title}
           </Link>
@@ -67,13 +68,13 @@ export function SessionCard({
             }}
           />
         )}
-        <div className="mt-1 flex min-w-0 items-center gap-2 text-small text-muted-foreground">
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground">
           <Badge variant={display.badge}>
             <display.Icon aria-hidden />
             {display.label}
           </Badge>
           {display.started && (
-            <span className="truncate tabular-nums">
+            <span className="whitespace-nowrap tabular-nums">
               {display.started.dateTime}
             </span>
           )}

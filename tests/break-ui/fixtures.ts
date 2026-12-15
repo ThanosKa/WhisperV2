@@ -75,6 +75,12 @@ Check the connection string first:
 psql "postgresql://deploy_readonly:\${PGPASSWORD}@northwind-prod-db.cluster-c9xk2lq8w1ab.eu-central-1.rds.example.com:5432/northwind_production?sslmode=require&application_name=q3-launch-migration-runner"
 \`\`\`
 
+If it answers, restart the runner:
+
+\`\`\`
+make up
+\`\`\`
+
 Then compare what each environment points at:
 
 | Environment | Host | Port | Pool size | Last successful migration | Owner |

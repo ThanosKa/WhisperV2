@@ -48,7 +48,7 @@ export function QaList({ pairs }: QaListProps) {
                 </p>
               </div>
 
-              {answer && (
+              {answer ? (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <Label>
@@ -59,6 +59,8 @@ export function QaList({ pairs }: QaListProps) {
                   </div>
                   <Markdown content={answer.content ?? ""} />
                 </div>
+              ) : (
+                <p className="text-small text-muted-foreground">No answer</p>
               )}
             </li>
           ))}

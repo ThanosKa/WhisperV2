@@ -496,12 +496,20 @@ describe("ActivityPage", () => {
     expect(screen.queryByText("0h 00m")).not.toBeInTheDocument();
   });
 
+  it("names each card's full title in its tooltip", async () => {
+    render(<ActivityPage />);
+
+    expect(
+      (await card("Team Sync")).getByRole("link", { name: "Team Sync" }),
+    ).toHaveAttribute("title", "Team Sync");
+  });
+
   it("shows each card's kind and when it started", async () => {
     const user = userEvent.setup();
     const startedAt = (id: string) =>
       new Date(
         (desktop.sessions.find((s) => s.id === id)?.started_at ?? 0) * 1000,
-      ).toLocaleString();
+      ).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
     render(<ActivityPage />);
 
     const meeting = await card("Team Sync");

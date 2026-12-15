@@ -39,7 +39,10 @@ const startedOf = (startedAt: number | null): Started | null => {
   if (!startedAt) return null;
   const date = new Date(startedAt * 1000);
   return {
-    dateTime: date.toLocaleString(),
+    dateTime: date.toLocaleString("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
     day: date.toLocaleDateString(),
     longDay: date.toLocaleDateString("en-US", {
       month: "long",

@@ -43,6 +43,16 @@ describe("sessionDisplay", () => {
     },
   );
 
+  it("shows the start as a short date and time, without seconds", () => {
+    expect(
+      sessionDisplay({
+        session_type: "listen",
+        title: null,
+        started_at: STARTED_AT,
+      }).started?.dateTime,
+    ).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/);
+  });
+
   it("has no start time for a session that has none", () => {
     expect(
       sessionDisplay({ session_type: "listen", title: null, started_at: null })

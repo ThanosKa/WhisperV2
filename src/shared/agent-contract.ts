@@ -163,6 +163,10 @@ export const AgentEventSchema = z.discriminatedUnion("event", [
   }),
   z.object({ event: z.literal("thinking"), data: z.object({}) }),
   z.object({
+    event: z.literal("thinking_delta"),
+    data: z.object({ delta: z.string() }),
+  }),
+  z.object({
     event: z.literal("server_tool"),
     data: z.object({ name: z.enum(WEB_TOOL_NAMES) }),
   }),
@@ -175,6 +179,7 @@ export type AgentEvent = z.infer<typeof AgentEventSchema>;
 export const AGENT_EVENT_NAMES = [
   "text",
   "thinking",
+  "thinking_delta",
   "server_tool",
   "tool_call",
   "done",

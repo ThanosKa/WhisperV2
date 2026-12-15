@@ -38,6 +38,7 @@ import {
 import {
   AnswerMessage,
   InterruptedLine,
+  ThinkingMessage,
   QuestionMessage,
   StatusLine,
 } from "./ask-thread";
@@ -65,6 +66,11 @@ const scrollMarks = ({ state }: { state: AskView }) => {
     answers: answers.length,
     sources: answers.filter((answer) => answer.sources !== null).length,
     typed: state.turns.reduce((total, typed) => total + typed.shown, 0),
+    thinking: state.turns.reduce(
+      (total, typed) =>
+        total + (shownTurn({ typed }).thinking?.text.length ?? 0),
+      0,
+    ),
     status: askStatus({ state }),
     failures: state.turns.filter((typed) => shownTurn({ typed }).failure)
       .length,
@@ -221,8 +227,8 @@ export function AskWindow() {
       (marks.status !== null && marks.status !== last.status) ||
       marks.failures > last.failures ||
       marks.sources > last.sources;
-    if (added || (marks.typed > last.typed && followsThread.current))
-      scrollToEnd();
+    const grew = marks.typed > last.typed || marks.thinking > last.thinking;
+    if (added || (grew && followsThread.current)) scrollToEnd();
   };
 
   const runStateEffects = () => {
@@ -330,11 +336,24 @@ export function AskWindow() {
         >
           <div className="flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text contain-inline-size">
             {state.turns.map((typed) => {
-              const { id, question, screenshot, answer, interrupted, failure } =
-                shownTurn({ typed });
+              const {
+                id,
+                question,
+                screenshot,
+                thinking,
+                answer,
+                interrupted,
+                failure,
+              } = shownTurn({ typed });
               return (
                 <Fragment key={id}>
                   <QuestionMessage text={question} screenshot={screenshot} />
+                  {thinking !== null && (
+                    <ThinkingMessage
+                      text={thinking.text}
+                      live={thinking.live}
+                    />
+                  )}
                   {answer !== null && (
                     <AnswerMessage
                       id={id}

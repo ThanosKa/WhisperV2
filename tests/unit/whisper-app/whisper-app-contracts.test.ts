@@ -551,6 +551,25 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
       expect(ask.lastTurn().answer).toEqual({
         kind: "done",
         text: "Hello wide world",
+        thinking: "",
+        citations: [],
+      });
+    });
+
+    test("thinking_delta carries the thinking text, apart from the answer's text", async () => {
+      ask.answerWith([
+        "event: thinking\ndata: {}\n\n",
+        'event: thinking_delta\ndata: {"delta":"Checking the call."}\n\n',
+        textEvent("Yes."),
+        doneEvent({ assistantContent: [{ type: "text", text: "Yes." }] }),
+      ]);
+
+      await typeInAsk({ userPrompt: "Did they agree?" });
+
+      expect(ask.lastTurn().answer).toEqual({
+        kind: "done",
+        text: "Yes.",
+        thinking: "Checking the call.",
         citations: [],
       });
     });

@@ -99,6 +99,12 @@ const FILLER_ANSWER = `They want the renewal moved to **March 1** so it lines up
 - Konstantin Oberhauser-Wettstein owns the migration and wants a written rollback plan.
 - Budget is approved, but only after legal signs the data processing addendum.`;
 
+const LONG_THINKING = Array.from(
+  { length: 14 },
+  (_, index) =>
+    `Step ${index + 1}: I'm checking the call with Northwind Industries Holdings against the renewal thread, then comparing it with ${LONG_URL} to see whether the March 1 date still holds after legal signs the addendum.`,
+).join("\n\n");
+
 const done = ({
   id,
   question,
@@ -110,7 +116,7 @@ const done = ({
 }): AskTurn => ({
   id,
   question,
-  answer: { kind: "done", text, citations: [] },
+  answer: { kind: "done", text, thinking: "", citations: [] },
 });
 
 const fillerTurns = (count: number): AskTurn[] =>
@@ -130,6 +136,7 @@ const WORST_THREAD: AskTurn[] = [
     answer: {
       kind: "done",
       text: WIDE_ANSWER,
+      thinking: LONG_THINKING,
       citations: [
         {
           url: "https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-LISTEN-ADDRESSES",
@@ -150,6 +157,7 @@ const WORST_THREAD: AskTurn[] = [
     answer: {
       kind: "failed",
       text: "Based on your screen, the failing step is",
+      thinking: "I'm reading the error on screen.",
       citations: [],
       code: "out_of_credits",
       error: "402 Payment Required",
@@ -162,6 +170,7 @@ const WORST_THREAD: AskTurn[] = [
     answer: {
       kind: "failed",
       text: "",
+      thinking: "",
       citations: [],
       code: "network",
       error: "fetch failed",
@@ -174,6 +183,7 @@ const WORST_THREAD: AskTurn[] = [
     answer: {
       kind: "streaming",
       text: "",
+      thinking: LONG_THINKING,
       citations: [],
       activity: {
         kind: "reading_conversation",

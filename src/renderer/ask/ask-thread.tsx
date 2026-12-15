@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { AssistantMessage } from "@whisper/ui/components/assistant-message";
+import { Reasoning } from "@whisper/ui/components/reasoning";
 import { Shimmer } from "@whisper/ui/components/shimmer";
 import type { Citation } from "@/shared/ask-thread";
 import type { ScreenshotData } from "@/shared/ipc-types";
@@ -31,6 +32,20 @@ export function QuestionMessage({
     >
       {text}
     </AssistantMessage>
+  );
+}
+
+export function ThinkingMessage({
+  text,
+  live,
+}: {
+  text: string;
+  live: boolean;
+}) {
+  return (
+    <Reasoning status={live ? "thinking" : "done"} className={`-ms-2 ${ENTER}`}>
+      {text}
+    </Reasoning>
   );
 }
 

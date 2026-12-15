@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@whisper/ui/components/button";
 import {
   Drawer,
   DrawerBody,
@@ -24,6 +25,7 @@ import {
   TabsTrigger,
 } from "@whisper/ui/components/tabs";
 import { type Transcript } from "@/lib/api/types";
+import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { formatCount } from "@/lib/count";
 import { MessageBubble } from "./message-bubble";
 import { type QaPair } from "./qa-pairs";
@@ -36,6 +38,7 @@ type SessionTimelineDrawerProps = {
 };
 
 const ALL_SPEAKERS = "all";
+const LINES_PER_PAGE = 50;
 
 function NothingHere({ children }: { children: string }) {
   return (
@@ -79,6 +82,34 @@ function SpeakerFilter({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+function TranscriptLines({ lines }: { lines: Transcript[] }) {
+  const [count, setCount] = useState(LINES_PER_PAGE);
+  const left = lines.length - count;
+  const showMore = () => setCount((current) => current + LINES_PER_PAGE);
+
+  return (
+    <>
+      {lines.slice(0, count).map((item) => (
+        <MessageBubble
+          key={item.id}
+          content={item.text}
+          speaker={item.speaker}
+          timestamp={item.start_at}
+          isTranscript
+        />
+      ))}
+      {left > 0 && (
+        <>
+          <LoadMoreSentinel testId="transcript-sentinel" onVisible={showMore} />
+          <Button variant="ghost" className="self-center" onClick={showMore}>
+            Show more lines ({formatCount(left)} left)
+          </Button>
+        </>
+      )}
+    </>
   );
 }
 
@@ -137,15 +168,7 @@ export function SessionTimelineDrawer({
           <DrawerBody>
             <TabsContent value="transcript" className="flex flex-col gap-3">
               {shown.length > 0 ? (
-                shown.map((item) => (
-                  <MessageBubble
-                    key={item.id}
-                    content={item.text}
-                    speaker={item.speaker}
-                    timestamp={item.start_at}
-                    isTranscript
-                  />
-                ))
+                <TranscriptLines key={speaker} lines={shown} />
               ) : (
                 <NothingHere>
                   No transcript entries for this selection.

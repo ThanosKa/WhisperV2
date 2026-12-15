@@ -5,7 +5,26 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { cn } from "@whisper/ui/lib/cn";
-import { oneDark } from "react-syntax-highlighter/dist/cjs/styles/prism";
+import {
+  oneDark,
+  oneLight,
+} from "react-syntax-highlighter/dist/cjs/styles/prism";
+
+const DARK = "(prefers-color-scheme: dark)";
+
+function subscribeToScheme(onChange: () => void) {
+  const query = window.matchMedia(DARK);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useSystemDark() {
+  return React.useSyncExternalStore(
+    subscribeToScheme,
+    () => window.matchMedia(DARK).matches,
+    () => false,
+  );
+}
 
 function textOf({ children }: { children: React.ReactNode }): string {
   if (typeof children === "string") return children;
@@ -23,6 +42,7 @@ type MarkdownProps = {
 };
 
 export function Markdown({ content, className }: MarkdownProps) {
+  const dark = useSystemDark();
   return (
     <div className={cn("wrap-anywhere", className)}>
       <ReactMarkdown
@@ -99,10 +119,10 @@ export function Markdown({ content, className }: MarkdownProps) {
               return (
                 <div className="my-3 contain-inline-size">
                   <SyntaxHighlighter
-                    style={oneDark}
+                    style={dark ? oneDark : oneLight}
                     language={match[1]}
                     PreTag="div"
-                    codeTagProps={{ className: "font-mono" }}
+                    codeTagProps={{ className: "font-mono bg-transparent!" }}
                     className="rounded-lg bg-code! text-code-foreground!"
                     showLineNumbers={
                       textOf({ children }).split("\n").length > 5

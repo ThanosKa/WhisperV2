@@ -16,6 +16,7 @@ import type { AgentRequest } from "@/shared/agent-contract";
 import {
   CLIENT_VERSIONS,
   createFakeWhisperApp,
+  type StreamChunk,
 } from "@/tests/support/fake-whisper-app";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
@@ -125,7 +126,8 @@ export function createAskSetup() {
     if (!request) throw new Error("nothing was sent to /api/agent");
     return request;
   };
-  const answerWith = (chunks: string[]) => server.answerAgentWith({ chunks });
+  const answerWith = (chunks: StreamChunk[]) =>
+    server.answerAgentWith({ chunks });
   const failures = (): string[] =>
     lastState().thread.flatMap(({ answer }) =>
       answer.kind === "failed" ? [answer.error] : [],

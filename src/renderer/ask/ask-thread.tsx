@@ -38,12 +38,18 @@ export function QuestionMessage({
 export function ThinkingMessage({
   text,
   live,
+  durationMs,
 }: {
   text: string;
   live: boolean;
+  durationMs: number | null;
 }) {
   return (
-    <Reasoning status={live ? "thinking" : "done"} className={`-ms-2 ${ENTER}`}>
+    <Reasoning
+      status={live ? "thinking" : "done"}
+      durationMs={durationMs ?? undefined}
+      className={`-ms-2 ${ENTER}`}
+    >
       {text}
     </Reasoning>
   );

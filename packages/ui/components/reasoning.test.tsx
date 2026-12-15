@@ -31,6 +31,24 @@ describe("Reasoning", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("says how long the thought took, and only 'a moment' under a second", () => {
+    const { rerender } = render(
+      <Reasoning status="done" durationMs={12_000}>
+        Checking the call.
+      </Reasoning>,
+    );
+
+    expect(trigger().textContent).toContain("Thought for 12s");
+
+    rerender(
+      <Reasoning status="done" durationMs={600}>
+        Checking the call.
+      </Reasoning>,
+    );
+
+    expect(trigger().textContent).toContain("Thought for a moment");
+  });
+
   it("opens a finished thought when the reader clicks it", () => {
     render(<Reasoning status="done">Checking the call.</Reasoning>);
 

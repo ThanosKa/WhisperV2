@@ -142,7 +142,11 @@ export type ShownAnswer = {
   links: Citation[];
 };
 
-export type ShownThinking = { text: string; live: boolean };
+export type ShownThinking = {
+  text: string;
+  live: boolean;
+  durationMs: number | null;
+};
 
 export type ShownTurn = {
   id: number;
@@ -161,6 +165,7 @@ function shownThinking({ typed }: { typed: TypedTurn }): ShownThinking | null {
   if (answer.kind === "waiting" || answer.thinking === "") return null;
   return {
     text: answer.thinking,
+    durationMs: answer.thinkingMs,
     live: answer.kind === "streaming" && answer.text === "" && !typed.stopped,
   };
 }

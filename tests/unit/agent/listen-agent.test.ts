@@ -2,7 +2,10 @@ import { expect, test } from "vitest";
 import type { CurrentUser } from "@/main/auth/current-user";
 import { createAgentClient } from "@/main/agent/agent-client";
 import { createAiSettings } from "@/main/agent/ai-settings";
-import { createListenAgent } from "@/main/agent/listen-agent";
+import {
+  createListenAgent,
+  LISTEN_AGENT_TIMEOUT_MS,
+} from "@/main/agent/listen-agent";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import { answer } from "@/tests/support/agent-events";
 import {
@@ -17,7 +20,9 @@ const signedIn: CurrentUser = {
   profile: { uid: "ann" },
 };
 
-const listenAgentOn = ({ timeoutMs }: { timeoutMs?: number } = {}) => {
+const listenAgentOn = ({
+  timeoutMs = LISTEN_AGENT_TIMEOUT_MS,
+}: { timeoutMs?: number } = {}) => {
   const whisperApp = createFakeWhisperApp();
   const client = {
     apiBaseUrl: whisperApp.baseUrl,

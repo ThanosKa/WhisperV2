@@ -4,8 +4,7 @@ import { toast } from "@/hooks/use-toast";
 import { getPresets, updatePreset } from "@/lib/api/presets";
 import { type PromptPreset } from "@/lib/api/types";
 import { reportError } from "@/lib/report-error";
-
-export const INSTRUCTIONS_LIMIT = 2000;
+import { PERSONALIZATION_LIMIT } from "@desktop/shared/preset";
 
 export type PresetsLoad =
   | { kind: "loading" }
@@ -34,7 +33,7 @@ export function usePresetEditor() {
     selected ? roleText(selected) : "",
     draft,
   ]).length;
-  const overLimit = length > INSTRUCTIONS_LIMIT;
+  const overLimit = length > PERSONALIZATION_LIMIT;
 
   const read = () => {
     setLoad({ kind: "loading" });

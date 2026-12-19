@@ -1,6 +1,6 @@
 # 04: The Session summary reads the Personalization
 
-Status: open
+Status: claimed
 **Model:** Opus (a contract change across desktop and server)
 **Blocked by:** 01
 **Repos:** WhisperAPP, then WhisperV2

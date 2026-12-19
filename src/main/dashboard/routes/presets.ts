@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { z } from "zod";
+import { PERSONALIZATION_LIMIT } from "@/shared/preset";
 import type { Presets } from "@/main/presets/presets";
 import type { DashboardData } from "@/main/dashboard/dashboard-data";
 
@@ -9,7 +10,7 @@ const PresetParamSchema = z.object({ id: z.string() });
 const UpdatePresetBodySchema = z.object({
   title: z.string().optional(),
   prompt: z.string().optional(),
-  append_text: z.string().nullish(),
+  append_text: z.string().max(PERSONALIZATION_LIMIT).nullish(),
 });
 
 export function presetRoutes({

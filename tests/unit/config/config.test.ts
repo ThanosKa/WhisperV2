@@ -18,6 +18,7 @@ const defaults = {
     minCharCount: 80,
     maxWaitUtterances: 6,
   },
+  questionRound: { minWords: 4, minSecondsApart: 10 },
 };
 
 describe("tuningConfigFromUserConfig", () => {
@@ -36,6 +37,17 @@ describe("tuningConfigFromUserConfig", () => {
       ...defaults,
       recapStep: 30,
       smartTrigger: { enabled: false },
+    });
+  });
+
+  test("a Question round setting keeps the default of the field it leaves out", () => {
+    expect(
+      tuningConfigFromUserConfig({
+        userConfig: { questionRound: { minSecondsApart: 20 } },
+      }),
+    ).toEqual({
+      ...defaults,
+      questionRound: { minWords: 4, minSecondsApart: 20 },
     });
   });
 

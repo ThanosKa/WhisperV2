@@ -60,6 +60,14 @@ const tuningSchema = z.object({
       maxWaitUtterances: 6,
     },
   }),
+  questionRound: setting({
+    key: "questionRound",
+    schema: z.object({
+      minWords: z.number().default(4),
+      minSecondsApart: z.number().default(10),
+    }),
+    fallback: { minWords: 4, minSecondsApart: 10 },
+  }),
 });
 
 export type TuningConfig = z.output<typeof tuningSchema>;

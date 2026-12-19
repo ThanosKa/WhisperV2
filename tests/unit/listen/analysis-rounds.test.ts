@@ -51,6 +51,7 @@ const everyTwoTurns: InsightsServiceDependencies["triggers"] = {
   analysisStep: 2,
   recapStep: 15,
   smartTrigger: { enabled: false },
+  questionRound: { minWords: 4, minSecondsApart: 10 },
 };
 
 const build = ({
@@ -74,6 +75,7 @@ const build = ({
     presets,
     windows,
     triggers,
+    now: Date.now,
   });
   insights.start({ sessionId });
 };
@@ -338,13 +340,39 @@ describe("the analysis preset", () => {
     expect(shown().at(-1)?.presetId).toBe("sales");
   });
 
-  test("a role longer than 100 words is cut to its first 100, single spaced", async () => {
-    const words = Array.from({ length: 120 }, (_, index) => `w${index}`);
-    build({ presets: { list: () => [preset(words.join("\n"))] } });
+  test("a long Personalization on School arrives whole after the Preset text", async () => {
+    const personalization = Array.from(
+      { length: 400 },
+      (_, index) => `w${index}`,
+    )
+      .join(" ")
+      .slice(0, 2000);
+    build({
+      presets: {
+        list: () => [
+          {
+            id: "school",
+            title: "School",
+            prompt: "Help me study.",
+            append_text: personalization,
+          },
+        ],
+      },
+    });
+
+    insights.usePreset({ presetId: "school" });
+    await say(2);
+
+    expect(requests[0]?.role).toBe(`Help me study. ${personalization}`);
+  });
+
+  test("no Personalization sends the Preset text alone", async () => {
+    build({ presets: { list: () => [preset("Sell well.")] } });
 
     insights.usePreset({ presetId: "sales" });
+    await say(2);
 
-    expect(insights.preset().role).toBe(words.slice(0, 100).join(" "));
+    expect(requests[0]?.role).toBe("Sell well.");
   });
 
   test("no preset sends the meeting profile with no role", async () => {

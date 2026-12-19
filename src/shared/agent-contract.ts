@@ -110,6 +110,7 @@ export type AgentRequest = {
   kind: AgentKind;
   presetId: string | null;
   role?: string | null;
+  personalization?: string;
   model: AiModelId;
   effort: Effort;
   promptVersion: PromptVersion;

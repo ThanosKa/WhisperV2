@@ -56,8 +56,12 @@ One numbered step that changes the desktop database's schema, in `src/main/db/mi
 _Avoid_: schema sync, schema update
 
 **Preset**:
-One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks for a Listen session; it picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append text to one, stored per user. There are no custom presets.
+One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks for a Listen session; it picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append their **Personalization** to one, stored per user. There are no custom presets.
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
+
+**Personalization**:
+The text a user writes for a Preset on the dashboard's Personalize page: facts about themselves (who they are, what they sell, prices, names) and how they want answers. The model gets it whole: after the Preset's own text in Insights and in Ask, and alone, as context about the user, in the Session summary (from the Preset chosen for the session).
+_Avoid_: append text, custom instructions, role (the role is the Preset text and the Personalization together, as the model gets it)
 
 **Listen session**:
 One recording from Listen to Done, kept as a `sessions` row of type `listen`. In main it is a state machine (`src/main/listen/listen-session.ts`): `idle`, `stranded`, `opening`, `starting`, `listening`, `paused`, `finishing`, `closing` (after quit or a transcription stop, out of Credits or today's limit, until the streams close and the last words are saved; the session stays open). The header's buttons are its named actions: Listen is `start`, Stop is `pause` (capture stops, the lease stays), Resume is `resume`, Done is `finish` (the lease ends, the session summary is written, then the session ends).
@@ -70,6 +74,14 @@ _Avoid_: orphan session, crashed session
 **Analysis round**:
 One LLM analysis of the conversation so far during a Listen session, saved in `session_insights` with its round number. Rounds go on from the last saved one when a stranded session is resumed.
 _Avoid_: insight run, summary round
+
+**Question round**:
+An Analysis round that starts at once because the other side asked a real question, instead of waiting for the usual few fresh lines. Only a Question round asks for a Reply.
+_Avoid_: fast lane, instant round, question trigger
+
+**Reply**:
+One ready sentence the Listen window shows above the points after a Question round, for the user to say as it is. The next round replaces or clears it; it is not a Pill.
+_Avoid_: suggested answer, ready phrase, quick answer
 
 **Session summary**:
 The one `summaries` row of a finished session, written at Done or finalize (`src/main/listen/summary/session-summary.ts`): the LLM's meeting summary (model `comprehensive_summary`); when that fails, the latest analysis round's points as key points with no action items (model `latest_insights`); with no analysis round either, a placeholder ("Meeting recorded", model `comprehensive_summary`) when the LLM answered but not in JSON, and no row when the LLM gave no answer. Only the LLM's own summary renames the session.

@@ -12,6 +12,7 @@ export type Insight = {
   actions: string[];
   followUps: string[];
   presetId: string | null;
+  reply: string | null;
 };
 
 export type SummaryState = {
@@ -48,6 +49,7 @@ const emptyInsight: Insight = {
   actions: [],
   followUps: [],
   presetId: null,
+  reply: null,
 };
 
 export const emptySummary: SummaryState = {
@@ -68,6 +70,9 @@ const strings = ({ value }: { value: unknown }): string[] =>
     ? value.filter((item): item is string => typeof item === "string")
     : [];
 
+const sentence = ({ value }: { value: unknown }): string | null =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+
 export function insightOf({
   payload,
 }: {
@@ -78,6 +83,7 @@ export function insightOf({
     actions: strings({ value: payload["actions"] }),
     followUps: strings({ value: payload["followUps"] }),
     presetId: payload.presetId,
+    reply: sentence({ value: payload["reply"] }),
   };
 }
 
@@ -157,7 +163,8 @@ export function hasAnyContent({ state }: { state: SummaryState }): boolean {
   return (
     state.allSummary.length > 0 ||
     state.allActions.length > 0 ||
-    state.latest.actions.length > 0
+    state.latest.actions.length > 0 ||
+    state.latest.reply !== null
   );
 }
 

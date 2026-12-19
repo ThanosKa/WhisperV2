@@ -123,6 +123,7 @@ export function buildListen({
         presets,
         windows,
         triggers: config,
+        now: Date.now,
       }),
       repositories,
       presets,

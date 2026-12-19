@@ -26,11 +26,11 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { LoadingScreen } from "@/components/shared/loading-screen";
 import { ErrorScreen } from "@/components/shared/error-screen";
 import {
-  INSTRUCTIONS_LIMIT,
   roleText,
   usePresetEditor,
 } from "@/components/personalize/use-preset-editor";
 import { type PromptPreset } from "@/lib/api/types";
+import { PERSONALIZATION_LIMIT } from "@desktop/shared/preset";
 
 const PREVIEW_CHARS = 100;
 
@@ -94,8 +94,8 @@ function PresetPicker({
 }
 
 function lengthTone(length: number) {
-  if (length > INSTRUCTIONS_LIMIT) return "destructive";
-  if (length > INSTRUCTIONS_LIMIT * 0.9) return "warning";
+  if (length > PERSONALIZATION_LIMIT) return "destructive";
+  if (length > PERSONALIZATION_LIMIT * 0.9) return "warning";
   return "primary";
 }
 
@@ -130,31 +130,31 @@ function InstructionsCard({
       </section>
 
       <Field invalid={editor.overLimit}>
-        <FieldLabel>Your instructions</FieldLabel>
+        <FieldLabel>Tell Whisper about you</FieldLabel>
         <Textarea
           value={editor.draft}
-          placeholder="Add your custom instructions here..."
+          placeholder="I sell booking software for hotels, €49/month, 14-day free trial. Site: acme.com. Keep answers short, in Greek."
           aria-invalid={editor.overLimit || undefined}
           onValueChange={(value) => editor.setDraft(String(value))}
           className="min-h-32"
         />
         <FieldDescription>
-          For example: “Keep answers under three sentences” or “Answer in
-          Greek”.
+          Who you are, what you sell, prices, names to spell right, and how you
+          want answers.
         </FieldDescription>
       </Field>
 
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <Meter
-          value={Math.min(editor.length, INSTRUCTIONS_LIMIT)}
-          max={INSTRUCTIONS_LIMIT}
+          value={Math.min(editor.length, PERSONALIZATION_LIMIT)}
+          max={PERSONALIZATION_LIMIT}
           tone={lengthTone(editor.length)}
           className="min-w-0 flex-1 basis-64"
         >
           <MeterLabel>Length</MeterLabel>
           <MeterValue>
             {() =>
-              `${numberFormat.format(editor.length)}/${numberFormat.format(INSTRUCTIONS_LIMIT)}`
+              `${numberFormat.format(editor.length)}/${numberFormat.format(PERSONALIZATION_LIMIT)}`
             }
           </MeterValue>
           <MeterBar />
@@ -174,7 +174,7 @@ function InstructionsCard({
           <>
             <AlertCircle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             <span className="min-w-0">
-              {numberFormat.format(editor.length - INSTRUCTIONS_LIMIT)}{" "}
+              {numberFormat.format(editor.length - PERSONALIZATION_LIMIT)}{" "}
               characters over the limit.
             </span>
           </>

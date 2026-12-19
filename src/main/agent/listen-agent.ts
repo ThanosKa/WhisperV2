@@ -11,8 +11,14 @@ export type ListenAsk =
       role: string;
       previousItems: string[];
       transcript: string;
+      question: string | null;
     }
-  | { kind: "summary"; presetId: string; transcript: string };
+  | {
+      kind: "summary";
+      presetId: string;
+      personalization: string;
+      transcript: string;
+    };
 
 export type ListenAnswer =
   | { kind: "answered"; text: string }
@@ -26,7 +32,11 @@ function userContent(ask: ListenAsk): string {
     case "listen_analysis": {
       const previous =
         ask.previousItems.length > 0 ? ask.previousItems.join("\n") : "(none)";
-      return `<previous>\n${previous}\n</previous>\n\n${transcription(ask.transcript)}`;
+      const question =
+        ask.question === null
+          ? ""
+          : `\n\n<question>\n${ask.question}\n</question>`;
+      return `<previous>\n${previous}\n</previous>\n\n${transcription(ask.transcript)}${question}`;
     }
     case "summary":
       return transcription(ask.transcript);
@@ -66,6 +76,9 @@ export function createListenAgent({
           effort,
           promptVersion: PROMPT_VERSION_OF[ask.kind],
           messages: [{ role: "user", content: userContent(ask) }],
+          ...(ask.kind === "summary" && ask.personalization !== ""
+            ? { personalization: ask.personalization }
+            : {}),
         },
         signal: AbortSignal.timeout(timeoutMs),
       });

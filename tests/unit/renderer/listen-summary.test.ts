@@ -3,6 +3,7 @@ import {
   actionLists,
   emptySummary,
   hasAnyContent,
+  insightOf,
   insightsTitle,
   summaryReducer,
   summaryText,
@@ -19,14 +20,16 @@ const insight = ({
   actions = [],
   followUps = [],
   presetId = null,
+  reply = null,
 }: {
   summary?: string[];
   actions?: string[];
   followUps?: string[];
   presetId?: string | null;
+  reply?: string | null;
 }): SummaryAction => ({
   kind: "insight",
-  payload: { summary, actions, followUps, presetId },
+  payload: { summary, actions, followUps, presetId, reply },
 });
 
 const run = ({
@@ -277,6 +280,36 @@ describe("what shows", () => {
       hasAnyContent({
         state: run({ actions: [insight({ followUps: ["F"] })] }),
       }),
+    ).toBe(true);
+  });
+});
+
+describe("the Reply", () => {
+  const reply = "It's €49 a month, with a 14-day free trial.";
+
+  test("is read from the analysis main sends; anything but text with words in it is none", () => {
+    const sent = { summary: [], actions: [], followUps: [], presetId: null };
+
+    expect(insightOf({ payload: { ...sent, reply } }).reply).toBe(reply);
+    for (const none of [undefined, "", "  ", 7, null])
+      expect(insightOf({ payload: { ...sent, reply: none } }).reply).toBeNull();
+  });
+
+  test("only the newest shows: the next analysis replaces it, or clears it when it has none", () => {
+    const replied = run({
+      actions: [insight({ reply: "An older reply." }), insight({ reply })],
+    });
+    expect(replied.latest.reply).toBe(reply);
+
+    expect(
+      run({ from: replied, actions: [insight({ summary: ["A"] })] }).latest
+        .reply,
+    ).toBeNull();
+  });
+
+  test("is content on its own", () => {
+    expect(
+      hasAnyContent({ state: run({ actions: [insight({ reply })] }) }),
     ).toBe(true);
   });
 });

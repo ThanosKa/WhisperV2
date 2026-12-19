@@ -1,0 +1,18 @@
+# 06: Reply at the top of the Listen window
+
+Status: open
+**Model:** Opus (prompt, parser and UI across two repos)
+**Blocked by:** 01, 05
+**Repos:** WhisperAPP, then WhisperV2
+**Spec:** `../spec.md`
+
+**What to build:** after a Question round, the Listen window shows one ready sentence above the points that the user can say as it is, in every Preset. The Pills stay and still open Ask.
+
+- [ ] Before touching the Listen window, draw a 2D ASCII sketch of where the Reply sits and show it to the owner.
+- [ ] A Question round sends the question line in its own block next to the previous items and the transcription.
+- [ ] `listen_analysis-v2` (edited in place, re-pinned) answers with a `reply` section, one sentence of at most about 25 words, in the conversation's language, grounded in the transcript and the role, only when the question block is present, and may leave it out.
+- [ ] The desktop reads `reply` into the Analysis; a missing or empty one means no Reply.
+- [ ] The Listen window shows the newest Reply only, styled apart from Pills. The next round replaces it, or clears it when that round has none.
+- [ ] The Reply is saved with its round, so a resumed Stranded session shows it.
+- [ ] Tests: the question block is in the request; a `reply` is shown; the next ordinary round clears it; the analysis reader handles missing and empty; the server prompt builds and is pinned.
+- [ ] `pnpm check` passes in both repos.

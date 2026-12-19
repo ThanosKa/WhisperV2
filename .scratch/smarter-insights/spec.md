@@ -3,6 +3,7 @@
 Status: open
 Label: ready-for-agent
 Repos: WhisperV2 (desktop, dashboard) and WhisperAPP (prompt versions). Ships in desktop 2.0.0.
+Tickets: `issues/`.
 
 ## Problem Statement
 
@@ -75,10 +76,14 @@ Whisper helps during a live call, when the user has no time to type or search. T
 
 ### Prompt versions (WhisperAPP)
 
-- Shipped prompts are never edited; this adds `listen_analysis-v3` and `summary-v3` next to the v2 versions, pinned by hash like them. The request contract change is additive: old builds keep sending v1 or v2.
-- `listen_analysis-v3`: v2's rules plus the `reply` section — when a question block is present, write one sentence the user can say as it is, in the conversation's language, grounded in the transcript and the role, at most about 25 words, no hedging, no lists.
-- `summary-v3`: v2's rules, with the user's Personalization given as context about the user (names, products, clients) and not as a role. Only the Personalization goes to the summary, not the Preset text.
-- Deploy order: WhisperAPP with the v3 versions goes live before desktop 2.0.0 ships.
+- No desktop build sends the `/api/agent` prompt versions yet: desktop 1.7.0 still calls the old chat endpoints, and the agent endpoint is not on the server's main branch. So, until 2.0.0 ships:
+  - the unused v1 versions (`ask-v1`, `listen_analysis-v1`, `summary-v1`) are deleted with their pins and tests;
+  - this work edits `listen_analysis-v2` and `summary-v2` in place and re-pins them, instead of adding v3;
+  - the rule "change a shipped version only by adding a new one" starts at the 2.0.0 release, and the WhisperAPP doc that states it says so.
+- The old chat endpoints stay for 1.7.0 users.
+- `listen_analysis-v2` gains the `reply` section: when a question block is present, write one sentence the user can say as it is, in the conversation's language, grounded in the transcript and the role, at most about 25 words, no hedging, no lists.
+- `summary-v2` gains the user's Personalization as context about the user (names, products, clients), not as a role. Only the Personalization goes to the summary, not the Preset text.
+- Deploy order: WhisperAPP with these prompts goes live before desktop 2.0.0 ships.
 
 ### Personalization length
 
@@ -118,7 +123,7 @@ Who you are, what you sell, prices, names to spell right, and how you want answe
 - Desktop, analysis reader: `reply` is read, and a missing or empty one gives no Reply. Prior art: the summary-pills test.
 - Desktop, Session summary (`createSessionSummary` with a fake listen agent): the Personalization is in the request when set and absent when not.
 - Dashboard API: a save over the limit is refused; at the limit it is accepted. Prior art: the dashboard route tests.
-- WhisperAPP, prompt versions: the v3 versions build, are pinned by hash, reject a mismatched kind, and old versions are byte-identical. Prior art: the prompt-versions tests and the pins file.
+- WhisperAPP, prompt versions: the v1 versions are refused by the contract; the changed v2 versions build, are re-pinned by hash, and reject a mismatched kind. Prior art: the prompt-versions tests and the pins file.
 - Evals (WhisperAPP Listen evals; Sonnet and Haiku as background subagents, graded by the orchestrator, no API spend):
   - Personalization on and off: answers use the given facts;
   - noisy transcripts: count false Question rounds;

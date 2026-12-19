@@ -1,6 +1,6 @@
 # 03: Clearer Personalize page
 
-Status: claimed
+Status: resolved
 **Model:** Sonnet (copy change with the text given)
 **Blocked by:** None (can start immediately)
 **Repo:** WhisperV2 (dashboard)
@@ -18,7 +18,11 @@ Tell Whisper about you
 Who you are, what you sell, prices, names to spell right, and how you want answers.
 ```
 
-- [ ] The textarea's label, placeholder and hint are the text above.
-- [ ] The length meter counts the Personalization alone against the shared 2,000 limit (today it adds the Preset text), so the page and the dashboard API agree. Reset and Save work as before.
-- [ ] Dashboard tests that read the old texts are updated; the page still builds.
-- [ ] `pnpm check` passes.
+- [x] The textarea's label, placeholder and hint are the text above.
+- [x] The length meter counts the Personalization alone against the shared 2,000 limit (today it adds the Preset text), so the page and the dashboard API agree. Reset and Save work as before.
+- [x] Dashboard tests that read the old texts are updated; the page still builds.
+- [x] `pnpm check` passes.
+
+## Comments
+
+- Resolved in c70c6415. The meter counts the saved Personalization plus the draft (Save appends the draft), against `PERSONALIZATION_LIMIT`. The card description and the reset dialog still say "instructions"; left as they are.

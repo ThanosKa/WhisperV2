@@ -10,6 +10,7 @@ export type PanelChange =
   | { kind: "asked"; turnId: number; question: string }
   | { kind: "answered"; turnId: number; answer: AskAnswer }
   | { kind: "stopped"; turnId: number }
+  | { kind: "summarized"; turnId: number }
   | { kind: "input-shown" }
   | { kind: "input-toggled" }
   | { kind: "chat"; chat: AskChat | null }
@@ -83,6 +84,7 @@ export function panelAfter({
             id: change.turnId,
             question: change.question,
             answer: { kind: "waiting" },
+            summarizedBefore: false,
           },
         ],
       };
@@ -101,6 +103,15 @@ export function panelAfter({
         answerOf: stoppedAnswer,
         showTextInput: panel.showTextInput,
       });
+    case "summarized":
+      return {
+        ...panel,
+        thread: panel.thread.map((turn) =>
+          turn.id === change.turnId
+            ? { ...turn, summarizedBefore: true }
+            : turn,
+        ),
+      };
     case "input-shown":
       return { ...panel, showTextInput: true };
     case "input-toggled":

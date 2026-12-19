@@ -43,7 +43,7 @@ const turn = ({
   id?: number;
   question?: string;
   answer: AskAnswer;
-}): AskTurn => ({ id, question, answer });
+}): AskTurn => ({ id, question, answer, summarizedBefore: false });
 
 const main = ({
   thread,
@@ -700,17 +700,26 @@ describe("a web search answer", () => {
 });
 
 describe("the Context ring", () => {
+  const LIMIT = 150_000;
   const shown = (contextUsed: number) =>
     contextShown({
-      chat: { ai: { model: "claude-opus-5-5", effort: "high" }, contextUsed },
+      chat: {
+        ai: { model: "claude-opus-5-5", effort: "high" },
+        context: { tokens: Math.round(contextUsed * LIMIT), limit: LIMIT },
+      },
     });
 
-  test("says how full the chat is and that it is summarized at 100%", () => {
+  test("says how full the chat is, in tokens of the limit", () => {
     expect(shown(0.629)).toEqual({
       percent: 62,
-      text: "62% of context used. At 100% the earlier messages are summarized automatically.",
+      label: "Context 62% full",
+      text: "62% · 94K / 150K",
       nearFull: false,
     });
+  });
+
+  test("a chat past the limit shows the limit, not more", () => {
+    expect(shown(1.3).text).toBe("100% · 150K / 150K");
   });
 
   test.each([
@@ -735,7 +744,7 @@ describe("the Context ring", () => {
   test("shows the chat main sends, and none after a new chat", () => {
     const chat: AskChat = {
       ai: { model: "claude-opus-5-5", effort: "high" },
-      contextUsed: 0.4,
+      context: { tokens: 60_000, limit: 150_000 },
     };
     const open = run({ actions: [main({ thread: [], chat })] });
 

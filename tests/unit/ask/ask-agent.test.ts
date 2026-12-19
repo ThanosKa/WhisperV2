@@ -17,6 +17,7 @@ import {
   toolCallEvent,
 } from "@/tests/support/agent-events";
 import type { CurrentUser } from "@/main/auth/current-user";
+import type { AskState } from "@/shared/ask-thread";
 import { ann, createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
@@ -41,6 +42,9 @@ const storedChat = () =>
   ask.repositories.askChats.messages(
     AskChatIdSchema.parse(ask.firstSent().conversationId),
   );
+
+const usedOf = ({ chat }: AskState): number =>
+  chat === null ? 0 : chat.context.tokens / chat.context.limit;
 
 const longAnswer = (chars: number) => answer("x".repeat(chars));
 
@@ -411,7 +415,7 @@ describe("compaction", () => {
       };
       ask.answerWith(longAnswer(300_000));
       await typeInAsk("Tell me everything");
-      const shown = ask.lastState().chat?.contextUsed ?? 0;
+      const shown = usedOf(ask.lastState());
       if (compacts) ask.answerWith(compacted());
 
       await typeInAsk("And briefly?");
@@ -431,7 +435,7 @@ describe("compaction", () => {
     async ({ tokens, compacts }) => {
       ask.answerWith(longAnswer(tokens * 3));
       await typeInAsk("Tell me everything");
-      const shown = ask.lastState().chat?.contextUsed ?? 0;
+      const shown = usedOf(ask.lastState());
       if (compacts) ask.answerWith(compacted());
 
       await typeInAsk("And briefly?");
@@ -451,7 +455,38 @@ describe("compaction", () => {
 
     await typeInAsk("And briefly?");
 
-    expect(ask.lastState().chat?.contextUsed).toBeLessThan(0.05);
+    expect(usedOf(ask.lastState())).toBeLessThan(0.05);
+  });
+
+  test("while a full chat is summarized the Ask window says so, then marks the question that came after", async () => {
+    ask.answerWith(longAnswer(COMPACT_AT_TOKENS * 4));
+    await typeInAsk("Tell me everything");
+    ask.answerWith(compacted());
+    ask.answerWith(answer("Short now."));
+
+    await typeInAsk("And briefly?");
+
+    expect(answers()).toContainEqual(
+      expect.objectContaining({
+        kind: "streaming",
+        activity: { kind: "summarizing" },
+      }),
+    );
+    expect(
+      ask.lastState().thread.map(({ summarizedBefore }) => summarizedBefore),
+    ).toEqual([false, true]);
+  });
+
+  test("a chat under the limit is never marked as summarized", async () => {
+    ask.answerWith(answer("Earlier answer."));
+    await typeInAsk("Earlier question");
+    ask.answerWith(answer("Next answer."));
+
+    await typeInAsk("And then?");
+
+    expect(
+      ask.lastState().thread.map(({ summarizedBefore }) => summarizedBefore),
+    ).toEqual([false, false]);
   });
 
   test("Greek text counts by its UTF-8 bytes, so a Greek chat compacts where the same length of English does not", async () => {
@@ -513,7 +548,8 @@ describe("compaction", () => {
 
     await typeInAsk("One more?");
 
-    expect(ask.lastState().chat?.contextUsed).toBeLessThan(0.05);
+    expect(usedOf(ask.lastState())).toBeLessThan(0.05);
+    expect(ask.lastTurn().summarizedBefore).toBe(true);
   });
 
   test("context_full again after the compaction shows the failure, with no third try", async () => {
@@ -582,7 +618,7 @@ describe("a failed answer", () => {
 
     await typeInAsk("Hi");
 
-    expect(ask.lastState().chat?.contextUsed).toBeGreaterThan(0.3);
+    expect(usedOf(ask.lastState())).toBeGreaterThan(0.3);
   });
 
   test.each(
@@ -1054,7 +1090,7 @@ describe("a change of account or plan", () => {
     ask.user.current = bob;
     await typeInAsk("Bob's question");
 
-    expect(ask.lastState().chat?.contextUsed).toBeLessThan(0.05);
+    expect(usedOf(ask.lastState())).toBeLessThan(0.05);
   });
 
   test("model_not_allowed takes the ended chat's model and Context ring off Ask", async () => {

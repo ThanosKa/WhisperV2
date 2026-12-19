@@ -14,7 +14,7 @@ export function ContextRing({ context }: { context: ContextShown }) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button variant="ghost" size="icon-sm" aria-label={context.text} />
+          <Button variant="ghost" size="icon-sm" aria-label={context.label} />
         }
       >
         <svg
@@ -39,7 +39,7 @@ export function ContextRing({ context }: { context: ContextShown }) {
           />
         </svg>
       </TooltipTrigger>
-      <TooltipContent className="max-w-64">{context.text}</TooltipContent>
+      <TooltipContent className="tabular-nums">{context.text}</TooltipContent>
     </Tooltip>
   );
 }

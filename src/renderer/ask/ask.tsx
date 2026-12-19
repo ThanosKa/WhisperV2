@@ -41,6 +41,7 @@ import {
   ThinkingMessage,
   QuestionMessage,
   StatusLine,
+  SummarizedLine,
 } from "./ask-thread";
 import { ContextRing } from "./context-ring";
 
@@ -347,6 +348,7 @@ export function AskWindow() {
               } = shownTurn({ typed });
               return (
                 <Fragment key={id}>
+                  {typed.turn.summarizedBefore && <SummarizedLine />}
                   <QuestionMessage text={question} screenshot={screenshot} />
                   {thinking !== null && (
                     <ThinkingMessage

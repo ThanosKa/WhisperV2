@@ -50,6 +50,7 @@ describe("a question typed in the Ask window", () => {
           thinkingMs: null,
           citations: [],
         },
+        summarizedBefore: false,
       },
     ]);
     expect(ask.savedSessions()).toEqual([

@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { AssistantMessage } from "@whisper/ui/components/assistant-message";
 import { Reasoning } from "@whisper/ui/components/reasoning";
+import { Separator } from "@whisper/ui/components/separator";
 import { Shimmer } from "@whisper/ui/components/shimmer";
 import type { Citation } from "@/shared/ask-thread";
 import type { ScreenshotData } from "@/shared/ipc-types";
@@ -109,6 +110,10 @@ export function StatusLine({ text }: { text: string }) {
       <Shimmer>{text}</Shimmer>
     </div>
   );
+}
+
+export function SummarizedLine() {
+  return <Separator className={ENTER}>Earlier messages summarized</Separator>;
 }
 
 export function InterruptedLine() {

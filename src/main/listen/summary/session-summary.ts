@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { ListenAgent } from "@/main/agent/listen-agent";
 import { logger } from "@/main/logger/logger";
+import type { Presets } from "@/main/presets/presets";
 import type { SessionId } from "@/shared/session-id";
 
 const log = logger.child({ module: "SessionSummary" });
@@ -22,6 +23,7 @@ type Answer =
 
 export type SessionSummaryDependencies = {
   listenAgent: Pick<ListenAgent, "answer">;
+  presets: Pick<Presets, "list">;
   repositories: {
     session: Pick<Repositories["session"], "updateTitle">;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
@@ -45,19 +47,31 @@ function parseAnswer({ text }: { text: string }): Answer {
 
 export function createSessionSummary({
   listenAgent,
+  presets,
   repositories,
 }: SessionSummaryDependencies) {
+  function personalizationOf(presetId: string | null): string {
+    if (presetId === null) return "";
+    const preset = presets
+      .list()
+      .find((candidate) => candidate.id === presetId);
+    return preset?.append_text.trim() ?? "";
+  }
+
   async function ask({
     sessionId,
+    presetId,
     transcript,
   }: {
     sessionId: SessionId;
+    presetId: string | null;
     transcript: string;
   }): Promise<Answer> {
     try {
       const reply = await listenAgent.answer({
         kind: "summary",
         presetId: "comprehensive_summary",
+        personalization: personalizationOf(presetId),
         transcript,
       });
       if (reply.kind === "failed") {
@@ -118,7 +132,13 @@ export function createSessionSummary({
   }
 
   return {
-    async write({ sessionId }: { sessionId: SessionId }): Promise<void> {
+    async write({
+      sessionId,
+      presetId,
+    }: {
+      sessionId: SessionId;
+      presetId: string | null;
+    }): Promise<void> {
       try {
         const transcripts = repositories.conversations
           .of(sessionId)
@@ -131,7 +151,7 @@ export function createSessionSummary({
           return;
         }
 
-        const answer = await ask({ sessionId, transcript });
+        const answer = await ask({ sessionId, presetId, transcript });
         switch (answer.kind) {
           case "summary":
             repositories.conversations.record.summary({

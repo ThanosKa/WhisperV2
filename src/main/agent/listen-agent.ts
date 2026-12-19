@@ -12,7 +12,12 @@ export type ListenAsk =
       previousItems: string[];
       transcript: string;
     }
-  | { kind: "summary"; presetId: string; transcript: string };
+  | {
+      kind: "summary";
+      presetId: string;
+      personalization: string;
+      transcript: string;
+    };
 
 export type ListenAnswer =
   | { kind: "answered"; text: string }
@@ -66,6 +71,9 @@ export function createListenAgent({
           effort,
           promptVersion: PROMPT_VERSION_OF[ask.kind],
           messages: [{ role: "user", content: userContent(ask) }],
+          ...(ask.kind === "summary" && ask.personalization !== ""
+            ? { personalization: ask.personalization }
+            : {}),
         },
         signal: AbortSignal.timeout(timeoutMs),
       });

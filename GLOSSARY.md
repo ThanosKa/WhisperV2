@@ -60,7 +60,7 @@ One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Su
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
 
 **Personalization**:
-The text a user writes for a Preset on the dashboard's Personalize page: facts about themselves (who they are, what they sell, prices, names) and how they want answers. The model gets it whole, after the Preset's own text, in Insights, in Ask and in the Session summary.
+The text a user writes for a Preset on the dashboard's Personalize page: facts about themselves (who they are, what they sell, prices, names) and how they want answers. The model gets it whole: after the Preset's own text in Insights and in Ask, and alone, as context about the user, in the Session summary (from the Preset chosen for the session).
 _Avoid_: append text, custom instructions, role (the role is the Preset text and the Personalization together, as the model gets it)
 
 **Listen session**:

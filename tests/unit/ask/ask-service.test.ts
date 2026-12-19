@@ -77,7 +77,7 @@ describe("a question typed in the Ask window", () => {
 
     expect(ask.firstSent()).toMatchObject({
       kind: "ask",
-      promptVersion: "ask-v1",
+      promptVersion: "ask-v2",
       model: "claude-sonnet-5-5",
       effort: "high",
       presetId: "whisper",

@@ -344,7 +344,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
         role: null,
         model: DEFAULT_AI_SETTINGS.listen.model,
         effort: DEFAULT_AI_SETTINGS.listen.effort,
-        promptVersion: "listen_analysis-v1",
+        promptVersion: "listen_analysis-v2",
         messages: [
           {
             role: "user",
@@ -422,7 +422,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
           role: null,
           model: DEFAULT_AI_SETTINGS.listen.model,
           effort: DEFAULT_AI_SETTINGS.listen.effort,
-          promptVersion: "summary-v1",
+          promptVersion: "summary-v2",
           messages: [
             {
               role: "user",
@@ -490,7 +490,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
           role: null,
           model: DEFAULT_AI_SETTINGS.ask.model,
           effort: DEFAULT_AI_SETTINGS.ask.effort,
-          promptVersion: "ask-v1",
+          promptVersion: "ask-v2",
           messages: [
             {
               role: "user",

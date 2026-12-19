@@ -48,6 +48,18 @@ export function SummaryView({
       viewportClassName="min-h-50 max-h-112.5"
     >
       <div className="px-2 pt-1 pb-3">
+        {state.latest.reply !== null && (
+          <div
+            key={state.latest.reply}
+            data-section="reply"
+            className="mx-2 mt-3 border-s-2 border-s-primary ps-2 motion-safe:animate-reveal-fade"
+          >
+            <p className="m-0 text-caption text-muted-foreground">Reply</p>
+            <p className="m-0 text-small text-foreground">
+              {state.latest.reply}
+            </p>
+          </div>
+        )}
         <h2 className={HEADING}>
           {insightsTitle({
             allSummary: state.allSummary,

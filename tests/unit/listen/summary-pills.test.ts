@@ -178,3 +178,60 @@ describe("reading an answer", () => {
     ).toEqual(["📘 Define OKR", "📘 Define X (unknown)", "📘 Define "]);
   });
 });
+
+describe("the Reply", () => {
+  const reply = "It's €49 a month, with a 14-day free trial.";
+
+  test("the reply section's sentence is the Reply, apart from the points and the questions", () => {
+    expect(
+      analysed([
+        { type: "reply", items: [`"${reply}"`] },
+        { type: "insights", items: ["Asks about price"] },
+        { type: "questions", items: ["Is there a discount?"] },
+      ]),
+    ).toEqual({
+      summary: ["Asks about price"],
+      actions: ["❓ Is there a discount?"],
+      followUps: FOLLOW_UPS,
+      reply,
+    });
+  });
+
+  test.each([
+    { case: "no reply section", sections: [] },
+    { case: "an empty reply", sections: [{ type: "reply", items: [] }] },
+    { case: "a blank reply", sections: [{ type: "reply", items: ["  "] }] },
+  ])("$case gives no Reply", ({ sections }) => {
+    expect(analysed(sections)).not.toHaveProperty("reply");
+  });
+
+  test("a reply that is not text makes the answer unreadable", () => {
+    expect(
+      analysisOf({
+        answer: JSON.stringify({ sections: [{ type: "reply", items: [7] }] }),
+        latest: null,
+      }),
+    ).toEqual({
+      summary: [],
+      actions: ["✨ What should I say next?", "💬 Suggest follow-up questions"],
+      followUps: FOLLOW_UPS,
+    });
+  });
+
+  test("the next answer drops the earlier Reply, even when it keeps the earlier analysis", () => {
+    const latest = {
+      summary: ["p1"],
+      actions: ["❓ Old question"],
+      followUps: FOLLOW_UPS,
+      reply,
+    };
+
+    for (const answer of [
+      JSON.stringify({ sections: [{ type: "insights", items: ["p2"] }] }),
+      "not json",
+      "  ",
+      "[1]",
+    ])
+      expect(analysisOf({ answer, latest })).not.toHaveProperty("reply");
+  });
+});

@@ -11,7 +11,12 @@ import type { AudioStream } from "@/shared/audio-stream";
 import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
 import { FIXED_PROMPTS } from "@/shared/summary-prompts";
-import { nextAnalysis, readAnswer, type Analysis } from "./analysis-answer";
+import {
+  nextAnalysis,
+  readAnswer,
+  withoutReply,
+  type Analysis,
+} from "./analysis-answer";
 
 const log = logger.child({ module: "LiveAnalysis" });
 
@@ -159,10 +164,12 @@ export function createInsightsService({
     at,
     fresh,
     round,
+    question,
   }: {
     at: Meeting;
     fresh: string[];
     round: number;
+    question: string | null;
   }): Promise<Analysis | null> {
     const { sessionId } = at;
     try {
@@ -173,6 +180,7 @@ export function createInsightsService({
         role: choice.role,
         previousItems: at.asked.flatMap((analysis) => analysis.actions),
         transcript: fresh.slice(-LINES_PER_ROUND).join("\n"),
+        question,
       });
       if (answer.kind === "failed") {
         log.warn(
@@ -184,7 +192,7 @@ export function createInsightsService({
           channel: "listen:analysis-failed",
           args: [answer.failure.code],
         });
-        return at.latest;
+        return at.latest && withoutReply(at.latest);
       }
       const reading = readAnswer(answer.text);
       if (reading.kind === "unreadable")
@@ -198,7 +206,7 @@ export function createInsightsService({
       return analysis;
     } catch (err) {
       log.error({ err, sessionId, round }, "Analysis round broke");
-      return at.latest;
+      return at.latest && withoutReply(at.latest);
     }
   }
 
@@ -221,6 +229,7 @@ export function createInsightsService({
           actions: analysis.actions,
           followUps: analysis.followUps,
           sections: analysis.sections ?? [],
+          ...(analysis.reply === undefined ? {} : { reply: analysis.reply }),
         },
       });
     } catch (err) {
@@ -249,7 +258,13 @@ export function createInsightsService({
     return recapped;
   }
 
-  async function runRound(at: Meeting): Promise<void> {
+  async function runRound({
+    at,
+    question,
+  }: {
+    at: Meeting;
+    question: string | null;
+  }): Promise<void> {
     const fresh = at.lines.slice(at.analysedUpTo);
     at.analysedUpTo = at.lines.length;
     at.round += 1;
@@ -260,7 +275,7 @@ export function createInsightsService({
       "Analysis round started",
     );
 
-    const analysis = await answerFor({ at, fresh, round });
+    const analysis = await answerFor({ at, fresh, round, question });
     if (analysis === null) return;
     save({ at, round, analysis });
     if (at !== meeting) {
@@ -326,8 +341,9 @@ export function createInsightsService({
       at.lines.push(`${stream}: ${said}`);
       if (at.lines.length === 1)
         show({ summary: [], actions: [], followUps: [] });
-      if (startsQuestionRound({ at, stream, said }) || roundIsDue(at))
-        await runRound(at);
+      if (startsQuestionRound({ at, stream, said }))
+        await runRound({ at, question: `${stream}: ${said}` });
+      else if (roundIsDue(at)) await runRound({ at, question: null });
     },
 
     usePreset({ presetId }: { presetId: string | null }): Outcome {

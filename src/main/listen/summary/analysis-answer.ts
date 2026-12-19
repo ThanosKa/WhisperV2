@@ -12,13 +12,14 @@ export type Analysis = {
   actions: string[];
   followUps: string[];
   sections?: unknown[];
+  reply?: string;
 };
 
 export type Reading =
   | { kind: "blank" }
   | { kind: "unreadable"; reason: string }
   | { kind: "noSections" }
-  | { kind: "read"; points: string[]; pills: string[] };
+  | { kind: "read"; points: string[]; pills: string[]; reply: string | null };
 
 const MAX_POINTS = 5;
 
@@ -45,6 +46,7 @@ const PILL_SECTIONS = new Map<string, PillKind>([
 
 const SHOWN_EVEN_WHEN_EMPTY = "questions";
 const DEFINITIONS = "defines";
+const REPLY = "reply";
 
 const Envelope = z.object({ sections: z.array(z.unknown()) });
 const Section = z.object({ type: z.string(), items: z.array(z.unknown()) });
@@ -92,6 +94,7 @@ export function readAnswer(answer: string): Reading {
 
   const points: string[] = [];
   const pills: string[] = [];
+  let reply: string | null = null;
   for (const raw of envelope.data.sections) {
     if (raw === null)
       return { kind: "unreadable", reason: "A section is null" };
@@ -100,14 +103,22 @@ export function readAnswer(answer: string): Reading {
     const { type } = section.data;
     const pillKind = PILL_SECTIONS.get(type);
     const isPoint = POINT_SECTIONS.has(type);
-    if (!isPoint && pillKind === undefined && type !== DEFINITIONS) continue;
+    if (
+      !isPoint &&
+      pillKind === undefined &&
+      type !== DEFINITIONS &&
+      type !== REPLY
+    )
+      continue;
 
     const items = Texts.safeParse(section.data.items);
     if (!items.success)
       return { kind: "unreadable", reason: "A section item is not text" };
 
     for (const item of items.data.map(plain)) {
-      if (isPoint) {
+      if (type === REPLY) {
+        if (reply === null && item !== "") reply = item;
+      } else if (isPoint) {
         if (item !== "") points.push(item);
       } else if (pillKind !== undefined) {
         if (item !== "" || type === SHOWN_EVEN_WHEN_EMPTY)
@@ -117,7 +128,12 @@ export function readAnswer(answer: string): Reading {
       }
     }
   }
-  return { kind: "read", points, pills };
+  return { kind: "read", points, pills, reply };
+}
+
+export function withoutReply(analysis: Analysis): Analysis {
+  const { reply, ...rest } = analysis;
+  return reply === undefined ? analysis : rest;
 }
 
 export function nextAnalysis({
@@ -149,6 +165,7 @@ export function nextAnalysis({
         ),
         actions: reading.pills,
         followUps: [...DEFAULT_FOLLOW_UPS],
+        ...(reading.reply === null ? {} : { reply: reading.reply }),
       };
     case "unreadable":
       return latest === null
@@ -158,7 +175,7 @@ export function nextAnalysis({
             followUps: [...DEFAULT_FOLLOW_UPS],
           }
         : {
-            ...latest,
+            ...withoutReply(latest),
             followUps: [...latest.followUps, ...DEFAULT_FOLLOW_UPS],
           };
     default: {

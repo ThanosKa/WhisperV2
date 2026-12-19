@@ -58,6 +58,7 @@ export const InsightPayloadSchema = z.object({
   actions: z.array(z.string()),
   followUps: z.array(z.string()),
   sections: z.array(z.unknown()),
+  reply: z.string().optional(),
 });
 
 export type InsightPayload = z.infer<typeof InsightPayloadSchema>;

@@ -476,6 +476,23 @@ describe("resume", () => {
     ]);
   });
 
+  test("shows the Reply saved with the latest analysis round", async () => {
+    const reply = "We can start the new office in March.";
+    const sessionId = leaveSessionOpen({
+      insights: [
+        insight({ summary: ["Hiring plan"] }),
+        { ...insight({ summary: ["New office"] }), reply },
+      ],
+    });
+    await w.listenService.bootstrapRecovery();
+
+    await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
+
+    expect(
+      sentTo({ window: "listen", channel: "listen:insights" }).at(-1),
+    ).toMatchObject({ summary: ["New office"], reply });
+  });
+
   test("with the Listen window closed, it still resumes and sends that window nothing", async () => {
     w.windows.close("listen");
     const sessionId = leaveSessionOpen();

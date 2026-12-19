@@ -11,6 +11,7 @@ export type ListenAsk =
       role: string;
       previousItems: string[];
       transcript: string;
+      question: string | null;
     }
   | {
       kind: "summary";
@@ -31,7 +32,11 @@ function userContent(ask: ListenAsk): string {
     case "listen_analysis": {
       const previous =
         ask.previousItems.length > 0 ? ask.previousItems.join("\n") : "(none)";
-      return `<previous>\n${previous}\n</previous>\n\n${transcription(ask.transcript)}`;
+      const question =
+        ask.question === null
+          ? ""
+          : `\n\n<question>\n${ask.question}\n</question>`;
+      return `<previous>\n${previous}\n</previous>\n\n${transcription(ask.transcript)}${question}`;
     }
     case "summary":
       return transcription(ask.transcript);

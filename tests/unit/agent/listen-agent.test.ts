@@ -74,3 +74,29 @@ test("a summary sends the Personalization when there is one and leaves it out wh
   expect(withIt?.personalization).toBe("We sell DeskVault.");
   expect(without).not.toHaveProperty("personalization");
 });
+
+test("an analysis sends the question in its own block after the transcription only when there is one", async () => {
+  const { whisperApp, agent } = listenAgentOn();
+  whisperApp.answerAgentWith({ chunks: answer("{}") });
+  whisperApp.answerAgentWith({ chunks: answer("{}") });
+  const ask = {
+    kind: "listen_analysis",
+    presetId: "sales_analysis",
+    role: "",
+    previousItems: ["❓ Who decides?"],
+    transcript: "me: hello\nthem: How much is it per month?",
+  } as const;
+
+  await agent.answer({ ...ask, question: "them: How much is it per month?" });
+  await agent.answer({ ...ask, question: null });
+
+  const [withIt, without] = whisperApp
+    .agentRequests()
+    .map((request) => request?.messages[0]?.content);
+  expect(withIt).toBe(
+    "<previous>\n❓ Who decides?\n</previous>\n\n<transcription>\nme: hello\nthem: How much is it per month?\n</transcription>\n\n<question>\nthem: How much is it per month?\n</question>",
+  );
+  expect(without).toBe(
+    "<previous>\n❓ Who decides?\n</previous>\n\n<transcription>\nme: hello\nthem: How much is it per month?\n</transcription>",
+  );
+});

@@ -21,6 +21,7 @@ const insightAnswer = JSON.stringify({
   sections: [{ type: "insights", items: ["The team agreed on a plan"] }],
 });
 let answer: string;
+let fails: boolean;
 
 let repositories: Repositories;
 let windows: WindowsRecorder;
@@ -51,7 +52,12 @@ const build = (
     listenAgent: {
       answer: async (ask) => {
         requests.push(ask);
-        return { kind: "answered", text: answer };
+        return fails
+          ? {
+              kind: "failed",
+              failure: { code: "network", message: "No answer" },
+            }
+          : { kind: "answered", text: answer };
       },
     },
     sessions: repositories.session,
@@ -92,6 +98,7 @@ beforeEach(() => {
   windows = createWindowsRecorder({ open: ["listen"] });
   requests = [];
   answer = insightAnswer;
+  fails = false;
   clock = 1_000_000;
 });
 
@@ -178,6 +185,63 @@ describe("a question from the other side", () => {
         .insights()
         .map((round) => round.analysis_round),
     ).toEqual([1]);
+  });
+
+  test("sends the question line as the question to reply to, and an ordinary round sends none", async () => {
+    build();
+
+    await insights.hear({ stream: "them", text: question });
+    await say([short, short, long]);
+
+    expect(requests).toMatchObject([
+      { question: `them: ${question}` },
+      { question: null },
+    ]);
+  });
+
+  test("shows the Reply above the points and saves it with its round, and the next ordinary round clears it", async () => {
+    const reply = "It's €49 a month, with a 14-day free trial.";
+    answer = JSON.stringify({
+      sections: [
+        { type: "reply", items: [reply] },
+        { type: "insights", items: ["Asks about price"] },
+      ],
+    });
+    build();
+    await insights.hear({ stream: "them", text: question });
+
+    answer = insightAnswer;
+    await say([short, short, long]);
+
+    const shown = windows
+      .argsSentTo({ window: "listen", channel: "listen:insights" })
+      .map(([update]) => update);
+    expect(shown.at(-2)).toMatchObject({ reply });
+    expect(shown.at(-1)).not.toHaveProperty("reply");
+    expect(
+      repositories.conversations
+        .of(sessionId)
+        .insights()
+        .map((round) => round.payload.reply),
+    ).toEqual([reply, undefined]);
+  });
+
+  test("a Question round that fails clears the Reply", async () => {
+    answer = JSON.stringify({
+      sections: [{ type: "reply", items: ["We ship on Friday."] }],
+    });
+    build();
+    await insights.hear({ stream: "them", text: question });
+
+    fails = true;
+    clock += 10_000;
+    await insights.hear({ stream: "them", text: question });
+
+    const shown = windows
+      .argsSentTo({ window: "listen", channel: "listen:insights" })
+      .map(([update]) => update);
+    expect(shown.at(-2)).toMatchObject({ reply: "We ship on Friday." });
+    expect(shown.at(-1)).not.toHaveProperty("reply");
   });
 
   test.each([

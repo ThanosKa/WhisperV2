@@ -27,6 +27,7 @@ let windows: WindowsRecorder;
 let requests: ListenAsk[];
 let sessionId: SessionId;
 let insights: InsightsService;
+let clock: number;
 
 const defaultTriggers: InsightsServiceDependencies["triggers"] = {
   analysisStep: 5,
@@ -37,6 +38,7 @@ const defaultTriggers: InsightsServiceDependencies["triggers"] = {
     minCharCount: 80,
     maxWaitUtterances: 6,
   },
+  questionRound: { minWords: 4, minSecondsApart: 10 },
 };
 
 const build = (
@@ -57,6 +59,7 @@ const build = (
     presets,
     windows,
     triggers,
+    now: () => clock,
   });
   insights.start({ sessionId });
   return insights;
@@ -89,6 +92,7 @@ beforeEach(() => {
   windows = createWindowsRecorder({ open: ["listen"] });
   requests = [];
   answer = insightAnswer;
+  clock = 1_000_000;
 });
 
 afterEach(() => {
@@ -152,6 +156,98 @@ describe("with the smart trigger", () => {
     expect(requests[1]).toMatchObject({
       transcript: `me: second batch one\nthem: second batch two\nme: ${long}`,
       previousItems: [],
+    });
+  });
+});
+
+describe("a question from the other side", () => {
+  const question = "How much does the plan cost per month?";
+
+  test("starts a Question round at once with the fresh lines", async () => {
+    build();
+
+    await insights.hear({ stream: "me", text: medium });
+    await insights.hear({ stream: "them", text: question });
+
+    expect(requests).toMatchObject([
+      { transcript: `me: ${medium}\nthem: ${question}` },
+    ]);
+    expect(
+      repositories.conversations
+        .of(sessionId)
+        .insights()
+        .map((round) => round.analysis_round),
+    ).toEqual([1]);
+  });
+
+  test.each([
+    "Πόσο κοστίζει το πακέτο τον μήνα;",
+    "Πόσο κοστίζει το πακέτο τον μήνα\u037E",
+    "How much is it per month\uFF1F",
+  ])("ends in any question mark: %s", async (text) => {
+    build();
+
+    await insights.hear({ stream: "them", text });
+
+    expect(requests).toHaveLength(1);
+  });
+
+  test.each([
+    { case: "a question from me", stream: "me", text: question },
+    { case: "a three-word question", stream: "them", text: "You know, right?" },
+    {
+      case: "a line without a question mark",
+      stream: "them",
+      text: "How much does the plan cost per month",
+    },
+  ] as const)(
+    "$case waits for the ordinary trigger",
+    async ({ stream, text }) => {
+      build();
+
+      await insights.hear({ stream, text });
+
+      expect(requests).toHaveLength(0);
+    },
+  );
+
+  test("a second question within ten seconds of a round waits, and one after ten seconds starts a round", async () => {
+    build();
+    await insights.hear({ stream: "them", text: question });
+
+    clock += 9_999;
+    await insights.hear({ stream: "them", text: question });
+    expect(requests).toHaveLength(1);
+
+    clock += 1;
+    await insights.hear({ stream: "them", text: question });
+    expect(requests).toHaveLength(2);
+  });
+
+  test("an ordinary round also starts the ten seconds", async () => {
+    build();
+    await say([short, short, long]);
+    expect(requests).toHaveLength(1);
+
+    clock += 5_000;
+    await insights.hear({ stream: "them", text: question });
+
+    expect(requests).toHaveLength(1);
+  });
+
+  test("resets the ordinary trigger's count of fresh lines", async () => {
+    build();
+    await say([long, long]);
+    await insights.hear({ stream: "them", text: question });
+    expect(requests).toHaveLength(1);
+
+    await say([long, long]);
+    expect(requests).toHaveLength(1);
+
+    await insights.hear({ stream: "me", text: long });
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toMatchObject({
+      transcript: `me: ${long}\nthem: ${long}\nme: ${long}`,
     });
   });
 });

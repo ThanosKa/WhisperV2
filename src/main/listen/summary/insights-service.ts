@@ -34,7 +34,11 @@ export type InsightsServiceDependencies = {
   conversations: Pick<Repositories["conversations"], "record" | "of">;
   presets: Pick<Presets, "list">;
   windows: Pick<Windows, "send">;
-  triggers: Pick<TuningConfig, "analysisStep" | "recapStep" | "smartTrigger">;
+  triggers: Pick<
+    TuningConfig,
+    "analysisStep" | "recapStep" | "smartTrigger" | "questionRound"
+  >;
+  now: () => number;
 };
 
 export type InsightsService = ReturnType<typeof createInsightsService>;
@@ -46,6 +50,7 @@ type Meeting = {
   lines: string[];
   analysedUpTo: number;
   round: number;
+  lastRoundAt: number | null;
   latest: Analysis | null;
   asked: Analysis[];
 };
@@ -69,6 +74,8 @@ function roleOf(text: string): string {
     : text.trim();
 }
 
+const QUESTION_END = /[?;\u037E\uFF1F]$/u;
+
 const roughTokens = (text: string): number => Math.ceil(text.length / 4);
 
 const hasRecap = (analysis: Analysis): boolean =>
@@ -83,6 +90,7 @@ export function createInsightsService({
   presets,
   windows,
   triggers,
+  now,
 }: InsightsServiceDependencies) {
   let meeting: Meeting = meetingFor({ sessionId: null, lines: [] });
   let choice: PresetChoice = noPreset;
@@ -106,6 +114,7 @@ export function createInsightsService({
       lines,
       analysedUpTo: lines.length,
       round: Math.max(0, ...savedRounds),
+      lastRoundAt: null,
       latest: null,
       asked: [],
     };
@@ -117,6 +126,25 @@ export function createInsightsService({
       channel: "listen:insights",
       args: [{ ...analysis, presetId: choice.presetId }],
     });
+  }
+
+  function startsQuestionRound({
+    at,
+    stream,
+    said,
+  }: {
+    at: Meeting;
+    stream: AudioStream;
+    said: string;
+  }): boolean {
+    const { minWords, minSecondsApart } = triggers.questionRound;
+    return (
+      stream === "them" &&
+      QUESTION_END.test(said) &&
+      said.split(/\s+/).length >= minWords &&
+      (at.lastRoundAt === null ||
+        now() - at.lastRoundAt >= minSecondsApart * 1000)
+    );
   }
 
   function roundIsDue(at: Meeting): boolean {
@@ -233,6 +261,7 @@ export function createInsightsService({
     const fresh = at.lines.slice(at.analysedUpTo);
     at.analysedUpTo = at.lines.length;
     at.round += 1;
+    at.lastRoundAt = now();
     const round = at.round;
     log.info(
       { sessionId: at.sessionId, round, lines: fresh.length },
@@ -305,7 +334,8 @@ export function createInsightsService({
       at.lines.push(`${stream}: ${said}`);
       if (at.lines.length === 1)
         show({ summary: [], actions: [], followUps: [] });
-      if (roundIsDue(at)) await runRound(at);
+      if (startsQuestionRound({ at, stream, said }) || roundIsDue(at))
+        await runRound(at);
     },
 
     usePreset({ presetId }: { presetId: string | null }): Outcome {

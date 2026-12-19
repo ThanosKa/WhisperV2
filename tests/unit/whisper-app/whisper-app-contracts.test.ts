@@ -295,7 +295,9 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
           analysisStep: 2,
           recapStep: 15,
           smartTrigger: { enabled: false },
+          questionRound: { minWords: 4, minSecondsApart: 10 },
         },
+        now: Date.now,
       });
       return { insights, windows };
     };

@@ -51,6 +51,7 @@ const everyTwoTurns: InsightsServiceDependencies["triggers"] = {
   analysisStep: 2,
   recapStep: 15,
   smartTrigger: { enabled: false },
+  questionRound: { minWords: 4, minSecondsApart: 10 },
 };
 
 const build = ({
@@ -74,6 +75,7 @@ const build = ({
     presets,
     windows,
     triggers,
+    now: Date.now,
   });
   insights.start({ sessionId });
 };

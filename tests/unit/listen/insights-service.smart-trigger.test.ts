@@ -476,3 +476,72 @@ describe("the recap pill", () => {
     ]);
   });
 });
+
+describe("rounds whose answers arrive out of order", () => {
+  test("an older round answering after a newer one is saved, but neither shown nor kept as the latest", async () => {
+    const held: ((text: string) => void)[] = [];
+    insights = createInsightsService({
+      listenAgent: {
+        answer: (ask) => {
+          requests.push(ask);
+          return new Promise((resolve) => {
+            held.push((text) => resolve({ kind: "answered", text }));
+          });
+        },
+      },
+      sessions: repositories.session,
+      conversations: repositories.conversations,
+      presets: { list: () => [] },
+      windows,
+      triggers: defaultTriggers,
+      now: () => clock,
+    });
+    insights.start({ sessionId });
+    const reply = "It's €49 a month, with a 14-day free trial.";
+
+    await say([short, short]);
+    const smartRound = insights.hear({ stream: "me", text: long });
+    clock += 10_000;
+    const questionRound = insights.hear({
+      stream: "them",
+      text: "How much does the plan cost per month?",
+    });
+    expect(requests).toHaveLength(2);
+
+    held[1]?.(
+      JSON.stringify({
+        sections: [
+          { type: "reply", items: [reply] },
+          { type: "insights", items: ["Asks about price"] },
+        ],
+      }),
+    );
+    await questionRound;
+    held[0]?.(
+      JSON.stringify({
+        sections: [{ type: "insights", items: ["An older point"] }],
+      }),
+    );
+    await smartRound;
+
+    const shown = windows
+      .argsSentTo({ window: "listen", channel: "listen:insights" })
+      .map(([update]) => update);
+    expect(shown).toHaveLength(2);
+    expect(shown.at(-1)).toMatchObject({
+      reply,
+      summary: ["Asks about price"],
+    });
+    expect(insights.latest()).toMatchObject({
+      reply,
+      summary: ["Asks about price"],
+    });
+    const saved = repositories.conversations.of(sessionId).insights();
+    expect(saved.map((round) => round.analysis_round)).toEqual(
+      expect.arrayContaining([1, 2]),
+    );
+    expect(
+      saved.find((round) => round.analysis_round === 1)?.payload.summary,
+    ).toContain("An older point");
+  });
+});

@@ -54,6 +54,7 @@ type Meeting = {
   lines: string[];
   analysedUpTo: number;
   round: number;
+  shownRound: number;
   lastRoundAt: number | null;
   latest: Analysis | null;
   asked: Analysis[];
@@ -111,6 +112,7 @@ export function createInsightsService({
       lines,
       analysedUpTo: lines.length,
       round: Math.max(0, ...savedRounds),
+      shownRound: 0,
       lastRoundAt: null,
       latest: null,
       asked: [],
@@ -201,7 +203,7 @@ export function createInsightsService({
           "Analysis answer was not the expected JSON",
         );
       const analysis = nextAnalysis({ reading, latest: at.latest });
-      at.latest = analysis;
+      if (round > at.shownRound) at.latest = analysis;
       at.asked = [...at.asked, analysis].slice(-ROUNDS_REMEMBERED);
       return analysis;
     } catch (err) {
@@ -278,6 +280,14 @@ export function createInsightsService({
     const analysis = await answerFor({ at, fresh, round, question });
     if (analysis === null) return;
     save({ at, round, analysis });
+    if (round < at.shownRound) {
+      log.info(
+        { sessionId: at.sessionId, round, shownRound: at.shownRound },
+        "Analysis round answered after a newer one; saved, not shown",
+      );
+      return;
+    }
+    at.shownRound = round;
     if (at !== meeting) {
       log.info(
         { sessionId: at.sessionId, round },

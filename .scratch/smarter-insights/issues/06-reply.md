@@ -1,6 +1,6 @@
 # 06: Reply at the top of the Listen window
 
-Status: open
+Status: claimed
 **Model:** Opus (prompt, parser and UI across two repos)
 **Blocked by:** 01, 05
 **Repos:** WhisperAPP, then WhisperV2

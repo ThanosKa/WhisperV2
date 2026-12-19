@@ -1,6 +1,6 @@
 # 07: Evals for the Personalization, Question rounds and the Reply
 
-Status: claimed
+Status: resolved
 **Model:** Opus (designs cases and grades them)
 **Blocked by:** 02, 04, 06
 **Repo:** WhisperAPP (Listen evals)
@@ -17,3 +17,4 @@ Status: claimed
 ## Comments
 
 - Eval done on WhisperAPP feat/smarter-insights (f7df162). Names from the Personalization fixed; new answers add a currency to Greek amounts the call never says (4 of 6); Personalization facts still unused in pers-sales-names. Question rounds: keep 4 words, 10 s.
+- Code review: one finding in scope (an older analysis round overwrote a newer one), fixed in 7d47125f. WhisperAPP review: no finding holds (role stays under 8000 chars). pnpm check green in both repos.

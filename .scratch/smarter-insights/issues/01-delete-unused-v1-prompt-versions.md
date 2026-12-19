@@ -1,6 +1,6 @@
 # 01: Delete the unused v1 prompt versions
 
-Status: open
+Status: claimed
 **Model:** Sonnet (a mechanical deletion from an exact list)
 **Blocked by:** None (can start immediately)
 **Repo:** WhisperAPP

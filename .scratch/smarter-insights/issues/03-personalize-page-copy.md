@@ -1,6 +1,6 @@
 # 03: Clearer Personalize page
 
-Status: open
+Status: claimed
 **Model:** Sonnet (copy change with the text given)
 **Blocked by:** None (can start immediately)
 **Repo:** WhisperV2 (dashboard)

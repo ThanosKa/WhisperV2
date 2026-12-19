@@ -1,6 +1,6 @@
 # 02: The whole Personalization reaches the model
 
-Status: open
+Status: claimed
 **Model:** Sonnet (remove one cut and add one limit, all specified)
 **Blocked by:** None (can start immediately)
 **Repo:** WhisperV2

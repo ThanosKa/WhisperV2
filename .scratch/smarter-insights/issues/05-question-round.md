@@ -1,6 +1,6 @@
 # 05: Question round
 
-Status: open
+Status: claimed
 **Model:** Opus (new trigger logic and a clock seam)
 **Blocked by:** None (can start immediately)
 **Repo:** WhisperV2

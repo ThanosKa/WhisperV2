@@ -1,6 +1,6 @@
 # 06: Reply at the top of the Listen window
 
-Status: claimed
+Status: resolved
 **Model:** Opus (prompt, parser and UI across two repos)
 **Blocked by:** 01, 05
 **Repos:** WhisperAPP, then WhisperV2
@@ -37,3 +37,8 @@ Status: claimed
 │     Click to ask Whisper        │
 └─────────────────────────────────┘
 ```
+
+- Resolved in WhisperV2 e9915095 and 0f961512 and WhisperAPP 17e151c, both fast-forwarded onto `feat/smarter-insights`; `pnpm check` passes in both (1616 and 1129 tests).
+- The Reply is a `reply` section inside `sections` of `listen_analysis-v2`, not a top-level field. The desktop writes the `<question>` block after `<transcription>` itself, so the request schema did not change; the block is never logged.
+- A failed round also clears the Reply. The Reply is saved with its round and shown again when a session is resumed.
+- It is shown without the quote marks the sketch had. The Electron e2e suite was not run.

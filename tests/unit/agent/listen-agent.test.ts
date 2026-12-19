@@ -5,6 +5,7 @@ import { createAiSettings } from "@/main/agent/ai-settings";
 import {
   createListenAgent,
   LISTEN_AGENT_TIMEOUT_MS,
+  type ListenAsk,
 } from "@/main/agent/listen-agent";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import { answer } from "@/tests/support/agent-events";
@@ -79,16 +80,17 @@ test("an analysis sends the question in its own block after the transcription on
   const { whisperApp, agent } = listenAgentOn();
   whisperApp.answerAgentWith({ chunks: answer("{}") });
   whisperApp.answerAgentWith({ chunks: answer("{}") });
-  const ask = {
+  const ask: Extract<ListenAsk, { kind: "listen_analysis" }> = {
     kind: "listen_analysis",
     presetId: "sales_analysis",
     role: "",
     previousItems: ["❓ Who decides?"],
     transcript: "me: hello\nthem: How much is it per month?",
-  } as const;
+    question: null,
+  };
 
   await agent.answer({ ...ask, question: "them: How much is it per month?" });
-  await agent.answer({ ...ask, question: null });
+  await agent.answer(ask);
 
   const [withIt, without] = whisperApp
     .agentRequests()

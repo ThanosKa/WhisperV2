@@ -12,7 +12,7 @@ export type Analysis = {
   actions: string[];
   followUps: string[];
   sections?: unknown[];
-  reply?: string;
+  reply?: string | undefined;
 };
 
 export type Reading =

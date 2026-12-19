@@ -49,7 +49,7 @@ export type ListenServiceDependencies = {
     >;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
   };
-  presets: Pick<Presets, "selected">;
+  presets: Pick<Presets, "selected" | "list">;
   listenAgent: Pick<ListenAgent, "answer">;
   windows: Pick<Windows, "send" | "setVisibility" | "isOpen">;
   currentUser: ReadCurrentUser;
@@ -120,7 +120,11 @@ export function createListenService({
 }: ListenServiceDependencies) {
   let session: ListenSession = { kind: "idle" };
   let lastOpened: SessionId | null = null;
-  const summaries = createSessionSummary({ listenAgent, repositories });
+  const summaries = createSessionSummary({
+    listenAgent,
+    presets,
+    repositories,
+  });
   const summarizing = new Set<SessionId>();
   const unsettled = new Set<Promise<void>>();
 
@@ -393,7 +397,10 @@ export function createListenService({
   }): Promise<void> {
     summarizing.add(sessionId);
     try {
-      await summaries.write({ sessionId });
+      await summaries.write({
+        sessionId,
+        presetId: insights.preset().presetId,
+      });
       switch (endsAt) {
         case "now":
           repositories.session.end(sessionId);

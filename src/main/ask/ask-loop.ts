@@ -15,6 +15,7 @@ import {
   CitationSchema,
   type AskActivity,
   type Citation,
+  type ContextSize,
 } from "@/shared/ask-thread";
 import type { ConversationTools } from "./conversation-tools";
 
@@ -39,13 +40,18 @@ function inferredTokens(messages: AgentMessage[]): number {
   );
 }
 
-export const contextUsed = ({
+export const contextSize = ({
   ai,
   messages,
 }: {
   ai: AiChoice;
   messages: AgentMessage[];
-}): number => inferredTokens(messages) / compactionThreshold(ai);
+}): ContextSize => ({
+  tokens: inferredTokens(messages),
+  limit: compactionThreshold(ai),
+});
+
+const SUMMARIZING: AskActivity = { kind: "summarizing" };
 
 const PAUSED_WITHOUT_PROGRESS: AgentFailure = {
   code: "bad_response",
@@ -225,18 +231,26 @@ export function createAskLoop({
     composeQuestion,
     signal,
     onProgress,
+    onSummarized,
   }: {
     chat: AskLoopChat;
     composeQuestion: () => AgentMessage;
     signal: AbortSignal;
     onProgress: (soFar: AnswerSoFar) => void;
+    onSummarized: () => void;
   }): Promise<AskLoopEnd> {
     const earlier = askChats.toSend(chat.id);
-    if (
-      earlier.length > 0 &&
-      contextUsed({ ai: chat.ai, messages: earlier }) > 1
-    ) {
+    const size = contextSize({ ai: chat.ai, messages: earlier });
+    if (earlier.length > 0 && size.tokens > size.limit) {
+      onProgress({
+        text: "",
+        thinking: "",
+        thinkingMs: null,
+        citations: [],
+        activity: SUMMARIZING,
+      });
       const compaction = await compact({ chat, signal });
+      if (compaction.kind === "compacted") onSummarized();
       if (compaction.kind === "aborted") return { kind: "cancelled" };
       if (compaction.kind === "failed")
         return {
@@ -347,7 +361,10 @@ export function createAskLoop({
             return failed(result.failure);
           }
           compactedForContext = true;
+          soFar.activity = SUMMARIZING;
+          report();
           const compaction = await compact({ chat, signal });
+          soFar.activity = null;
           switch (compaction.kind) {
             case "aborted":
               return { kind: "stopped", text: soFar.text };
@@ -356,6 +373,7 @@ export function createAskLoop({
             case "no_summary":
               return failed(result.failure);
             case "compacted":
+              onSummarized();
               askChats.append({ chatId: chat.id, message: question });
               log.info({ chatId: chat.id }, "Ask retried after compaction");
               break;

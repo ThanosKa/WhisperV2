@@ -123,6 +123,7 @@ const done = ({
   id,
   question,
   answer: { kind: "done", text, thinking: "", thinkingMs: null, citations: [] },
+  summarizedBefore: false,
 });
 
 const fillerTurns = (count: number): AskTurn[] =>
@@ -138,6 +139,7 @@ const WORST_THREAD: AskTurn[] = [
   ...fillerTurns(36),
   {
     id: 37,
+    summarizedBefore: true,
     question: LONG_PASTE,
     answer: {
       kind: "done",
@@ -160,6 +162,7 @@ const WORST_THREAD: AskTurn[] = [
   },
   {
     id: 38,
+    summarizedBefore: false,
     question: "Assist me",
     answer: {
       kind: "failed",
@@ -173,6 +176,7 @@ const WORST_THREAD: AskTurn[] = [
   },
   {
     id: 39,
+    summarizedBefore: false,
     question:
       "Benachrichtigungseinstellungen — where do they live in their admin console?",
     answer: {
@@ -187,6 +191,7 @@ const WORST_THREAD: AskTurn[] = [
   },
   {
     id: 40,
+    summarizedBefore: false,
     question:
       "What did Christopher Alexander Montgomery III promise about the Q3 Board Deck?",
     answer: {
@@ -235,7 +240,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
       showTextInput: true,
       chat: {
         ai: { model: "claude-sonnet-5-5", effort: "medium" },
-        contextUsed: 0.12,
+        context: { tokens: 18_400, limit: 150_000 },
       },
     },
     screenshots: [],
@@ -248,7 +253,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
       showTextInput: true,
       chat: {
         ai: { model: "claude-fable-5-2", effort: "xhigh" },
-        contextUsed: 0.997,
+        context: { tokens: 149_600, limit: 150_000 },
       },
     },
     screenshots: [
@@ -272,7 +277,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
       showTextInput: true,
       chat: {
         ai: { model: "claude-haiku-5-5", effort: "low" },
-        contextUsed: 0.01,
+        context: { tokens: 950, limit: 95_000 },
       },
     },
     screenshots: [],

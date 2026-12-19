@@ -10,6 +10,7 @@ export type Citation = z.infer<typeof CitationSchema>;
 
 export type AskActivity =
   | { kind: "thinking" }
+  | { kind: "summarizing" }
   | { kind: "web_search" }
   | { kind: "web_fetch" }
   | { kind: "searching_conversations" }
@@ -53,11 +54,14 @@ export type AskTurn = {
   id: number;
   question: string;
   answer: AskAnswer;
+  summarizedBefore: boolean;
 };
 
 export type AskScreenshot = { turnId: number; screenshot: ScreenshotData };
 
-export type AskChat = { ai: AiChoice; contextUsed: number };
+export type ContextSize = { tokens: number; limit: number };
+
+export type AskChat = { ai: AiChoice; context: ContextSize };
 
 export type AskState = {
   thread: AskTurn[];

@@ -9,6 +9,7 @@ import {
   CollapsibleTrigger,
 } from "@whisper/ui/components/collapsible";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
+import { Shimmer } from "@whisper/ui/components/shimmer";
 import { StatusIcon } from "@whisper/ui/components/status";
 import { cn } from "@whisper/ui/lib/cn";
 import { formatDuration } from "@whisper/ui/lib/format";
@@ -119,16 +120,16 @@ function Reasoning({
         variant="item"
         className="h-auto min-h-9 max-w-full justify-start gap-2 px-2 py-1.5 text-start whitespace-normal text-muted-foreground"
       >
-        <StatusIcon status={thinking ? "running" : "done"} />
-        <span
+        <Shimmer
           key={status}
+          active={thinking}
           className={cn(
             "min-w-0 transition-[opacity] duration-fast",
             mounted && "starting:opacity-0",
           )}
         >
           {thinking ? "Thinking…" : doneLabel(durationMs)}
-        </span>
+        </Shimmer>
         <CollapsibleChevron size="md" />
       </CollapsibleTrigger>
       <CollapsibleContent aria-busy={thinking}>

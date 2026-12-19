@@ -14,7 +14,7 @@ import type { AskChat, AskState } from "@/shared/ask-thread";
 import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
 import {
-  contextUsed,
+  contextSize,
   createAskLoop,
   type AnswerSoFar,
   type AskLoopChat,
@@ -169,7 +169,7 @@ export function createAskService({
 
   const shownChat = (chat: AskLoopChat): AskChat => ({
     ai: chat.ai,
-    contextUsed: contextUsed({
+    context: contextSize({
       ai: chat.ai,
       messages: repositories.askChats.toSend(chat.id),
     }),
@@ -397,6 +397,9 @@ export function createAskService({
             turnId,
             answer: { kind: "streaming", ...soFar },
           });
+      },
+      onSummarized: () => {
+        if (live?.turnId === turnId) update({ kind: "summarized", turnId });
       },
     });
     if (end.kind !== "cancelled" && end.text !== "")

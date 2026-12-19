@@ -250,6 +250,8 @@ export function activityText({ activity }: { activity: AskActivity }): string {
   switch (activity.kind) {
     case "thinking":
       return "Thinking…";
+    case "summarizing":
+      return "Summarizing earlier messages…";
     case "web_search":
       return "Searching the web…";
     case "web_fetch":
@@ -276,17 +278,27 @@ export function askStatus({ state }: { state: AskView }): string | null {
 
 const NEAR_FULL = 0.8;
 
-export type ContextShown = { percent: number; text: string; nearFull: boolean };
+export type ContextShown = {
+  percent: number;
+  label: string;
+  text: string;
+  nearFull: boolean;
+};
+
+const tokenCount = new Intl.NumberFormat("en", {
+  notation: "compact",
+  maximumFractionDigits: 0,
+});
 
 export function contextShown({ chat }: { chat: AskChat }): ContextShown {
-  const percent = Math.min(
-    100,
-    Math.floor(Math.round(chat.contextUsed * 10_000) / 100),
-  );
+  const { tokens, limit } = chat.context;
+  const used = tokens / limit;
+  const percent = Math.min(100, Math.floor(Math.round(used * 10_000) / 100));
   return {
     percent,
-    text: `${percent}% of context used. At 100% the earlier messages are summarized automatically.`,
-    nearFull: chat.contextUsed >= NEAR_FULL,
+    label: `Context ${percent}% full`,
+    text: `${percent}% · ${tokenCount.format(Math.min(tokens, limit))} / ${tokenCount.format(limit)}`,
+    nearFull: used >= NEAR_FULL,
   };
 }
 

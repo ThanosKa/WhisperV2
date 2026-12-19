@@ -130,17 +130,17 @@ function InstructionsCard({
       </section>
 
       <Field invalid={editor.overLimit}>
-        <FieldLabel>Your instructions</FieldLabel>
+        <FieldLabel>Tell Whisper about you</FieldLabel>
         <Textarea
           value={editor.draft}
-          placeholder="Add your custom instructions here..."
+          placeholder="I sell booking software for hotels, €49/month, 14-day free trial. Site: acme.com. Keep answers short, in Greek."
           aria-invalid={editor.overLimit || undefined}
           onValueChange={(value) => editor.setDraft(String(value))}
           className="min-h-32"
         />
         <FieldDescription>
-          For example: “Keep answers under three sentences” or “Answer in
-          Greek”.
+          Who you are, what you sell, prices, names to spell right, and how you
+          want answers.
         </FieldDescription>
       </Field>
 

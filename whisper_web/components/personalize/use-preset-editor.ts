@@ -29,10 +29,7 @@ export function usePresetEditor() {
   const presets = load.kind === "loaded" ? load.presets : [];
   const selected =
     presets.find((preset) => preset.id === pickedId) ?? presets[0] ?? null;
-  const length = joinInstructions([
-    selected ? roleText(selected) : "",
-    draft,
-  ]).length;
+  const length = joinInstructions([selected?.append_text ?? "", draft]).length;
   const overLimit = length > PERSONALIZATION_LIMIT;
 
   const read = () => {

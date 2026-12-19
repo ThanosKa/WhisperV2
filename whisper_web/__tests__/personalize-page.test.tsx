@@ -8,6 +8,9 @@ import { renderPage } from "./support/render-page";
 
 vi.mock("next/navigation", () => import("./support/navigation"));
 
+const PLACEHOLDER =
+  "I sell booking software for hotels, €49/month, 14-day free trial. Site: acme.com. Keep answers short, in Greek.";
+
 const render = () => renderPage("/personalize", <PersonalizePage />);
 const page = () => within(screen.getByRole("main"));
 
@@ -31,10 +34,9 @@ const failPresetLoadOnce = () =>
   );
 
 const typeInstructions = async (text: string) =>
-  fireEvent.change(
-    await page().findByPlaceholderText("Add your custom instructions here..."),
-    { target: { value: text } },
-  );
+  fireEvent.change(await page().findByPlaceholderText(PLACEHOLDER), {
+    target: { value: text },
+  });
 
 const roleText = (text: string) => page().getByText(text.replace(/\s+/g, " "));
 
@@ -68,12 +70,9 @@ describe("PersonalizePage", () => {
         name: openedPreset().title,
       }),
     ).toBeInTheDocument();
-    fireEvent.change(
-      await page().findByPlaceholderText(
-        "Add your custom instructions here...",
-      ),
-      { target: { value: "Be brief." } },
-    );
+    fireEvent.change(await page().findByPlaceholderText(PLACEHOLDER), {
+      target: { value: "Be brief." },
+    });
     fireEvent.click(page().getByRole("button", { name: "Save" }));
 
     expect(
@@ -90,12 +89,9 @@ describe("PersonalizePage", () => {
     failPresetSave();
 
     render();
-    fireEvent.change(
-      await page().findByPlaceholderText(
-        "Add your custom instructions here...",
-      ),
-      { target: { value: "Be brief." } },
-    );
+    fireEvent.change(await page().findByPlaceholderText(PLACEHOLDER), {
+      target: { value: "Be brief." },
+    });
     fireEvent.click(page().getByRole("button", { name: "Save" }));
 
     expect(
@@ -177,5 +173,29 @@ describe("PersonalizePage", () => {
         name: openedPreset().title,
       }),
     ).toBeInTheDocument();
+  });
+
+  it("labels the field and hints what to write", async () => {
+    render();
+
+    expect(
+      await page().findByText("Tell Whisper about you"),
+    ).toBeInTheDocument();
+    expect(
+      page().getByText(
+        "Who you are, what you sell, prices, names to spell right, and how you want answers.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("counts the personalization alone against the limit, not the role", async () => {
+    seedAppendText("a".repeat(500));
+
+    render();
+    await typeInstructions("b".repeat(1499));
+
+    expect(await page().findByText("2,000/2,000")).toBeInTheDocument();
+    expect(page().queryByText(/over the limit/)).not.toBeInTheDocument();
+    expect(page().getByRole("button", { name: "Save" })).toBeEnabled();
   });
 });

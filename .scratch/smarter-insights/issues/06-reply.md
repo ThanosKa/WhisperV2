@@ -16,3 +16,24 @@ Status: open
 - [ ] The Reply is saved with its round, so a resumed Stranded session shows it.
 - [ ] Tests: the question block is in the request; a `reply` is shown; the next ordinary round clears it; the analysis reader handles missing and empty; the server prompt builds and is pinned.
 - [ ] `pnpm check` passes in both repos.
+
+## Comments
+
+- 2026-12-19, owner approved the sketch: the Reply sits at the very top of the Listen window, above the title and points, with a left rule and a small "Reply" label, plain text (not clickable, unlike the Pills). One at a time; the next round replaces or clears it.
+
+```
+┌─────────────────────────────────┐
+│ ┃ Reply                         │
+│ ┃ "It's €49 a month, with a     │
+│ ┃  14-day free trial."          │
+│                                 │
+│ Sales call                      │
+│ • Asks about price              │
+│ • Wants a demo                  │
+│                                 │
+│ Actions                         │
+│ │ How do I answer the price?    │
+│   What should I say next?       │
+│     Click to ask Whisper        │
+└─────────────────────────────────┘
+```

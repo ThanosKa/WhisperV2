@@ -18,7 +18,6 @@ const log = logger.child({ module: "LiveAnalysis" });
 const SHORTEST_LINE = 5;
 const LINES_PER_ROUND = 30;
 const ROUNDS_REMEMBERED = 10;
-const ROLE_WORDS = 100;
 const SMART_MIN_LINES = 3;
 const MEETING_PROFILE = "meeting_analysis";
 
@@ -66,13 +65,6 @@ const joinInstructions = (parts: readonly string[]): string =>
     .map((part) => part.trim())
     .filter((part) => part !== "")
     .join(" ");
-
-function roleOf(text: string): string {
-  const words = text.trim().split(/\s+/);
-  return words.length > ROLE_WORDS
-    ? words.slice(0, ROLE_WORDS).join(" ")
-    : text.trim();
-}
 
 const QUESTION_END = /[?;\u037E\uFF1F]$/u;
 
@@ -355,7 +347,7 @@ export function createInsightsService({
         choice = {
           presetId: preset.id,
           profile: `${profileOf({ presetId: preset.id })}_analysis`,
-          role: roleOf(joinInstructions([preset.prompt, preset.append_text])),
+          role: joinInstructions([preset.prompt, preset.append_text]),
         };
         return { success: true };
       } catch (err) {

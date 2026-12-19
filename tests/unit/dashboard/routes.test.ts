@@ -4,6 +4,7 @@ import { createDashboardApp } from "@/main/dashboard/dashboard-app";
 import { createCurrentUserData } from "@/main/dashboard/current-user-data";
 import type { DashboardData } from "@/main/dashboard/dashboard-data";
 import { logger } from "@/main/logger/logger";
+import { PERSONALIZATION_LIMIT } from "@/shared/preset";
 import { DEFAULT_PRESETS } from "@/main/presets/default-presets";
 import { DASHBOARDS, type DashboardDriver } from "./dashboards";
 import { createDesktop, type Desktop } from "./sqlite-desktop";
@@ -704,6 +705,23 @@ describe.each(DASHBOARDS)(
         expect(presetNotices).toEqual([
           { action: "updated", presetId: "meetings", title: null },
         ]);
+      });
+
+      test("update refuses a Personalization over the limit and saves one at it", async () => {
+        desktop.signIn({ uid: "ann", name: "Ann" });
+
+        const over = await call(
+          "/api/presets/meetings",
+          json({ append_text: "a".repeat(PERSONALIZATION_LIMIT + 1) }, "PUT"),
+        );
+        const at = await call(
+          "/api/presets/meetings",
+          json({ append_text: "a".repeat(PERSONALIZATION_LIMIT) }, "PUT"),
+        );
+
+        expect(over.status).toBe(400);
+        expect(at.status).toBe(200);
+        expect(presetNotices).toHaveLength(1);
       });
 
       test("update with a title that is not a string is a 400", async () => {

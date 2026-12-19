@@ -1,6 +1,6 @@
 # 07: Evals for the Personalization, Question rounds and the Reply
 
-Status: open
+Status: claimed
 **Model:** Opus (designs cases and grades them)
 **Blocked by:** 02, 04, 06
 **Repo:** WhisperAPP (Listen evals)
@@ -13,3 +13,7 @@ Status: open
 - [ ] The Reply in all five Presets: short, sayable as it is, correct, in the conversation's language.
 - [ ] The baseline is the prompt as it was before tickets 04 and 06, taken from git.
 - [ ] Results and the grader's notes are written in the eval README's usual place; the owner gets a short summary.
+
+## Comments
+
+- Eval done on WhisperAPP feat/smarter-insights (f7df162). Names from the Personalization fixed; new answers add a currency to Greek amounts the call never says (4 of 6); Personalization facts still unused in pers-sales-names. Question rounds: keep 4 words, 10 s.

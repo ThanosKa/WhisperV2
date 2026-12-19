@@ -58,15 +58,18 @@ export type AgentKind = (typeof AGENT_KINDS)[number];
 
 export const PROMPT_VERSIONS = [
   "ask-v1",
+  "ask-v2",
   "listen_analysis-v1",
+  "listen_analysis-v2",
   "summary-v1",
+  "summary-v2",
 ] as const;
 export type PromptVersion = (typeof PROMPT_VERSIONS)[number];
 
 export const PROMPT_VERSION_OF = {
-  ask: "ask-v1",
-  listen_analysis: "listen_analysis-v1",
-  summary: "summary-v1",
+  ask: "ask-v2",
+  listen_analysis: "listen_analysis-v2",
+  summary: "summary-v2",
 } as const satisfies Record<AgentKind, PromptVersion>;
 
 export const CONVERSATION_TOOL_NAMES = [

@@ -33,6 +33,8 @@ export type FakeSoniox = {
   endTurn: ({ stream }: { stream: Stream }) => void;
   offerReconnect: ({ stream }: { stream: Stream }) => void;
   refuseReconnects: () => void;
+  refuseConnections: () => void;
+  acceptConnections: () => void;
   expireLease: ({ stream }: { stream: Stream }) => void;
   stop: () => Promise<void>;
 };
@@ -56,7 +58,12 @@ const streamOfKey = (authorization: string | undefined): Stream | "unknown" => {
 };
 
 export async function startFakeSoniox(): Promise<FakeSoniox> {
-  const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+  let refusingConnections = false;
+  const server = new WebSocketServer({
+    host: "127.0.0.1",
+    port: 0,
+    verifyClient: () => !refusingConnections,
+  });
   await new Promise<void>((resolve) =>
     server.once("listening", () => resolve()),
   );
@@ -97,6 +104,12 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
     },
     refuseReconnects: () => {
       refusingReconnects = true;
+    },
+    refuseConnections: () => {
+      refusingConnections = true;
+    },
+    acceptConnections: () => {
+      refusingConnections = false;
     },
     expireLease: ({ stream }) => {
       const connection = soniox.latestOf(stream);

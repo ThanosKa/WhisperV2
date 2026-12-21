@@ -173,6 +173,7 @@ describe("Listen button", () => {
     expect(w.answer).toHaveBeenCalledWith({
       kind: "summary",
       presetId: "comprehensive_summary",
+      personalization: "",
       transcript: "Me: Let us plan the third quarter",
     });
     expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({

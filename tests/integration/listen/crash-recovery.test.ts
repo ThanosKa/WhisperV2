@@ -627,6 +627,7 @@ describe("finalize", () => {
     expect(w.answer).toHaveBeenCalledWith({
       kind: "summary",
       presetId: "comprehensive_summary",
+      personalization: "",
       transcript:
         "Me: Before the crash we discussed hiring\nThem: And the new office",
     });

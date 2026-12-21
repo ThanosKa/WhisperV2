@@ -590,6 +590,62 @@ describe("reconnect", () => {
       expect(audioOf(soniox.latestOf("me"))).toEqual(["AAAA"]),
     );
   });
+
+  test("when the drop outlasts the reconnect window, it keeps asking until WhisperAPP grants a lease again, and audio meanwhile is dropped quietly", async () => {
+    await build({ timing: oneSecondLease }).start();
+    soniox.refuseConnections();
+    whisperApp.refuseLeasesWith({ status: 503, body: {} });
+
+    soniox.latestOf("me").terminate();
+    await vi.waitFor(() => expect(leaseRequests().length).toBeGreaterThan(3), {
+      timeout: 2_000,
+    });
+    expect(streams.isListening()).toBe(false);
+    expect(() =>
+      streams.sendAudio({ stream: "me", data: "AAAA" }),
+    ).not.toThrow();
+
+    soniox.acceptConnections();
+    whisperApp.grantLeases();
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
+    streams.sendAudio({ stream: "me", data: "BBBB" });
+    await vi.waitFor(() =>
+      expect(audioOf(soniox.latestOf("me"))).toEqual(["BBBB"]),
+    );
+  });
+
+  test("when Soniox cannot be reached with the new lease either, that lease is ended and the next one is tried", async () => {
+    await build({ timing: oneSecondLease }).start();
+    soniox.refuseConnections();
+
+    soniox.latestOf("me").terminate();
+    await vi.waitFor(() => expect(leaseRequests().length).toBeGreaterThan(2), {
+      timeout: 2_000,
+    });
+    soniox.acceptConnections();
+
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
+    await vi.waitFor(() =>
+      expect(leaseEnds()).toHaveLength(leaseRequests().length - 1),
+    );
+  });
+
+  test("a stop while it is still trying ends the retries", async () => {
+    await build({ timing: oneSecondLease }).start();
+    soniox.refuseConnections();
+    whisperApp.refuseLeasesWith({ status: 503, body: {} });
+    soniox.latestOf("me").terminate();
+    await vi.waitFor(() => expect(leaseRequests().length).toBeGreaterThan(2), {
+      timeout: 2_000,
+    });
+
+    await streams.stop();
+    const asked = leaseRequests().length;
+    await sleep(200);
+
+    expect(leaseRequests()).toHaveLength(asked);
+    expect(() => streams.sendAudio({ stream: "me", data: "AAAA" })).toThrow();
+  });
 });
 
 describe("macOS system audio capture", () => {

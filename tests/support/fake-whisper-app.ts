@@ -69,6 +69,7 @@ export type FakeWhisperApp = {
   aiSettings: AiSettings;
   credits: WireCredits;
   holdLeases: () => () => void;
+  grantLeases: () => void;
   refuseLeasesWith: ({
     status,
     body,
@@ -383,6 +384,9 @@ export function createFakeWhisperApp({
         };
       });
       return release;
+    },
+    grantLeases: () => {
+      leaseRefusal = null;
     },
     refuseLeasesWith: (refusal) => {
       leaseRefusal = refusal;

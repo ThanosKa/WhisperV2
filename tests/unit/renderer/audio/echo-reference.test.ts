@@ -7,7 +7,10 @@ import {
   CHUNK,
   echoRemoved,
   random,
+  decibels,
+  energy,
   simulatedCall,
+  simulatedHeadphonesCall,
   span,
   type Arrival,
 } from "./simulated-call";
@@ -127,6 +130,48 @@ describe("the microphone echo canceller on a simulated call, with system audio a
       });
       // oxlint-disable-next-line no-console -- the bench prints its table on request
       console.table(rows);
+    },
+  );
+});
+
+describe("the microphone echo canceller on loudspeakers, after both ends talked at once", () => {
+  test.each([
+    { nearFrom: 0, nearTo: 5 },
+    { nearFrom: 0.5, nearTo: 4 },
+    { nearFrom: 3, nearTo: 6 },
+  ])(
+    "still removes at least 25 dB of echo a second after near-end speech from $nearFrom s to $nearTo s",
+    ({ nearFrom, nearTo }) => {
+      const loudspeakers = simulatedCall({ nearFrom, nearTo });
+      const output = cancelledByReference(
+        arrivals({ call: loudspeakers, systemLatency: () => 0 }),
+      );
+
+      expect(
+        echoRemoved({
+          mic: loudspeakers.mic,
+          output,
+          from: nearTo + 1,
+          to: 10,
+        }),
+      ).toBeGreaterThan(25);
+    },
+  );
+});
+
+describe("the microphone echo canceller with headphones, so no echo reaches the microphone", () => {
+  test.each([0, 0.3, 1, 2, 4])(
+    "keeps the first second of the near-end voice when it starts at %s s, over the far end",
+    (nearFrom) => {
+      const headphones = simulatedHeadphonesCall({ nearFrom });
+      const output = cancelledByReference(
+        arrivals({ call: headphones, systemLatency: () => 0 }),
+      );
+
+      const kept = span(output, nearFrom, nearFrom + 1);
+      const spoken = span(headphones.near, nearFrom, nearFrom + 1);
+      expect(decibels(energy(kept) / energy(spoken))).toBeGreaterThan(-1);
+      expect(bestCorrelation(kept, spoken)).toBeGreaterThan(0.95);
     },
   );
 });

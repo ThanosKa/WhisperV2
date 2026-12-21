@@ -120,6 +120,7 @@ export function createAudioStreams({
   const handovers = new Set<Promise<void>>();
   let live: Live | null = null;
   let run = 0;
+  let renewingRun: number | null = null;
   let leaseEnds: Promise<void> = Promise.resolve();
 
   const liveLeaseId = (): LeaseId | null => live?.open.lease.leaseId ?? null;
@@ -586,6 +587,7 @@ export function createAudioStreams({
       "Restarting both audio streams on a new lease",
     );
     retire({ of, why });
+    renewingRun = mine;
     await finishBoth(of.open);
     if (endOld) {
       endLease({ lease: of.open.lease, seconds: secondsUsed(of.open), why });
@@ -593,6 +595,16 @@ export function createAudioStreams({
     feedBoth({ kind: "flush" });
     if (mine !== run) return;
 
+    while ((await tryRenewal(mine)) === "tryAgain") {
+      await new Promise((resolve) =>
+        setTimeout(resolve, timing.reconnectRetryMs),
+      );
+      if (mine !== run) return;
+    }
+    if (renewingRun === mine) renewingRun = null;
+  }
+
+  async function tryRenewal(mine: number): Promise<"done" | "tryAgain"> {
     const answer = await requestLease();
     if (mine !== run) {
       if (answer.kind === "lease") {
@@ -602,27 +614,43 @@ export function createAudioStreams({
           why: "closed while renewing",
         });
       }
-      return;
+      return "done";
     }
-    if (answer.kind === "quotaExceeded") {
-      events.onQuotaExceeded(answer.reason);
-      return;
+    switch (answer.kind) {
+      case "quotaExceeded":
+        events.onQuotaExceeded(answer.reason);
+        return "done";
+      case "signedOut":
+        return "done";
+      case "leaseLimit":
+      case "failed":
+        return "tryAgain";
+      case "lease":
+        break;
+      default: {
+        const _exhaustive: never = answer;
+        return _exhaustive;
+      }
     }
-    if (answer.kind !== "lease") return;
     const opening = await connect(answer.lease);
     if (opening.kind === "failed") {
-      log.error(
+      log.warn(
         { reason: opening.reason },
-        "STT could not continue on a new lease",
+        "New lease's streams failed to open; trying again",
       );
-      return;
+      return "tryAgain";
     }
     if (mine !== run) {
       closeLease({ open: opening.open, why: "closed while renewing" });
-      return;
+      return "done";
     }
     goLive(opening.open);
     feedBoth({ kind: "forgetSplits" });
+    log.info(
+      { leaseId: answer.lease.leaseId },
+      "Both audio streams are back on a new lease",
+    );
+    return "done";
   }
 
   function leaseRanOut(of: Live): void {
@@ -719,7 +747,10 @@ export function createAudioStreams({
     stream: AudioStream;
     data: string;
   }): void {
-    if (!live) throw new Error(notListening[stream]);
+    if (!live) {
+      if (renewingRun === run) return;
+      throw new Error(notListening[stream]);
+    }
     if (!data) throw new Error("Invalid audio payload");
     live.open.sockets[stream].sendAudio(Buffer.from(data, "base64"));
   }

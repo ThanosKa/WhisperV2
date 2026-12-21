@@ -11,7 +11,7 @@ const PRE_EMPHASIS = 0.9;
 const SILENT_REFERENCE = BLOCK * 1e-7;
 const START_BLOCKS = 150;
 const START_RATE = 0.5;
-const MAX_RATE = 0.5;
+const MAX_RATE = 0.1;
 const POWER_SMOOTHING = 0.1;
 const STEP_FLOOR = 0.1;
 const REGULARIZATION = FFT_SIZE * PARTITIONS * 1e-8;
@@ -19,6 +19,10 @@ const LEAK_FORGET = 0.05;
 const RESIDUAL_FLOOR = 0.3;
 const OVER_SUBTRACTION = 4;
 const MIN_GAIN = 0.01;
+const COMPARISON_SMOOTHING = 0.2;
+const KEEP_BELOW = 0.7;
+const RESTART_ABOVE = 1.5;
+const FORGET_ABOVE = 1.5;
 
 export type EchoCanceller = {
   cancel(args: { mic: Float32Array; reference: Float32Array }): Float32Array;
@@ -79,26 +83,40 @@ function createLeakEstimate() {
   };
 }
 
+function copyFilter({ from, to }: { from: Complex[]; to: Complex[] }): void {
+  from.forEach((partition, age) => {
+    to[age]?.re.set(partition.re);
+    to[age]?.im.set(partition.im);
+  });
+}
+
 export function createEchoCanceller(): EchoCanceller {
   const fft = createFft(FFT_SIZE);
   const referenceWindow = new Float64Array(FFT_SIZE);
   const referenceSpectra = Array.from({ length: PARTITIONS }, () =>
     complexOfSize(FFT_SIZE),
   );
-  const filter = Array.from({ length: PARTITIONS }, () =>
-    complexOfSize(FFT_SIZE),
-  );
+  const emptyFilter = (): Complex[] =>
+    Array.from({ length: PARTITIONS }, () => complexOfSize(FFT_SIZE));
+  const learning = emptyFilter();
+  const kept = emptyFilter();
   const referencePower = new Float64Array(BINS);
   const newestPower = new Float64Array(BINS);
   const echo = complexOfSize(FFT_SIZE);
+  const keptEcho = complexOfSize(FFT_SIZE);
   const errorSpectrum = complexOfSize(FFT_SIZE);
   const echoSpectrum = complexOfSize(FFT_SIZE);
   const error = new Float64Array(BLOCK);
+  const cleaned = new Float64Array(BLOCK);
   const leak = createLeakEstimate();
   let newest = 0;
   let blocks = 0;
   let activeBlocks = 0;
   let gain = 1;
+  let keeping = false;
+  let micAverage = 0;
+  let learningAverage = 0;
+  let keptAverage = 0;
   let referenceLast = 0;
   let micLast = 0;
   let outLast = 0;
@@ -131,9 +149,15 @@ export function createEchoCanceller(): EchoCanceller {
     return energy;
   }
 
-  function estimateEcho(): void {
-    echo.re.fill(0);
-    echo.im.fill(0);
+  function estimateEcho({
+    filter,
+    into,
+  }: {
+    filter: Complex[];
+    into: Complex;
+  }): void {
+    into.re.fill(0);
+    into.im.fill(0);
     for (let age = 0; age < PARTITIONS; age++) {
       const x = spectrumAt(age);
       const w = filter[age] ?? echo;
@@ -142,12 +166,12 @@ export function createEchoCanceller(): EchoCanceller {
         const xi = x.im[bin] ?? 0;
         const wr = w.re[bin] ?? 0;
         const wi = w.im[bin] ?? 0;
-        echo.re[bin] = (echo.re[bin] ?? 0) + xr * wr - xi * wi;
-        echo.im[bin] = (echo.im[bin] ?? 0) + xr * wi + xi * wr;
+        into.re[bin] = (into.re[bin] ?? 0) + xr * wr - xi * wi;
+        into.im[bin] = (into.im[bin] ?? 0) + xr * wi + xi * wr;
       }
     }
-    fillNegativeBins(echo);
-    fft.inverse(echo);
+    fillNegativeBins(into);
+    fft.inverse(into);
   }
 
   function transformBlock({
@@ -167,14 +191,14 @@ export function createEchoCanceller(): EchoCanceller {
     transformBlock({ samples: error, into: errorSpectrum });
     transformBlock({ samples: echo.re.subarray(NEWEST), into: echoSpectrum });
     const learned = leak.update({ error: errorSpectrum, echo: echoSpectrum });
-    const rate = activeBlocks < START_BLOCKS ? START_RATE : learned;
+    const rate = keeping && activeBlocks >= START_BLOCKS ? learned : START_RATE;
     let meanPower = 0;
     for (let bin = 0; bin < BINS; bin++) meanPower += referencePower[bin] ?? 0;
     const floor = (STEP_FLOOR * meanPower) / BINS;
     const scale = (rate * FFT_SIZE) / BLOCK;
     for (let age = 0; age < PARTITIONS; age++) {
       const x = spectrumAt(age);
-      const w = filter[age] ?? echo;
+      const w = learning[age] ?? echo;
       for (let bin = 0; bin < BINS; bin++) {
         const xr = x.re[bin] ?? 0;
         const xi = x.im[bin] ?? 0;
@@ -185,13 +209,41 @@ export function createEchoCanceller(): EchoCanceller {
         w.im[bin] = (w.im[bin] ?? 0) + step * (xr * ei - xi * er);
       }
     }
-    const trimmed = filter[blocks % PARTITIONS];
+    const trimmed = learning[blocks % PARTITIONS];
     if (trimmed === undefined) return;
     fillNegativeBins(trimmed);
     fft.inverse(trimmed);
     trimmed.re.fill(0, BLOCK);
     trimmed.im.fill(0);
     fft.forward(trimmed);
+  }
+
+  function compareFilters({
+    micEnergy,
+    learningEnergy,
+    keptEnergy,
+  }: {
+    micEnergy: number;
+    learningEnergy: number;
+    keptEnergy: number;
+  }): void {
+    micAverage += COMPARISON_SMOOTHING * (micEnergy - micAverage);
+    learningAverage +=
+      COMPARISON_SMOOTHING * (learningEnergy - learningAverage);
+    keptAverage += COMPARISON_SMOOTHING * (keptEnergy - keptAverage);
+    if (keeping && keptAverage > FORGET_ABOVE * micAverage) {
+      copyFilter({ from: emptyFilter(), to: kept });
+      keptAverage = micAverage;
+      keeping = false;
+    }
+    if (learningAverage < KEEP_BELOW * keptAverage) {
+      copyFilter({ from: learning, to: kept });
+      keptAverage = learningAverage;
+      keeping = true;
+    } else if (learningAverage > RESTART_ABOVE * keptAverage) {
+      copyFilter({ from: kept, to: learning });
+      learningAverage = keptAverage;
+    }
   }
 
   function cancelBlock({
@@ -204,29 +256,38 @@ export function createEchoCanceller(): EchoCanceller {
     out: Float32Array;
   }): void {
     const referenceEnergy = addReference(reference);
-    estimateEcho();
+    estimateEcho({ filter: learning, into: echo });
+    estimateEcho({ filter: kept, into: keptEcho });
+    let micEnergy = 0;
+    let learningEnergy = 0;
     let errorEnergy = 0;
     let echoEnergy = 0;
     for (let index = 0; index < BLOCK; index++) {
       const raw = mic[index] ?? 0;
-      const estimate = echo.re[NEWEST + index] ?? 0;
-      const value = raw - PRE_EMPHASIS * micLast - estimate;
+      const heard = raw - PRE_EMPHASIS * micLast;
+      const keptEstimate = keptEcho.re[NEWEST + index] ?? 0;
+      const learningError = heard - (echo.re[NEWEST + index] ?? 0);
+      const keptError = heard - keptEstimate;
       micLast = raw;
-      error[index] = value;
-      errorEnergy += value * value;
-      echoEnergy += estimate * estimate;
+      error[index] = learningError;
+      cleaned[index] = keptError;
+      micEnergy += heard * heard;
+      learningEnergy += learningError * learningError;
+      errorEnergy += keptError * keptError;
+      echoEnergy += keptEstimate * keptEstimate;
     }
     blocks += 1;
     if (referenceEnergy >= SILENT_REFERENCE) {
       activeBlocks += 1;
       adapt();
+      compareFilters({ micEnergy, learningEnergy, keptEnergy: errorEnergy });
     }
     const residualEcho =
       OVER_SUBTRACTION * Math.max(RESIDUAL_FLOOR, leak.value) * echoEnergy;
     const target = Math.max(MIN_GAIN, 1 - residualEcho / (errorEnergy + 1e-10));
     for (let index = 0; index < BLOCK; index++) {
       const ramped = gain + ((target - gain) * (index + 1)) / BLOCK;
-      outLast = (error[index] ?? 0) * ramped + PRE_EMPHASIS * outLast;
+      outLast = (cleaned[index] ?? 0) * ramped + PRE_EMPHASIS * outLast;
       out[index] = outLast;
     }
     gain = target;

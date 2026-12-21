@@ -78,14 +78,29 @@ export type SimulatedCall = {
   mic: Float32Array;
 };
 
-export function simulatedCall(): SimulatedCall {
+export function simulatedCall({
+  nearFrom = 6.5,
+  nearTo = 12,
+}: { nearFrom?: number; nearTo?: number } = {}): SimulatedCall {
   const far = voice({ pitch: 120, seed: 1, from: 0, to: 10 });
-  const near = voice({ pitch: 210, seed: 2, from: 6.5, to: 12 });
+  const near = voice({ pitch: 210, seed: 2, from: nearFrom, to: nearTo });
   const noise = random(4);
   const echo = convolve(far, roomResponse());
   const mic = echo.map(
     (sample, index) => sample + near[index]! + 0.001 * (noise() * 2 - 1),
   );
+  return { far, near, mic };
+}
+
+export function simulatedHeadphonesCall({
+  nearFrom,
+}: {
+  nearFrom: number;
+}): SimulatedCall {
+  const far = voice({ pitch: 120, seed: 1, from: 0, to: 10 });
+  const near = voice({ pitch: 210, seed: 2, from: nearFrom, to: 12 });
+  const noise = random(4);
+  const mic = near.map((sample) => sample + 0.001 * (noise() * 2 - 1));
   return { far, near, mic };
 }
 

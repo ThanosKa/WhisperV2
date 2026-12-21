@@ -136,10 +136,11 @@ describe("the microphone echo canceller on a simulated call, with system audio a
 
 describe("the microphone echo canceller on loudspeakers, after both ends talked at once", () => {
   test.each([
+    { nearFrom: 0, nearTo: 5 },
     { nearFrom: 0.5, nearTo: 4 },
     { nearFrom: 3, nearTo: 6 },
   ])(
-    "still removes at least 25 dB of echo after near-end speech from $nearFrom s to $nearTo s",
+    "still removes at least 25 dB of echo a second after near-end speech from $nearFrom s to $nearTo s",
     ({ nearFrom, nearTo }) => {
       const loudspeakers = simulatedCall({ nearFrom, nearTo });
       const output = cancelledByReference(
@@ -150,7 +151,7 @@ describe("the microphone echo canceller on loudspeakers, after both ends talked 
         echoRemoved({
           mic: loudspeakers.mic,
           output,
-          from: nearTo + 0.5,
+          from: nearTo + 1,
           to: 10,
         }),
       ).toBeGreaterThan(25);

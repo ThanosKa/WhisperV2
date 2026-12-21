@@ -191,7 +191,7 @@ export function createEchoCanceller(): EchoCanceller {
     transformBlock({ samples: error, into: errorSpectrum });
     transformBlock({ samples: echo.re.subarray(NEWEST), into: echoSpectrum });
     const learned = leak.update({ error: errorSpectrum, echo: echoSpectrum });
-    const rate = activeBlocks < START_BLOCKS ? START_RATE : learned;
+    const rate = keeping && activeBlocks >= START_BLOCKS ? learned : START_RATE;
     let meanPower = 0;
     for (let bin = 0; bin < BINS; bin++) meanPower += referencePower[bin] ?? 0;
     const floor = (STEP_FLOOR * meanPower) / BINS;
@@ -240,7 +240,7 @@ export function createEchoCanceller(): EchoCanceller {
       copyFilter({ from: learning, to: kept });
       keptAverage = learningAverage;
       keeping = true;
-    } else if (keeping && learningAverage > RESTART_ABOVE * keptAverage) {
+    } else if (learningAverage > RESTART_ABOVE * keptAverage) {
       copyFilter({ from: kept, to: learning });
       learningAverage = keptAverage;
     }

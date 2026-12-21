@@ -16,7 +16,7 @@ export async function askAQuestion({
   electronApp,
   headerWindow,
 }: RunningApp): Promise<Page> {
-  await headerWindow.getByText("Ask", { exact: true }).click();
+  await headerWindow.getByRole("button", { name: /^Ask\b/ }).click();
   const askWindow = await findWindow({ electronApp, view: "ask" });
   const input = askWindow.getByRole("textbox", { name: "Ask anything" });
   await input.fill(QUESTION);

@@ -2,6 +2,7 @@ const RATE = 16_000;
 export const CHUNK = 1600;
 export const BLOCK = 160;
 const SECONDS = 12;
+const MACBOOK_ECHO_DELAY_MS = 80;
 
 const QUANTUM = 128;
 
@@ -50,10 +51,10 @@ function voice({
   return samples;
 }
 
-function roomResponse(): Float32Array {
+function roomResponse(echoDelayMs: number): Float32Array {
   const next = random(3);
-  const delay = BLOCK;
-  const taps = new Float32Array(1200);
+  const delay = (echoDelayMs * RATE) / 1000;
+  const taps = new Float32Array(delay + 1040);
   for (let n = delay; n < taps.length; n++) {
     taps[n] = (next() * 2 - 1) * Math.exp(-(n - delay) / 240);
   }
@@ -81,11 +82,16 @@ export type SimulatedCall = {
 export function simulatedCall({
   nearFrom = 6.5,
   nearTo = 12,
-}: { nearFrom?: number; nearTo?: number } = {}): SimulatedCall {
+  echoDelayMs = MACBOOK_ECHO_DELAY_MS,
+}: {
+  nearFrom?: number;
+  nearTo?: number;
+  echoDelayMs?: number;
+} = {}): SimulatedCall {
   const far = voice({ pitch: 120, seed: 1, from: 0, to: 10 });
   const near = voice({ pitch: 210, seed: 2, from: nearFrom, to: nearTo });
   const noise = random(4);
-  const echo = convolve(far, roomResponse());
+  const echo = convolve(far, roomResponse(echoDelayMs));
   const mic = echo.map(
     (sample, index) => sample + near[index]! + 0.001 * (noise() * 2 - 1),
   );

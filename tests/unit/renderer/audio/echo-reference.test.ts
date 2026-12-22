@@ -134,15 +134,38 @@ describe("the microphone echo canceller on a simulated call, with system audio a
   );
 });
 
+describe("the microphone echo canceller on loudspeakers whose echo comes early or late", () => {
+  test.each([10, 40, 60, 80, 100, 120])(
+    "removes at least 20 dB of an echo %s ms behind the system audio",
+    (echoDelayMs) => {
+      const loudspeakers = simulatedCall({ echoDelayMs });
+      const output = cancelledByReference(
+        arrivals({ call: loudspeakers, systemLatency: () => 0 }),
+      );
+
+      expect(
+        echoRemoved({ mic: loudspeakers.mic, output, from: 2, to: 6 }),
+      ).toBeGreaterThan(20);
+    },
+  );
+});
+
 describe("the microphone echo canceller on loudspeakers, after both ends talked at once", () => {
   test.each([
-    { nearFrom: 0, nearTo: 5 },
-    { nearFrom: 0.5, nearTo: 4 },
-    { nearFrom: 3, nearTo: 6 },
+    { nearFrom: 0, nearTo: 5, echoDelayMs: 10, atLeast: 25 },
+    { nearFrom: 0.5, nearTo: 4, echoDelayMs: 10, atLeast: 25 },
+    { nearFrom: 3, nearTo: 6, echoDelayMs: 10, atLeast: 25 },
+    { nearFrom: 0, nearTo: 5, echoDelayMs: 80, atLeast: 20 },
+    { nearFrom: 0.5, nearTo: 4, echoDelayMs: 80, atLeast: 20 },
+    { nearFrom: 3, nearTo: 6, echoDelayMs: 80, atLeast: 20 },
   ])(
-    "still removes at least 25 dB of echo a second after near-end speech from $nearFrom s to $nearTo s",
-    ({ nearFrom, nearTo }) => {
-      const loudspeakers = simulatedCall({ nearFrom, nearTo });
+    "still removes at least $atLeast dB of an echo $echoDelayMs ms behind, a second after near-end speech from $nearFrom s to $nearTo s",
+    ({ nearFrom, nearTo, echoDelayMs, atLeast }) => {
+      const loudspeakers = simulatedCall({
+        nearFrom,
+        nearTo,
+        echoDelayMs,
+      });
       const output = cancelledByReference(
         arrivals({ call: loudspeakers, systemLatency: () => 0 }),
       );
@@ -154,7 +177,7 @@ describe("the microphone echo canceller on loudspeakers, after both ends talked 
           from: nearTo + 1,
           to: 10,
         }),
-      ).toBeGreaterThan(25);
+      ).toBeGreaterThan(atLeast);
     },
   );
 });

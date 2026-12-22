@@ -29,7 +29,10 @@ export function FailureNoticeView({
     <Alert
       role="alert"
       icon={null}
-      className={cn("box-border px-3 py-2", className)}
+      className={cn(
+        "box-border px-3 py-2 motion-safe:animate-reveal-fade",
+        className,
+      )}
     >
       <div className="flex items-center gap-3">
         <AlertDescription className="flex-1 text-small first:text-small">

@@ -400,7 +400,7 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect(takeTimeline()).toMatchSnapshot();
   });
 
-  test("a resize while another window animates is skipped", () => {
+  test("a resize while another window animates still applies", () => {
     windowManager.windows.setVisibility({ window: "ask", visible: true });
     vi.advanceTimersByTime(400);
     windowManager.windows.setVisibility({ window: "listen", visible: true });
@@ -408,6 +408,20 @@ describe("window positions, sizes, show order and animation timing", () => {
     windowManager.resizeHeader({ width: 500, height: 60 });
     vi.advanceTimersByTime(400);
     expect(state().header).toMatchSnapshot();
+  });
+
+  test("a resize while the header slides keeps where it was going", () => {
+    useDisplays([PRIMARY, SHORT_RIGHT]);
+    windowManager.moveHeaderToDisplay(2);
+    vi.advanceTimersByTime(400);
+    const settled = state().header;
+    windowManager.moveHeaderToDisplay(1);
+    vi.advanceTimersByTime(80);
+    windowManager.moveHeaderToDisplay(2);
+    vi.advanceTimersByTime(80);
+    windowManager.resizeHeader({ width: 500, height: 60 });
+    vi.advanceTimersByTime(400);
+    expect({ settled, resized: state().header }).toMatchSnapshot();
   });
 
   test("Listen grows within its limits and stays above the screen bottom", () => {

@@ -58,6 +58,7 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["listen:set-analysis-preset", { presetId: null }],
   ["recovery:handle-action", { action: "resume", sessionId: "session-1" }],
   ["recovery:handle-action", { action: "finalize", sessionId: "session-1" }],
+  ["recovery:hide-toast", undefined],
   ["listen:get-stranded-session", undefined],
   ["settings:toggle-content-protection", undefined],
   ["header:resize", { width: 600, height: 50 }],

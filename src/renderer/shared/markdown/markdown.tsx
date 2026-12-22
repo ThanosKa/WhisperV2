@@ -1,6 +1,5 @@
 import {
   useRef,
-  useState,
   type ComponentProps,
   type MouseEvent,
   type ReactNode,
@@ -8,32 +7,19 @@ import {
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
-import { ResetAfter } from "@/renderer/shared/reset-after";
+import { useCopied } from "@/renderer/shared/use-copied";
 import {
   rehypeCitationLinks,
   rehypeHtmlAsText,
   type CitationLink,
 } from "./markdown-plugins";
 
-const COPIED_FOR_MS = 1200;
-
-function useCopiedLabel() {
-  const [copied, setCopied] = useState(false);
-  return {
-    copied,
-    markCopied: () => setCopied(true),
-    resetTimer: copied ? (
-      <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
-    ) : null,
-  };
-}
-
 const writeClipboard = ({ text }: { text: string }) =>
   void navigator.clipboard.writeText(text).catch(() => undefined);
 
 function CodeBlock({ children }: { children?: ReactNode }) {
   const pre = useRef<HTMLPreElement>(null);
-  const { copied, markCopied, resetTimer } = useCopiedLabel();
+  const { copied, markCopied, resetTimer } = useCopied();
   const copy = () => {
     writeClipboard({
       text: pre.current?.querySelector("code")?.textContent ?? "",
@@ -64,7 +50,7 @@ const tableText = ({ table }: { table: HTMLTableElement }): string =>
 
 function Table({ children }: { children?: ReactNode }) {
   const table = useRef<HTMLTableElement>(null);
-  const { copied, markCopied, resetTimer } = useCopiedLabel();
+  const { copied, markCopied, resetTimer } = useCopied();
   const copy = () => {
     if (table.current === null) return;
     writeClipboard({ text: tableText({ table: table.current }) });

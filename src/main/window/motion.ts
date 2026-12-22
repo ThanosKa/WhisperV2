@@ -24,19 +24,43 @@ const between = ({
 
 type Track = "frame" | "opacity";
 
+type Slide = { from: Rectangle; to: Rectangle; eased: number };
+
+const frameOf = ({ from, to, eased }: Slide): Rectangle =>
+  eased === 1
+    ? to
+    : {
+        x: Math.round(between({ from: from.x, to: to.x, eased })),
+        y: Math.round(between({ from: from.y, to: to.y, eased })),
+        width: Math.round(between({ from: from.width, to: to.width, eased })),
+        height: Math.round(
+          between({ from: from.height, to: to.height, eased }),
+        ),
+      };
+
+const startReaching = ({
+  now,
+  to,
+  eased,
+}: {
+  now: number;
+  to: number;
+  eased: number;
+}) => (now - to * eased) / (1 - eased);
+
 export function createMotion({
   prefersReducedMotion,
 }: {
   prefersReducedMotion: () => boolean;
 }) {
   const running = new Map<BrowserWindow, Map<Track, NodeJS.Timeout>>();
-  const slidingTo = new Map<BrowserWindow, Rectangle>();
+  const slides = new Map<BrowserWindow, Slide>();
 
   const forget = ({ win, track }: { win: BrowserWindow; track: Track }) => {
     const tracks = running.get(win);
     const timer = tracks?.get(track);
     if (timer) clearTimeout(timer);
-    if (track === "frame") slidingTo.delete(win);
+    if (track === "frame") slides.delete(win);
     tracks?.delete(track);
     if (tracks?.size === 0) running.delete(win);
   };
@@ -98,38 +122,38 @@ export function createMotion({
         onDone?.();
         return;
       }
-      const from = win.getBounds();
+      const slide = { from: win.getBounds(), to, eased: 0 };
       tween({
         win,
         track: "frame",
         durationMs: SLIDE_MS,
         ease: easeInOut,
         onDone,
-        draw: (eased) =>
-          win.setBounds(
-            eased === 1
-              ? to
-              : {
-                  x: Math.round(between({ from: from.x, to: to.x, eased })),
-                  y: Math.round(between({ from: from.y, to: to.y, eased })),
-                  width: Math.round(
-                    between({ from: from.width, to: to.width, eased }),
-                  ),
-                  height: Math.round(
-                    between({ from: from.height, to: to.height, eased }),
-                  ),
-                },
-          ),
+        draw: (eased) => {
+          slide.eased = eased;
+          win.setBounds(frameOf(slide));
+        },
       });
-      slidingTo.set(win, to);
+      slides.set(win, slide);
     },
 
     place({ win, to }: { win: BrowserWindow; to: Rectangle }) {
       if (win.isDestroyed()) return;
-      const heading = slidingTo.get(win);
-      if (heading && sameFrame({ a: heading, b: to })) return;
-      forget({ win, track: "frame" });
-      win.setBounds(to);
+      const slide = slides.get(win);
+      if (!slide) {
+        win.setBounds(to);
+        return;
+      }
+      if (sameFrame({ a: slide.to, b: to })) return;
+      const now = { ...win.getBounds(), width: to.width, height: to.height };
+      win.setBounds(now);
+      const { eased } = slide;
+      slide.from = {
+        ...now,
+        x: startReaching({ now: now.x, to: to.x, eased }),
+        y: startReaching({ now: now.y, to: to.y, eased }),
+      };
+      slide.to = to;
     },
 
     fade({
@@ -154,8 +178,8 @@ export function createMotion({
       });
     },
 
-    isSliding: (): boolean =>
-      [...running.values()].some((tracks) => tracks.has("frame")),
+    headingTo: ({ win }: { win: BrowserWindow }): Rectangle | null =>
+      slides.get(win)?.to ?? null,
   };
 }
 

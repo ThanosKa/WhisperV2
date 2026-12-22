@@ -14,7 +14,7 @@ import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { objectKey } from "@/renderer/shared/object-key";
-import { ResetAfter } from "@/renderer/shared/reset-after";
+import { useCopied } from "@/renderer/shared/use-copied";
 import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import { AskHeader } from "./ask-header";
 import {
@@ -45,7 +45,6 @@ import { ContextRing } from "./context-ring";
 const PANEL =
   "relative box-border flex h-full max-h-160 w-full flex-col rounded-2xl";
 
-const COPIED_FOR_MS = 1500;
 const FIRST_HEIGHT_DELAY_MS = 300;
 const BOTTOM_TOLERANCE = 24;
 
@@ -77,7 +76,7 @@ export function AskWindow() {
   const [state, dispatch] = useReducer(askViewReducer, emptyAsk);
   const [useScreenCapture, setUseScreenCapture] = useState(true);
   const picker = useAiPicker({ use: "ask" });
-  const [copied, setCopied] = useState(false);
+  const { copied, markCopied, resetTimer } = useCopied();
 
   const panel = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
@@ -274,7 +273,6 @@ export function AskWindow() {
   };
 
   const copyConversation = () => {
-    if (copied) return;
     const blocks = state.turns.flatMap((typed): CopyBlock[] => {
       const { id, question, answer } = shownTurn({ typed });
       return [
@@ -292,21 +290,16 @@ export function AskWindow() {
     });
     if (status !== null) blocks.push({ kind: "waiting" });
     const text = conversationText({ blocks });
-    void navigator.clipboard.writeText(text).then(
-      () => setCopied(true),
-      () => undefined,
-    );
+    void navigator.clipboard.writeText(text).then(markCopied, () => undefined);
   };
 
   return (
-    <div className="block h-full w-full cursor-default font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden will-change-[transform,opacity]">
+    <div className="block h-full w-full cursor-default font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden">
       <RunOnMount
         key={`state-${objectKey({ object: state })}`}
         run={runStateEffects}
       />
-      {copied && (
-        <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
-      )}
+      {resetTimer}
       <div ref={panel} data-glass className={PANEL}>
         <AskHeader
           visible={showsResponse}

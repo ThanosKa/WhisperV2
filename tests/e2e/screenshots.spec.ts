@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { FAKE_USER } from "./fake-server";
 import { expect, findWindow, test, type RunningApp } from "./fixtures";
 import { askAQuestion, listenUntilTranscript } from "./flows";
@@ -38,14 +38,16 @@ async function waitForStillWindow({ page }: { page: Page }) {
 async function expectWindowScreenshot({
   page,
   name,
+  mask = [],
 }: {
   page: Page;
   name: string;
+  mask?: Locator[];
 }) {
   await applyStableLook({ page });
   await page.mouse.move(0, 0);
   await waitForStillWindow({ page });
-  await expect(page).toHaveScreenshot(name, SCREENSHOT_TOLERANCE);
+  await expect(page).toHaveScreenshot(name, { ...SCREENSHOT_TOLERANCE, mask });
 }
 
 async function askWithScreenshot(app: RunningApp) {
@@ -87,7 +89,11 @@ test("Listen window", async ({ electronApp, headerWindow }) => {
     electronApp,
     headerWindow,
   });
-  await expectWindowScreenshot({ page: listenWindow, name: "listen.png" });
+  await expectWindowScreenshot({
+    page: listenWindow,
+    name: "listen.png",
+    mask: [listenWindow.getByText(/^Listening \d\d:\d\d$/)],
+  });
 });
 
 test("Settings window", async ({ electronApp, headerWindow }) => {

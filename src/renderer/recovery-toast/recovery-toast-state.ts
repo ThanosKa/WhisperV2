@@ -21,6 +21,7 @@ export function toastReducer(state: ToastState, event: ToastEvent): ToastState {
     case "show":
       return { kind: "shown", session: event.session, resuming: false };
     case "fadeOut":
+    case "finalized":
       return state.kind === "hidden" ? state : { ...state, kind: "fadingOut" };
     case "fadedOut":
       return state.kind === "fadingOut" ? { kind: "hidden" } : state;
@@ -28,8 +29,6 @@ export function toastReducer(state: ToastState, event: ToastEvent): ToastState {
       return state.kind === "shown" ? { ...state, resuming: true } : state;
     case "resumeFailed":
       return state.kind === "hidden" ? state : { ...state, resuming: false };
-    case "finalized":
-      return { kind: "hidden" };
   }
 }
 

@@ -136,7 +136,7 @@ const isShown = (win: BrowserWindow | null): boolean =>
 function fadeIn({ win, present }: { win: BrowserWindow; present: () => void }) {
   const alreadyShown = isShown(win);
   if (!win.isVisible()) win.setOpacity(0);
-  closing.delete(win);
+  if (closing.delete(win)) win.setIgnoreMouseEvents(false);
   present();
   if (!alreadyShown) motion.fade({ win, to: 1 });
 }
@@ -150,12 +150,14 @@ function fadeOut({
 }) {
   if (!isShown(win)) return;
   closing.add(win);
+  win.setIgnoreMouseEvents(true, { forward: true });
   motion.fade({
     win,
     to: 0,
     onDone: () => {
       closing.delete(win);
       win.hide();
+      win.setIgnoreMouseEvents(false);
       onHidden();
     },
   });
@@ -272,6 +274,8 @@ function placePanels({
 }
 
 function followHeader({ animate }: { animate: boolean }) {
+  const header = registry.get("header");
+  if (header && motion.headingTo({ win: header })) return;
   placePanels({ frames: panelTargets({ shown: shownPanels() }), animate });
 }
 
@@ -323,11 +327,15 @@ function setVisibility({
 }
 
 function resizeTo({ win, to }: { win: BrowserWindow; to: Rectangle }) {
+  whileResizable({ win, run: () => motion.place({ win, to }) });
+  followHeader({ animate: false });
+}
+
+function whileResizable({ win, run }: { win: BrowserWindow; run: () => void }) {
   const fixedSize = !win.isResizable();
   if (fixedSize) win.setResizable(true);
-  motion.place({ win, to });
+  run();
   if (fixedSize) win.setResizable(false);
-  followHeader({ animate: false });
 }
 
 export function fitPanelHeight({
@@ -507,6 +515,10 @@ export function showRecoveryToast({
   });
 }
 
+export function hideRecoveryToast() {
+  registry.get("recoveryToast")?.hide();
+}
+
 export function headerBounds(): Rectangle {
   return (
     registry.get("header")?.getBounds() ?? { x: 0, y: 0, width: 0, height: 0 }
@@ -526,15 +538,14 @@ export function dragHeaderTo(point: Point) {
 
 export function resizeHeader(size: Size) {
   const header = registry.get("header");
-  if (!header || motion.isSliding()) return;
-  resizeTo({
-    win: header,
-    to: resizedHeader({
-      header: header.getBounds(),
-      size,
-      screen: workAreaOf(header),
-    }),
+  if (!header) return;
+  const frame = motion.headingTo({ win: header }) ?? header.getBounds();
+  const to = resizedHeader({
+    header: frame,
+    size,
+    screen: displayAt(frame).workArea,
   });
+  resizeTo({ win: header, to });
 }
 
 function slideHeaderTo({
@@ -544,10 +555,15 @@ function slideHeaderTo({
   header: BrowserWindow;
   point: Point;
 }) {
+  const to = { ...header.getBounds(), ...point };
   motion.slide({
     win: header,
-    to: { ...header.getBounds(), ...point },
+    to,
     onDone: () => followHeader({ animate: true }),
+  });
+  placePanels({
+    frames: panelTargets({ shown: shownPanels(), header: to }),
+    animate: true,
   });
 }
 
@@ -656,7 +672,7 @@ export function openOverlay(overlayHooks: OverlayHooks) {
     options: startingHeader({ screen: screen.getPrimaryDisplay().workArea }),
   });
   header.on("moved", () => {
-    if (!motion.isSliding()) followHeader({ animate: false });
+    followHeader({ animate: false });
   });
   header.on("resize", () => followHeader({ animate: false }));
   header.webContents.once("dom-ready", () => hooks?.registerShortcuts());

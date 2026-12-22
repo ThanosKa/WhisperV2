@@ -215,6 +215,7 @@ const invoke = {
     }),
     result: result<{ success: true }>(),
   },
+  "recovery:hide-toast": { payload: none, result: result<void>() },
   "settings:open-personalize-page": { payload: none, result: result<void>() },
   "app:open-external": { payload: z.string(), result: result<void>() },
 };

@@ -14,6 +14,7 @@ import {
   resizeHeader,
   setHeaderKind,
   showPlan,
+  hideRecoveryToast,
   showRecoveryToast,
   showScreenshot,
   showSettings,
@@ -64,6 +65,7 @@ export function registerWindowIpc({
       showRecoveryToast({ session: sessionInfo, headerBounds: header });
       return { success: true };
     },
+    "recovery:hide-toast": () => hideRecoveryToast(),
 
     "settings:toggle-content-protection": () => contentProtection.toggle(),
     "settings:get-content-protection-status": () => contentProtection.isOn(),

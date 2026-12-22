@@ -84,6 +84,22 @@ describe("window wiring", () => {
     expect(view("ask").getBounds()).toEqual(during);
   });
 
+  test("a window fading out lets clicks through until it is shown again", () => {
+    const setVisible = (visible: boolean) =>
+      windowManager.windows.setVisibility({ window: "listen", visible });
+    setVisible(true);
+    vi.advanceTimersByTime(400);
+
+    setVisible(false);
+    vi.advanceTimersByTime(40);
+    expect(view("listen").setIgnoreMouseEvents).toHaveBeenLastCalledWith(true, {
+      forward: true,
+    });
+
+    setVisible(true);
+    expect(view("listen").setIgnoreMouseEvents).toHaveBeenLastCalledWith(false);
+  });
+
   test("leaving the main header state closes every window but the header", () => {
     windowManager.setHeaderKind("permission");
 

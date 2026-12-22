@@ -26,7 +26,6 @@
     Cantarell, "Helvetica Neue", sans-serif;
 
   /* Motion: durations, then easings (the ease-css-* names are the CSS keywords) */
-  --animation-duration-toast: 0.3s;
   --animation-duration-spin: 1s;
   --animation-duration-wave: 1.2s;
   --animation-duration-bounce: 1.4s;

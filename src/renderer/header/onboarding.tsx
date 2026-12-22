@@ -64,8 +64,6 @@ const ROWS = [
 
 const isMac = navigator.userAgent.includes("Mac");
 
-const STEP_SWITCH_MS = 150;
-
 const SETUP_CARD =
   "gap-0 bg-foreground/5 shadow-none ring-1 ring-border ring-inset";
 
@@ -85,7 +83,6 @@ export function Onboarding({
   const [requestingMicrophone, setRequestingMicrophone] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [step, setStep] = useState<PermissionStep>("permissions");
-  const [switchingStep, setSwitchingStep] = useState(false);
   const checking = useRef(false);
 
   const checkPermissions = async () => {
@@ -199,20 +196,11 @@ export function Onboarding({
     return void openMicrophoneSettings();
   };
 
-  const switchStep = (next: PermissionStep) => {
-    if (switchingStep || step === next) return;
-    setSwitchingStep(true);
-    setTimeout(() => {
-      setStep(next);
-      setSwitchingStep(false);
-    }, STEP_SWITCH_MS);
-  };
-
   const primary = primaryButton({ step, isLoggedIn, allGranted: granted });
   const runPrimary = () => {
     switch (primary.action) {
       case "next":
-        return switchStep("commands");
+        return setStep("commands");
       case "login":
         return onLogin();
       case "continue":
@@ -245,10 +233,8 @@ export function Onboarding({
       </Tooltip>
 
       <div
-        className={cn(
-          "flex flex-1 flex-col items-center justify-center transition-opacity duration-fast",
-          switchingStep && "opacity-0",
-        )}
+        key={step}
+        className="flex flex-1 animate-reveal-fade flex-col items-center justify-center"
       >
         <div className="flex w-full max-w-130 flex-col items-center">
           {step === "permissions" ? (
@@ -269,7 +255,7 @@ export function Onboarding({
             variant="secondary"
             size="lg"
             className="min-w-24"
-            onClick={() => switchStep("permissions")}
+            onClick={() => setStep("permissions")}
           >
             Back
           </Button>

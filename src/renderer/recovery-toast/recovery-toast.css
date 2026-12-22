@@ -21,32 +21,10 @@ body {
   height: 100%;
 }
 
-/* The toast's own motion: `animate-toast-in`, `animate-toast-out`, `animate-status-pulse` */
+/* The toast's own loop: `animate-status-pulse`. It slides and fades with a transition. */
 @theme {
-  --animate-toast-in: toast-slide-in-up var(--animation-duration-toast)
-    var(--ease-css-out);
-  --animate-toast-out: toast-fade-out var(--animation-duration-toast)
-    var(--ease-css-out) forwards;
   --animate-status-pulse: toast-status-pulse var(--animation-duration-breathe)
     var(--ease-css-in-out) infinite;
-
-  @keyframes toast-slide-in-up {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes toast-fade-out {
-    to {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-  }
 
   @keyframes toast-status-pulse {
     0%,
@@ -55,31 +33,6 @@ body {
     }
     50% {
       opacity: 0.5;
-    }
-  }
-}
-
-/* Reduced motion: the toast fades in and out in place, with no slide or shrink */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --animate-toast-in: toast-fade-in var(--animation-duration-toast)
-      var(--ease-css-out);
-    --animate-toast-out: toast-fade-away var(--animation-duration-toast)
-      var(--ease-css-out) forwards;
-  }
-
-  @keyframes toast-fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes toast-fade-away {
-    to {
-      opacity: 0;
     }
   }
 }

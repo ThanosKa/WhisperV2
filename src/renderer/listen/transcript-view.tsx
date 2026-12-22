@@ -1,5 +1,4 @@
 import type { RefObject } from "react";
-import { useState } from "react";
 import { Button } from "@whisper/ui/components/button";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import {
@@ -9,7 +8,7 @@ import {
   TooltipTrigger,
 } from "@whisper/ui/components/tooltip";
 import { cn } from "@whisper/ui/lib/cn";
-import { ResetAfter } from "@/renderer/shared/reset-after";
+import { useCopied } from "@/renderer/shared/use-copied";
 import { CopyGlyph } from "@/renderer/shared/copy-glyph";
 import { speakerSide, type SttMessage } from "./transcript-state";
 
@@ -23,24 +22,19 @@ const BUBBLE_SIDE = {
   them: "me-auto self-start rounded-bl-sm bg-secondary text-secondary-foreground",
 } as const;
 
-const COPIED_FOR_MS = 2000;
-
 function MessageBubble({ message }: { message: SttMessage }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, markCopied, resetTimer } = useCopied();
   const side = speakerSide({ speaker: message.speaker });
 
   const copy = () => {
-    void navigator.clipboard.writeText(message.text).then(
-      () => setCopied(true),
-      () => undefined,
-    );
+    void navigator.clipboard
+      .writeText(message.text)
+      .then(markCopied, () => undefined);
   };
 
   return (
     <div data-speaker={side} className={cn(BUBBLE, BUBBLE_SIDE[side], ENTER)}>
-      {copied && (
-        <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
-      )}
+      {resetTimer}
       {message.text}
       <Tooltip>
         <TooltipTrigger
@@ -49,7 +43,7 @@ function MessageBubble({ message }: { message: SttMessage }) {
               variant="secondary"
               size="icon-sm"
               aria-label="Copy message"
-              className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              className="absolute top-1.5 right-1.5 opacity-0 transition-[background-color,scale,opacity] group-hover:opacity-100 focus-visible:opacity-100"
               onClick={copy}
             />
           }

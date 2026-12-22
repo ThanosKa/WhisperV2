@@ -360,22 +360,21 @@ A focus ring shows only while the person moves with the keyboard. `shared/keyboa
 
 ### Motion
 
-Main fades the popovers (Settings, the Plan menu, Screenshot) in and out over 150ms (`src/main/window/window-manager.ts`), and slides Ask and Listen into place. With reduced motion the slides land at once.
+Main fades the popovers (Settings, the Plan menu, Screenshot) in and out over 150ms (`src/main/window/window-manager.ts`), and slides Ask and Listen into place. When the header moves to another display, its panels slide with it. A window that is fading out lets clicks through. A slide given a new target bends to it from where it is, and with reduced motion it lands at once. The recovery toast slides and fades with a CSS transition, so closing it halfway turns it around; keyframes are only for loops and one-time entrances.
 
-A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. Kosmos components use Kosmos's durations. Loops (spinners, pulses, the audio wave, typing dots) and the recovery toast's fade have their own durations; animation delays (the typing-dot offsets, the header's sound bars) stay in the component as choreography, like spacing. Playwright's screenshots stop animations.
+A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. Kosmos components use Kosmos's durations. Loops (spinners, pulses, the audio wave, typing dots) have their own durations; animation delays (the typing-dot offsets, the header's sound bars) stay in the component as choreography, like spacing. Playwright's screenshots stop animations.
 
-| Token                          | Value         | Used for                                                     |
-| ------------------------------ | ------------- | ------------------------------------------------------------ |
-| `--animation-duration-toast`   | `0.3s`        | the recovery toast's fade in and out (`FADE_OUT_MS` in step) |
-| `--animation-duration-spin`    | `1s`          | spinners (loop, `animate-spin`)                              |
-| `--animation-duration-wave`    | `1.2s`        | the Listen audio wave (loop)                                 |
-| `--animation-duration-bounce`  | `1.4s`        | typing dots (loop)                                           |
-| `--animation-duration-breathe` | `2s`          | the toast dot's pulse (loop)                                 |
-| `--animation-duration-pulse`   | `2s`          | the loading pulse and reduced-motion fallback (loop)         |
-| `--animation-duration-ripple`  | `2.5s`        | ripple rings (loop)                                          |
-| `--ease-css-out`               | `ease-out`    | the CSS keyword `ease-out`: entrances                        |
-| `--ease-css-in-out`            | `ease-in-out` | the CSS keyword `ease-in-out`: loops                         |
-| `--ease-linear`                | `linear`      | spinners                                                     |
+| Token                          | Value         | Used for                                             |
+| ------------------------------ | ------------- | ---------------------------------------------------- |
+| `--animation-duration-spin`    | `1s`          | spinners (loop, `animate-spin`)                      |
+| `--animation-duration-wave`    | `1.2s`        | the Listen audio wave (loop)                         |
+| `--animation-duration-bounce`  | `1.4s`        | typing dots (loop)                                   |
+| `--animation-duration-breathe` | `2s`          | the toast dot's pulse (loop)                         |
+| `--animation-duration-pulse`   | `2s`          | the loading pulse and reduced-motion fallback (loop) |
+| `--animation-duration-ripple`  | `2.5s`        | ripple rings (loop)                                  |
+| `--ease-css-out`               | `ease-out`    | the CSS keyword `ease-out`: the ripple rings         |
+| `--ease-css-in-out`            | `ease-in-out` | the CSS keyword `ease-in-out`: loops                 |
+| `--ease-linear`                | `linear`      | spinners                                             |
 
 ### Components
 

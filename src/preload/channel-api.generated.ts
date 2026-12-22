@@ -77,6 +77,7 @@ export const channelApi = {
   recovery: {
     handleAction: invokeWith("recovery:handle-action"),
     showToast: invokeWith("recovery:show-toast"),
+    hideToast: invoke("recovery:hide-toast"),
   },
   header: {
     resize: invokeWith("header:resize"),

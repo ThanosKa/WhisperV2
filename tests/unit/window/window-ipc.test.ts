@@ -47,6 +47,7 @@ describe("registerWindowIpc", () => {
       "listen:adjust-window-height",
       "listen:is-window-visible",
       "listen:set-window-visibility",
+      "recovery:hide-toast",
       "recovery:show-toast",
       "settings:get-content-protection-status",
       "settings:get-displays",

@@ -24,7 +24,7 @@ const expectedShape = {
   env: ["API_BASE_URL"],
   app: ["quitApplication", "openExternal"],
   events: ["on"],
-  recovery: ["handleAction", "showToast"],
+  recovery: ["handleAction", "hideToast", "showToast"],
   plan: ["cancelHide", "hide", "setVisible"],
   settings: [
     "adjustWindowHeight",

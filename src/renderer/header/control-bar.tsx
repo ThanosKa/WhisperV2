@@ -238,7 +238,9 @@ export function ControlBar() {
   );
 }
 
-const RIPPLE_DELAYS_S = [0, 0.8, 1.6, 2.4];
+const RIPPLE_DELAYS_S = [0, 0.83, 1.67];
+
+const STATE_ICON = "text-foreground motion-safe:animate-reveal-fade";
 
 function ListenIcon({
   status,
@@ -267,16 +269,16 @@ function ListenIcon({
     case "inSession":
       return (
         <>
-          <PauseIcon className="text-foreground" />
-          <SoundBarsIcon animated className="text-foreground" />
+          <PauseIcon className={STATE_ICON} />
+          <SoundBarsIcon animated className={STATE_ICON} />
         </>
       );
     case "paused":
-      return <PlayIcon className="text-foreground" />;
+      return <PlayIcon className={STATE_ICON} />;
     case "afterSession":
-      return <StopSquareIcon className="text-foreground" />;
+      return <StopSquareIcon className={STATE_ICON} />;
     case "beforeSession":
-      return <SoundBarsIcon className="text-foreground" />;
+      return <SoundBarsIcon className={STATE_ICON} />;
   }
 }
 

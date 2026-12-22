@@ -74,6 +74,8 @@ body {
   text-decoration-color: var(--muted-foreground);
   text-underline-offset: 2px;
   cursor: pointer;
+  transition: text-decoration-color var(--transition-duration-fast)
+    var(--ease-power3-out);
 }
 
 .msg-content a:hover {
@@ -106,8 +108,9 @@ body {
   color: var(--muted-foreground);
   font-family: var(--font-sans);
   font-size: var(--text-caption);
-  transition: background-color var(--transition-duration-fast)
-    var(--ease-power3-out);
+  transition:
+    background-color var(--transition-duration-fast) var(--ease-power3-out),
+    color var(--transition-duration-fast) var(--ease-power3-out);
 }
 
 .msg-content .code-copy:hover {
@@ -193,7 +196,8 @@ body {
   opacity: 0;
   transition:
     opacity var(--transition-duration-fast) var(--ease-power3-out),
-    background-color var(--transition-duration-fast) var(--ease-power3-out);
+    background-color var(--transition-duration-fast) var(--ease-power3-out),
+    color var(--transition-duration-fast) var(--ease-power3-out);
 }
 
 .msg-content .table-wrapper:hover .table-copy,

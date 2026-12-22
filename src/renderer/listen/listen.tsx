@@ -19,6 +19,7 @@ import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { ResetAfter } from "@/renderer/shared/reset-after";
+import { useCopied } from "@/renderer/shared/use-copied";
 import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import {
   barTitle,
@@ -60,7 +61,6 @@ const PANEL =
 const DOT =
   "size-1 rounded-full bg-foreground/90 motion-safe:animate-listen-bounce";
 
-const COPIED_FOR_MS = 1500;
 const HEIGHT_THROTTLE_MS = 16;
 const FIRST_HEIGHT_DELAY_MS = 200;
 const FOLLOW_UPS_SCROLL_DELAY_MS = 200;
@@ -80,7 +80,7 @@ export function ListenWindow() {
   const [hasCompletedRecording, setHasCompletedRecording] = useState(false);
   const [elapsed, setElapsed] = useState(() => formatElapsed({ seconds: 0 }));
   const [isHovering, setIsHovering] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, markCopied, resetTimer } = useCopied();
   const [presets, setPresets] = useState<ResolvedPreset[]>([]);
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
   const [transcript, dispatchTranscript] = useReducer(
@@ -233,7 +233,9 @@ export function ListenWindow() {
         0,
         titleTop - containerRect.height / 2 + titleRect.height / 2,
       ),
-      behavior: "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
     });
   };
 
@@ -315,15 +317,11 @@ export function ListenWindow() {
   };
 
   const copy = () => {
-    if (copied) return;
     const text =
       viewMode === "transcript"
         ? transcriptText({ messages: transcript.messages })
         : summaryText({ latest: summary.latest });
-    void navigator.clipboard.writeText(text).then(
-      () => setCopied(true),
-      () => undefined,
-    );
+    void navigator.clipboard.writeText(text).then(markCopied, () => undefined);
   };
 
   const presetItems = presets.map((preset) => ({
@@ -366,9 +364,7 @@ export function ListenWindow() {
           onElapsed={() => dispatchSummary({ kind: "placeholder-elapsed" })}
         />
       )}
-      {copied && (
-        <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
-      )}
+      {resetTimer}
       <div ref={panel} data-glass className={PANEL}>
         <div
           ref={topBar}

@@ -93,12 +93,26 @@ describe("window motion", () => {
     const { win } = fakeWindow();
 
     motion.fade({ win, to: 0 });
-    expect(motion.isSliding()).toBe(false);
+    expect(motion.headingTo({ win })).toBeNull();
 
     motion.slide({ win, to: { x: 10, y: 10, width: 100, height: 100 } });
-    expect(motion.isSliding()).toBe(true);
+    expect(motion.headingTo({ win })).toEqual({
+      x: 10,
+      y: 10,
+      width: 100,
+      height: 100,
+    });
     vi.advanceTimersByTime(200);
-    expect(motion.isSliding()).toBe(false);
+    expect(motion.headingTo({ win })).toBeNull();
+  });
+
+  test("a slide counts only for its own window", () => {
+    const motion = createMotion({ prefersReducedMotion: () => false });
+    const { win } = fakeWindow();
+    const { win: other } = fakeWindow();
+
+    motion.slide({ win, to: { x: 10, y: 10, width: 100, height: 100 } });
+    expect(motion.headingTo({ win: other })).toBeNull();
   });
 
   test("a slide eases in and out: slow at the start, even around half time", () => {
@@ -131,9 +145,21 @@ describe("window motion", () => {
     expect(done).toHaveBeenCalledOnce();
   });
 
-  test("placing a window sets its frame at once and stops a slide heading elsewhere", () => {
+  test("placing a still window sets its frame at once", () => {
     const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
+    const target = { x: 0, y: 300, width: 100, height: 140 };
+
+    motion.place({ win, to: target });
+
+    expect(fake.getBounds()).toEqual(target);
+    expect(motion.headingTo({ win })).toBeNull();
+  });
+
+  test("placing a sliding window elsewhere turns its slide without a jump or a delay", () => {
+    const motion = createMotion({ prefersReducedMotion: () => false });
+    const { fake, win } = fakeWindow();
+    const target = { x: 0, y: 300, width: 100, height: 140 };
     const done = vi.fn();
 
     motion.slide({
@@ -141,14 +167,16 @@ describe("window motion", () => {
       to: { x: 500, y: 0, width: 100, height: 100 },
       onDone: done,
     });
-    vi.advanceTimersByTime(40);
-    motion.place({ win, to: { x: 0, y: 300, width: 100, height: 140 } });
+    vi.advanceTimersByTime(80);
+    const before = fake.getBounds();
+    motion.place({ win, to: target });
 
-    expect(fake.getBounds()).toEqual({ x: 0, y: 300, width: 100, height: 140 });
-    expect(motion.isSliding()).toBe(false);
-    vi.advanceTimersByTime(400);
-    expect(fake.getBounds()).toEqual({ x: 0, y: 300, width: 100, height: 140 });
-    expect(done).not.toHaveBeenCalled();
+    expect(fake.getBounds()).toEqual({ ...before, width: 100, height: 140 });
+    vi.advanceTimersByTime(8);
+    expect(Math.abs(fake.getBounds().x - before.x)).toBeLessThan(40);
+    vi.advanceTimersByTime(120);
+    expect(fake.getBounds()).toEqual(target);
+    expect(done).toHaveBeenCalledTimes(1);
   });
 
   test("placing a window where its slide already heads lets the slide glide on", () => {
@@ -161,7 +189,7 @@ describe("window motion", () => {
     motion.place({ win, to: target });
 
     expect(fake.getBounds().x).toBeLessThan(500);
-    expect(motion.isSliding()).toBe(true);
+    expect(motion.headingTo({ win })).not.toBeNull();
     vi.advanceTimersByTime(200);
     expect(fake.getBounds()).toEqual(target);
   });
@@ -181,6 +209,6 @@ describe("window motion", () => {
     vi.advanceTimersByTime(400);
 
     expect(done).not.toHaveBeenCalled();
-    expect(motion.isSliding()).toBe(false);
+    expect(motion.headingTo({ win })).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ const ITEM =
 
 const SUGGESTED = cn(
   ITEM,
-  "rounded-s-none border-0 border-s-2 border-s-foreground/20 hover:border-s-foreground/50 motion-safe:animate-reveal-fade",
+  "rounded-s-none border-0 border-s-2 border-s-foreground/20 transition-[background-color,border-color,scale] hover:border-s-foreground/50 motion-safe:animate-reveal-fade",
 );
 
 export function SummaryView({

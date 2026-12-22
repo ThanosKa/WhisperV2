@@ -47,3 +47,18 @@ describe("resume on the recovery toast (B18)", () => {
     });
   });
 });
+
+describe("the recovery toast while it fades", () => {
+  const shown: ToastState = { kind: "shown", session, resuming: false };
+
+  test("finalizing fades it out", () => {
+    expect(toastReducer(shown, { kind: "finalized" }).kind).toBe("fadingOut");
+  });
+
+  test("a new session shows it again, and the old fade cannot hide it", () => {
+    const fading = toastReducer(shown, { kind: "fadeOut" });
+    const again = toastReducer(fading, { kind: "show", session });
+    expect(again).toEqual(shown);
+    expect(toastReducer(again, { kind: "fadedOut" })).toEqual(shown);
+  });
+});

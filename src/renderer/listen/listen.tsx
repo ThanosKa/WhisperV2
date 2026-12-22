@@ -445,7 +445,6 @@ export function ListenWindow() {
           <AiChoiceMenu
             picker={picker}
             use="listen"
-            locked={false}
             onOpenChange={makeRoomForMenu}
           />
           {showListeningDots && (

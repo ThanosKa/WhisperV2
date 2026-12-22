@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import type Database from "better-sqlite3";
 import { z } from "zod";
+import { EFFORTS, type Effort } from "@/shared/agent-contract";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { nowSeconds } from "@/main/db/now-seconds";
 
@@ -10,10 +11,9 @@ export type AskChatId = z.infer<typeof AskChatIdSchema>;
 
 export type AskContentBlock = { type: string; [key: string]: unknown };
 
-export type AskChatMessage = {
-  role: "user" | "assistant";
-  content: string | AskContentBlock[];
-};
+export type AskChatMessage =
+  | { role: "user"; content: string | AskContentBlock[]; effort?: Effort }
+  | { role: "assistant"; content: string | AskContentBlock[] };
 
 export type AskChat = {
   id: AskChatId;
@@ -44,6 +44,7 @@ const ChatRowSchema = z.object({
 const MessageRowSchema = z.object({
   role: z.enum(["user", "assistant"]),
   content_json: z.string(),
+  effort: z.enum(EFFORTS).nullable().catch(null),
 });
 
 const isCompaction = (message: AskChatMessage): boolean =>
@@ -79,14 +80,16 @@ export function createAskChats({
       .parse(
         db
           .prepare(
-            "SELECT role, content_json FROM ask_chat_messages WHERE chat_id = ? ORDER BY seq ASC",
+            "SELECT role, content_json, effort FROM ask_chat_messages WHERE chat_id = ? ORDER BY seq ASC",
           )
           .all(chatId),
       )
-      .map((row) => ({
-        role: row.role,
-        content: ContentSchema.parse(JSON.parse(row.content_json)),
-      }));
+      .map(({ role, content_json, effort }) => {
+        const content = ContentSchema.parse(JSON.parse(content_json));
+        return role === "user" && effort !== null
+          ? { role, content, effort }
+          : { role, content };
+      });
 
   return {
     start: ({
@@ -123,11 +126,17 @@ export function createAskChats({
     }): void => {
       const { changes } = db
         .prepare(
-          `INSERT INTO ask_chat_messages (chat_id, seq, role, content_json, created_at)
-           SELECT c.id, COALESCE((SELECT MAX(seq) FROM ask_chat_messages WHERE chat_id = c.id), 0) + 1, ?, ?, ?
+          `INSERT INTO ask_chat_messages (chat_id, seq, role, content_json, effort, created_at)
+           SELECT c.id, COALESCE((SELECT MAX(seq) FROM ask_chat_messages WHERE chat_id = c.id), 0) + 1, ?, ?, ?, ?
            FROM ask_chats c WHERE c.id = ?`,
         )
-        .run(message.role, JSON.stringify(message.content), now(), chatId);
+        .run(
+          message.role,
+          JSON.stringify(message.content),
+          message.role === "user" ? (message.effort ?? null) : null,
+          now(),
+          chatId,
+        );
       if (changes === 0) throw new Error("Ask chat not found");
     },
     messages,

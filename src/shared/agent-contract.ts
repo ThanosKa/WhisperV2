@@ -100,10 +100,15 @@ export const DONE_STOP_REASONS = [
 
 export type AgentContentBlock = { type: string; [key: string]: unknown };
 
-export type AgentMessage = {
-  role: "user" | "assistant";
+export type AgentQuestion = {
+  role: "user";
   content: string | AgentContentBlock[];
+  effort?: Effort;
 };
+
+export type AgentMessage =
+  | AgentQuestion
+  | { role: "assistant"; content: string | AgentContentBlock[] };
 
 export type AgentRequest = {
   conversationId: string;

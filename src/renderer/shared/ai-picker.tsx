@@ -39,11 +39,11 @@ import {
   type PickerState,
 } from "./ai-picker-state";
 
-export const MODEL_MENU_ROOM = 360;
+export const MODEL_MENU_ROOM = 400;
 
 export type AiPicker = {
   state: PickerState;
-  choose: (choice: Partial<AiChoice>) => void;
+  choose: (choice: Partial<AiChoice>) => Promise<boolean>;
   retry: () => void;
 };
 
@@ -67,22 +67,24 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
       setState((state) => applyChanged({ state, settings })),
   });
 
-  const choose = (choice: Partial<AiChoice>) => {
-    if (state.kind !== "loaded") return;
+  const choose = async (choice: Partial<AiChoice>): Promise<boolean> => {
+    if (state.kind !== "loaded") return false;
     const before = state.settings;
     const pick = pickChoice({ settings: before, use, choice });
     if (pick.kind === "locked") {
       openPricing();
-      return;
+      return false;
     }
-    if (pick.kind === "unchanged") return;
+    if (pick.kind === "unchanged") return true;
     setState({ kind: "loaded", settings: pick.settings, saveFailed: false });
-    window.api.settings
-      .setAi(pick.change)
-      .then((result) => setState(applySaved({ before, result })))
-      .catch(() =>
-        setState({ kind: "loaded", settings: before, saveFailed: true }),
-      );
+    try {
+      const result = await window.api.settings.setAi(pick.change);
+      setState(applySaved({ before, result }));
+      return result.kind === "loaded";
+    } catch {
+      setState({ kind: "loaded", settings: before, saveFailed: true });
+      return false;
+    }
   };
 
   const retry = () => {
@@ -93,23 +95,24 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
   return { state, choose, retry };
 }
 
-const LOCKED_TITLE = "Start a new chat to change the model";
+export type RunningChat = {
+  ai: AiChoice;
+  startNew: () => void;
+};
 
 export function AiChoiceMenu({
   picker,
   use,
-  chatChoice,
-  locked,
+  chat,
   onOpenChange,
 }: {
   picker: AiPicker;
   use: AiUse;
-  chatChoice?: AiChoice | undefined;
-  locked: boolean;
+  chat?: RunningChat | undefined;
   onOpenChange: (open: boolean) => void;
 }) {
   const { state, choose, retry } = picker;
-  const choice = shownChoice({ state, use, chatChoice });
+  const choice = shownChoice({ state, use, chatChoice: chat?.ai });
   if (choice === undefined && state.kind === "failed")
     return (
       <Button
@@ -124,31 +127,32 @@ export function AiChoiceMenu({
       </Button>
     );
   if (choice === undefined) return null;
+
+  const pickModel = async (model: AiModelId) => {
+    const accepted = await choose({ model });
+    if (accepted && chat !== undefined && chat.ai.model !== model)
+      chat.startNew();
+  };
+
   return (
     <DropdownMenu onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
-        disabled={locked}
         render={
           <Button
             variant="ghost"
             size="sm"
-            title={locked ? LOCKED_TITLE : "Model and effort"}
-            className="min-w-0 gap-1.5 font-sans data-disabled:opacity-70 data-popup-open:bg-accent"
+            title="Model and effort"
+            className="min-w-0 gap-1.5 font-sans data-popup-open:bg-accent"
           />
         }
       >
-        {locked && <Lock aria-hidden className="size-3" />}
         <span className="truncate text-foreground">
           {AI_MODELS[choice.model].label}
         </span>
         <span className="text-muted-foreground">
           {effortLabel({ effort: choice.effort })}
         </span>
-        {locked ? (
-          <span className="sr-only">, {LOCKED_TITLE.toLowerCase()}</span>
-        ) : (
-          <ChevronDown aria-hidden className="size-3" />
-        )}
+        <ChevronDown aria-hidden className="size-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         sideOffset={6}
@@ -169,10 +173,10 @@ export function AiChoiceMenu({
             )}
             <DropdownMenuRadioGroup
               aria-label="Model"
-              value={state.settings[use].model}
+              value={choice.model}
               onValueChange={(value: string) => {
                 const model = modelOf(value);
-                if (model) choose({ model });
+                if (model) void pickModel(model);
               }}
             >
               {modelOptions({ settings: state.settings }).map((option) => (
@@ -199,12 +203,18 @@ export function AiChoiceMenu({
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+            {chat !== undefined && (
+              <p className="m-0 px-2 pt-1 pb-1.5 text-caption text-muted-foreground">
+                Choosing another model starts a new chat. Effort can change at
+                any time.
+              </p>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className="[&>svg:last-child]:ms-0">
                 Effort
                 <span className="ms-auto text-muted-foreground">
-                  {effortLabel({ effort: state.settings[use].effort })}
+                  {effortLabel({ effort: choice.effort })}
                 </span>
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent
@@ -217,10 +227,10 @@ export function AiChoiceMenu({
                 </p>
                 <DropdownMenuRadioGroup
                   aria-label="Effort"
-                  value={state.settings[use].effort}
+                  value={choice.effort}
                   onValueChange={(value: string) => {
                     const effort = effortOf(value);
-                    if (effort) choose({ effort });
+                    if (effort) void choose({ effort });
                   }}
                 >
                   {EFFORT_OPTIONS.map((option) => (

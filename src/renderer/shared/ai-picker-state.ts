@@ -65,8 +65,13 @@ export const shownChoice = ({
   state: PickerState;
   use: AiUse;
   chatChoice: AiChoice | undefined;
-}): AiChoice | undefined =>
-  chatChoice ?? (state.kind === "loaded" ? state.settings[use] : undefined);
+}): AiChoice | undefined => {
+  if (state.kind !== "loaded") return chatChoice;
+  const saved = state.settings[use];
+  return chatChoice === undefined
+    ? saved
+    : { model: chatChoice.model, effort: saved.effort };
+};
 
 export const effortLabel = ({ effort }: { effort: Effort }): string =>
   shortEffort(effort);

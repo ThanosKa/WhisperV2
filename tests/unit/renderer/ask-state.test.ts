@@ -10,7 +10,6 @@ import type {
 import {
   askReducer,
   askStatus,
-  choiceLocked,
   contextShown,
   emptyAsk,
   hasResponse,
@@ -428,19 +427,6 @@ describe("the status line while an answer is on its way", () => {
     expect(statusOf(streaming("Hi"))).toBeNull();
     expect(statusOf(done(""))).toBeNull();
     expect(askStatus({ state: emptyAsk })).toBeNull();
-  });
-});
-
-describe("the model choice", () => {
-  test("can change only before the first question; a new chat frees it again", () => {
-    expect(choiceLocked({ state: emptyAsk })).toBe(false);
-    const asked = run({ actions: answered({ text: "Hi" }) });
-    expect(choiceLocked({ state: asked })).toBe(true);
-    const cleared = run({
-      from: asked,
-      actions: [main({ thread: [] })],
-    });
-    expect(choiceLocked({ state: cleared })).toBe(false);
   });
 });
 

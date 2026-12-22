@@ -57,7 +57,7 @@ describe("the chip", () => {
     expect(effortLabel({ effort: "xhigh" })).toBe("Extra");
   });
 
-  test("shows an open chat's model and effort over the saved ones, which a later save does not change", () => {
+  test("shows an open chat's own model with the saved effort, which its next question uses", () => {
     const chat: AiChoice = { model: "claude-opus-5-6", effort: "high" };
     const loaded: PickerState = {
       kind: "loaded",
@@ -67,7 +67,7 @@ describe("the chip", () => {
 
     expect(
       shownChoice({ state: loaded, use: "ask", chatChoice: chat }),
-    ).toEqual(chat);
+    ).toEqual({ model: "claude-opus-5-6", effort: free.ask.effort });
     expect(
       shownChoice({ state: loaded, use: "ask", chatChoice: undefined }),
     ).toEqual(free.ask);

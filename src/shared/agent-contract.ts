@@ -195,7 +195,8 @@ export type AgentFailureCode =
   | "signed_out"
   | "rejected"
   | "network"
-  | "bad_response";
+  | "bad_response"
+  | "cut_off";
 
 export type AgentFailure = { code: AgentFailureCode; message: string };
 

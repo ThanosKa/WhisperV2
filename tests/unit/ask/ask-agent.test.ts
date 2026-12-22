@@ -646,12 +646,31 @@ describe("a failed answer", () => {
         error: message,
       });
       expect(ask.lastState().showTextInput).toBe(true);
-      expect(storedChat().at(-1)).toEqual({
+      const kept = {
         role: "assistant",
         content: [{ type: "text", text: "So far" }],
-      });
+      };
+      if (code === "refusal") expect(storedChat()).not.toContainEqual(kept);
+      else expect(storedChat().at(-1)).toEqual(kept);
     },
   );
+
+  test("an answer cut off at its length limit keeps its text in the chat and says it stopped early", async () => {
+    const content = [{ type: "text", text: "The first half" }];
+    ask.answerWith([
+      textEvent("The first half"),
+      doneEvent({ assistantContent: content, stopReason: "max_tokens" }),
+    ]);
+
+    await expect(typeInAsk("Hi")).resolves.toMatchObject({ success: false });
+
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "failed",
+      text: "The first half",
+      code: "cut_off",
+    });
+    expect(storedChat().at(-1)).toEqual({ role: "assistant", content });
+  });
 
   test("a stream that breaks off is a network failure", async () => {
     ask.server.answerAgentWith({ chunks: [textEvent("Hel")], end: "break" });

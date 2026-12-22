@@ -141,8 +141,8 @@ describe("an Ask chat", () => {
     await typeInAsk("Two");
 
     expect(ask.sent().map(({ model, effort }) => ({ model, effort }))).toEqual([
-      { model: "claude-opus-5-5", effort: "medium" },
-      { model: "claude-opus-5-5", effort: "medium" },
+      { model: "claude-opus-5-6", effort: "medium" },
+      { model: "claude-opus-5-6", effort: "medium" },
     ]);
     expect(
       ask.server.requests.filter((r) => r === "GET /api/settings/ai"),
@@ -158,7 +158,7 @@ describe("an Ask chat", () => {
     await typeInAsk("Two");
 
     expect(ask.lastState().chat?.ai).toEqual({
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       effort: "medium",
     });
 
@@ -405,7 +405,7 @@ describe("compaction", () => {
 
   test.each([
     { model: "claude-haiku-5-5" as const, compacts: true },
-    { model: "claude-opus-5-5" as const, compacts: false },
+    { model: "claude-opus-5-6" as const, compacts: false },
   ])(
     "a chat of about 100K inferred tokens on $model compacts: $compacts",
     async ({ model, compacts }) => {
@@ -946,7 +946,7 @@ describe("the AI settings", () => {
   test("are read once and kept, and a save keeps what the server answers", async () => {
     await expect(ask.aiSettings.get()).resolves.toMatchObject({
       kind: "loaded",
-      settings: { ask: { model: "claude-opus-5-5" } },
+      settings: { ask: { model: "claude-opus-5-6" } },
     });
     await ask.aiSettings.get();
     expect(
@@ -955,12 +955,12 @@ describe("the AI settings", () => {
 
     await expect(
       ask.aiSettings.set({
-        ask: { model: "claude-sonnet-5-5", effort: "high" },
+        ask: { model: "claude-sonnet-5-6", effort: "high" },
         listen: { model: "claude-haiku-5-5", effort: "low" },
       }),
     ).resolves.toMatchObject({
       kind: "loaded",
-      settings: { ask: { model: "claude-sonnet-5-5", effort: "high" } },
+      settings: { ask: { model: "claude-sonnet-5-6", effort: "high" } },
     });
     await expect(ask.aiSettings.get()).resolves.toMatchObject({
       settings: { listen: { model: "claude-haiku-5-5", effort: "low" } },
@@ -1008,7 +1008,7 @@ describe("the AI settings", () => {
 
     await expect(
       ask.aiSettings.set({
-        ask: { model: "claude-opus-5-5", effort: "high" },
+        ask: { model: "claude-opus-5-6", effort: "high" },
         listen: { model: "claude-haiku-5-5", effort: "low" },
       }),
     ).resolves.toEqual({
@@ -1127,8 +1127,8 @@ describe("a change of account or plan", () => {
     await typeInAsk("Three");
 
     expect(ask.sent().map(({ model }) => model)).toEqual([
-      "claude-opus-5-5",
-      "claude-opus-5-5",
+      "claude-opus-5-6",
+      "claude-opus-5-6",
       "claude-haiku-5-5",
     ]);
     expect(ask.lastSent().messages).toHaveLength(1);
@@ -1143,7 +1143,7 @@ describe("a change of account or plan", () => {
   test("a question asked while a model choice is still saving waits for the save", async () => {
     await ask.aiSettings.get();
     const saving = ask.aiSettings.set({
-      ask: { model: "claude-sonnet-5-5", effort: "high" },
+      ask: { model: "claude-sonnet-5-6", effort: "high" },
       listen: { model: "claude-haiku-5-5", effort: "low" },
     });
 
@@ -1151,7 +1151,7 @@ describe("a change of account or plan", () => {
 
     await expect(saving).resolves.toMatchObject({ kind: "loaded" });
     expect(ask.firstSent()).toMatchObject({
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       effort: "high",
     });
   });

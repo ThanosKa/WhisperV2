@@ -136,7 +136,7 @@ describe("registerSettingsIpc", () => {
     });
 
     const change = {
-      ask: { model: "claude-sonnet-5-5", effort: "high" },
+      ask: { model: "claude-sonnet-5-6", effort: "high" },
       listen: { model: "claude-haiku-5-5", effort: "low" },
     };
     await expect(invoke("settings:set-ai", change)).resolves.toEqual({

@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const AI_MODEL_IDS = [
   "claude-fable-5-2",
-  "claude-opus-5-5",
-  "claude-sonnet-5-5",
+  "claude-opus-5-6",
+  "claude-sonnet-5-6",
   "claude-haiku-5-5",
 ] as const;
 export type AiModelId = (typeof AI_MODEL_IDS)[number];
@@ -13,12 +13,12 @@ export const AI_MODELS = {
     label: "Fable 5.2",
     description: "The most capable model, for the hardest questions.",
   },
-  "claude-opus-5-5": {
-    label: "Opus 5.5",
+  "claude-opus-5-6": {
+    label: "Opus 5.6",
     description: "Deep reasoning for complex questions and long calls.",
   },
-  "claude-sonnet-5-5": {
-    label: "Sonnet 5.5",
+  "claude-sonnet-5-6": {
+    label: "Sonnet 5.6",
     description: "Strong answers at a balanced speed and cost.",
   },
   "claude-haiku-5-5": {

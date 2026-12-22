@@ -13,9 +13,9 @@ import {
 } from "@/renderer/shared/ai-picker-state";
 
 const free: AiSettings = {
-  ask: { model: "claude-sonnet-5-5", effort: "medium" },
+  ask: { model: "claude-sonnet-5-6", effort: "medium" },
   listen: { model: "claude-haiku-5-5", effort: "low" },
-  allowedModels: ["claude-sonnet-5-5", "claude-haiku-5-5"],
+  allowedModels: ["claude-sonnet-5-6", "claude-haiku-5-5"],
 };
 
 describe("the model list", () => {
@@ -27,8 +27,8 @@ describe("the model list", () => {
       })),
     ).toEqual([
       { label: "Fable 5.2", locked: true },
-      { label: "Opus 5.5", locked: true },
-      { label: "Sonnet 5.5", locked: false },
+      { label: "Opus 5.6", locked: true },
+      { label: "Sonnet 5.6", locked: false },
       { label: "Haiku 5.5", locked: false },
     ]);
   });
@@ -53,14 +53,14 @@ describe("the effort list", () => {
 
 describe("the chip", () => {
   test("names the model and the effort without the Recommended note", () => {
-    expect(choiceLabel({ choice: free.ask })).toBe("Sonnet 5.5 · Medium");
+    expect(choiceLabel({ choice: free.ask })).toBe("Sonnet 5.6 · Medium");
     expect(
-      choiceLabel({ choice: { model: "claude-opus-5-5", effort: "xhigh" } }),
-    ).toBe("Opus 5.5 · Extra");
+      choiceLabel({ choice: { model: "claude-opus-5-6", effort: "xhigh" } }),
+    ).toBe("Opus 5.6 · Extra");
   });
 
   test("shows an open chat's model and effort over the saved ones, which a later save does not change", () => {
-    const chat: AiChoice = { model: "claude-opus-5-5", effort: "high" };
+    const chat: AiChoice = { model: "claude-opus-5-6", effort: "high" };
     const loaded: PickerState = {
       kind: "loaded",
       settings: free,
@@ -93,25 +93,25 @@ describe("picking a model or an effort", () => {
     ).toEqual({
       kind: "save",
       change: {
-        ask: { model: "claude-sonnet-5-5", effort: "high" },
+        ask: { model: "claude-sonnet-5-6", effort: "high" },
         listen: free.listen,
       },
       settings: {
         ...free,
-        ask: { model: "claude-sonnet-5-5", effort: "high" },
+        ask: { model: "claude-sonnet-5-6", effort: "high" },
       },
     });
 
     const listen = pickChoice({
       settings: free,
       use: "listen",
-      choice: { model: "claude-sonnet-5-5" },
+      choice: { model: "claude-sonnet-5-6" },
     });
     expect(listen).toMatchObject({
       kind: "save",
       change: {
         ask: free.ask,
-        listen: { model: "claude-sonnet-5-5", effort: "low" },
+        listen: { model: "claude-sonnet-5-6", effort: "low" },
       },
     });
   });
@@ -121,7 +121,7 @@ describe("picking a model or an effort", () => {
       pickChoice({
         settings: free,
         use: "ask",
-        choice: { model: "claude-opus-5-5" },
+        choice: { model: "claude-opus-5-6" },
       }),
     ).toEqual({ kind: "locked" });
   });
@@ -171,8 +171,8 @@ describe("the saved and loaded choice", () => {
 describe("settings that main reads again", () => {
   const pro: AiSettings = {
     ...free,
-    ask: { model: "claude-opus-5-5", effort: "high" },
-    allowedModels: ["claude-opus-5-5", ...free.allowedModels],
+    ask: { model: "claude-opus-5-6", effort: "high" },
+    allowedModels: ["claude-opus-5-6", ...free.allowedModels],
   };
 
   test("replace what a loading or loaded picker shows", () => {

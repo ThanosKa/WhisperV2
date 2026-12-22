@@ -704,7 +704,7 @@ describe("the Context ring", () => {
   const shown = (contextUsed: number) =>
     contextShown({
       chat: {
-        ai: { model: "claude-opus-5-5", effort: "high" },
+        ai: { model: "claude-opus-5-6", effort: "high" },
         context: { tokens: Math.round(contextUsed * LIMIT), limit: LIMIT },
       },
     });
@@ -743,7 +743,7 @@ describe("the Context ring", () => {
 
   test("shows the chat main sends, and none after a new chat", () => {
     const chat: AskChat = {
-      ai: { model: "claude-opus-5-5", effort: "high" },
+      ai: { model: "claude-opus-5-6", effort: "high" },
       context: { tokens: 60_000, limit: 150_000 },
     };
     const open = run({ actions: [main({ thread: [], chat })] });

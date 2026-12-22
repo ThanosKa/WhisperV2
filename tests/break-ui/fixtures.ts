@@ -27,12 +27,12 @@ export const dataSetOf = (value: string | null): DataSet =>
 const ALL_MODELS: AiSettingsResult = {
   kind: "loaded",
   settings: {
-    ask: { model: "claude-sonnet-5-5", effort: "medium" },
+    ask: { model: "claude-sonnet-5-6", effort: "medium" },
     listen: { model: "claude-haiku-5-5", effort: "low" },
     allowedModels: [
       "claude-fable-5-2",
-      "claude-opus-5-5",
-      "claude-sonnet-5-5",
+      "claude-opus-5-6",
+      "claude-sonnet-5-6",
       "claude-haiku-5-5",
     ],
   },
@@ -41,9 +41,9 @@ const ALL_MODELS: AiSettingsResult = {
 const FREE_PLAN_MODELS: AiSettingsResult = {
   kind: "loaded",
   settings: {
-    ask: { model: "claude-sonnet-5-5", effort: "max" },
+    ask: { model: "claude-sonnet-5-6", effort: "max" },
     listen: { model: "claude-haiku-5-5", effort: "xhigh" },
-    allowedModels: ["claude-sonnet-5-5", "claude-haiku-5-5"],
+    allowedModels: ["claude-sonnet-5-6", "claude-haiku-5-5"],
   },
 };
 
@@ -239,7 +239,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
       thread: DEMO_THREAD,
       showTextInput: true,
       chat: {
-        ai: { model: "claude-sonnet-5-5", effort: "medium" },
+        ai: { model: "claude-sonnet-5-6", effort: "medium" },
         context: { tokens: 18_400, limit: 150_000 },
       },
     },

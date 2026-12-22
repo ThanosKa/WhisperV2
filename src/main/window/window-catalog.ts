@@ -67,7 +67,7 @@ export const WINDOW_CATALOG: Record<WindowName, WindowSpec> = {
     entry: "settings",
     parent: null,
     devTools: true,
-    options: { ...FEATURE, width: 240, height: 400 },
+    options: { ...FEATURE, width: 340, height: 440 },
   },
   plan: {
     entry: "plan",

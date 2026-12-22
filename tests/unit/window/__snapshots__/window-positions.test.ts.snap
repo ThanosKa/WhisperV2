@@ -7,21 +7,21 @@ exports[`window positions, sizes, show order and animation timing > Ask alone, t
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "hidden {"x":0,"y":0,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "askStays": {
     "ask": "shown {"x":586,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "hidden {"x":178,"y":101,"width":400,"height":250} opacity=0",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "both": {
     "ask": "shown {"x":586,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":178,"y":101,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
 }
 `;
@@ -151,7 +151,7 @@ exports[`window positions, sizes, show order and animation timing > Listen and A
   "header": "shown {"x":200,"y":900,"width":353,"height":47} opacity=1",
   "listen": "shown {"x":8,"y":642,"width":400,"height":250} opacity=1",
   "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-  "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+  "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
 }
 `;
 
@@ -216,28 +216,28 @@ exports[`window positions, sizes, show order and animation timing > Listen grows
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":178,"y":101,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "450": {
     "ask": "shown {"x":586,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":178,"y":101,"width":400,"height":450} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "900": {
     "ask": "shown {"x":586,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":178,"y":101,"width":400,"height":860} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "nearBottom": {
     "ask": "shown {"x":602,"y":392,"width":750,"height":300} opacity=1",
     "header": "shown {"x":800,"y":700,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":194,"y":212,"width":400,"height":480} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
 }
 `;
@@ -356,14 +356,14 @@ exports[`window positions, sizes, show order and animation timing > Screenshot o
 
 exports[`window positions, sizes, show order and animation timing > Settings shows at once under the header and hides 200 ms later 1`] = `
 {
-  "beforeHide": "shown {"x":997,"y":98,"width":240,"height":400} opacity=1",
-  "end": "shown {"x":997,"y":98,"width":240,"height":400} opacity=1",
+  "beforeHide": "shown {"x":897,"y":98,"width":340,"height":440} opacity=1",
+  "end": "shown {"x":897,"y":98,"width":340,"height":440} opacity=1",
 }
 `;
 
 exports[`window positions, sizes, show order and animation timing > Settings shows at once under the header and hides 200 ms later 2`] = `
 [
-  "0ms settings.setBounds({"x":997,"y":98})",
+  "0ms settings.setBounds({"x":897,"y":98})",
   "0ms settings.setOpacity(0)",
   "0ms settings.show()",
   "0ms settings.setAlwaysOnTop(true)",
@@ -388,11 +388,11 @@ exports[`window positions, sizes, show order and animation timing > Settings sho
   "144ms settings.setOpacity(0.999936)",
   "152ms settings.setOpacity(1)",
   "200ms settings.moveTop()",
-  "200ms settings.setBounds({"x":997,"y":98})",
+  "200ms settings.setBounds({"x":897,"y":98})",
   "200ms settings.show()",
   "200ms settings.setAlwaysOnTop(true)",
   "200ms settings.moveTop()",
-  "200ms settings.setBounds({"x":997,"y":98})",
+  "200ms settings.setBounds({"x":897,"y":98})",
   "200ms settings.show()",
   "200ms settings.setAlwaysOnTop(true)",
   "200ms settings.moveTop()",
@@ -425,14 +425,14 @@ exports[`window positions, sizes, show order and animation timing > Show / Hide 
     "header": "hidden {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "hidden {"x":178,"y":101,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":997,"y":98,"width":240,"height":400} opacity=0",
+    "settings": "hidden {"x":897,"y":98,"width":340,"height":440} opacity=0",
   },
   "shown": {
     "ask": "shown {"x":586,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":178,"y":101,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "shown {"x":997,"y":98,"width":240,"height":400} opacity=0",
+    "settings": "shown {"x":897,"y":98,"width":340,"height":440} opacity=0",
   },
 }
 `;
@@ -560,7 +560,7 @@ exports[`window positions, sizes, show order and animation timing > each window 
   {
     "frame": false,
     "hasShadow": false,
-    "height": 400,
+    "height": 440,
     "hiddenInMissionControl": true,
     "parent": null,
     "resizable": false,
@@ -574,7 +574,7 @@ exports[`window positions, sizes, show order and animation timing > each window 
       "nodeIntegration": false,
       "preload": "preload.js",
     },
-    "width": 240,
+    "width": 340,
   },
   {
     "frame": false,
@@ -648,7 +648,7 @@ exports[`window positions, sizes, show order and animation timing > each window 
   "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
   "recovery-toast": "hidden {"x":0,"y":0,"width":270,"height":125} opacity=1",
   "screenshot": "hidden {"x":0,"y":0,"width":400,"height":300} opacity=1",
-  "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+  "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
 }
 `;
 
@@ -659,28 +659,28 @@ exports[`window positions, sizes, show order and animation timing > edge snaps m
     "header": "shown {"x":1567,"y":1033,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":754,"y":775,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "left": {
     "ask": "shown {"x":416,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":0,"y":46,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":8,"y":101,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "right": {
     "ask": "shown {"x":1162,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":1567,"y":46,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":754,"y":101,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "up": {
     "ask": "shown {"x":1162,"y":80,"width":750,"height":300} opacity=1",
     "header": "shown {"x":1567,"y":25,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":754,"y":80,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
 }
 `;
@@ -733,7 +733,7 @@ exports[`window positions, sizes, show order and animation timing > moving to a 
     "header": "shown {"x":784,"y":-1059,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":178,"y":-1004,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
 }
 `;
@@ -907,7 +907,7 @@ exports[`window positions, sizes, show order and animation timing > moving to an
     "header": "shown {"x":2443,"y":14,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":1928,"y":69,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
 }
 `;
@@ -999,14 +999,14 @@ exports[`window positions, sizes, show order and animation timing > on a short s
     "header": "shown {"x":2847,"y":600,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":2034,"y":342,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
   "nearTop": {
     "ask": "shown {"x":2336,"y":155,"width":750,"height":300} opacity=1",
     "header": "shown {"x":1950,"y":100,"width":353,"height":47} opacity=1",
     "listen": "shown {"x":1928,"y":155,"width":400,"height":250} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-    "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+    "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
 }
 `;
@@ -1025,7 +1025,7 @@ exports[`window positions, sizes, show order and animation timing > removing the
   "header": "shown {"x":785,"y":46,"width":353,"height":47} opacity=1",
   "listen": "shown {"x":179,"y":101,"width":400,"height":250} opacity=1",
   "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
-  "settings": "hidden {"x":0,"y":0,"width":240,"height":400} opacity=1",
+  "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
 }
 `;
 

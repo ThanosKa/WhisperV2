@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import type { UserState } from "@/shared/ipc-types";
 import {
-  accountLabel,
   accountOf,
+  accountSummary,
   nextUpdateStatus,
   type UpdateEvent,
   type UpdateStatus,
@@ -20,40 +20,32 @@ const userState = ({
   currentUser: isLoggedIn ? { uid: "u1", email, plan: null } : null,
 });
 
-describe("accountLabel", () => {
-  test("shows the email of a signed-in user", () => {
+describe("accountSummary", () => {
+  test("shows the email and the plan of a signed-in user", () => {
     expect(
-      accountLabel({
-        account: accountOf({
-          userState: userState({ isLoggedIn: true, email: "ada@example.com" }),
-        }),
+      accountSummary({
+        account: {
+          kind: "signed-in",
+          email: "ada@example.com",
+          plan: madeUpPlan({ name: "pro_plus" }),
+        },
       }),
-    ).toBe("Account: ada@example.com");
+    ).toEqual({ title: "ada@example.com", detail: "Pro Plus" });
   });
 
-  test("says Logged In when the signed-in user has no email", () => {
-    expect(
-      accountLabel({
-        account: accountOf({
-          userState: userState({ isLoggedIn: true, email: null }),
-        }),
-      }),
-    ).toBe("Account: Logged In");
-    expect(
-      accountLabel({
-        account: accountOf({
-          userState: userState({ isLoggedIn: true, email: "" }),
-        }),
-      }),
-    ).toBe("Account: Logged In");
+  test("says Logged in when the signed-in user has no email", () => {
+    for (const email of [undefined, ""]) {
+      expect(
+        accountSummary({ account: { kind: "signed-in", email, plan: null } }),
+      ).toEqual({ title: "Logged in", detail: null });
+    }
   });
 
-  test("says Not Logged In when nobody is signed in", () => {
-    expect(
-      accountLabel({
-        account: accountOf({ userState: userState({ isLoggedIn: false }) }),
-      }),
-    ).toBe("Account: Not Logged In");
+  test("says Not logged in when nobody is signed in", () => {
+    expect(accountSummary({ account: { kind: "signed-out" } })).toEqual({
+      title: "Not logged in",
+      detail: null,
+    });
   });
 });
 

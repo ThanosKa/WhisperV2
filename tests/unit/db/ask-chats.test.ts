@@ -139,6 +139,19 @@ describe("an Ask chat", () => {
     expect(chats.messages(chatId)).toEqual([]);
   });
 
+  test("a question keeps the effort it was asked with, and an unknown one is dropped", () => {
+    const chat = start();
+    const harder: AskChatMessage = { ...question, effort: "high" };
+    chats.append({ chatId: chat.id, message: question });
+    chats.append({ chatId: chat.id, message: harder });
+    expect(chats.messages(chat.id)).toEqual([question, harder]);
+
+    db.prepare(
+      "INSERT INTO ask_chat_messages (chat_id, seq, role, content_json, effort, created_at) VALUES (?, 3, 'user', ?, 'endless', 1)",
+    ).run(chat.id, JSON.stringify(question.content));
+    expect(chats.messages(chat.id)).toEqual([question, harder, question]);
+  });
+
   test("sends from the latest compaction on, and keeps the whole log", () => {
     const chat = start();
     const compaction: AskChatMessage = {

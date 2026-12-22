@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { COMPACT_AT_TOKENS } from "@/main/ask/ask-loop";
-import type { AgentErrorCode } from "@/shared/agent-contract";
+import type { AgentErrorCode, Effort } from "@/shared/agent-contract";
 import { AskChatIdSchema } from "@/main/db/ask-chats";
 import {
   COMPACTION_BLOCK,
@@ -132,7 +132,7 @@ describe("an Ask chat", () => {
     ]);
   });
 
-  test("keeps the model and effort it started with, and reads the settings once", async () => {
+  test("keeps the model it started with, and reads the settings once", async () => {
     await typeInAsk("One");
     ask.server.aiSettings = {
       ...ask.server.aiSettings,
@@ -147,6 +147,37 @@ describe("an Ask chat", () => {
     expect(
       ask.server.requests.filter((r) => r === "GET /api/settings/ai"),
     ).toHaveLength(1);
+  });
+
+  test("a new effort goes with the next question, stays on it in later requests, and the chat's first effort never changes", async () => {
+    const chooseEffort = (effort: Effort) =>
+      ask.aiSettings.set({
+        ask: { model: "claude-opus-5-6", effort },
+        listen: { model: "claude-haiku-5-5", effort: "low" },
+      });
+    await typeInAsk("One");
+    await chooseEffort("high");
+    await typeInAsk("Two");
+    await typeInAsk("Three");
+    await chooseEffort("medium");
+    await typeInAsk("Four");
+
+    expect(ask.sent().map(({ effort }) => effort)).toEqual([
+      "medium",
+      "medium",
+      "medium",
+      "medium",
+    ]);
+    expect(
+      ask
+        .lastSent()
+        .messages.filter(({ role }) => role === "user")
+        .map((message) => ("effort" in message ? message.effort : null)),
+    ).toEqual([null, "high", null, "medium"]);
+    expect(ask.lastState().chat?.ai).toEqual({
+      model: "claude-opus-5-6",
+      effort: "medium",
+    });
   });
 
   test("Ask shows the chat's own model and effort, and none once a new chat starts", async () => {
@@ -497,6 +528,25 @@ describe("compaction", () => {
     await typeInAsk("Και σύντομα;");
 
     expect(ask.sent()[1]).toMatchObject({ compact: true });
+  });
+
+  test("an effort changed before a compaction is said again on the next question", async () => {
+    ask.answerWith(answer("Earlier answer."));
+    await typeInAsk("Earlier question");
+    await ask.aiSettings.set({
+      ask: { model: "claude-opus-5-6", effort: "high" },
+      listen: { model: "claude-haiku-5-5", effort: "low" },
+    });
+    ask.answerWith([errorEvent("context_full")]);
+    ask.answerWith(compacted());
+    ask.answerWith(answer("It fits now."));
+
+    await typeInAsk("One more?");
+
+    const [, full, , retry] = ask.sent();
+    expect(full?.messages.at(-1)).toMatchObject({ effort: "high" });
+    expect(retry?.messages).toHaveLength(2);
+    expect(retry?.messages.at(-1)).toMatchObject({ effort: "high" });
   });
 
   test("context_full from the server compacts the chat once and asks the question again", async () => {

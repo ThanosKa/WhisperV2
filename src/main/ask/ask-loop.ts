@@ -7,9 +7,11 @@ import {
   type AgentContentBlock,
   type AgentFailure,
   type AgentMessage,
+  type AgentQuestion,
   type AgentRequest,
   type AiChoice,
   type ConversationToolCall,
+  type Effort,
 } from "@/shared/agent-contract";
 import {
   CitationSchema,
@@ -50,6 +52,21 @@ export const contextSize = ({
   tokens: inferredTokens(messages),
   limit: compactionThreshold(ai),
 });
+
+export function effortInForce({
+  ai,
+  messages,
+}: {
+  ai: AiChoice;
+  messages: AgentMessage[];
+}): Effort {
+  const changes = messages.flatMap((message) =>
+    message.role === "user" && message.effort !== undefined
+      ? [message.effort]
+      : [],
+  );
+  return changes.at(-1) ?? ai.effort;
+}
 
 const SUMMARIZING: AskActivity = { kind: "summarizing" };
 
@@ -98,7 +115,7 @@ function addCitations({
 
 export type AskLoopChat = {
   readonly id: AskChatId;
-  readonly ai: AiChoice;
+  ai: AiChoice;
   readonly presetId: string;
   readonly role: string | null;
   readonly tools: ConversationTools;
@@ -231,15 +248,36 @@ export function createAskLoop({
     });
   }
 
+  function appendQuestion({
+    chat,
+    question,
+    effort,
+  }: {
+    chat: AskLoopChat;
+    question: AgentQuestion;
+    effort: Effort;
+  }) {
+    const earlier = askChats.toSend(chat.id);
+    if (earlier.length === 0) chat.ai = { ...chat.ai, effort };
+    const changed =
+      effort !== effortInForce({ ai: chat.ai, messages: earlier });
+    askChats.append({
+      chatId: chat.id,
+      message: changed ? { ...question, effort } : question,
+    });
+  }
+
   async function answer({
     chat,
+    effort,
     composeQuestion,
     signal,
     onProgress,
     onSummarized,
   }: {
     chat: AskLoopChat;
-    composeQuestion: () => AgentMessage;
+    effort: Effort;
+    composeQuestion: () => AgentQuestion;
     signal: AbortSignal;
     onProgress: (soFar: AnswerSoFar) => void;
     onSummarized: () => void;
@@ -269,7 +307,7 @@ export function createAskLoop({
     }
 
     const question = composeQuestion();
-    askChats.append({ chatId: chat.id, message: question });
+    appendQuestion({ chat, question, effort });
 
     const soFar: Omit<AnswerSoFar, "thinkingMs"> = {
       text: "",
@@ -383,7 +421,7 @@ export function createAskLoop({
               return failed(result.failure);
             case "compacted":
               onSummarized();
-              askChats.append({ chatId: chat.id, message: question });
+              appendQuestion({ chat, question, effort });
               log.info({ chatId: chat.id }, "Ask retried after compaction");
               break;
             default: {

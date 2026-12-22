@@ -257,6 +257,3 @@ export function contextShown({ chat }: { chat: AskChat }): ContextShown {
     nearFull: used >= NEAR_FULL,
   };
 }
-
-export const choiceLocked = ({ state }: { state: AskView }): boolean =>
-  state.turns.length > 0;

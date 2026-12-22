@@ -20,7 +20,6 @@ import { AskHeader } from "./ask-header";
 import {
   askReducer,
   askStatus,
-  choiceLocked,
   contextShown,
   emptyAsk,
   hasResponse,
@@ -90,7 +89,6 @@ export function AskWindow() {
   const menuOpen = useRef(false);
 
   const status = askStatus({ state });
-  const locked = choiceLocked({ state });
   const showsResponse = hasResponse({ state });
 
   const adjustHeight = () => {
@@ -383,8 +381,11 @@ export function AskWindow() {
                 <AiChoiceMenu
                   picker={picker}
                   use="ask"
-                  chatChoice={state.chat?.ai}
-                  locked={locked}
+                  chat={
+                    state.chat
+                      ? { ai: state.chat.ai, startNew: newChat }
+                      : undefined
+                  }
                   onOpenChange={onMenuOpenChange}
                 />
                 <Button

@@ -8,7 +8,8 @@ import type { Windows } from "@/main/window/window-manager";
 import {
   PROMPT_VERSION_OF,
   type AgentFailure,
-  type AgentMessage,
+  type AgentQuestion,
+  type Effort,
 } from "@/shared/agent-contract";
 import type { AskChat, AskState } from "@/shared/ask-thread";
 import type { Outcome } from "@/shared/ipc-types";
@@ -16,6 +17,7 @@ import type { SessionId } from "@/shared/session-id";
 import {
   contextSize,
   createAskLoop,
+  effortInForce,
   type AnswerSoFar,
   type AskLoopChat,
   type AskLoopEnd,
@@ -120,7 +122,7 @@ function questionMessage({
   question: string;
   transcript: string[];
   screenshot: string | null;
-}): AgentMessage {
+}): AgentQuestion {
   const image =
     screenshot === null
       ? []
@@ -168,8 +170,14 @@ export function createAskService({
     windows.send({ window: "ask", channel: "ask:state-update", args: [panel] });
   }
 
+  const chatEffort = (chat: AskLoopChat): Effort =>
+    effortInForce({
+      ai: chat.ai,
+      messages: repositories.askChats.toSend(chat.id),
+    });
+
   const shownChat = (chat: AskLoopChat): AskChat => ({
-    ai: chat.ai,
+    ai: { model: chat.ai.model, effort: chatEffort(chat) },
     context: contextSize({
       ai: chat.ai,
       messages: repositories.askChats.toSend(chat.id),
@@ -344,6 +352,12 @@ export function createAskService({
       update({ kind: "chat", chat: shownChat(open) });
     }
     const chat = open;
+    const settings = await aiSettings.get();
+    if (signal.aborted) return { kind: "cancelled" };
+    const effort =
+      settings.kind === "loaded"
+        ? settings.settings.ask.effort
+        : chatEffort(chat);
 
     repositories.conversations.record.askTurn({
       sessionId: chat.sessionId,
@@ -369,6 +383,7 @@ export function createAskService({
 
     const end = await loop.answer({
       chat,
+      effort,
       signal,
       composeQuestion: () => {
         const transcript = routed.useConversationContext

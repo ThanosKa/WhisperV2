@@ -8,7 +8,7 @@ import {
   type ListenAsk,
 } from "@/main/agent/listen-agent";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
-import { answer } from "@/tests/support/agent-events";
+import { answer, doneEvent } from "@/tests/support/agent-events";
 import {
   CLIENT_VERSIONS,
   createFakeWhisperApp,
@@ -74,6 +74,27 @@ test("a summary sends the Personalization when there is one and leaves it out wh
   const [withIt, without] = whisperApp.agentRequests();
   expect(withIt?.personalization).toBe("We sell DeskVault.");
   expect(without).not.toHaveProperty("personalization");
+});
+
+test("an answer cut off at its length limit fails instead of passing as whole", async () => {
+  const { whisperApp, agent } = listenAgentOn();
+  whisperApp.answerAgentWith({
+    chunks: [
+      doneEvent({
+        assistantContent: [{ type: "text", text: '{"tldr":"Half' }],
+        stopReason: "max_tokens",
+      }),
+    ],
+  });
+
+  await expect(
+    agent.answer({
+      kind: "summary",
+      presetId: "comprehensive_summary",
+      personalization: "",
+      transcript: "Me: hello",
+    }),
+  ).resolves.toMatchObject({ kind: "failed", failure: { code: "cut_off" } });
 });
 
 test("an analysis sends the question in its own block after the transcription only when there is one", async () => {

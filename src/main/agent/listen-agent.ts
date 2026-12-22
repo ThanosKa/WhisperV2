@@ -84,6 +84,14 @@ export function createListenAgent({
       });
       switch (result.kind) {
         case "done":
+          if (result.stopReason === "max_tokens")
+            return {
+              kind: "failed",
+              failure: {
+                code: "cut_off",
+                message: "The answer reached its length limit.",
+              },
+            };
           return {
             kind: "answered",
             text: result.assistantContent

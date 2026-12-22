@@ -662,7 +662,7 @@ describe("/api/settings/ai, WhisperAPP src/app/api/settings/ai/route.ts", () => 
 
   test("PUT sends { ask, listen } as JSON and keeps what WhisperAPP answers", async () => {
     const change = {
-      ask: { model: "claude-sonnet-5-5", effort: "high" },
+      ask: { model: "claude-sonnet-5-6", effort: "high" },
       listen: { model: "claude-haiku-5-5", effort: "low" },
     } as const;
 

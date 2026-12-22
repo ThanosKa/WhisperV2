@@ -13,7 +13,7 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   [
     "settings:set-ai",
     {
-      ask: { model: "claude-opus-5-5", effort: "medium" },
+      ask: { model: "claude-opus-5-6", effort: "medium" },
       listen: { model: "claude-haiku-5-5", effort: "low" },
     },
   ],

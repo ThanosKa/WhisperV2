@@ -46,6 +46,10 @@ const ASK_NOTICES = {
   signed_out: { text: "Sign in to use Whisper.", action: "sign_in" },
   rejected: SEND_AGAIN,
   bad_response: SEND_AGAIN,
+  cut_off: {
+    text: "The answer reached its length limit and stopped early. Ask Whisper to continue.",
+    action: null,
+  },
 } as const satisfies Record<AgentFailureCode, FailureNotice>;
 
 export const askFailureNotice = (code: AgentFailureCode): FailureNotice =>
@@ -70,6 +74,7 @@ const LISTEN_NOTICES = {
   network: INSIGHTS_RETRY,
   rejected: INSIGHTS_RETRY,
   bad_response: INSIGHTS_RETRY,
+  cut_off: INSIGHTS_RETRY,
 } as const satisfies Record<AgentFailureCode, FailureNotice>;
 
 export const listenFailureNotice = (code: AgentFailureCode): FailureNotice =>

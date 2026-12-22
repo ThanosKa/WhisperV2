@@ -53,6 +53,11 @@ export const contextSize = ({
 
 const SUMMARIZING: AskActivity = { kind: "summarizing" };
 
+const CUT_OFF: AgentFailure = {
+  code: "cut_off",
+  message: "The answer reached its length limit and stopped early.",
+};
+
 const PAUSED_WITHOUT_PROGRESS: AgentFailure = {
   code: "bad_response",
   message: "The answer paused without going on.",
@@ -350,7 +355,11 @@ export function createAskLoop({
             !compactedForContext &&
             soFar.text === "";
           if (!retryAfterCompaction) {
-            if (!signal.aborted && roundText !== "")
+            const keepsText =
+              !signal.aborted &&
+              result.failure.code !== "refusal" &&
+              roundText !== "";
+            if (keepsText)
               askChats.append({
                 chatId: chat.id,
                 message: {
@@ -425,6 +434,7 @@ export function createAskLoop({
               chatId: chat.id,
               message: { role: "assistant", content: result.assistantContent },
             });
+          if (result.stopReason === "max_tokens") return failed(CUT_OFF);
           if (result.stopReason !== "pause_turn") {
             log.info(
               { chatId: chat.id, stopReason: result.stopReason },

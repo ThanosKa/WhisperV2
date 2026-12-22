@@ -18,6 +18,7 @@ const ALL_CODES: AgentFailureCode[] = [
   "rejected",
   "network",
   "bad_response",
+  "cut_off",
 ];
 
 describe("a failed Ask answer", () => {
@@ -71,6 +72,10 @@ describe("a failed Ask answer", () => {
       text: "Whisper could not get an answer. Send your question again.",
       button: null,
     });
+    expect(shown("cut_off")).toEqual({
+      text: "The answer reached its length limit and stopped early. Ask Whisper to continue.",
+      button: null,
+    });
   });
 
   test("never counts questions left or promises unlimited use", () => {
@@ -106,6 +111,7 @@ describe("a failed Listen insight", () => {
       "network",
       "rejected",
       "bad_response",
+      "cut_off",
     ] as const)
       expect(listenFailureNotice(code)).toEqual({
         text: "Live insights could not update. Whisper tries again as the call goes on.",

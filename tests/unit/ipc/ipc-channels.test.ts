@@ -89,6 +89,7 @@ const invokeCallsFromTheUi: [string, unknown][] = [
 ];
 
 const sendCallsFromTheUi: [string, unknown][] = [
+  ["settings:adjust-window-height", { height: 480 }],
   ["settings:show", undefined],
   ["settings:hide", undefined],
   [

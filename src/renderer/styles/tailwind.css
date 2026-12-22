@@ -8,6 +8,7 @@
  *   transition); every window's <html> carries `.dark`, so they take the preset's dark values.
  * - @whisper/ui/styles/glass.css: the glass of every window's outer shell (`data-glass`).
  * - ./theme.css: Whisper's own values, the few Kosmos has no name for.
+ * ./focus.css then shows the focus ring only to someone moving with the keyboard.
  *
  * Tailwind's own colors, radii, type, shadows, easings and animations are cleared first, so
  * `bg-red-500` from Tailwind's defaults builds nothing; Kosmos then adds its names, and the
@@ -31,6 +32,7 @@
 @import "@whisper/ui/styles/kosmos.css";
 @import "@whisper/ui/styles/glass.css";
 @import "./theme.css";
+@import "./focus.css";
 
 /* Classes are read from the React files and the shared components (@whisper/ui) only, not from the rest of the repo. */
 @source '../**/*.tsx';

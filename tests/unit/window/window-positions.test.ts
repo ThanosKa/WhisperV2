@@ -302,6 +302,31 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect(takeTimeline()).toMatchSnapshot();
   });
 
+  test("a popover brought back while it fades out stays", () => {
+    windowManager.showSettings();
+    vi.advanceTimersByTime(400);
+    windowManager.hidePopoverSoon("settings");
+    vi.advanceTimersByTime(280);
+    windowManager.showSettings();
+    vi.advanceTimersByTime(400);
+    expect(state().settings).toMatch(/^shown .*opacity=1$/);
+
+    windowManager.showPlan();
+    vi.advanceTimersByTime(400);
+    windowManager.hidePopoverSoon("plan");
+    vi.advanceTimersByTime(280);
+    windowManager.keepPopover("plan");
+    vi.advanceTimersByTime(400);
+    expect(state().plan).toMatch(/^shown .*opacity=1$/);
+  });
+
+  test("Settings takes its content's height", () => {
+    windowManager.showSettings();
+    windowManager.fitSettingsHeight({ height: 460 });
+    vi.advanceTimersByTime(400);
+    expect(state().settings).toContain('"height":460');
+  });
+
   test("Plan shows under the header and hides 200 ms later unless cancelled", () => {
     windowManager.dragHeaderTo({ x: 1800, y: 1040 });
     windowManager.showPlan();

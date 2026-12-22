@@ -21,6 +21,7 @@
   --glass-edge: rgb(255 255 255 / 0.14);
   --glass-shadow: 0 20px 50px rgb(0 0 0 / 0.45);
   --glass-opacity: calc(100% - var(--glass-transparency) * 3% / 11);
+  --glass-solid-opacity: calc(100% - var(--glass-transparency) * 1% / 11);
 }
 
 /* The edge is a border, as the shells had, so no window's layout moves. */
@@ -31,6 +32,15 @@
   background-color: color-mix(
     in oklab,
     var(--background) var(--glass-opacity),
+    transparent
+  );
+}
+
+/* Settings: many small labels to read, so the same slider moves it a third as far (95% at 55). */
+[data-glass="solid"] {
+  background-color: color-mix(
+    in oklab,
+    var(--background) var(--glass-solid-opacity),
     transparent
   );
 }
@@ -49,6 +59,8 @@
   box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
-[data-glass] :is([data-slot="button"], [data-slot="switch"]):focus-visible {
+[data-keyboard-focus]
+  [data-glass]
+  :is([data-slot="button"], [data-slot="switch"]):focus-visible {
   box-shadow: 0 0 0 6px var(--background);
 }

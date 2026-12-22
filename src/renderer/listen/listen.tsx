@@ -9,6 +9,11 @@ import {
   SelectValue,
 } from "@whisper/ui/components/select";
 import type { ResolvedPreset } from "@/shared/preset";
+import {
+  AiChoiceMenu,
+  MODEL_MENU_ROOM,
+  useAiPicker,
+} from "@/renderer/shared/ai-picker";
 import { CopyGlyph } from "@/renderer/shared/copy-glyph";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -98,17 +103,28 @@ export function ListenWindow() {
   const followsTranscript = useRef(false);
   const heightThrottled = useRef(false);
 
+  const footer = useRef<HTMLDivElement>(null);
+  const menuOpen = useRef(false);
+  const picker = useAiPicker({ use: "listen" });
   useAudioCapture();
 
   const adjustHeight = () => {
     const bar = topBar.current;
     const content = shownView.current;
-    if (bar === null || content === null) return;
+    const foot = footer.current;
+    if (bar === null || content === null || foot === null) return;
     const height = idealWindowHeight({
       topBarHeight: bar.offsetHeight,
       contentHeight: content.scrollHeight,
+      footerHeight: foot.offsetHeight,
+      menuRoom: menuOpen.current ? MODEL_MENU_ROOM : 0,
     });
     window.api.listen.adjustWindowHeight({ height }).catch(() => undefined);
+  };
+
+  const makeRoomForMenu = (open: boolean) => {
+    menuOpen.current = open;
+    adjustHeight();
   };
 
   const adjustHeightThrottled = () => {
@@ -426,16 +442,27 @@ export function ListenWindow() {
           )}
         </div>
 
-        {showListeningDots && (
-          <div
-            aria-hidden
-            className="absolute right-3 bottom-2 z-10 inline-flex items-center gap-0.75"
-          >
-            <span className={DOT} />
-            <span className={`${DOT} [animation-delay:0.2s]`} />
-            <span className={`${DOT} [animation-delay:0.4s]`} />
-          </div>
-        )}
+        <div
+          ref={footer}
+          className="mt-auto box-border flex h-9 w-full shrink-0 items-center justify-between gap-2 border-t border-border ps-1.5 pe-3"
+        >
+          <AiChoiceMenu
+            picker={picker}
+            use="listen"
+            locked={false}
+            onOpenChange={makeRoomForMenu}
+          />
+          {showListeningDots && (
+            <div
+              aria-hidden
+              className="ms-auto inline-flex items-center gap-0.75"
+            >
+              <span className={DOT} />
+              <span className={`${DOT} [animation-delay:0.2s]`} />
+              <span className={`${DOT} [animation-delay:0.4s]`} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

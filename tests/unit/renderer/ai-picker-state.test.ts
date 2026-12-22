@@ -5,7 +5,7 @@ import {
   applyChanged,
   applyLoaded,
   applySaved,
-  choiceLabel,
+  effortLabel,
   modelOptions,
   pickChoice,
   shownChoice,
@@ -52,11 +52,9 @@ describe("the effort list", () => {
 });
 
 describe("the chip", () => {
-  test("names the model and the effort without the Recommended note", () => {
-    expect(choiceLabel({ choice: free.ask })).toBe("Sonnet 5.6 · Medium");
-    expect(
-      choiceLabel({ choice: { model: "claude-opus-5-6", effort: "xhigh" } }),
-    ).toBe("Opus 5.6 · Extra");
+  test("names the effort without the Recommended note", () => {
+    expect(effortLabel({ effort: "medium" })).toBe("Medium");
+    expect(effortLabel({ effort: "xhigh" })).toBe("Extra");
   });
 
   test("shows an open chat's model and effort over the saved ones, which a later save does not change", () => {

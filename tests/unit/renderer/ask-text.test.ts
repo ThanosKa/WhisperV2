@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   askWindowHeight,
   conversationText,
-  growsWindow,
   messageCopyText,
   screenshotLabel,
   sourceCards,
@@ -81,12 +80,6 @@ describe("the window height", () => {
     expect(askWindowHeight({ contentHeight: 288 })).toBe(298);
     expect(askWindowHeight({ contentHeight: 0 })).toBe(50);
     expect(askWindowHeight({ contentHeight: 900 })).toBe(650);
-  });
-
-  test("grows the window when the content outgrows it, but never shrinks it", () => {
-    expect(growsWindow({ contentHeight: 400, windowHeight: 300 })).toBe(true);
-    expect(growsWindow({ contentHeight: 280, windowHeight: 298 })).toBe(false);
-    expect(growsWindow({ contentHeight: 100, windowHeight: 600 })).toBe(false);
   });
 });
 

@@ -1,11 +1,8 @@
-import {
-  Slider,
-  SliderLabel,
-  SliderValue,
-} from "@whisper/ui/components/slider";
+import { Slider } from "@whisper/ui/components/slider";
 import { useState } from "react";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { TRANSPARENCY } from "@/shared/transparency";
+import { SettingRow } from "./setting-row";
 
 export function TransparencySlider() {
   const [transparency, setTransparency] = useState<number | null>(null);
@@ -30,34 +27,30 @@ export function TransparencySlider() {
       );
   };
 
+  const shown = transparency ?? TRANSPARENCY.default;
   return (
-    <div className="flex flex-col py-2">
-      <Slider
-        value={transparency ?? TRANSPARENCY.default}
-        min={TRANSPARENCY.min}
-        max={TRANSPARENCY.max}
-        step={TRANSPARENCY.step}
-        disabled={transparency === null}
-        onValueChange={change}
-        getAriaValueText={(formatted) => `${formatted}%`}
-        className="gap-0"
-      >
-        <div className="flex items-baseline justify-between">
-          <SliderLabel className="text-caption font-medium text-foreground">
-            Transparency
-          </SliderLabel>
-          <SliderValue className="text-caption text-muted-foreground">
-            {(_, values) => `${values[0]}%`}
-          </SliderValue>
+    <SettingRow title="Transparency">
+      {() => (
+        <div className="flex w-36 shrink-0 items-center gap-2">
+          <Slider
+            aria-label="Transparency"
+            value={shown}
+            min={TRANSPARENCY.min}
+            max={TRANSPARENCY.max}
+            step={TRANSPARENCY.step}
+            disabled={transparency === null}
+            onValueChange={change}
+            getAriaValueText={(formatted) => `${formatted}%`}
+            className="flex-1"
+          />
+          <span
+            aria-hidden
+            className="w-9 text-end text-caption text-muted-foreground tabular-nums"
+          >
+            {shown}%
+          </span>
         </div>
-      </Slider>
-      <div
-        aria-hidden
-        className="flex justify-between text-caption text-muted-foreground"
-      >
-        <span>Solid</span>
-        <span>Clear</span>
-      </div>
-    </div>
+      )}
+    </SettingRow>
   );
 }

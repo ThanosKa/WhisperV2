@@ -2,7 +2,6 @@ import type { AskAnswer, AskChat, AskState } from "@/shared/ask-thread";
 
 export const emptyPanel: AskState = {
   thread: [],
-  showTextInput: true,
   chat: null,
 };
 
@@ -11,8 +10,6 @@ export type PanelChange =
   | { kind: "answered"; turnId: number; answer: AskAnswer }
   | { kind: "stopped"; turnId: number }
   | { kind: "summarized"; turnId: number }
-  | { kind: "input-shown" }
-  | { kind: "input-toggled" }
   | { kind: "chat"; chat: AskChat | null }
   | { kind: "cleared" };
 
@@ -49,17 +46,14 @@ function withTurnAnswer({
   panel,
   turnId,
   answerOf,
-  showTextInput,
 }: {
   panel: AskState;
   turnId: number;
   answerOf: (answer: AskAnswer) => AskAnswer;
-  showTextInput: boolean;
 }): AskState {
   if (!panel.thread.some(({ id }) => id === turnId)) return panel;
   return {
     ...panel,
-    showTextInput,
     thread: panel.thread.map((turn) =>
       turn.id === turnId ? { ...turn, answer: answerOf(turn.answer) } : turn,
     ),
@@ -77,7 +71,6 @@ export function panelAfter({
     case "asked":
       return {
         ...panel,
-        showTextInput: false,
         thread: [
           ...panel.thread,
           {
@@ -93,15 +86,12 @@ export function panelAfter({
         panel,
         turnId: change.turnId,
         answerOf: () => change.answer,
-        showTextInput:
-          change.answer.kind === "failed" ? true : panel.showTextInput,
       });
     case "stopped":
       return withTurnAnswer({
         panel,
         turnId: change.turnId,
         answerOf: stoppedAnswer,
-        showTextInput: panel.showTextInput,
       });
     case "summarized":
       return {
@@ -112,10 +102,6 @@ export function panelAfter({
             : turn,
         ),
       };
-    case "input-shown":
-      return { ...panel, showTextInput: true };
-    case "input-toggled":
-      return { ...panel, showTextInput: !panel.showTextInput };
     case "chat":
       return { ...panel, chat: change.chat };
     case "cleared":
@@ -125,6 +111,11 @@ export function panelAfter({
       return _exhaustive;
     }
   }
+}
+
+export function isAnswering(panel: AskState): boolean {
+  const kind = panel.thread.at(-1)?.answer.kind;
+  return kind === "waiting" || kind === "streaming";
 }
 
 export function showsAnswer(panel: AskState): boolean {

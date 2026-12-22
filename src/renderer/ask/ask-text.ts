@@ -63,7 +63,6 @@ export function screenshotLabel({ timestamp }: { timestamp: number }): string {
 const MIN_WINDOW_HEIGHT = 50;
 const MAX_WINDOW_HEIGHT = 650;
 const BORDER_PADDING = 10;
-const GROW_TOLERANCE = 4;
 
 export function askWindowHeight({
   contentHeight,
@@ -74,16 +73,6 @@ export function askWindowHeight({
     MAX_WINDOW_HEIGHT,
     Math.max(MIN_WINDOW_HEIGHT, contentHeight + BORDER_PADDING),
   );
-}
-
-export function growsWindow({
-  contentHeight,
-  windowHeight,
-}: {
-  contentHeight: number;
-  windowHeight: number;
-}): boolean {
-  return askWindowHeight({ contentHeight }) > windowHeight - GROW_TOLERANCE;
 }
 
 export type SourceCard = {

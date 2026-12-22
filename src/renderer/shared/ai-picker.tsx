@@ -11,21 +11,10 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@whisper/ui/components/dropdown-menu";
-import {
-  RadioCard,
-  RadioCardDescription,
-  RadioCardTitle,
-  RadioGroup,
-} from "@whisper/ui/components/radio-group";
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@whisper/ui/components/segmented-control";
 import { AlertTriangle, ChevronDown, Lock, RotateCw } from "lucide-react";
-import { useState, type SVGProps } from "react";
+import { useState } from "react";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
-import { BusyButton } from "@/renderer/shared/busy-button";
-import { openPricing, openPricingPage } from "@/renderer/shared/external-links";
+import { openPricing } from "@/renderer/shared/external-links";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import {
@@ -41,7 +30,6 @@ import {
   applyChanged,
   applyLoaded,
   applySaved,
-  choiceLabel,
   effortLabel,
   loadingPicker,
   modelOptions,
@@ -50,6 +38,8 @@ import {
   type AiUse,
   type PickerState,
 } from "./ai-picker-state";
+
+export const MODEL_MENU_ROOM = 360;
 
 export type AiPicker = {
   state: PickerState;
@@ -101,47 +91,6 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
   };
 
   return { state, choose, retry };
-}
-
-export function AiChoiceButton({
-  picker,
-  use,
-  chatChoice,
-  open,
-  locked,
-  onToggle,
-}: {
-  picker: AiPicker;
-  use: AiUse;
-  chatChoice?: AiChoice | undefined;
-  open: boolean;
-  locked: boolean;
-  onToggle: () => void;
-}) {
-  const { state } = picker;
-  const choice = shownChoice({ state, use, chatChoice });
-  if (choice === undefined) return null;
-  return (
-    <Button
-      size="sm"
-      variant="secondary"
-      className="relative h-6 max-w-full min-w-0 shrink-0 gap-1 px-2 font-sans text-caption text-muted-foreground transition-[background-color,color] hover:not-data-disabled:text-foreground aria-disabled:cursor-default aria-disabled:opacity-60 data-popup-open:bg-accent data-popup-open:text-foreground"
-      aria-expanded={open}
-      aria-disabled={locked || undefined}
-      data-popup-open={open && !locked ? "" : undefined}
-      title={
-        locked ? "Start a new chat to change the model" : "Model and effort"
-      }
-      onClick={locked ? undefined : onToggle}
-    >
-      {locked && <LockIcon className="size-3" />}
-      <span className="truncate">{choiceLabel({ choice })}</span>
-      {locked && (
-        <span className="sr-only">, start a new chat to change the model</span>
-      )}
-      {!locked && <ChevronDownIcon className="size-3" />}
-    </Button>
-  );
 }
 
 const LOCKED_TITLE = "Start a new chat to change the model";
@@ -309,151 +258,3 @@ const modelOf = (value: string): AiModelId | undefined =>
   AI_MODEL_IDS.find((model) => model === value);
 const effortOf = (value: string): Effort | undefined =>
   EFFORTS.find((effort) => effort === value);
-
-export function AiChoicePanel({
-  picker,
-  use,
-}: {
-  picker: AiPicker;
-  use: AiUse;
-}) {
-  const { state, choose } = picker;
-  if (state.kind === "loading") return null;
-  if (state.kind === "failed")
-    return (
-      <p className="text-caption text-muted-foreground">
-        {askFailureNotice(state.code).text}
-      </p>
-    );
-
-  const current = state.settings[use];
-  const maxWarning = EFFORT_OPTIONS.find(
-    (option) => option.effort === current.effort,
-  )?.warning;
-  const recommended = EFFORT_OPTIONS.find((option) => option.recommended);
-
-  return (
-    <div className="flex flex-col gap-2.5">
-      <RadioGroup
-        aria-label={use === "listen" ? "Listen model" : "Model"}
-        value={current.model}
-        onValueChange={(value) => {
-          const model = modelOf(value);
-          if (model) choose({ model });
-        }}
-        className="grid-cols-1 gap-1.5"
-      >
-        {modelOptions({ settings: state.settings }).map((option) => (
-          <div key={option.model} className="relative flex">
-            <RadioCard
-              value={option.model}
-              disabled={option.locked}
-              className={`flex-1 gap-2 p-2.5 font-sans ${option.locked ? "pb-10" : ""}`}
-            >
-              <RadioCardTitle className="flex items-center gap-1 text-small">
-                {option.locked && <LockIcon className="size-3" />}
-                {option.label}
-              </RadioCardTitle>
-              <RadioCardDescription className="text-caption">
-                {option.description}
-              </RadioCardDescription>
-            </RadioCard>
-            {option.locked && (
-              <BusyButton
-                size="sm"
-                variant="secondary"
-                aria-label={`Upgrade to use ${option.label}`}
-                className="absolute start-2.5 bottom-2.5 h-6 font-sans"
-                action={openPricingPage}
-              >
-                Upgrade
-              </BusyButton>
-            )}
-          </div>
-        ))}
-      </RadioGroup>
-
-      <div className="flex flex-col items-start gap-1.5">
-        <div className="flex items-baseline gap-2">
-          <span
-            id={`${use}-effort-label`}
-            className="text-small text-muted-foreground"
-          >
-            Effort
-          </span>
-          {recommended && (
-            <span
-              id={`${use}-effort-hint`}
-              className="text-caption text-muted-foreground"
-            >
-              {recommended.label} is recommended
-            </span>
-          )}
-        </div>
-        <SegmentedControl
-          size="sm"
-          aria-labelledby={`${use}-effort-label`}
-          aria-describedby={recommended ? `${use}-effort-hint` : undefined}
-          value={current.effort}
-          onValueChange={(value) => {
-            const effort = effortOf(value);
-            if (effort) choose({ effort });
-          }}
-          className="grid w-full grid-cols-3"
-        >
-          {EFFORT_OPTIONS.map((option, index) => (
-            <SegmentedControlItem
-              key={option.effort}
-              value={option.effort}
-              className={index === 1 ? "col-span-2 font-sans" : "font-sans"}
-            >
-              {option.label}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </div>
-      {maxWarning && <p className="text-caption text-warning">{maxWarning}</p>}
-
-      {state.saveFailed && (
-        <p className="text-caption text-destructive">
-          Could not save your choice. Try again.
-        </p>
-      )}
-    </div>
-  );
-}
-
-function LockIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-  );
-}
-
-function ChevronDownIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      {...props}
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}

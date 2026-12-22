@@ -220,6 +220,7 @@ const invoke = {
 };
 
 const send = {
+  "settings:adjust-window-height": { payload: windowHeight },
   "settings:show": { payload: none },
   "settings:hide": { payload: none },
   "screenshot:show": {

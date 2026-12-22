@@ -80,6 +80,15 @@ describe("the desktop glass", () => {
     );
   });
 
+  test("Settings follows the same slider, a third as far", () => {
+    expect(glass.get("glass-solid-opacity")).toBe(
+      "calc(100% - var(--glass-transparency) * 1% / 11)",
+    );
+    expect(withoutComments(read(GLASS_FILE))).toMatch(
+      /\[data-glass="solid"\]\s*\{[^}]*var\(--glass-solid-opacity\)/,
+    );
+  });
+
   test("keeps the blur and the 1px edge on every shell, at every transparency", () => {
     const css = withoutComments(read(GLASS_FILE));
     const shared = /\[data-glass\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";

@@ -181,6 +181,22 @@ export function settingsSpot({
   });
 }
 
+export function settingsFrame({
+  header,
+  settings,
+  screen,
+}: {
+  header: Rectangle;
+  settings: Size;
+  screen: Rectangle;
+}): Rectangle {
+  const size = {
+    width: settings.width,
+    height: Math.min(settings.height, screen.height - 2 * POPOVER_MARGIN),
+  };
+  return { ...settingsSpot({ header, settings: size, screen }), ...size };
+}
+
 export function planSpot({
   header,
   plan,

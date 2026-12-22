@@ -22,6 +22,7 @@ import {
 } from "./ask-loop";
 import {
   emptyPanel,
+  isAnswering,
   panelAfter,
   showsAnswer,
   type PanelChange,
@@ -198,39 +199,32 @@ export function createAskService({
   }
 
   function close(): { success: true } {
-    newChat();
     windows.setVisibility({ window: "ask", visible: false });
     return { success: true };
   }
 
   function toggle() {
-    if (!windows.isVisible({ window: "ask" })) {
-      log.info("Showing hidden Ask window");
-      windows.setVisibility({ window: "ask", visible: true });
-      update({ kind: "input-shown" });
-    } else if (showsAnswer(panel)) {
-      update({ kind: "input-toggled" });
-    } else {
-      windows.setVisibility({ window: "ask", visible: false });
-    }
+    const visible = !windows.isVisible({ window: "ask" });
+    log.info({ visible }, "Ask window toggled");
+    windows.setVisibility({ window: "ask", visible });
   }
 
   async function nextStep(): Promise<void> {
-    if (windows.isVisible({ window: "ask" }) && panel.showTextInput) {
-      await ask({
-        prompt: ASSIST_ME,
-        from: { kind: "shortcut", useScreenCapture },
-      });
+    if (!windows.isVisible({ window: "ask" })) {
+      toggle();
       return;
     }
-    toggle();
+    if (isAnswering(panel)) return;
+    await ask({
+      prompt: ASSIST_ME,
+      from: { kind: "shortcut", useScreenCapture },
+    });
   }
 
   function interruptStream() {
     if (panel.thread.length === 0) return;
     log.info("User interrupted the stream");
     stopLiveAnswer({ reason: "User interrupted" });
-    update({ kind: "input-shown" });
   }
 
   async function openChat({

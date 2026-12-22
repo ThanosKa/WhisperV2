@@ -6,6 +6,7 @@ import {
   displayList,
   dragHeaderTo,
   fitPanelHeight,
+  fitSettingsHeight,
   headerBounds,
   hidePopoverSoon,
   keepPopover,
@@ -47,6 +48,8 @@ export function registerWindowIpc({
     },
     "listen:is-window-visible": () => windows.isVisible({ window: "listen" }),
 
+    "settings:adjust-window-height": ({ height }) =>
+      fitSettingsHeight({ height }),
     "settings:show": () => showSettings(),
     "settings:hide": () => hidePopoverSoon("settings"),
     "plan:set-visible": ({ visible }) =>

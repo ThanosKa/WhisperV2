@@ -157,7 +157,7 @@ function Reasoning({
             </ul>
           ) : (
             <ScrollArea
-              className="max-h-64"
+              className="max-h-64 rounded-none"
               viewportClassName="max-h-64"
               viewportRef={viewportRef}
             >

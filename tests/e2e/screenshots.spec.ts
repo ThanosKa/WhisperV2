@@ -94,9 +94,22 @@ test("Settings window", async ({ electronApp, headerWindow }) => {
   await headerWindow.getByRole("button", { name: "Settings" }).hover();
   const settingsWindow = await findWindow({ electronApp, view: "settings" });
   await expect(
-    settingsWindow.getByText(`Account: ${FAKE_USER.email}`, { exact: true }),
-  ).toBeVisible();
+    settingsWindow.getByRole("switch", { name: "Stealth Mode" }),
+  ).toBeEnabled();
   await expectWindowScreenshot({ page: settingsWindow, name: "settings.png" });
+});
+
+test("Settings window, Account tab", async ({ electronApp, headerWindow }) => {
+  await headerWindow.getByRole("button", { name: "Settings" }).hover();
+  const settingsWindow = await findWindow({ electronApp, view: "settings" });
+  await settingsWindow.getByRole("tab", { name: "Account" }).click();
+  await expect(
+    settingsWindow.getByText(FAKE_USER.email, { exact: true }),
+  ).toBeVisible();
+  await expectWindowScreenshot({
+    page: settingsWindow,
+    name: "settings-account.png",
+  });
 });
 
 test("Plan window", async ({ electronApp, headerWindow }) => {

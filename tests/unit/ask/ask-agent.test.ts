@@ -107,13 +107,13 @@ describe("an Ask chat", () => {
     expect(ask.lastState().thread).toHaveLength(1);
   });
 
-  test("closing Ask ends the chat", async () => {
+  test("closing Ask keeps the chat: the next question goes on with it", async () => {
     await typeInAsk("First chat");
 
     ask.askService.close();
     await typeInAsk("Second chat");
 
-    expect(ask.lastSent().messages).toHaveLength(1);
+    expect(ask.lastSent().messages).toHaveLength(2);
   });
 
   test("resends the code container the server last named", async () => {
@@ -627,7 +627,7 @@ describe("a failed answer", () => {
       message,
     })),
   )(
-    "$code shows the server's message, keeps the text so far, and gives the input back",
+    "$code shows the server's message, and keeps the text so far",
     async ({ code, message }) => {
       ask.answerWith([textEvent("So far"), errorEvent(code)]);
 
@@ -645,7 +645,6 @@ describe("a failed answer", () => {
         code,
         error: message,
       });
-      expect(ask.lastState().showTextInput).toBe(true);
       const kept = {
         role: "assistant",
         content: [{ type: "text", text: "So far" }],

@@ -1,4 +1,4 @@
-import { BrowserWindow, app, screen } from "electron";
+import { BrowserWindow, app, screen, systemPreferences } from "electron";
 import type {
   BrowserWindowConstructorOptions,
   Display,
@@ -28,6 +28,7 @@ import {
   panelFrames,
   planSpot,
   resizedHeader,
+  settingsFrame,
   settingsSpot,
   snappedHeader,
   startingHeader,
@@ -62,7 +63,11 @@ export type OverlayHooks = {
 };
 
 const registry = createWindowRegistry();
-const motion = createMotion();
+const motion = createMotion({
+  prefersReducedMotion: () =>
+    systemPreferences.getAnimationSettings().prefersReducedMotion,
+});
+const closing = new Set<BrowserWindow>();
 const lingering = new Map<Popover, NodeJS.Timeout>();
 
 let hooks: OverlayHooks | null = null;
@@ -123,6 +128,37 @@ function raise(win: BrowserWindow) {
   win.show();
   win.setAlwaysOnTop(true);
   win.moveTop();
+}
+
+const isShown = (win: BrowserWindow | null): boolean =>
+  win !== null && win.isVisible() && !closing.has(win);
+
+function fadeIn({ win, present }: { win: BrowserWindow; present: () => void }) {
+  const alreadyShown = isShown(win);
+  if (!win.isVisible()) win.setOpacity(0);
+  closing.delete(win);
+  present();
+  if (!alreadyShown) motion.fade({ win, to: 1 });
+}
+
+function fadeOut({
+  win,
+  onHidden,
+}: {
+  win: BrowserWindow;
+  onHidden: () => void;
+}) {
+  if (!isShown(win)) return;
+  closing.add(win);
+  motion.fade({
+    win,
+    to: 0,
+    onDone: () => {
+      closing.delete(win);
+      win.hide();
+      onHidden();
+    },
+  });
 }
 
 function buildWindow({
@@ -215,8 +251,8 @@ function panelTargets({
 }
 
 const shownPanels = (): Record<Panel, boolean> => ({
-  listen: registry.get("listen")?.isVisible() ?? false,
-  ask: registry.get("ask")?.isVisible() ?? false,
+  listen: isShown(registry.get("listen")),
+  ask: isShown(registry.get("ask")),
 });
 
 function placePanels({
@@ -245,22 +281,16 @@ function showPanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
   });
   if (!target) return;
   motion.place({ win, to: target });
-  win.setOpacity(0);
-  win.show();
-  motion.fade({ win, to: 1 });
+  fadeIn({ win, present: () => win.show() });
   placePanels({ frames: others, animate: true });
   tellHeaderShown({ window: panel, shown: true });
 }
 
 function hidePanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
   const others = panelTargets({ shown: { ...shownPanels(), [panel]: false } });
-  motion.fade({
+  fadeOut({
     win,
-    to: 0,
-    onDone: () => {
-      win.hide();
-      tellHeaderShown({ window: panel, shown: false });
-    },
+    onHidden: () => tellHeaderShown({ window: panel, shown: false }),
   });
   placePanels({ frames: others, animate: true });
 }
@@ -284,7 +314,7 @@ function setVisibility({
     return;
   }
   if (!isPanel(window)) return;
-  if (win.isVisible() === visible) {
+  if (isShown(win) === visible) {
     tellHeaderShown({ window, shown: visible });
     return;
   }
@@ -323,22 +353,41 @@ export function fitPanelHeight({
   });
 }
 
-export function keepPopover(name: Popover) {
+function stopLingering(name: Popover) {
   clearTimeout(lingering.get(name));
   lingering.delete(name);
+}
+
+export function fitSettingsHeight({ height }: { height: number }) {
+  const win = registry.get("settings");
+  const header = registry.get("header");
+  if (!win || !header) return;
+  resizeTo({
+    win,
+    to: settingsFrame({
+      header: header.getBounds(),
+      settings: { width: win.getBounds().width, height },
+      screen: workAreaOf(header),
+    }),
+  });
+}
+
+export function keepPopover(name: Popover) {
+  stopLingering(name);
+  const win = registry.get(name);
+  if (win && closing.has(win)) fadeIn({ win, present: () => win.moveTop() });
 }
 
 export function hidePopoverSoon(name: Popover) {
   const win = registry.get(name);
   if (!win) return;
-  keepPopover(name);
+  stopLingering(name);
   lingering.set(
     name,
     setTimeout(() => {
       lingering.delete(name);
       if (win.isDestroyed()) return;
-      win.setAlwaysOnTop(false);
-      win.hide();
+      fadeOut({ win, onHidden: () => win.setAlwaysOnTop(false) });
     }, POPOVER_LINGER_MS),
   );
 }
@@ -362,7 +411,7 @@ export function showSettings() {
       screen: workAreaOf(header),
     }),
   );
-  raise(win);
+  fadeIn({ win, present: () => raise(win) });
 }
 
 export function showPlan() {
@@ -383,9 +432,14 @@ export function showPlan() {
     screen: workAreaOf(header),
   });
   win.setPosition(spot.x, spot.y);
-  win.showInactive();
-  win.setAlwaysOnTop(true);
-  win.moveTop();
+  fadeIn({
+    win,
+    present: () => {
+      win.showInactive();
+      win.setAlwaysOnTop(true);
+      win.moveTop();
+    },
+  });
 }
 
 export function showScreenshot({
@@ -397,7 +451,7 @@ export function showScreenshot({
 }) {
   const present = (win: BrowserWindow) => {
     if (position) win.setBounds({ ...position, ...SCREENSHOT_SIZE });
-    raise(win);
+    fadeIn({ win, present: () => raise(win) });
   };
   const open = registry.get("screenshot");
   if (open) {
@@ -645,7 +699,7 @@ function toggleAllVisibility({ visible }: { visible: boolean }) {
   }
   shownBeforeHide = registry
     .names()
-    .filter((name) => registry.get(name)?.isVisible());
+    .filter((name) => isShown(registry.get(name)));
   for (const name of shownBeforeHide) {
     if (name === "header") continue;
     registry.get(name)?.hide();
@@ -677,7 +731,7 @@ export const windows = {
   isOpen: ({ window }: { window: WindowName }): boolean =>
     registry.get(window) !== null,
   isVisible: ({ window }: { window: WindowName }): boolean =>
-    registry.get(window)?.isVisible() ?? false,
+    isShown(registry.get(window)),
   setVisibility,
   toggleAllVisibility,
   moveStep: ({ direction }: { direction: Direction }): void =>
@@ -686,7 +740,7 @@ export const windows = {
     snapHeader(direction),
   appDisplayId(): number | null {
     const ask = registry.get("ask");
-    const anchor = ask?.isVisible() ? ask : registry.get("header");
+    const anchor = ask && isShown(ask) ? ask : registry.get("header");
     return anchor ? displayAt(anchor.getBounds()).id : null;
   },
   focus,

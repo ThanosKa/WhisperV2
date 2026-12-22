@@ -64,6 +64,7 @@ const createMocks = () => {
       getSources: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
     },
     systemPreferences: {
+      getAnimationSettings: vi.fn(() => ({ prefersReducedMotion: false })),
       getMediaAccessStatus: vi.fn((_mediaType: string): string => "granted"),
       askForMediaAccess: vi.fn((_mediaType: string): Promise<boolean> =>
         Promise.resolve(true),

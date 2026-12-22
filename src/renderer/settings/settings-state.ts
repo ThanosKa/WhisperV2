@@ -1,5 +1,5 @@
 import type { UserState } from "@/shared/ipc-types";
-import type { Plan } from "@/shared/plan";
+import { PLAN_LABELS, type Plan } from "@/shared/plan";
 
 export type Account =
   | { kind: "signed-out" }
@@ -14,12 +14,18 @@ export function accountOf({ userState }: { userState: UserState }): Account {
   };
 }
 
-export function accountLabel({ account }: { account: Account }): string {
+export function accountSummary({ account }: { account: Account }): {
+  title: string;
+  detail: string | null;
+} {
   switch (account.kind) {
     case "signed-out":
-      return "Account: Not Logged In";
+      return { title: "Not logged in", detail: null };
     case "signed-in":
-      return `Account: ${account.email || "Logged In"}`;
+      return {
+        title: account.email || "Logged in",
+        detail: account.plan && PLAN_LABELS[account.plan.name],
+      };
   }
 }
 

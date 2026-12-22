@@ -8,11 +8,9 @@ import type {
   Citation,
 } from "@/shared/ask-thread";
 import {
-  askHeader,
   askReducer,
   askStatus,
   choiceLocked,
-  closesOnEscape,
   contextShown,
   emptyAsk,
   hasResponse,
@@ -47,15 +45,13 @@ const turn = ({
 
 const main = ({
   thread,
-  showTextInput = false,
   chat = null,
 }: {
   thread: AskTurn[];
-  showTextInput?: boolean;
   chat?: AskChat | null;
 }): AskAction => ({
   kind: "main-state",
-  state: { thread, showTextInput, chat },
+  state: { thread, chat },
 });
 
 const streaming = (
@@ -329,7 +325,45 @@ describe("the model's thinking", () => {
   });
 });
 
-describe("the header", () => {
+describe("thinking that is only blank lines", () => {
+  test("shows no Thought for to open, and the status line stays", () => {
+    const nothing = { text: "", thinking: "\n\n\n", thinkingMs: null };
+    const live = run({
+      actions: [
+        main({
+          thread: [
+            turn({
+              answer: {
+                kind: "streaming",
+                ...nothing,
+                citations: [],
+                activity: null,
+              },
+            }),
+          ],
+        }),
+      ],
+    });
+
+    expect(shown({ state: live })[0]?.thinking).toBeNull();
+    expect(askStatus({ state: live })).toBe("Thinking…");
+    expect(
+      shown({
+        state: run({
+          actions: [
+            main({
+              thread: [
+                turn({ answer: { kind: "done", ...nothing, citations: [] } }),
+              ],
+            }),
+          ],
+        }),
+      })[0]?.thinking,
+    ).toBeNull();
+  });
+});
+
+describe("the thread", () => {
   test("is hidden until there is something to answer", () => {
     expect(hasResponse({ state: emptyAsk })).toBe(false);
     expect(
@@ -339,56 +373,6 @@ describe("the header", () => {
         }),
       }),
     ).toBe(true);
-  });
-
-  test("says Analyze for 800 ms after a request starts, then Thinking until the answer starts", () => {
-    let state = run({
-      actions: [main({ thread: [turn({ answer: { kind: "waiting" } })] })],
-    });
-    expect(askHeader({ state })).toEqual({
-      label: "Analyze",
-      icon: "brain",
-      pulsing: true,
-      dots: true,
-    });
-
-    state = askReducer({ state, action: { kind: "analyze-elapsed" } });
-    expect(askHeader({ state })).toEqual({
-      label: "Thinking",
-      icon: "brain",
-      pulsing: true,
-      dots: true,
-    });
-
-    state = run({
-      from: state,
-      actions: [main({ thread: [turn({ answer: streaming("") })] })],
-    });
-    expect(askHeader({ state }).label).toBe("Thinking");
-
-    state = run({
-      from: state,
-      actions: [main({ thread: [turn({ answer: streaming("Hi") })] })],
-    });
-    expect(askHeader({ state })).toEqual({
-      label: "AI Response",
-      icon: "sparkles",
-      pulsing: false,
-      dots: false,
-    });
-  });
-
-  test("a new question says Analyze again", () => {
-    const first = turn({ id: 1, answer: done("Hi") });
-    const state = run({
-      actions: [
-        main({ thread: [first] }),
-        { kind: "analyze-elapsed" },
-        main({ thread: [first, turn({ id: 2, answer: { kind: "waiting" } })] }),
-      ],
-    });
-
-    expect(askHeader({ state }).label).toBe("Analyze");
   });
 });
 
@@ -454,7 +438,7 @@ describe("the model choice", () => {
     expect(choiceLocked({ state: asked })).toBe(true);
     const cleared = run({
       from: asked,
-      actions: [main({ thread: [], showTextInput: true })],
+      actions: [main({ thread: [] })],
     });
     expect(choiceLocked({ state: cleared })).toBe(false);
   });
@@ -468,6 +452,13 @@ describe("Escape", () => {
         { kind: "type-next", words: 1 },
       ],
     });
+
+  test("can be stopped from the moment the question is sent", () => {
+    const state = run({
+      actions: [main({ thread: [turn({ answer: { kind: "waiting" } })] })],
+    });
+    expect(interruptsOnEscape({ state })).toBe(true);
+  });
 
   test("interrupts an answer still streaming or typing: it keeps what was typed, and Interrupted shows under it once", () => {
     expect(interruptsOnEscape({ state: typing() })).toBe(true);
@@ -488,7 +479,6 @@ describe("Escape", () => {
               },
             }),
           ],
-          showTextInput: true,
         }),
       ],
     });
@@ -505,7 +495,6 @@ describe("Escape", () => {
       },
     ]);
     expect(interruptsOnEscape({ state })).toBe(false);
-    expect(state.showTextInput).toBe(true);
   });
 
   test("stopping an answer main has finished but the window still types also marks it Interrupted", () => {
@@ -521,36 +510,6 @@ describe("Escape", () => {
       { id: 1, text: "One", done: true },
     ]);
     expect(shown({ state })[0]?.interrupted).toBe(true);
-    expect(isTypingDue({ state })).toBe(false);
-  });
-
-  test("closes the window only when it shows no request and no answer", () => {
-    expect(closesOnEscape({ state: emptyAsk })).toBe(true);
-    expect(
-      closesOnEscape({
-        state: run({
-          actions: [main({ thread: [turn({ answer: { kind: "waiting" } })] })],
-        }),
-      }),
-    ).toBe(false);
-    expect(
-      closesOnEscape({
-        state: typeAll(run({ actions: answered({ text: "Done" }) })),
-      }),
-    ).toBe(false);
-  });
-});
-
-describe("closing with the close button", () => {
-  test("clears the thread and shows the input again", () => {
-    const state = askReducer({
-      state: typeAll(run({ actions: answered({ text: "Done" }) })),
-      action: { kind: "close" },
-    });
-
-    expect(state.turns).toEqual([]);
-    expect(hasResponse({ state })).toBe(false);
-    expect(state.showTextInput).toBe(true);
     expect(isTypingDue({ state })).toBe(false);
   });
 });
@@ -574,14 +533,13 @@ describe("a failed request", () => {
     error: code,
   });
 
-  test("shows no answer text, names the failure by its code, then shows the input again", () => {
+  test("shows no answer text, and names the failure by its code", () => {
     const state = typeAll(
       run({
         actions: [
           main({ thread: [turn({ answer: { kind: "waiting" } })] }),
           main({
             thread: [turn({ answer: failed({ code: "out_of_credits" }) })],
-            showTextInput: true,
           }),
         ],
       }),
@@ -590,7 +548,6 @@ describe("a failed request", () => {
     const [only] = shown({ state });
     expect(only?.answer).toBeNull();
     expect(only?.failure).toBe("out_of_credits");
-    expect(state.showTextInput).toBe(true);
     expect(interruptsOnEscape({ state })).toBe(false);
     expect(askStatus({ state })).toBeNull();
   });
@@ -610,7 +567,6 @@ describe("a failed request", () => {
               }),
             }),
           ],
-          showTextInput: true,
         }),
       ],
     });
@@ -712,14 +668,14 @@ describe("the Context ring", () => {
   test("says how full the chat is, in tokens of the limit", () => {
     expect(shown(0.629)).toEqual({
       percent: 62,
-      label: "Context 62% full",
-      text: "62% · 94K / 150K",
+      label: "Chat memory 62% full",
+      text: "94K of 150K tokens used. When it fills up, earlier messages are summarized.",
       nearFull: false,
     });
   });
 
   test("a chat past the limit shows the limit, not more", () => {
-    expect(shown(1.3).text).toBe("100% · 150K / 150K");
+    expect(shown(1.3).text).toContain("150K of 150K tokens used");
   });
 
   test.each([

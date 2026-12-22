@@ -39,7 +39,10 @@ export function ContextRing({ context }: { context: ContextShown }) {
           />
         </svg>
       </TooltipTrigger>
-      <TooltipContent className="tabular-nums">{context.text}</TooltipContent>
+      <TooltipContent className="tabular-nums">
+        <span className="block font-medium">{context.label}</span>
+        <span className="block text-pretty">{context.text}</span>
+      </TooltipContent>
     </Tooltip>
   );
 }

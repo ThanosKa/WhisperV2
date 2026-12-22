@@ -53,7 +53,7 @@ export const WINDOW_CATALOG: Record<WindowName, WindowSpec> = {
       minWidth: 400,
       maxWidth: 400,
       minHeight: 250,
-      maxHeight: 500,
+      maxHeight: 860,
       resizable: true,
     },
   },
@@ -67,7 +67,7 @@ export const WINDOW_CATALOG: Record<WindowName, WindowSpec> = {
     entry: "settings",
     parent: null,
     devTools: true,
-    options: { ...FEATURE, width: 240, maxHeight: 400 },
+    options: { ...FEATURE, width: 340, height: 440 },
   },
   plan: {
     entry: "plan",

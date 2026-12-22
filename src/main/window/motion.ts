@@ -24,7 +24,11 @@ const between = ({
 
 type Track = "frame" | "opacity";
 
-export function createMotion() {
+export function createMotion({
+  prefersReducedMotion,
+}: {
+  prefersReducedMotion: () => boolean;
+}) {
   const running = new Map<BrowserWindow, Map<Track, NodeJS.Timeout>>();
   const slidingTo = new Map<BrowserWindow, Rectangle>();
 
@@ -88,6 +92,12 @@ export function createMotion() {
       onDone?: () => void;
     }) {
       if (win.isDestroyed()) return;
+      if (prefersReducedMotion()) {
+        forget({ win, track: "frame" });
+        win.setBounds(to);
+        onDone?.();
+        return;
+      }
       const from = win.getBounds();
       tween({
         win,

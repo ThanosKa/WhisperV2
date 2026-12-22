@@ -64,6 +64,7 @@ describe("registerWindowIpc", () => {
       "screenshot:cancel-hide",
       "screenshot:hide",
       "screenshot:show",
+      "settings:adjust-window-height",
       "settings:hide",
       "settings:show",
     ]);

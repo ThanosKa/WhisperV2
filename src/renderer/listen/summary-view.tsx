@@ -45,7 +45,7 @@ export function SummaryView({
   return (
     <ScrollArea
       viewportRef={containerRef}
-      viewportClassName="min-h-50 max-h-112.5"
+      viewportClassName="min-h-50 max-h-103"
     >
       <div className="px-2 pt-1 pb-3">
         {state.latest.reply !== null && (

@@ -27,6 +27,7 @@ const expectedShape = {
   recovery: ["handleAction", "showToast"],
   plan: ["cancelHide", "hide", "setVisible"],
   settings: [
+    "adjustWindowHeight",
     "show",
     "hide",
     "getAppVersion",

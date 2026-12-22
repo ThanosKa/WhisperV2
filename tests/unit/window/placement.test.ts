@@ -6,6 +6,7 @@ import {
   panelFrames,
   planSpot,
   resizedHeader,
+  settingsFrame,
   settingsSpot,
   snappedHeader,
   startingHeader,
@@ -87,6 +88,23 @@ describe("window placement", () => {
     expect(
       settingsSpot({ header: { ...header, x: 1567 }, settings, screen }),
     ).toEqual({ x: 1670, y: 98 });
+  });
+
+  test("Settings is as tall as its content, up to the screen", () => {
+    expect(
+      settingsFrame({
+        header,
+        settings: { width: 240, height: 300 },
+        screen,
+      }),
+    ).toEqual({ x: 997, y: 98, width: 240, height: 300 });
+    const tall = settingsFrame({
+      header,
+      settings: { width: 240, height: 5000 },
+      screen,
+    });
+    expect(tall.y).toBeGreaterThanOrEqual(screen.y);
+    expect(tall.y + tall.height).toBeLessThanOrEqual(screen.y + screen.height);
   });
 
   test("Plan opens under the header's left end", () => {

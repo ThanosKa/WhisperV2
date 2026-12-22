@@ -229,6 +229,7 @@ export function ControlBar() {
           aria-label="Settings"
           onMouseEnter={() => window.api.settings.show()}
           onMouseLeave={() => window.api.settings.hide()}
+          onClick={() => window.api.settings.show()}
         >
           <SettingsDotsIcon className="text-foreground" />
         </Button>

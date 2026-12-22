@@ -65,6 +65,5 @@ export type AskChat = { ai: AiChoice; context: ContextSize };
 
 export type AskState = {
   thread: AskTurn[];
-  showTextInput: boolean;
   chat: AskChat | null;
 };

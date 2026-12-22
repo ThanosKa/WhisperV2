@@ -391,38 +391,31 @@ describe("screen capture", () => {
 });
 
 describe("closing Ask", () => {
-  test("keeps the screen capture setting, and empties the thread", async () => {
+  test("only hides the window: the chat and the screen capture setting stay", async () => {
     ask.askService.setUseScreenCapture({ useScreenCapture: false });
     answered("Sunny");
     await typeInAsk({ userPrompt: "Weather?" });
 
     ask.askService.close();
 
-    expect(ask.lastState()).toEqual({
-      thread: [],
-      showTextInput: true,
-      chat: null,
-    });
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
+    expect(ask.answerText()).toBe("Sunny");
 
     ask.windows.open("ask", { visible: true });
     await ask.askService.nextStep();
     expect(ask.screen.captures).toBe(0);
   });
 
-  test("stops the answer being streamed", async () => {
+  test("leaves an answer still streaming to go on", async () => {
     ask.server.answerAgentWith({ chunks: [textEvent("Half")], end: "hold" });
     const sending = typeInAsk({ userPrompt: "Long answer please" });
     await vi.waitFor(() => expect(ask.answerText()).toBe("Half"));
 
     ask.askService.close();
-    await sending;
 
-    expect(ask.lastState().thread).toEqual([]);
-    expect(ask.savedSessions()[0]?.messages).toEqual([
-      { role: "user", content: "Long answer please" },
-      { role: "assistant", content: "Half" },
-    ]);
+    expect(ask.lastTurn().answer.kind).toBe("streaming");
+    ask.askService.interruptStream();
+    await sending;
   });
 
   test("when focus leaves the app, only an empty Ask window closes", async () => {
@@ -432,66 +425,75 @@ describe("closing Ask", () => {
     ask.askService.closeIfEmpty();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
 
-    ask.askService.close();
-    ask.windows.open("ask", { visible: true });
+    ask.askService.newChat();
     ask.askService.closeIfEmpty();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
   });
 });
 
 describe("the Ask button", () => {
-  test("shows a hidden Ask window with its input", async () => {
+  test("shows a hidden Ask window", () => {
     ask.windows.setVisibility({ window: "ask", visible: false });
 
     ask.askService.toggle();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
-    expect(ask.lastState()).toMatchObject({ showTextInput: true });
   });
 
-  test("hides an empty Ask window", async () => {
+  test("hides an empty Ask window", () => {
     ask.askService.toggle();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
     expect(ask.states()).toEqual([]);
   });
 
-  test("with an answer shown, shows or hides the input instead", async () => {
+  test("hides a window with an answer, and brings the same chat back", async () => {
     answered("An answer");
     await typeInAsk({ userPrompt: "Hi" });
-    expect(ask.lastState().showTextInput).toBe(false);
 
     ask.askService.toggle();
-    expect(ask.lastState().showTextInput).toBe(true);
-    expect(ask.answerText()).toBe("An answer");
+    expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
 
     ask.askService.toggle();
-    expect(ask.lastState().showTextInput).toBe(false);
-    expect(ask.answerText()).toBe("An answer");
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
+    expect(ask.lastState().thread).toHaveLength(1);
+    expect(ask.answerText()).toBe("An answer");
   });
 });
 
-describe("Cmd+Enter without the Ask input open", () => {
-  test("shows a hidden Ask window with its input, and asks nothing", async () => {
+describe("Cmd+Enter outside the Ask input", () => {
+  test("shows a hidden Ask window, and asks nothing", async () => {
     ask.windows.setVisibility({ window: "ask", visible: false });
 
     await ask.askService.nextStep();
 
     expect(ask.windows.isVisible({ window: "ask" })).toBe(true);
-    expect(ask.lastState()).toMatchObject({ thread: [], showTextInput: true });
     expect(ask.sent()).toEqual([]);
   });
 
-  test("with an answer shown and the input hidden, shows the input instead of asking", async () => {
-    answered("An answer");
-    await typeInAsk({ userPrompt: "Hi" });
+  test("does nothing while an answer is on its way", async () => {
+    ask.server.answerAgentWith({ chunks: [textEvent("Half")], end: "hold" });
+    const sending = typeInAsk({ userPrompt: "Hi" });
+    await vi.waitFor(() => expect(ask.answerText()).toBe("Half"));
 
     await ask.askService.nextStep();
 
-    expect(ask.lastState().showTextInput).toBe(true);
-    expect(ask.lastState().thread).toHaveLength(1);
     expect(ask.sent()).toHaveLength(1);
+    expect(ask.answerText()).toBe("Half");
+    ask.askService.interruptStream();
+    await sending;
+  });
+
+  test("after an answer, asks for the next step in the same chat", async () => {
+    answered("An answer");
+    await typeInAsk({ userPrompt: "Hi" });
+    answered("Next, do this");
+
+    await ask.askService.nextStep();
+
+    expect(ask.sent()).toHaveLength(2);
+    expect(ask.lastState().thread).toHaveLength(2);
+    expect(ask.answerText()).toBe("Next, do this");
   });
 });
 
@@ -518,7 +520,6 @@ describe("what counts as an answer shown", () => {
     ask.windows.setVisibility({ window: "ask", visible: true });
     ask.askService.closeIfEmpty();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
-    expect(ask.lastState().thread).toEqual([]);
   });
 
   test("an answer stopped before any text counts as empty", async () => {
@@ -535,7 +536,7 @@ describe("what counts as an answer shown", () => {
 });
 
 describe("interrupting", () => {
-  test("stops the stream, shows the input, and keeps the part already answered", async () => {
+  test("stops the stream, and keeps the part already answered", async () => {
     ask.server.answerAgentWith({
       chunks: [textEvent("Hel"), textEvent("lo")],
       end: "hold",
@@ -546,7 +547,6 @@ describe("interrupting", () => {
     ask.askService.interruptStream();
 
     await expect(sending).resolves.toEqual({ success: true });
-    expect(ask.lastState().showTextInput).toBe(true);
     expect(ask.lastTurn().answer).toEqual({
       kind: "interrupted",
       text: "Hello",
@@ -566,13 +566,11 @@ describe("interrupting", () => {
     expect(ask.states()).toEqual([]);
   });
 
-  test("after a finished answer, gives the input back and leaves the answer as it is", async () => {
+  test("after a finished answer, leaves the answer as it is", async () => {
     answered("Done");
     await typeInAsk({ userPrompt: "Hi" });
 
     ask.askService.interruptStream();
-
-    expect(ask.lastState().showTextInput).toBe(true);
     expect(ask.lastTurn().answer).toEqual({
       kind: "done",
       text: "Done",

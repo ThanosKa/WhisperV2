@@ -5,7 +5,11 @@ import { PromptComposer } from "@whisper/ui/components/prompt-composer";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { cn } from "@whisper/ui/lib/cn";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
-import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
+import {
+  MODEL_MENU_ROOM,
+  AiChoiceMenu,
+  useAiPicker,
+} from "@/renderer/shared/ai-picker";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -14,11 +18,9 @@ import { ResetAfter } from "@/renderer/shared/reset-after";
 import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import { AskHeader } from "./ask-header";
 import {
-  askHeader,
   askReducer,
   askStatus,
   choiceLocked,
-  closesOnEscape,
   contextShown,
   emptyAsk,
   hasResponse,
@@ -29,12 +31,7 @@ import {
   type AskAction,
   type AskView,
 } from "./ask-state";
-import {
-  askWindowHeight,
-  conversationText,
-  growsWindow,
-  type CopyBlock,
-} from "./ask-text";
+import { askWindowHeight, conversationText, type CopyBlock } from "./ask-text";
 import {
   AnswerMessage,
   InterruptedLine,
@@ -48,11 +45,9 @@ import { ContextRing } from "./context-ring";
 const PANEL =
   "relative box-border flex h-full max-h-160 w-full flex-col rounded-2xl";
 
-const ANALYZE_MS = 800;
 const COPIED_FOR_MS = 1500;
 const FIRST_HEIGHT_DELAY_MS = 300;
 const BOTTOM_TOLERANCE = 24;
-const MODEL_MENU_ROOM = 360;
 
 const askViewReducer = (state: AskView, action: AskAction) =>
   askReducer({ state, action });
@@ -119,16 +114,7 @@ export function AskWindow() {
 
   useMountEffect(() => {
     const first = setTimeout(() => adjustHeight(), FIRST_HEIGHT_DELAY_MS);
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const contentHeight = entry.contentRect.height;
-        if (growsWindow({ contentHeight, windowHeight: window.innerHeight })) {
-          window.api.ask
-            .adjustWindowHeight({ height: askWindowHeight({ contentHeight }) })
-            .catch(() => undefined);
-        }
-      }
-    });
+    const observer = new ResizeObserver(() => adjustHeightThrottled());
     if (panel.current !== null) observer.observe(panel.current);
     return () => {
       clearTimeout(first);
@@ -136,7 +122,20 @@ export function AskWindow() {
     };
   });
 
-  const focusInput = () => requestAnimationFrame(() => input.current?.focus());
+  const focusInput = () => input.current?.focus();
+
+  const focusOnShow = useEffectEvent(() => {
+    const selection = window.getSelection();
+    if (menuOpen.current || (selection && !selection.isCollapsed)) return;
+    focusInput();
+  });
+
+  useMountEffect(() => {
+    const listener = () => focusOnShow();
+    listener();
+    window.addEventListener("focus", listener);
+    return () => window.removeEventListener("focus", listener);
+  });
 
   useMountEffect(() => {
     window.api.ask
@@ -171,10 +170,7 @@ export function AskWindow() {
 
   useIpcEvent({
     channel: "ask:state-update",
-    listener: (main) => {
-      dispatch({ kind: "main-state", state: main });
-      if (main.showTextInput) focusInput();
-    },
+    listener: (main) => dispatch({ kind: "main-state", state: main }),
   });
 
   useIpcEvent({
@@ -240,8 +236,7 @@ export function AskWindow() {
   };
 
   const close = () => {
-    dispatch({ kind: "close" });
-    if (!state.showTextInput) focusInput();
+    focusInput();
     window.api.ask.close().catch(() => undefined);
   };
 
@@ -258,7 +253,7 @@ export function AskWindow() {
     if (inMenu) return;
     event.preventDefault();
     if (interruptsOnEscape({ state })) interrupt();
-    else if (closesOnEscape({ state })) close();
+    else close();
   });
 
   useMountEffect(() => {
@@ -309,20 +304,12 @@ export function AskWindow() {
         key={`state-${objectKey({ object: state })}`}
         run={runStateEffects}
       />
-      {state.analyzing !== null && (
-        <ResetAfter
-          key={`analyzing-${state.analyzing}`}
-          ms={ANALYZE_MS}
-          onElapsed={() => dispatch({ kind: "analyze-elapsed" })}
-        />
-      )}
       {copied && (
         <ResetAfter ms={COPIED_FOR_MS} onElapsed={() => setCopied(false)} />
       )}
       <div ref={panel} data-glass className={PANEL}>
         <AskHeader
           visible={showsResponse}
-          header={askHeader({ state })}
           copied={copied}
           onCopy={copyConversation}
           onNewChat={newChat}
@@ -384,14 +371,10 @@ export function AskWindow() {
         </ScrollArea>
 
         <div
-          className={
-            state.showTextInput
-              ? cn(
-                  "box-border shrink-0 px-4 pt-3 pb-3",
-                  showsResponse && "border-t border-border",
-                )
-              : "hidden"
-          }
+          className={cn(
+            "box-border shrink-0 px-4 pt-3 pb-3",
+            showsResponse && "border-t border-border",
+          )}
         >
           <PromptComposer
             label="Ask anything"
@@ -401,7 +384,7 @@ export function AskWindow() {
             status={interruptsOnEscape({ state }) ? "streaming" : "idle"}
             onStop={interrupt}
             onSubmit={send}
-            className="rounded-none bg-transparent p-0 shadow-none has-[textarea:focus-visible]:ring-0"
+            className="rounded-none bg-transparent p-0 shadow-none has-[textarea:focus-visible]:ring-0 has-[textarea:focus-visible]:ring-offset-0"
             tools={
               <div className="-ms-2 flex min-w-0 items-center gap-1">
                 <AiChoiceMenu
@@ -415,7 +398,7 @@ export function AskWindow() {
                   variant="ghost"
                   size="sm"
                   aria-pressed={useScreenCapture}
-                  className="font-sans aria-pressed:bg-primary/15 aria-pressed:[&_svg]:text-primary"
+                  className="font-sans text-muted-foreground aria-pressed:bg-primary/15 aria-pressed:text-foreground aria-pressed:hover:bg-primary/25 aria-pressed:[&_svg]:text-primary"
                   onClick={toggleScreenCapture}
                 >
                   <Monitor data-icon="inline-start" />

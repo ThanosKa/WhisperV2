@@ -115,14 +115,22 @@ const done = ({
   id,
   question,
   text,
+  thinking = "",
 }: {
   id: number;
   question: string;
   text: string;
+  thinking?: string;
 }): AskTurn => ({
   id,
   question,
-  answer: { kind: "done", text, thinking: "", thinkingMs: null, citations: [] },
+  answer: {
+    kind: "done",
+    text,
+    thinking,
+    thinkingMs: thinking === "" ? null : 3_600,
+    citations: [],
+  },
   summarizedBefore: false,
 });
 
@@ -213,6 +221,8 @@ const DEMO_THREAD: AskTurn[] = [
   done({
     id: 1,
     question: "What did they say about the renewal date?",
+    thinking:
+      "The transcript has one date for the renewal. I'll quote it and who said it.\n\n",
     text: FILLER_ANSWER,
   }),
 ];
@@ -237,7 +247,6 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
   demo: {
     state: {
       thread: DEMO_THREAD,
-      showTextInput: true,
       chat: {
         ai: { model: "claude-sonnet-5-6", effort: "medium" },
         context: { tokens: 18_400, limit: 150_000 },
@@ -250,7 +259,6 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
   worst: {
     state: {
       thread: WORST_THREAD,
-      showTextInput: true,
       chat: {
         ai: { model: "claude-fable-5-2", effort: "xhigh" },
         context: { tokens: 149_600, limit: 150_000 },
@@ -266,7 +274,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
     saveFails: true,
   },
   empty: {
-    state: { thread: [], showTextInput: true, chat: null },
+    state: { thread: [], chat: null },
     screenshots: [],
     ai: FREE_PLAN_MODELS,
     saveFails: true,
@@ -274,7 +282,6 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
   one: {
     state: {
       thread: ONE_THREAD,
-      showTextInput: true,
       chat: {
         ai: { model: "claude-haiku-5-5", effort: "low" },
         context: { tokens: 950, limit: 95_000 },
@@ -285,7 +292,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
     saveFails: false,
   },
   "picker-failed": {
-    state: { thread: [], showTextInput: true, chat: null },
+    state: { thread: [], chat: null },
     screenshots: [],
     ai: PICKER_FAILED,
     saveFails: false,

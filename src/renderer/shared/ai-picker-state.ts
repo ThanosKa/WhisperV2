@@ -68,9 +68,6 @@ export const shownChoice = ({
 }): AiChoice | undefined =>
   chatChoice ?? (state.kind === "loaded" ? state.settings[use] : undefined);
 
-export const choiceLabel = ({ choice }: { choice: AiChoice }): string =>
-  `${AI_MODELS[choice.model].label} · ${shortEffort(choice.effort)}`;
-
 export const effortLabel = ({ effort }: { effort: Effort }): string =>
   shortEffort(effort);
 

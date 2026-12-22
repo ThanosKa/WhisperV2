@@ -20,8 +20,6 @@ export type TypedTurn = {
 
 export type AskView = {
   turns: TypedTurn[];
-  showTextInput: boolean;
-  analyzing: number | null;
   chat: AskChat | null;
 };
 
@@ -29,14 +27,10 @@ export type AskAction =
   | { kind: "main-state"; state: AskState }
   | ({ kind: "screenshot" } & AskScreenshot)
   | { kind: "type-next"; words: number }
-  | { kind: "analyze-elapsed" }
-  | { kind: "interrupt-requested" }
-  | { kind: "close" };
+  | { kind: "interrupt-requested" };
 
 export const emptyAsk: AskView = {
   turns: [],
-  showTextInput: true,
-  analyzing: null,
   chat: null,
 };
 
@@ -83,14 +77,7 @@ function applyMainState({
       stopped: before?.stopped ?? false,
     };
   });
-  const newest = main.thread.at(-1);
-  const asked = newest !== undefined && !typed.has(newest.id);
-  return {
-    turns,
-    showTextInput: main.showTextInput,
-    analyzing: asked ? newest.id : state.analyzing,
-    chat: main.chat,
-  };
+  return { turns, chat: main.chat };
 }
 
 export function askReducer({
@@ -118,8 +105,6 @@ export function askReducer({
         turns = turns.map(typeNextWord);
       return { ...state, turns };
     }
-    case "analyze-elapsed":
-      return { ...state, analyzing: null };
     case "interrupt-requested":
       return {
         ...state,
@@ -127,8 +112,6 @@ export function askReducer({
           isTyping(typed) ? { ...typed, stopped: true } : typed,
         ),
       };
-    case "close":
-      return emptyAsk;
   }
 }
 
@@ -162,9 +145,11 @@ const NO_CITATIONS: Citation[] = [];
 
 function shownThinking({ typed }: { typed: TypedTurn }): ShownThinking | null {
   const { answer } = typed.turn;
-  if (answer.kind === "waiting" || answer.thinking === "") return null;
+  if (answer.kind === "waiting") return null;
+  const text = answer.thinking.trim();
+  if (text === "") return null;
   return {
-    text: answer.thinking,
+    text,
     durationMs: answer.thinkingMs,
     live: answer.kind === "streaming" && answer.text === "" && !typed.stopped,
   };
@@ -203,8 +188,9 @@ const latestAnswer = ({ state }: { state: AskView }): AskAnswer | undefined =>
   state.turns.at(-1)?.turn.answer;
 
 export function interruptsOnEscape({ state }: { state: AskView }): boolean {
+  const answer = latestAnswer({ state })?.kind;
   return (
-    latestAnswer({ state })?.kind === "streaming" || isTypingDue({ state })
+    answer === "waiting" || answer === "streaming" || isTypingDue({ state })
   );
 }
 
@@ -214,36 +200,6 @@ export function hasResponse({ state }: { state: AskView }): boolean {
     answer !== undefined &&
     !(answer.kind === "interrupted" && answer.text === "")
   );
-}
-
-export function closesOnEscape({ state }: { state: AskView }): boolean {
-  return !hasResponse({ state });
-}
-
-const waitsForText = (answer: AskAnswer | undefined): boolean =>
-  answer?.kind === "waiting" ||
-  (answer?.kind === "streaming" && answer.text === "");
-
-export type AskHeader = {
-  label: "Analyze" | "Thinking" | "AI Response";
-  icon: "brain" | "sparkles";
-  pulsing: boolean;
-  dots: boolean;
-};
-
-export function askHeader({ state }: { state: AskView }): AskHeader {
-  const label =
-    state.analyzing !== null
-      ? "Analyze"
-      : waitsForText(latestAnswer({ state }))
-        ? "Thinking"
-        : "AI Response";
-  return {
-    label,
-    icon: label === "AI Response" ? "sparkles" : "brain",
-    pulsing: label !== "AI Response",
-    dots: label !== "AI Response",
-  };
 }
 
 export function activityText({ activity }: { activity: AskActivity }): string {
@@ -271,7 +227,7 @@ export function askStatus({ state }: { state: AskView }): string | null {
   if (answer?.kind !== "streaming") return null;
   const activity = answer.activity ?? (answer.text === "" ? THINKING : null);
   if (activity === null) return null;
-  const thinkingShown = answer.text === "" && answer.thinking !== "";
+  const thinkingShown = answer.text === "" && answer.thinking.trim() !== "";
   if (activity.kind === "thinking" && thinkingShown) return null;
   return activityText({ activity });
 }
@@ -296,8 +252,8 @@ export function contextShown({ chat }: { chat: AskChat }): ContextShown {
   const percent = Math.min(100, Math.floor(Math.round(used * 10_000) / 100));
   return {
     percent,
-    label: `Context ${percent}% full`,
-    text: `${percent}% · ${tokenCount.format(Math.min(tokens, limit))} / ${tokenCount.format(limit)}`,
+    label: `Chat memory ${percent}% full`,
+    text: `${tokenCount.format(Math.min(tokens, limit))} of ${tokenCount.format(limit)} tokens used. When it fills up, earlier messages are summarized.`,
     nearFull: used >= NEAR_FULL,
   };
 }

@@ -110,11 +110,18 @@ const clampHeight = ({ height }: { height: number }) =>
 export function idealWindowHeight({
   topBarHeight,
   contentHeight,
+  footerHeight,
+  menuRoom,
 }: {
   topBarHeight: number;
   contentHeight: number;
+  footerHeight: number;
+  menuRoom: number;
 }): number {
-  return clampHeight({ height: topBarHeight + contentHeight });
+  return (
+    clampHeight({ height: topBarHeight + contentHeight + footerHeight }) +
+    menuRoom
+  );
 }
 
 export function needsResize({

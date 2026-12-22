@@ -24,6 +24,7 @@ export const channelApi = {
     moveToDisplay: invokeWith("settings:move-to-display"),
     showPermissionOnboarding: invoke("settings:show-permission-onboarding"),
     openPersonalizePage: invoke("settings:open-personalize-page"),
+    adjustWindowHeight: sendWith("settings:adjust-window-height"),
     show: send("settings:show"),
     hide: send("settings:hide"),
   },

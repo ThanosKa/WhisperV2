@@ -72,7 +72,7 @@ export function TranscriptView({
   return (
     <ScrollArea
       viewportRef={containerRef}
-      viewportClassName="min-h-50 max-h-112.5"
+      viewportClassName="min-h-50 max-h-103"
     >
       {messages.length === 0 ? (
         <p className="m-0 flex h-25 items-center justify-center text-caption text-muted-foreground">

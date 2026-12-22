@@ -5,11 +5,6 @@ import { Separator } from "@whisper/ui/components/separator";
 import { StatusIcon } from "@whisper/ui/components/status";
 import { Switch } from "@whisper/ui/components/switch";
 import { useEffectEvent, useState, type SVGProps } from "react";
-import {
-  AiChoiceButton,
-  AiChoicePanel,
-  useAiPicker,
-} from "@/renderer/shared/ai-picker";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import type { DisplayList } from "@/shared/ipc-types";
@@ -33,7 +28,7 @@ const SHORTCUT_NAMES = [
 const NO_DISPLAYS: DisplayList = { currentDisplayId: null, displays: [] };
 
 const CONTAINER =
-  "flex max-h-[max(calc(var(--spacing)*75),100vh)] w-60 cursor-default flex-col overflow-y-auto rounded-2xl p-3 font-sans text-foreground select-none " +
+  "block max-h-screen w-60 cursor-default overflow-y-auto overscroll-contain rounded-2xl p-3 font-sans text-foreground select-none " +
   "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-track]:bg-transparent";
 
 function StealthIcon(props: SVGProps<SVGSVGElement>) {
@@ -47,6 +42,19 @@ function StealthIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+const fitWindow = (content: HTMLDivElement) => {
+  const shell = content.parentElement;
+  if (!shell) return;
+  const fit = () =>
+    window.api.settings.adjustWindowHeight({
+      height: shell.scrollHeight + shell.offsetHeight - shell.clientHeight,
+    });
+  fit();
+  const observer = new ResizeObserver(fit);
+  observer.observe(content);
+  return () => observer.disconnect();
+};
+
 const isMac = navigator.userAgent.includes("Mac");
 
 export function Settings() {
@@ -57,8 +65,6 @@ export function Settings() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
   const [appVersion, setAppVersion] = useState<string | null>(null);
-  const listenPicker = useAiPicker({ use: "listen" });
-  const [listenPickerOpen, setListenPickerOpen] = useState(false);
 
   const loadDisplays = () =>
     window.api.settings
@@ -123,6 +129,14 @@ export function Settings() {
     window.api.settings.checkForUpdates().catch(() => undefined);
   });
 
+  useMountEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") window.api.settings.hide();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  });
+
   useMountEffect(() => loadOnMount());
 
   const toggleStealthMode = () => {
@@ -161,7 +175,7 @@ export function Settings() {
 
   if (loading) {
     return (
-      <div data-glass className={CONTAINER}>
+      <div data-glass="solid" className={CONTAINER}>
         <div className="flex items-center justify-center gap-2 p-5 text-caption text-muted-foreground">
           <StatusIcon status="running" className="size-3" />
           <span>Loading…</span>
@@ -172,7 +186,7 @@ export function Settings() {
 
   return (
     <div
-      data-glass
+      data-glass="solid"
       className={CONTAINER}
       onMouseEnter={() => {
         window.api.settings.show();
@@ -180,220 +194,200 @@ export function Settings() {
       }}
       onMouseLeave={() => window.api.settings.hide()}
     >
-      <div className="flex flex-col gap-1 pb-1.5">
-        <h1 className="text-caption font-medium">Whisper</h1>
-        <p className="truncate text-caption text-muted-foreground">
-          {accountLabel({ account })}
-        </p>
-      </div>
-      <Separator />
+      <div ref={fitWindow} className="flex flex-col">
+        <div className="flex flex-col gap-1 pb-1.5">
+          <h1 className="text-caption font-medium">Whisper</h1>
+          <p className="truncate text-caption text-muted-foreground">
+            {accountLabel({ account })}
+          </p>
+        </div>
+        <Separator />
 
-      {account.kind === "signed-in" &&
-        listenPicker.state.kind !== "loading" && (
-          <>
-            <div className="flex flex-col gap-1.5 py-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-caption font-medium">Listen model</span>
-                <AiChoiceButton
-                  picker={listenPicker}
-                  use="listen"
-                  open={listenPickerOpen}
-                  locked={false}
-                  onToggle={() => setListenPickerOpen((open) => !open)}
-                />
-              </div>
-              {(listenPickerOpen || listenPicker.state.kind === "failed") && (
-                <AiChoicePanel picker={listenPicker} use="listen" />
-              )}
+        <div className="flex items-center gap-2 py-2">
+          <StealthIcon className="size-4 shrink-0" />
+          <span className="flex-1 text-caption font-medium">Stealth Mode</span>
+          <Switch
+            aria-label="Stealth Mode"
+            checked={contentProtection}
+            onCheckedChange={toggleStealthMode}
+          />
+        </div>
+        <ErrorReportsSwitch />
+        <TransparencySlider />
+
+        <dl className="flex flex-col gap-0.5 py-1">
+          {SHORTCUT_NAMES.map(({ name, action }) => (
+            <div
+              key={action}
+              className="flex items-center justify-between py-1 text-caption"
+            >
+              <dt>{name}</dt>
+              <dd>
+                <KbdGroup>
+                  {keyCaps({ actions: [action], isMac }).map((key) => (
+                    <Kbd key={key}>{key}</Kbd>
+                  ))}
+                </KbdGroup>
+              </dd>
             </div>
+          ))}
+        </dl>
+
+        {displayList.displays.length > 1 && (
+          <>
             <Separator />
+            <div className="flex flex-col gap-1 py-1.5">
+              <span className="text-caption font-medium">Monitor display</span>
+              <div className="flex max-h-30 flex-col gap-0.5 overflow-y-auto">
+                {displayList.displays.map((display) => {
+                  const selected = displayList.currentDisplayId === display.id;
+                  return (
+                    <Button
+                      key={display.id}
+                      size="sm"
+                      variant={selected ? "secondary" : "item"}
+                      aria-pressed={selected}
+                      className="w-full shrink-0 justify-between text-caption"
+                      onClick={() => selectDisplay(display.id)}
+                    >
+                      <span
+                        className={`truncate ${selected ? "font-medium" : ""}`}
+                      >
+                        {display.name}
+                      </span>
+                      {selected && <Badge variant="blue">Current</Badge>}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
           </>
         )}
 
-      <div className="flex items-center gap-2 py-2">
-        <StealthIcon className="size-4 shrink-0" />
-        <span className="flex-1 text-caption font-medium">Stealth Mode</span>
-        <Switch
-          aria-label="Stealth Mode"
-          checked={contentProtection}
-          onCheckedChange={toggleStealthMode}
-        />
-      </div>
-      <ErrorReportsSwitch />
-      <TransparencySlider />
-
-      <dl className="flex flex-col gap-0.5 py-1">
-        {SHORTCUT_NAMES.map(({ name, action }) => (
-          <div
-            key={action}
-            className="flex items-center justify-between py-1 text-caption"
-          >
-            <dt className="font-light">{name}</dt>
-            <dd>
-              <KbdGroup>
-                {keyCaps({ actions: [action], isMac }).map((key) => (
-                  <Kbd key={key}>{key}</Kbd>
-                ))}
-              </KbdGroup>
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      {displayList.displays.length > 1 && (
-        <>
-          <Separator />
-          <div className="flex flex-col gap-1 py-1.5">
-            <span className="text-caption font-medium">Monitor display</span>
-            <div className="flex max-h-30 flex-col gap-0.5 overflow-y-auto">
-              {displayList.displays.map((display) => {
-                const selected = displayList.currentDisplayId === display.id;
-                return (
-                  <Button
-                    key={display.id}
-                    size="sm"
-                    variant={selected ? "secondary" : "item"}
-                    aria-pressed={selected}
-                    className="w-full shrink-0 justify-between text-caption"
-                    onClick={() => selectDisplay(display.id)}
-                  >
-                    <span
-                      className={`truncate ${selected ? "font-medium" : "font-light"}`}
-                    >
-                      {display.name}
-                    </span>
-                    {selected && <Badge variant="blue">Current</Badge>}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
-
-      <Separator />
-      <div className="flex flex-col gap-1 pt-1.5">
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full"
-          onClick={() =>
-            void window.api.settings
-              .openPersonalizePage()
-              .catch(() => undefined)
-          }
-        >
-          Personalize / Meeting Notes
-        </Button>
-        <div className="flex gap-1">
+        <Separator />
+        <div className="flex flex-col gap-1 pt-1.5">
           <Button
             size="sm"
             variant="secondary"
-            className="flex-1"
+            className="w-full"
             onClick={() =>
               void window.api.settings
-                .moveWindowStep({ direction: "left" })
+                .openPersonalizePage()
                 .catch(() => undefined)
             }
           >
-            ← Move
+            Personalize / Meeting Notes
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            className="flex-1"
-            onClick={() =>
-              void window.api.settings
-                .moveWindowStep({ direction: "right" })
-                .catch(() => undefined)
-            }
-          >
-            Move →
-          </Button>
-        </div>
-        <div className="flex gap-1">
-          {account.kind === "signed-in" ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              className={`flex-1 ${loggingOut ? "pointer-events-none opacity-70" : ""}`}
-              onClick={logout}
-            >
-              Logout
-              {loggingOut && (
-                <span aria-hidden className="ml-1 flex items-center gap-0.5">
-                  {THINKING_DOT_DELAYS_S.map((delay) => (
-                    <span
-                      key={delay}
-                      className="size-1 rounded-full bg-muted-foreground motion-safe:animate-thinking-pulse motion-reduce:animate-pulse"
-                      style={{ animationDelay: `${delay}s` }}
-                    />
-                  ))}
-                </span>
-              )}
-            </Button>
-          ) : (
+          <div className="flex gap-1">
             <Button
               size="sm"
               variant="secondary"
               className="flex-1"
               onClick={() =>
-                void window.api.auth.startWebappAuth().catch(() => undefined)
+                void window.api.settings
+                  .moveWindowStep({ direction: "left" })
+                  .catch(() => undefined)
               }
             >
-              Login
+              ← Move
             </Button>
-          )}
+            <Button
+              size="sm"
+              variant="secondary"
+              className="flex-1"
+              onClick={() =>
+                void window.api.settings
+                  .moveWindowStep({ direction: "right" })
+                  .catch(() => undefined)
+              }
+            >
+              Move →
+            </Button>
+          </div>
+          <div className="flex gap-1">
+            {account.kind === "signed-in" ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                className={`flex-1 ${loggingOut ? "pointer-events-none opacity-70" : ""}`}
+                onClick={logout}
+              >
+                Logout
+                {loggingOut && (
+                  <span aria-hidden className="ml-1 flex items-center gap-0.5">
+                    {THINKING_DOT_DELAYS_S.map((delay) => (
+                      <span
+                        key={delay}
+                        className="size-1 rounded-full bg-muted-foreground motion-safe:animate-thinking-pulse motion-reduce:animate-pulse"
+                        style={{ animationDelay: `${delay}s` }}
+                      />
+                    ))}
+                  </span>
+                )}
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="flex-1"
+                onClick={() =>
+                  void window.api.auth.startWebappAuth().catch(() => undefined)
+                }
+              >
+                Login
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              className="flex-1"
+              onClick={() =>
+                void window.api.app.quitApplication().catch(() => undefined)
+              }
+            >
+              Quit
+            </Button>
+          </div>
           <Button
             size="sm"
             variant="secondary"
-            className="flex-1"
+            className="w-full"
             onClick={() =>
-              void window.api.app.quitApplication().catch(() => undefined)
+              void window.api.settings
+                .showPermissionOnboarding()
+                .catch(() => undefined)
             }
           >
-            Quit
+            View Onboarding
           </Button>
-        </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full"
-          onClick={() =>
-            void window.api.settings
-              .showPermissionOnboarding()
-              .catch(() => undefined)
-          }
-        >
-          View Onboarding
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full"
-          onClick={() =>
-            void window.api.settings.openDataFolder().catch(() => undefined)
-          }
-        >
-          Open Whisper Storage
-        </Button>
-        {updateStatus === "ready" ? (
           <Button
             size="sm"
-            variant="primary"
+            variant="secondary"
             className="w-full"
-            onClick={installUpdate}
+            onClick={() =>
+              void window.api.settings.openDataFolder().catch(() => undefined)
+            }
           >
-            Update &amp; Restart
+            Open Whisper Storage
           </Button>
-        ) : (
-          <p className="version-info mt-4 text-center text-caption text-muted-foreground tabular-nums">
-            Version {appVersion || "Loading…"}
-            {updateStatus === "failed" && (
-              <span className="text-destructive"> · Update failed</span>
-            )}
-          </p>
-        )}
+          {updateStatus === "ready" ? (
+            <Button
+              size="sm"
+              variant="primary"
+              className="w-full"
+              onClick={installUpdate}
+            >
+              Update &amp; Restart
+            </Button>
+          ) : (
+            <p className="version-info mt-4 text-center text-caption text-muted-foreground tabular-nums">
+              Version {appVersion || "Loading…"}
+              {updateStatus === "failed" && (
+                <span className="text-destructive"> · Update failed</span>
+              )}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

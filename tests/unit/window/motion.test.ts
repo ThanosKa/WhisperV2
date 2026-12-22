@@ -18,7 +18,7 @@ describe("window motion", () => {
   afterEach(() => vi.useRealTimers());
 
   test("a slide lands exactly on its target after 200 ms, then reports done", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
     const done = vi.fn();
 
@@ -35,8 +35,20 @@ describe("window motion", () => {
     expect(done).toHaveBeenCalledOnce();
   });
 
+  test("under reduced motion a slide lands at once", () => {
+    const motion = createMotion({ prefersReducedMotion: () => true });
+    const { fake, win } = fakeWindow();
+    const done = vi.fn();
+    const to = { x: 33, y: 7, width: 120, height: 90 };
+
+    motion.slide({ win, to, onDone: done });
+
+    expect(fake.getBounds()).toEqual(to);
+    expect(done).toHaveBeenCalledOnce();
+  });
+
   test("a new slide on the same window replaces the running one, whose done never runs", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
     const first = vi.fn();
     const second = vi.fn();
@@ -60,7 +72,7 @@ describe("window motion", () => {
   });
 
   test("a new fade takes over from the opacity the running one reached", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
     const fadedOut = vi.fn();
 
@@ -77,7 +89,7 @@ describe("window motion", () => {
   });
 
   test("only slides count as moving; fades do not", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { win } = fakeWindow();
 
     motion.fade({ win, to: 0 });
@@ -90,7 +102,7 @@ describe("window motion", () => {
   });
 
   test("a slide eases in and out: slow at the start, even around half time", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
 
     motion.slide({ win, to: { x: 1000, y: 0, width: 100, height: 100 } });
@@ -103,7 +115,7 @@ describe("window motion", () => {
   });
 
   test("a fade eases out and ends after 150 ms", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
     fake.setOpacity(0);
     const done = vi.fn();
@@ -120,7 +132,7 @@ describe("window motion", () => {
   });
 
   test("placing a window sets its frame at once and stops a slide heading elsewhere", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
     const done = vi.fn();
 
@@ -140,7 +152,7 @@ describe("window motion", () => {
   });
 
   test("placing a window where its slide already heads lets the slide glide on", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
     const target = { x: 500, y: 0, width: 100, height: 100 };
 
@@ -155,7 +167,7 @@ describe("window motion", () => {
   });
 
   test("a window destroyed mid-slide drops it without calling done", () => {
-    const motion = createMotion();
+    const motion = createMotion({ prefersReducedMotion: () => false });
     const { fake, win } = fakeWindow();
     const done = vi.fn();
 

@@ -1,0 +1,17 @@
+/*
+ * The focus ring shows only while the person moves with the keyboard: keyboard-focus.ts sets
+ * `data-keyboard-focus` on <html> for Tab and the arrows, and clears it on a click and when the
+ * window gains or loses focus. `:focus-visible` alone also matches focus set by code, so a window
+ * opened with a shortcut would show a ring. Transparent, not `none`: forced colors still draw it.
+ */
+html:not([data-keyboard-focus]) {
+  --ring: transparent;
+}
+
+html:not([data-keyboard-focus]) :focus-visible {
+  outline-color: transparent;
+}
+
+html[data-keyboard-focus] {
+  --ring: color-mix(in oklab, var(--foreground) 60%, transparent);
+}

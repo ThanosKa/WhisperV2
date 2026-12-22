@@ -87,12 +87,12 @@ export const CLIENT_VERSIONS: ClientVersions = {
 };
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
-  ask: { model: "claude-opus-5-5", effort: "medium" },
+  ask: { model: "claude-opus-5-6", effort: "medium" },
   listen: { model: "claude-haiku-5-5", effort: "medium" },
   allowedModels: [
     "claude-fable-5-2",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
     "claude-haiku-5-5",
   ],
 };

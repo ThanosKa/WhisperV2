@@ -30,7 +30,7 @@ afterEach(() => {
 const start = () =>
   chats.start({
     sessionId,
-    model: "claude-sonnet-5-5",
+    model: "claude-sonnet-5-6",
     effort: "medium",
     promptVersion: "ask-v1",
   });
@@ -74,7 +74,7 @@ describe("an Ask chat", () => {
     expect(chats.get(chat.id)).toEqual({
       id: chat.id,
       sessionId,
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       effort: "medium",
       promptVersion: "ask-v1",
       createdAt: 1_000,

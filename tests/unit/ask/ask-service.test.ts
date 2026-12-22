@@ -71,7 +71,7 @@ describe("a question typed in the Ask window", () => {
   test("asks /api/agent as an Ask chat with the Ask model and effort, signed in", async () => {
     ask.server.aiSettings = {
       ...ask.server.aiSettings,
-      ask: { model: "claude-sonnet-5-5", effort: "high" },
+      ask: { model: "claude-sonnet-5-6", effort: "high" },
     };
 
     await typeInAsk({ userPrompt: "Hi" });
@@ -79,7 +79,7 @@ describe("a question typed in the Ask window", () => {
     expect(ask.firstSent()).toMatchObject({
       kind: "ask",
       promptVersion: "ask-v2",
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-5-6",
       effort: "high",
       presetId: "whisper",
       role: null,

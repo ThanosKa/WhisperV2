@@ -2,7 +2,7 @@ import { PCM_FORMAT } from "@/shared/pcm-format";
 import { complexOfSize, createFft, type Complex } from "./fft";
 
 const BLOCK = PCM_FORMAT.sampleRate / 100;
-const PARTITIONS = 10;
+const PARTITIONS = 16;
 const FFT_SIZE = 512;
 const BINS = FFT_SIZE / 2 + 1;
 const NEWEST = FFT_SIZE - BLOCK;
@@ -19,7 +19,7 @@ const LEAK_FORGET = 0.05;
 const RESIDUAL_FLOOR = 0.3;
 const OVER_SUBTRACTION = 4;
 const MIN_GAIN = 0.01;
-const COMPARISON_SMOOTHING = 0.2;
+const COMPARISON_SMOOTHING = 0.1;
 const KEEP_BELOW = 0.7;
 const RESTART_ABOVE = 1.5;
 const FORGET_ABOVE = 1.5;
@@ -112,6 +112,7 @@ export function createEchoCanceller(): EchoCanceller {
   let newest = 0;
   let blocks = 0;
   let activeBlocks = 0;
+  let silentBlocks = PARTITIONS;
   let gain = 1;
   let keeping = false;
   let micAverage = 0;
@@ -277,7 +278,8 @@ export function createEchoCanceller(): EchoCanceller {
       echoEnergy += keptEstimate * keptEstimate;
     }
     blocks += 1;
-    if (referenceEnergy >= SILENT_REFERENCE) {
+    silentBlocks = referenceEnergy >= SILENT_REFERENCE ? 0 : silentBlocks + 1;
+    if (silentBlocks < PARTITIONS) {
       activeBlocks += 1;
       adapt();
       compareFilters({ micEnergy, learningEnergy, keptEnergy: errorEnergy });

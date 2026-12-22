@@ -45,6 +45,16 @@ const MIC_CONSTRAINTS = {
   video: false,
 } satisfies MediaStreamConstraints;
 
+const UNPROCESSED_MIC_CONSTRAINTS = {
+  audio: {
+    ...MIC_CONSTRAINTS.audio,
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+  },
+  video: false,
+} satisfies MediaStreamConstraints;
+
 const STOPPED = "Capture stopped before the request";
 
 const SESSION_NOT_ACTIVE =
@@ -246,7 +256,7 @@ export function createAudioCapture({
     try {
       const stream = await openStream({
         held,
-        request: () => media.getUserMedia(MIC_CONSTRAINTS),
+        request: () => media.getUserMedia(UNPROCESSED_MIC_CONSTRAINTS),
       });
       log.info({ message: "macOS microphone capture started" });
       await processMicWithEchoCancellation({ held, stream });

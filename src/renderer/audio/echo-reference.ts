@@ -3,7 +3,7 @@ import { createEchoCanceller } from "./echo-cancellation";
 
 const samplesIn = (ms: number) => (PCM_FORMAT.sampleRate * ms) / 1000;
 
-const REFERENCE_LEAD = samplesIn(40);
+const REFERENCE_LEAD = samplesIn(20);
 const LATE_LIMIT = samplesIn(100);
 const MAX_WAIT = samplesIn(300);
 const RING_SIZE = samplesIn(2000);

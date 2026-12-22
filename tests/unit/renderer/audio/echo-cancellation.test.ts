@@ -10,7 +10,7 @@ import {
   span,
 } from "./simulated-call";
 
-const { far, near, mic } = simulatedCall();
+const { far, near, mic } = simulatedCall({ echoDelayMs: 10 });
 
 describe("the echo canceller on a simulated call", () => {
   const output = new Float32Array(mic.length);

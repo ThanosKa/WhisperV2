@@ -1,14 +1,14 @@
-import { Plus, Sparkles, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { Button } from "@whisper/ui/components/button";
 import { cn } from "@whisper/ui/lib/cn";
 import { CopyGlyph } from "@/renderer/shared/copy-glyph";
+import { chatsMotion } from "./chats-motion";
 
 type AskHeaderProps = {
   besideChats: boolean;
   hasChat: boolean;
   copied: boolean;
   onCopy: () => void;
-  onNewChat: () => void;
   onClose: () => void;
 };
 
@@ -17,23 +17,22 @@ export function AskHeader({
   hasChat,
   copied,
   onCopy,
-  onNewChat,
   onClose,
 }: AskHeaderProps) {
   return (
-    <div
-      className={cn(
-        "box-border flex h-12 shrink-0 items-center gap-2 pe-2.5",
-        besideChats ? "ps-4" : "ps-11",
-      )}
-    >
-      <h1 className="m-0 flex shrink-0 items-center gap-1.5 text-small font-medium whitespace-nowrap">
+    <div className="box-border flex h-12 shrink-0 items-center gap-2 ps-4 pe-2.5">
+      <h1
+        className={cn(
+          "m-0 flex shrink-0 items-center gap-1.5 text-small font-medium whitespace-nowrap transition-[translate]",
+          chatsMotion({ isOpen: besideChats }),
+          !besideChats && "translate-x-13.5",
+        )}
+      >
         <Sparkles aria-hidden className="size-4 text-accent-text" />
         Ask
       </h1>
       <span className="min-w-0 flex-1" />
       <div className="flex shrink-0 items-center gap-0.5">
-        {hasChat && !besideChats && <NewChatButton onClick={onNewChat} />}
         {hasChat && (
           <Button
             variant="ghost"
@@ -54,14 +53,5 @@ export function AskHeader({
         </Button>
       </div>
     </div>
-  );
-}
-
-export function NewChatButton({ onClick }: { onClick: () => void }) {
-  return (
-    <Button variant="ghost" size="sm" className="font-sans" onClick={onClick}>
-      <Plus data-icon="inline-start" />
-      New chat
-    </Button>
   );
 }

@@ -4,6 +4,7 @@ import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { ListenService } from "@/main/listen/listen-service";
 import { logger } from "@/main/logger/logger";
+import type { CurrentPreset, Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import {
   PROMPT_VERSION_OF,
@@ -21,6 +22,7 @@ import {
   type AnswerSoFar,
   type AskLoopChat,
   type AskLoopEnd,
+  type Instructions,
 } from "./ask-loop";
 import {
   emptyPanel,
@@ -34,6 +36,7 @@ import {
   intentFromText,
   parsePrompt,
   resolveProfileForIntent,
+  type Intent,
 } from "./ask-prompt";
 import { createConversationTools } from "./conversation-tools";
 import type { CaptureScreen } from "./screen-capture";
@@ -46,10 +49,8 @@ export type AskServiceDependencies = {
   aiSettings: Pick<AiSettingsStore, "get">;
   windows: Pick<Windows, "send" | "isOpen" | "isVisible" | "setVisibility">;
   currentUser: ReadCurrentUser;
-  listenHistory: Pick<
-    ListenService,
-    "getCurrentSessionData" | "getAnalysisContext"
-  >;
+  listenHistory: Pick<ListenService, "getCurrentSessionData">;
+  presets: Pick<Presets, "current">;
   captureScreen: CaptureScreen;
 };
 
@@ -77,6 +78,7 @@ type AskedFrom =
 type OpenChat = AskLoopChat & {
   readonly uid: string;
   readonly sessionId: SessionId;
+  readonly intent: Intent | null;
   heard: { listenSessionId: SessionId | null; lines: number };
 };
 
@@ -104,6 +106,24 @@ function takesScreenshot({
       return _exhaustive;
     }
   }
+}
+
+function instructionsFor({
+  intent,
+  preset,
+}: {
+  intent: Intent | null;
+  preset: CurrentPreset;
+}): Instructions {
+  if (intent === null) return { presetId: "whisper", role: null };
+  const { profileToUse, shouldIncludeRole } = resolveProfileForIntent({
+    intent,
+    presetId: preset.id,
+  });
+  return {
+    presetId: profileToUse,
+    role: shouldIncludeRole && profileToUse !== "whisper" ? preset.role : null,
+  };
 }
 
 const dateLine = (): string =>
@@ -153,6 +173,7 @@ export function createAskService({
   windows,
   currentUser,
   listenHistory,
+  presets,
   captureScreen,
 }: AskServiceDependencies) {
   const loop = createAskLoop({ agent, askChats: repositories.askChats });
@@ -237,12 +258,10 @@ export function createAskService({
 
   async function openChat({
     title,
-    presetId,
-    role,
+    intent,
   }: {
     title: string;
-    presetId: string;
-    role: string | null;
+    intent: Intent | null;
   }): Promise<
     | { kind: "opened"; chat: OpenChat }
     | { kind: "failed"; failure: AgentFailure }
@@ -266,7 +285,7 @@ export function createAskService({
       promptVersion: PROMPT_VERSION_OF.ask,
     });
     log.info(
-      { chatId: id, sessionId, model: ai.model, effort: ai.effort, presetId },
+      { chatId: id, sessionId, model: ai.model, effort: ai.effort, intent },
       "Ask chat started",
     );
     return {
@@ -275,9 +294,8 @@ export function createAskService({
         id,
         uid,
         sessionId,
+        intent,
         ai,
-        presetId,
-        role,
         containerId: null,
         heard: { listenSessionId: null, lines: 0 },
         tools: createConversationTools({
@@ -317,26 +335,14 @@ export function createAskService({
     question: string;
     from: AskedFrom;
   }): Promise<TurnEnd> {
-    const context = listenHistory.getAnalysisContext();
-    const routed = resolveProfileForIntent({
-      intent: prompt.intent || intentFromText({ prompt: question }).mode,
-      presetId: context.selectedPresetId || null,
-    });
+    const intent = prompt.intent || intentFromText({ prompt: question }).mode;
 
     if (open !== null && open.uid !== userIdOf(currentUser()))
       endChat({ why: "Ask chat ended: another user" });
     if (open === null) {
-      const presetId =
-        from.kind === "ask-window" ? "whisper" : routed.profileToUse;
       const opened = await openChat({
         title: deriveTitleFromPrompt({ prompt: prompt.query }),
-        presetId,
-        role:
-          routed.shouldIncludeRole &&
-          context.roleText !== "" &&
-          presetId !== "whisper"
-            ? context.roleText
-            : null,
+        intent: from.kind === "ask-window" ? null : intent,
       });
       if (opened.kind === "failed")
         return {
@@ -381,17 +387,25 @@ export function createAskService({
 
     if (!windows.isOpen({ window: "ask" })) return { kind: "window-gone" };
 
+    const preset = presets.current();
+    const { useConversationContext } = resolveProfileForIntent({
+      intent,
+      presetId: preset.id,
+    });
+    const instructions = instructionsFor({ intent: chat.intent, preset });
     const end = await loop.answer({
       chat,
+      instructions,
       effort,
       signal,
       composeQuestion: () => {
-        const transcript = routed.useConversationContext
+        const transcript = useConversationContext
           ? takeUnheardLines({ chat })
           : [];
         log.info(
           {
             chatId: chat.id,
+            presetId: instructions.presetId,
             screenshot: screenshot !== null,
             transcriptLines: transcript.length,
           },

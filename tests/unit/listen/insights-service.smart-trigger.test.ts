@@ -12,6 +12,7 @@ import {
 } from "@/main/listen/summary/insights-service";
 import type { ListenAsk } from "@/main/agent/listen-agent";
 import type { SessionId } from "@/shared/session-id";
+import { chosenPreset } from "@/tests/support/chosen-preset";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
@@ -42,12 +43,7 @@ const defaultTriggers: InsightsServiceDependencies["triggers"] = {
   questionRound: { minWords: 4, minSecondsApart: 10 },
 };
 
-const build = (
-  triggers = defaultTriggers,
-  presets: InsightsServiceDependencies["presets"] = {
-    list: () => [],
-  },
-) => {
+const build = (triggers = defaultTriggers) => {
   insights = createInsightsService({
     listenAgent: {
       answer: async (ask) => {
@@ -62,7 +58,7 @@ const build = (
     },
     sessions: repositories.session,
     conversations: repositories.conversations,
-    presets,
+    presets: chosenPreset(),
     windows,
     triggers,
     now: () => clock,
@@ -354,10 +350,10 @@ describe("each turn", () => {
         .argsSentTo({ window: "listen", channel: "listen:insights" })
         .map(([update]) => update),
     ).toEqual([
-      { summary: [], actions: [], followUps: [], presetId: null },
+      { summary: [], actions: [], followUps: [], presetId: "meetings" },
       expect.objectContaining({
         summary: ["The team agreed on a plan"],
-        presetId: null,
+        presetId: "meetings",
       }),
     ]);
     expect(repositories.conversations.of(sessionId).insights()).toEqual([
@@ -368,37 +364,6 @@ describe("each turn", () => {
         }),
       }),
     ]);
-  });
-});
-
-describe("the analysis preset", () => {
-  const sales = {
-    id: "sales",
-    title: "Sales",
-    prompt: "You are a real-time AI sales assistant.",
-    append_text: "",
-  };
-
-  test("an unknown preset after a known one sends the meeting profile and no role (B21)", async () => {
-    build(defaultTriggers, { list: () => [sales] });
-
-    expect(insights.usePreset({ presetId: "sales" })).toEqual({
-      success: true,
-    });
-    expect(insights.usePreset({ presetId: "no-such-preset" })).toEqual({
-      success: false,
-      error: "preset_not_found",
-    });
-    await say([short, short, long]);
-
-    expect(requests).toMatchObject([
-      { presetId: "meeting_analysis", role: "" },
-    ]);
-    expect(insights.preset()).toEqual({
-      presetId: null,
-      profile: "meeting_analysis",
-      role: "",
-    });
   });
 });
 
@@ -491,7 +456,7 @@ describe("rounds whose answers arrive out of order", () => {
       },
       sessions: repositories.session,
       conversations: repositories.conversations,
-      presets: { list: () => [] },
+      presets: chosenPreset(),
       windows,
       triggers: defaultTriggers,
       now: () => clock,

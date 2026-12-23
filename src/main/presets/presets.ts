@@ -11,6 +11,9 @@ import type { ResolvedPreset } from "@/shared/preset";
 import {
   DEFAULT_PRESET_ID,
   DEFAULT_PRESETS,
+  defaultPresetOf,
+  profileOf,
+  type AnalysisProfile,
   type DefaultPresetId,
 } from "./default-presets";
 
@@ -24,6 +27,30 @@ export type PresetsDependencies = {
 };
 
 export type Presets = ReturnType<typeof createPresets>;
+
+export type CurrentPreset = {
+  id: DefaultPresetId;
+  profile: AnalysisProfile;
+  role: string;
+  personalization: string;
+};
+
+export function presetInUse({
+  id,
+  personalization,
+}: {
+  id: DefaultPresetId;
+  personalization: string;
+}): CurrentPreset {
+  const facts = personalization.trim();
+  const text = defaultPresetOf({ presetId: id })?.prompt ?? "";
+  return {
+    id,
+    profile: profileOf({ presetId: id }),
+    role: facts === "" ? text : `${text} ${facts}`,
+    personalization: facts,
+  };
+}
 
 const NOTIFIED_WINDOWS: WindowName[] = ["settings", "listen"];
 const NOTICE_DEBOUNCE_MS = 300;
@@ -45,6 +72,7 @@ export function createPresets({
   windows,
 }: PresetsDependencies) {
   let pendingNotice: ReturnType<typeof setTimeout> | undefined;
+  const chosenThisRun = new Map<string, string | null>();
 
   const uid = () => userIdOf(currentUser());
 
@@ -64,10 +92,20 @@ export function createPresets({
   const storedUser = () => StoredUserSchema.parse(store.get(userKey(uid())));
 
   function selected(): DefaultPresetId {
-    return SelectionSchema.parse(storedUser()).analysisPresetId;
+    const chosen = chosenThisRun.get(userKey(uid()));
+    return SelectionSchema.parse(
+      chosen === undefined ? storedUser() : { analysisPresetId: chosen },
+    ).analysisPresetId;
+  }
+
+  function current(): CurrentPreset {
+    const id = selected();
+    const saved = list().find((preset) => preset.id === id);
+    return presetInUse({ id, personalization: saved?.append_text ?? "" });
   }
 
   function select({ presetId }: { presetId: string | null }): Outcome {
+    chosenThisRun.set(userKey(uid()), presetId);
     try {
       store.set(userKey(uid()), {
         ...storedUser(),
@@ -112,5 +150,5 @@ export function createPresets({
     }, NOTICE_DEBOUNCE_MS);
   }
 
-  return { list, selected, select, notifyPresetUpdate };
+  return { list, selected, current, select, notifyPresetUpdate };
 }

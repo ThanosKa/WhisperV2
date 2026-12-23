@@ -49,19 +49,13 @@ export type ListenServiceDependencies = {
     >;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
   };
-  presets: Pick<Presets, "selected" | "list">;
+  presets: Pick<Presets, "current">;
   listenAgent: Pick<ListenAgent, "answer">;
   windows: Pick<Windows, "send" | "setVisibility" | "isOpen">;
   currentUser: ReadCurrentUser;
 };
 
 export type ListenService = ReturnType<typeof createListenService>;
-
-type AnalysisContext = {
-  analysisProfile: string | null;
-  selectedPresetId: string | null;
-  roleText: string;
-};
 
 type LeaseEvent = Extract<
   ListenEvent,
@@ -286,7 +280,6 @@ export function createListenService({
       }
       endOtherListens({ userId, keep: sessionId });
       insights.start({ sessionId });
-      insights.usePreset({ presetId: presets.selected() });
       log.info({ sessionId }, "Listen session open");
       return { kind: "sessionOpened", sessionId };
     } catch (err) {
@@ -397,10 +390,7 @@ export function createListenService({
   }): Promise<void> {
     summarizing.add(sessionId);
     try {
-      await summaries.write({
-        sessionId,
-        presetId: insights.preset().presetId,
-      });
+      await summaries.write({ sessionId });
       switch (endsAt) {
         case "now":
           repositories.session.end(sessionId);
@@ -423,7 +413,7 @@ export function createListenService({
 
   function replay(rounds: StrandedSession["insights"]): void {
     if (!windows.isOpen({ window: "listen" })) return;
-    const { presetId } = insights.preset();
+    const { id: presetId } = presets.current();
     for (const { payload } of rounds)
       windows.send({
         window: "listen",
@@ -676,10 +666,6 @@ export function createListenService({
       return streams.isListening();
     },
 
-    setAnalysisPreset({ presetId }: { presetId: string | null }) {
-      return Promise.resolve(insights.usePreset({ presetId }));
-    },
-
     async stopAudioCapture(): Promise<void> {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const outOfTime = new Promise<"outOfTime">((resolve) => {
@@ -704,15 +690,6 @@ export function createListenService({
           previousResult: insights.latest(),
           conversationLength: lines.length,
         },
-      };
-    },
-
-    getAnalysisContext(): AnalysisContext {
-      const { presetId, profile, role } = insights.preset();
-      return {
-        analysisProfile: profile,
-        selectedPresetId: presetId,
-        roleText: role,
       };
     },
   };

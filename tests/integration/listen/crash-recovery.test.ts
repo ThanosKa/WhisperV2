@@ -339,7 +339,7 @@ describe("resume", () => {
             actions: ["❓ When do we hire?"],
             followUps: [],
             sections: [],
-            presetId: null,
+            presetId: "meetings",
           },
         ],
       },
@@ -353,7 +353,7 @@ describe("resume", () => {
             actions: [],
             followUps: ["📝 Show summary"],
             sections: [],
-            presetId: null,
+            presetId: "meetings",
           },
         ],
       },
@@ -459,7 +459,6 @@ describe("resume", () => {
 
   test("shows the analysis rounds with the preset in use", async () => {
     w.presets.select({ presetId: "sales" });
-    await w.listenService.setAnalysisPreset({ presetId: "sales" });
     const sessionId = leaveSessionOpen();
     await w.listenService.bootstrapRecovery();
 
@@ -572,9 +571,12 @@ describe("crashing again", () => {
           summary: ["Hiring plan"],
           actions: ["❓ When do we hire?"],
         }),
-        presetId: null,
+        presetId: "meetings",
       },
-      { ...insight({ summary: ["After the first crash"] }), presetId: null },
+      {
+        ...insight({ summary: ["After the first crash"] }),
+        presetId: "meetings",
+      },
     ]);
     expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
   });

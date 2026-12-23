@@ -2,13 +2,10 @@ import type { ListenAgent } from "@/main/agent/listen-agent";
 import type { TuningConfig } from "@/main/config/config";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { InsightPayload } from "@/main/db/conversations";
-import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
-import { profileOf } from "@/main/presets/default-presets";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import type { AudioStream } from "@/shared/audio-stream";
-import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
 import { FIXED_PROMPTS } from "@/shared/summary-prompts";
 import {
@@ -24,19 +21,12 @@ const SHORTEST_LINE = 5;
 const LINES_PER_ROUND = 30;
 const ROUNDS_REMEMBERED = 10;
 const SMART_MIN_LINES = 3;
-const MEETING_PROFILE = "meeting_analysis";
-
-export type PresetChoice = {
-  presetId: string | null;
-  profile: string;
-  role: string;
-};
 
 export type InsightsServiceDependencies = {
   listenAgent: Pick<ListenAgent, "answer">;
   sessions: Pick<Repositories["session"], "touch">;
   conversations: Pick<Repositories["conversations"], "record" | "of">;
-  presets: Pick<Presets, "list">;
+  presets: Pick<Presets, "current">;
   windows: Pick<Windows, "send">;
   triggers: Pick<
     TuningConfig,
@@ -60,18 +50,6 @@ type Meeting = {
   asked: Analysis[];
 };
 
-const noPreset: PresetChoice = {
-  presetId: null,
-  profile: MEETING_PROFILE,
-  role: "",
-};
-
-const joinInstructions = (parts: readonly string[]): string =>
-  parts
-    .map((part) => part.trim())
-    .filter((part) => part !== "")
-    .join(" ");
-
 const QUESTION_END = /[?;\u037E\uFF1F]$/u;
 
 const roughTokens = (text: string): number => Math.ceil(text.length / 4);
@@ -91,7 +69,6 @@ export function createInsightsService({
   now,
 }: InsightsServiceDependencies) {
   let meeting: Meeting = meetingFor({ sessionId: null, lines: [] });
-  let choice: PresetChoice = noPreset;
 
   function meetingFor({
     sessionId,
@@ -123,7 +100,7 @@ export function createInsightsService({
     windows.send({
       window: "listen",
       channel: "listen:insights",
-      args: [{ ...analysis, presetId: choice.presetId }],
+      args: [{ ...analysis, presetId: presets.current().id }],
     });
   }
 
@@ -176,10 +153,11 @@ export function createInsightsService({
     const { sessionId } = at;
     try {
       if (sessionId !== null) sessions.touch(sessionId);
+      const { profile, role } = presets.current();
       const answer = await listenAgent.answer({
         kind: "listen_analysis",
-        presetId: choice.profile,
-        role: choice.role,
+        presetId: `${profile}_analysis`,
+        role,
         previousItems: at.asked.flatMap((analysis) => analysis.actions),
         transcript: fresh.slice(-LINES_PER_ROUND).join("\n"),
         question,
@@ -354,37 +332,6 @@ export function createInsightsService({
       if (startsQuestionRound({ at, stream, said }))
         await runRound({ at, question: `${stream}: ${said}` });
       else if (roundIsDue(at)) await runRound({ at, question: null });
-    },
-
-    usePreset({ presetId }: { presetId: string | null }): Outcome {
-      try {
-        const preset = presetId
-          ? presets.list().find((candidate) => candidate.id === presetId)
-          : undefined;
-        if (preset === undefined) {
-          if (presetId)
-            log.warn(
-              { presetId },
-              "Analysis preset not found, using the meeting profile",
-            );
-          choice = noPreset;
-          return { success: false, error: "preset_not_found" };
-        }
-        choice = {
-          presetId: preset.id,
-          profile: `${profileOf({ presetId: preset.id })}_analysis`,
-          role: joinInstructions([preset.prompt, preset.append_text]),
-        };
-        return { success: true };
-      } catch (err) {
-        log.warn({ err, presetId }, "Analysis preset not applied");
-        choice = { ...choice, role: "" };
-        return { success: false, error: errorMessage(err) };
-      }
-    },
-
-    preset(): PresetChoice {
-      return choice;
     },
 
     lines(): string[] {

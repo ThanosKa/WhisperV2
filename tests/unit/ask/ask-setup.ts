@@ -11,6 +11,8 @@ import { createAgentClient } from "@/main/agent/agent-client";
 import { createAiSettings } from "@/main/agent/ai-settings";
 import { createAccountRefresh } from "@/main/credits/account-refresh";
 import { createCredits } from "@/main/credits/credits";
+import type { DefaultPresetId } from "@/main/presets/default-presets";
+import { presetInUse } from "@/main/presets/presets";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
 import type { AgentRequest } from "@/shared/agent-contract";
 import {
@@ -47,13 +49,13 @@ export function createAskSetup() {
   const listen: {
     history: string[];
     sessionId: SessionId | null;
-    presetId: string | null;
-    roleText: string;
   } = {
     history: [],
     sessionId: null,
-    presetId: null,
-    roleText: "",
+  };
+  const preset: { id: DefaultPresetId; personalization: string } = {
+    id: "meetings",
+    personalization: "",
   };
   const listenHistory: AskServiceDependencies["listenHistory"] = {
     getCurrentSessionData: () => ({
@@ -65,11 +67,6 @@ export function createAskSetup() {
         history: [],
         conversationLength: listen.history.length,
       },
-    }),
-    getAnalysisContext: () => ({
-      analysisProfile: null,
-      selectedPresetId: listen.presetId,
-      roleText: listen.roleText,
     }),
   };
   const screen: {
@@ -91,6 +88,7 @@ export function createAskSetup() {
     windows,
     currentUser,
     listenHistory,
+    presets: { current: () => presetInUse(preset) },
     captureScreen: async () => {
       screen.captures++;
       return screen.result;
@@ -154,6 +152,7 @@ export function createAskSetup() {
     lastSent,
     answerWith,
     listen,
+    preset,
     screen,
     states,
     lastState,

@@ -32,7 +32,6 @@ export function registerListenIpc({
     | "stopSystemAudio"
     | "isListening"
     | "act"
-    | "setAnalysisPreset"
     | "handleRecoveryAction"
     | "getStrandedSessionInfo"
   >;
@@ -61,18 +60,8 @@ export function registerListenIpc({
     },
     "listen:list-analysis-presets": () => presets.list(),
     "listen:get-analysis-preset": () => ({ presetId: presets.selected() }),
-    "listen:set-analysis-preset": async ({ presetId }) => {
-      try {
-        await listenService.setAnalysisPreset({ presetId: presetId || null });
-        return presets.select({ presetId: presetId || null });
-      } catch (error) {
-        log.error(
-          { err: error, presetId },
-          "listen:set-analysis-preset failed",
-        );
-        return { success: false, error: errorMessage(error) };
-      }
-    },
+    "listen:set-analysis-preset": ({ presetId }) =>
+      presets.select({ presetId: presetId || null }),
     "recovery:handle-action": async ({ action, sessionId }) => {
       try {
         return await listenService.handleRecoveryAction({ action, sessionId });

@@ -63,7 +63,7 @@ describe("registerAskIpc", () => {
   });
 
   test("a question from the summary is routed by the Listen preset, with the transcript", async () => {
-    ask.listen.presetId = "sales";
+    ask.preset.id = "sales";
     ask.listen.history = ["them: what does it cost?"];
     ask.answerWith(answer("Ten euros"));
 

@@ -23,7 +23,7 @@ type Answer =
 
 export type SessionSummaryDependencies = {
   listenAgent: Pick<ListenAgent, "answer">;
-  presets: Pick<Presets, "list">;
+  presets: Pick<Presets, "current">;
   repositories: {
     session: Pick<Repositories["session"], "updateTitle">;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
@@ -50,28 +50,18 @@ export function createSessionSummary({
   presets,
   repositories,
 }: SessionSummaryDependencies) {
-  function personalizationOf(presetId: string | null): string {
-    if (presetId === null) return "";
-    const preset = presets
-      .list()
-      .find((candidate) => candidate.id === presetId);
-    return preset?.append_text.trim() ?? "";
-  }
-
   async function ask({
     sessionId,
-    presetId,
     transcript,
   }: {
     sessionId: SessionId;
-    presetId: string | null;
     transcript: string;
   }): Promise<Answer> {
     try {
       const reply = await listenAgent.answer({
         kind: "summary",
         presetId: "comprehensive_summary",
-        personalization: personalizationOf(presetId),
+        personalization: presets.current().personalization,
         transcript,
       });
       if (reply.kind === "failed") {
@@ -132,13 +122,7 @@ export function createSessionSummary({
   }
 
   return {
-    async write({
-      sessionId,
-      presetId,
-    }: {
-      sessionId: SessionId;
-      presetId: string | null;
-    }): Promise<void> {
+    async write({ sessionId }: { sessionId: SessionId }): Promise<void> {
       try {
         const transcripts = repositories.conversations
           .of(sessionId)
@@ -151,7 +135,7 @@ export function createSessionSummary({
           return;
         }
 
-        const answer = await ask({ sessionId, presetId, transcript });
+        const answer = await ask({ sessionId, transcript });
         switch (answer.kind) {
           case "summary":
             repositories.conversations.record.summary({

@@ -4,6 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { Avatar, AvatarFallback } from "@whisper/ui/components/avatar";
 import { Badge } from "@whisper/ui/components/badge";
 import { Card, CardContent, CardHeader } from "@whisper/ui/components/card";
+import { AppearanceCard } from "@/components/settings/appearance-card";
 import { useSignedInUser } from "@/lib/signed-in-user";
 
 const PRICING_URL = "https://www.app-whisper.com/pricing";
@@ -38,44 +39,47 @@ export default function ProfileSettingsPage() {
   const name = user.display_name.trim() || user.email;
 
   return (
-    <Card className="gap-0 py-0">
-      <CardHeader className="flex flex-wrap items-center gap-4 px-5 py-5">
-        <Avatar size="lg" className="size-14 text-title">
-          <AvatarFallback>{initialsOf(name)}</AvatarFallback>
-        </Avatar>
-        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
-          <h2 className="text-title break-words text-foreground">{name}</h2>
-          <p className="text-small text-muted-foreground">
-            Signed in through the Whisper desktop app.
-          </p>
-        </div>
-      </CardHeader>
-      <CardContent className="border-t border-border px-5 py-5">
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
-          <Detail label="Display Name">{name}</Detail>
-          <Detail label="Primary Email">{user.email}</Detail>
-          <Detail label="Account ID">
-            <span className="font-mono text-small">{user.uid}</span>
-          </Detail>
-          <Detail label="Current Plan">
-            <span className="flex flex-wrap items-center gap-2">
-              <Badge variant="blue">{planName(user.plan)}</Badge>
-              <a
-                href={PRICING_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-body font-medium text-foreground underline decoration-foreground/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                See plans
-                <ExternalLink aria-hidden className="size-3.5" />
-                <span className="sr-only">(opens in a new tab)</span>
-              </a>
-            </span>
-          </Detail>
-          <Detail label="Sign-in Method">Whisper desktop app</Detail>
-          <Detail label="Data Storage">On this computer</Detail>
-        </dl>
-      </CardContent>
-    </Card>
+    <>
+      <Card className="gap-0 py-0">
+        <CardHeader className="flex flex-wrap items-center gap-4 px-5 py-5">
+          <Avatar size="lg" className="size-14 text-title">
+            <AvatarFallback>{initialsOf(name)}</AvatarFallback>
+          </Avatar>
+          <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+            <h2 className="text-title break-words text-foreground">{name}</h2>
+            <p className="text-small text-muted-foreground">
+              Signed in through the Whisper desktop app.
+            </p>
+          </div>
+        </CardHeader>
+        <CardContent className="border-t border-border px-5 py-5">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+            <Detail label="Display Name">{name}</Detail>
+            <Detail label="Primary Email">{user.email}</Detail>
+            <Detail label="Account ID">
+              <span className="font-mono text-small">{user.uid}</span>
+            </Detail>
+            <Detail label="Current Plan">
+              <span className="flex flex-wrap items-center gap-2">
+                <Badge variant="blue">{planName(user.plan)}</Badge>
+                <a
+                  href={PRICING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-body font-medium text-foreground underline decoration-foreground/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  See plans
+                  <ExternalLink aria-hidden className="size-3.5" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </span>
+            </Detail>
+            <Detail label="Sign-in Method">Whisper desktop app</Detail>
+            <Detail label="Data Storage">On this computer</Detail>
+          </dl>
+        </CardContent>
+      </Card>
+      <AppearanceCard />
+    </>
   );
 }

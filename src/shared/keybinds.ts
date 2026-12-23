@@ -38,6 +38,12 @@ const MODIFIER_CAPS: Record<"mac" | "other", Record<Modifier, string>> = {
   other: { CommandOrControl: "Ctrl", Shift: "Shift" },
 };
 
+const modifierCaps = ({ isMac }: { isMac: boolean }) =>
+  MODIFIER_CAPS[isMac ? "mac" : "other"];
+
+export const modifierCap = ({ isMac }: { isMac: boolean }): string =>
+  modifierCaps({ isMac }).CommandOrControl;
+
 export function keyCaps({
   actions,
   isMac,
@@ -45,7 +51,7 @@ export function keyCaps({
   actions: readonly KeybindAction[];
   isMac: boolean;
 }): string[] {
-  const caps = { ...MODIFIER_CAPS[isMac ? "mac" : "other"], ...KEY_CAPS };
+  const caps = { ...modifierCaps({ isMac }), ...KEY_CAPS };
   return [
     ...new Set(
       actions.flatMap((action) => KEYBINDS[action].map((token) => caps[token])),

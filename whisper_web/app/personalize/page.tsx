@@ -43,7 +43,10 @@ const preview = (prompt: string) =>
 
 function PresetCard({ preset }: { preset: PromptPreset }) {
   return (
-    <RadioCard value={preset.id} className="h-full">
+    <RadioCard
+      value={preset.id}
+      className="h-full not-data-checked:**:data-[slot=radio-card-mark]:border-radio-outline"
+    >
       <RadioCardTitle title={preset.title} className="truncate">
         {preset.title}
       </RadioCardTitle>

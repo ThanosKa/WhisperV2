@@ -13,3 +13,8 @@
   --color-code: var(--muted);
   --color-code-foreground: var(--foreground);
 }
+
+@theme inline {
+  /* The empty radio on a Whisper Preset card: the preset's hairline is too faint to see on a white card. */
+  --color-radio-outline: var(--muted-foreground);
+}

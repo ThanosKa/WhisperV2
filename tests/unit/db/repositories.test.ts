@@ -3,7 +3,6 @@ import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import { createSessionRepository } from "@/main/db/repositories/session";
 import { createPresetRepository } from "@/main/db/repositories/preset";
-import { createRepositories } from "@/main/db/create-repositories";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 
 let db: Database.Database;
@@ -37,25 +36,13 @@ const lineAt = ({ sessionId, at }: { sessionId: SessionId; at: number }) => {
 };
 
 describe("session repository", () => {
-  test("a user only gets their own sessions back", () => {
-    const sessions = createSessionRepository({ db });
-    const annId = sessions.create({ userId: "ann", type: "ask" });
-    sessions.create({ userId: "bob", type: "listen" });
-
-    expect(
-      sessions.getAllByUserId({ userId: "ann" }).map((row) => row.id),
-    ).toEqual([annId]);
-    expect(sessions.getAllByUserId({ userId: "carl" })).toEqual([]);
-  });
-
-  test("without a user it creates nothing and returns nothing", () => {
+  test("without a user it creates nothing and finds nothing", () => {
     const sessions = createSessionRepository({ db });
 
     expect(sessions.create({ userId: null })).toBeNull();
     expect(sessions.endOtherListens({ userId: null, keep: null })).toEqual({
       changes: 0,
     });
-    expect(sessions.getAllByUserId({ userId: null })).toEqual([]);
     expect(
       sessions.findLatestUnfinishedListen({ userId: null }),
     ).toBeUndefined();
@@ -142,35 +129,6 @@ describe("session repository", () => {
     expect(
       sessions.findLatestUnfinishedListen({ userId: "carl" }),
     ).toBeUndefined();
-  });
-
-  test("deleting a session removes everything it recorded, insights included (B09)", () => {
-    const { session, conversations } = createRepositories({ db });
-    const sessionId = session.create({ userId: "ann", type: "listen" });
-    if (!sessionId) throw new Error("no session");
-    conversations.record.askTurn({ sessionId, role: "user", content: "hi" });
-    conversations.record.transcript({
-      sessionId,
-      stream: "me",
-      text: "hello",
-    });
-    conversations.record.insights({
-      sessionId,
-      analysisRound: 1,
-      payload: {
-        summary: ["what was said"],
-        actions: [],
-        followUps: [],
-        sections: [],
-      },
-    });
-    session.deleteWithRelatedData(sessionId);
-
-    const left = conversations.of(sessionId);
-    expect(session.getById(sessionId)).toBeUndefined();
-    expect(left.askTurns()).toEqual([]);
-    expect(left.transcripts()).toEqual([]);
-    expect(left.insights()).toEqual([]);
   });
 });
 

@@ -5,9 +5,9 @@ import type { InsightPayload } from "@/main/db/conversations";
 import { logger } from "@/main/logger/logger";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
-import type { AudioStream } from "@/shared/audio-stream";
 import type { SessionId } from "@/shared/session-id";
 import { FIXED_PROMPTS } from "@/shared/summary-prompts";
+import { lineText, type Line } from "@/main/listen/transcript";
 import {
   nextAnalysis,
   readAnswer,
@@ -17,7 +17,7 @@ import {
 
 const log = logger.child({ module: "LiveAnalysis" });
 
-const SHORTEST_LINE = 5;
+const SHORTEST_LINE_THAT_COUNTS = 5;
 const LINES_PER_ROUND = 30;
 const ROUNDS_REMEMBERED = 10;
 const SMART_MIN_LINES = 3;
@@ -37,12 +37,10 @@ export type InsightsServiceDependencies = {
 
 export type InsightsService = ReturnType<typeof createInsightsService>;
 
-type Transcript = { speaker: string | null; text: string | null };
-
 type Meeting = {
   sessionId: SessionId | null;
-  lines: string[];
-  analysedUpTo: number;
+  fresh: Line[];
+  counted: number;
   round: number;
   shownRound: number;
   lastRoundAt: number | null;
@@ -51,6 +49,22 @@ type Meeting = {
 };
 
 const QUESTION_END = /[?;\u037E\uFF1F]$/u;
+
+const countsTowardsARound = ({ text }: Line): boolean =>
+  text.length >= SHORTEST_LINE_THAT_COUNTS;
+
+const spoken = ({ stream, text }: Line): string =>
+  lineText({ speaker: stream, text });
+
+const newestLines = (lines: Line[]): Line[] => {
+  const kept = new Set([
+    ...lines.filter(countsTowardsARound).slice(-LINES_PER_ROUND),
+    ...lines
+      .filter((line) => !countsTowardsARound(line))
+      .slice(-LINES_PER_ROUND),
+  ]);
+  return lines.filter((line) => kept.has(line));
+};
 
 const roughTokens = (text: string): number => Math.ceil(text.length / 4);
 
@@ -68,14 +82,14 @@ export function createInsightsService({
   triggers,
   now,
 }: InsightsServiceDependencies) {
-  let meeting: Meeting = meetingFor({ sessionId: null, lines: [] });
+  let meeting: Meeting = meetingFor({ sessionId: null, counted: 0 });
 
   function meetingFor({
     sessionId,
-    lines,
+    counted,
   }: {
     sessionId: SessionId | null;
-    lines: string[];
+    counted: number;
   }): Meeting {
     const savedRounds =
       sessionId === null
@@ -86,8 +100,8 @@ export function createInsightsService({
             .map((insight) => insight.analysis_round);
     return {
       sessionId,
-      lines,
-      analysedUpTo: lines.length,
+      fresh: [],
+      counted,
       round: Math.max(0, ...savedRounds),
       shownRound: 0,
       lastRoundAt: null,
@@ -106,18 +120,16 @@ export function createInsightsService({
 
   function startsQuestionRound({
     at,
-    stream,
-    said,
+    line: { stream, text },
   }: {
     at: Meeting;
-    stream: AudioStream;
-    said: string;
+    line: Line;
   }): boolean {
     const { minWords, minSecondsApart } = triggers.questionRound;
     return (
       stream === "them" &&
-      QUESTION_END.test(said) &&
-      said.split(/\s+/).length >= minWords &&
+      QUESTION_END.test(text) &&
+      text.split(/\s+/).length >= minWords &&
       (at.lastRoundAt === null ||
         now() - at.lastRoundAt >= minSecondsApart * 1000)
     );
@@ -127,9 +139,9 @@ export function createInsightsService({
     const smart = triggers.smartTrigger;
     if (!smart.enabled) {
       const every = triggers.analysisStep || 5;
-      return at.lines.length >= every && at.lines.length % every === 0;
+      return at.counted >= every && at.counted % every === 0;
     }
-    const fresh = at.lines.slice(at.analysedUpTo);
+    const fresh = at.fresh.filter(countsTowardsARound).map(spoken);
     if (fresh.length < SMART_MIN_LINES) return false;
     const text = fresh.join(" ");
     return (
@@ -146,7 +158,7 @@ export function createInsightsService({
     question,
   }: {
     at: Meeting;
-    fresh: string[];
+    fresh: Line[];
     round: number;
     question: string | null;
   }): Promise<Analysis | null> {
@@ -159,7 +171,7 @@ export function createInsightsService({
         presetId: `${profile}_analysis`,
         role,
         previousItems: at.asked.flatMap((analysis) => analysis.actions),
-        transcript: fresh.slice(-LINES_PER_ROUND).join("\n"),
+        transcript: newestLines(fresh).map(spoken).join("\n"),
         question,
       });
       if (answer.kind === "failed") {
@@ -227,7 +239,7 @@ export function createInsightsService({
     at: Meeting;
     analysis: Analysis;
   }): Analysis {
-    if (at.lines.length < (triggers.recapStep || 15) || hasRecap(analysis))
+    if (at.counted < (triggers.recapStep || 15) || hasRecap(analysis))
       return analysis;
     const recapped = {
       ...analysis,
@@ -245,8 +257,8 @@ export function createInsightsService({
     at: Meeting;
     question: string | null;
   }): Promise<void> {
-    const fresh = at.lines.slice(at.analysedUpTo);
-    at.analysedUpTo = at.lines.length;
+    const { fresh } = at;
+    at.fresh = [];
     at.round += 1;
     at.lastRoundAt = now();
     const round = at.round;
@@ -278,30 +290,24 @@ export function createInsightsService({
 
   return {
     start({ sessionId }: { sessionId: SessionId }): void {
-      meeting = meetingFor({ sessionId, lines: [] });
+      meeting = meetingFor({ sessionId, counted: 0 });
     },
 
     resume({
       sessionId,
-      transcripts,
+      savedLines,
       latest,
     }: {
       sessionId: SessionId;
-      transcripts: readonly Transcript[];
+      savedLines: number;
       latest: InsightPayload | null;
     }): void {
       meeting = {
-        ...meetingFor({
-          sessionId,
-          lines: transcripts.map(
-            ({ speaker, text }) =>
-              `${(speaker ?? "").toLowerCase()}: ${(text ?? "").trim()}`,
-          ),
-        }),
+        ...meetingFor({ sessionId, counted: savedLines }),
         latest,
       };
       log.info(
-        { sessionId, lines: meeting.lines.length, restored: latest !== null },
+        { sessionId, lines: savedLines, restored: latest !== null },
         "Live analysis resumed",
       );
     },
@@ -309,37 +315,22 @@ export function createInsightsService({
     clear(): void {
       meeting = {
         ...meeting,
-        lines: [],
-        analysedUpTo: 0,
+        fresh: [],
+        counted: 0,
         latest: null,
         asked: [],
       };
     },
 
-    async hear({
-      stream,
-      text,
-    }: {
-      stream: AudioStream;
-      text: string;
-    }): Promise<void> {
-      const said = text.trim();
-      if (said.length < SHORTEST_LINE) return;
+    async hear(line: Line): Promise<void> {
       const at = meeting;
-      at.lines.push(`${stream}: ${said}`);
-      if (at.lines.length === 1)
-        show({ summary: [], actions: [], followUps: [] });
-      if (startsQuestionRound({ at, stream, said }))
-        await runRound({ at, question: `${stream}: ${said}` });
+      at.fresh.push(line);
+      if (!countsTowardsARound(line)) return;
+      at.counted += 1;
+      if (at.counted === 1) show({ summary: [], actions: [], followUps: [] });
+      if (startsQuestionRound({ at, line }))
+        await runRound({ at, question: spoken(line) });
       else if (roundIsDue(at)) await runRound({ at, question: null });
-    },
-
-    lines(): string[] {
-      return [...meeting.lines];
-    },
-
-    latest(): Analysis | null {
-      return meeting.latest;
     },
   };
 }

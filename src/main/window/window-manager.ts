@@ -12,8 +12,11 @@ import type {
   EventArgs,
   EventChannel,
   HeaderKind,
+  PanelContent,
+  PanelFit,
 } from "@/shared/ipc-channels";
 import type { DisplayList, Outcome } from "@/shared/ipc-types";
+import type { Panel } from "@/shared/panel-height";
 import { apiBaseUrlArgument } from "@/shared/preload-arguments";
 import {
   FEATURE_WINDOW_NAMES,
@@ -23,9 +26,9 @@ import {
 import { createMotion } from "./motion";
 import {
   carriedToScreen,
-  fittedHeight,
   keptOnScreen,
   panelFrames,
+  panelRoom,
   planSpot,
   resizedHeader,
   settingsFrame,
@@ -50,7 +53,6 @@ const POPOVER_LINGER_MS = 200;
 const SCREENSHOT_PAINT_MS = 100;
 const SCREENSHOT_SIZE = { width: 400, height: 300 };
 
-type Panel = "listen" | "ask";
 type Popover = "settings" | "plan" | "screenshot";
 type StrandedSession = EventArgs["recovery:show-toast"][0];
 
@@ -69,6 +71,7 @@ const motion = createMotion({
 });
 const closing = new Set<BrowserWindow>();
 const lingering = new Map<Popover, NodeJS.Timeout>();
+const measured = new Map<Panel, PanelContent>();
 
 let hooks: OverlayHooks | null = null;
 let headerKind: HeaderKind | null = null;
@@ -215,6 +218,12 @@ function featureWindow({
     name,
     options: WINDOW_CATALOG[name].parent === "header" ? { parent: header } : {},
   });
+  if (isPanel(name)) {
+    const putBack = () => followHeader({ animate: false });
+    win.on("moved", putBack);
+    win.on("resize", putBack);
+    win.on("show", putBack);
+  }
   if (name === "ask") {
     win.on("blur", () => {
       const focused = BrowserWindow.getFocusedWindow();
@@ -231,22 +240,31 @@ function closeFeatureWindows() {
     registry.get(name)?.destroy();
     registry.remove(name);
   }
+  measured.clear();
+}
+
+function panelAnchor() {
+  const win = registry.get("header");
+  if (!win) return null;
+  const header = motion.headingTo({ win }) ?? win.getBounds();
+  return { header, screen: displayAt(header).workArea };
 }
 
 function panelTargets({
   shown,
-  header,
 }: {
   shown: Record<Panel, boolean>;
-  header?: Rectangle;
 }): PanelFrames {
-  const frame = header ?? registry.get("header")?.getBounds();
-  if (!frame) return {};
-  const sizeOf = (panel: Panel): Size | null =>
-    (shown[panel] && registry.get(panel)?.getBounds()) || null;
+  const anchor = panelAnchor();
+  if (!anchor) return {};
+  const sizeOf = (panel: Panel) => {
+    const win = shown[panel] ? registry.get(panel) : null;
+    if (!win) return null;
+    const { width, height } = win.getBounds();
+    return { width, height, menuRoom: 0, ...measured.get(panel) };
+  };
   return panelFrames({
-    header: frame,
-    screen: displayAt(frame).workArea,
+    ...anchor,
     listen: sizeOf("listen"),
     ask: sizeOf("ask"),
   });
@@ -269,7 +287,8 @@ function placePanels({
     const to = frames[panel];
     if (!win || !to) continue;
     if (animate) motion.slide({ win, to });
-    else motion.place({ win, to });
+    else if (win.getBounds().height === to.height) motion.place({ win, to });
+    else whileResizable({ win, run: () => motion.place({ win, to }) });
   }
 }
 
@@ -284,9 +303,9 @@ function showPanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
     shown: { ...shownPanels(), [panel]: true },
   });
   if (!target) return;
-  motion.place({ win, to: target });
-  fadeIn({ win, present: () => win.show() });
+  placePanels({ frames: { [panel]: target }, animate: false });
   placePanels({ frames: others, animate: true });
+  fadeIn({ win, present: () => win.show() });
   tellHeaderShown({ window: panel, shown: true });
 }
 
@@ -340,25 +359,15 @@ function whileResizable({ win, run }: { win: BrowserWindow; run: () => void }) {
 
 export function fitPanelHeight({
   panel,
-  height,
-}: {
-  panel: Panel;
-  height: number;
-}) {
-  const win = registry.get(panel);
-  if (!win) return;
-  const [, min = 0] = win.getMinimumSize();
-  const [, max = 0] = win.getMaximumSize();
-  resizeTo({
-    win,
-    to: fittedHeight({
-      frame: win.getBounds(),
-      height,
-      limits: { min, max },
-      screen: workAreaOf(win),
-      header: registry.get("header")?.getBounds() ?? null,
-    }),
+  ...content
+}: { panel: Panel } & PanelContent): PanelFit {
+  measured.set(panel, content);
+  const { [panel]: to } = panelTargets({
+    shown: { ...shownPanels(), [panel]: true },
   });
+  placePanels({ frames: { [panel]: to }, animate: false });
+  const anchor = panelAnchor();
+  return { tallest: anchor ? panelRoom(anchor).height : 0 };
 }
 
 function stopLingering(name: Popover) {
@@ -562,7 +571,7 @@ function slideHeaderTo({
     onDone: () => followHeader({ animate: true }),
   });
   placePanels({
-    frames: panelTargets({ shown: shownPanels(), header: to }),
+    frames: panelTargets({ shown: shownPanels() }),
     animate: true,
   });
 }
@@ -576,10 +585,9 @@ export function stepHeader(direction: Direction) {
     direction,
     screen: workAreaOf(header),
   });
-  const to = { ...from, ...point };
-  motion.place({ win: header, to });
+  motion.place({ win: header, to: { ...from, ...point } });
   placePanels({
-    frames: panelTargets({ shown: shownPanels(), header: to }),
+    frames: panelTargets({ shown: shownPanels() }),
     animate: false,
   });
 }
@@ -705,6 +713,16 @@ function toggleAllVisibility({ visible }: { visible: boolean }) {
   const header = registry.get("header");
   if (!header || header.isVisible() === visible) return;
   if (visible) {
+    const { listen, ask } = shownPanels();
+    placePanels({
+      frames: panelTargets({
+        shown: {
+          listen: listen || shownBeforeHide.includes("listen"),
+          ask: ask || shownBeforeHide.includes("ask"),
+        },
+      }),
+      animate: false,
+    });
     for (const name of shownBeforeHide) {
       const win = registry.get(name);
       if (!win) continue;

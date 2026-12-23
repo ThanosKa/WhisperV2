@@ -19,18 +19,25 @@ export type AskActivity =
   | { kind: "searching_conversations" }
   | { kind: "reading_conversation"; title: string };
 
-const AnswerBodySchema = z.object({
+const AnswerContentSchema = z.object({
   text: z.string(),
   thinking: z.string(),
   thinkingMs: z.number().nullable(),
   citations: z.array(CitationSchema),
 });
-type AnswerBody = z.infer<typeof AnswerBodySchema>;
+export type AnswerContent = z.infer<typeof AnswerContentSchema>;
+
+export const NO_CONTENT: AnswerContent = {
+  text: "",
+  thinking: "",
+  thinkingMs: null,
+  citations: [],
+};
 
 export const FinishedAnswerSchema = z.discriminatedUnion("kind", [
-  AnswerBodySchema.extend({ kind: z.literal("done") }),
-  AnswerBodySchema.extend({ kind: z.literal("interrupted") }),
-  AnswerBodySchema.extend({
+  AnswerContentSchema.extend({ kind: z.literal("done") }),
+  AnswerContentSchema.extend({ kind: z.literal("interrupted") }),
+  AnswerContentSchema.extend({
     kind: z.literal("failed"),
     code: z.enum(AGENT_FAILURE_CODES),
     error: z.string(),
@@ -40,7 +47,7 @@ export type FinishedAnswer = z.infer<typeof FinishedAnswerSchema>;
 
 export type AskAnswer =
   | { kind: "waiting" }
-  | (AnswerBody & { kind: "streaming"; activity: AskActivity | null })
+  | (AnswerContent & { kind: "streaming"; activity: AskActivity | null })
   | FinishedAnswer;
 
 export type AskTurn = {

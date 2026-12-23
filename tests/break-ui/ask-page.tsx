@@ -2,7 +2,7 @@ import "@/renderer/ask/ask.css";
 import { AskWindow } from "@/renderer/ask/ask";
 import { mountWindow } from "@/renderer/shared/mount-window";
 import { ASK_FIXTURES, dataSetOf } from "./fixtures";
-import { emit, installApi, tellParent } from "./stub-api";
+import { emit, fitPanel, installApi } from "./stub-api";
 
 const fixture =
   ASK_FIXTURES[dataSetOf(new URLSearchParams(location.search).get("data"))];
@@ -23,10 +23,7 @@ installApi({
             }),
     },
     ask: {
-      adjustWindowHeight: ({ height }) => {
-        tellParent({ kind: "size", height });
-        return Promise.resolve();
-      },
+      adjustWindowHeight: (content) => fitPanel({ panel: "ask", content }),
     },
   },
 });

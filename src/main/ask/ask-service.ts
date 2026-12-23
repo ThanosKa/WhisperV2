@@ -23,13 +23,13 @@ import {
   type Effort,
   type PromptVersion,
 } from "@/shared/agent-contract";
-import type {
-  AskAnswer,
-  AskChat,
-  AskChatId,
-  AskChatSummary,
-  AskState,
-  FinishedAnswer,
+import {
+  NO_CONTENT,
+  type AskChat,
+  type AskChatId,
+  type AskChatSummary,
+  type AskState,
+  type FinishedAnswer,
 } from "@/shared/ask-thread";
 import type { Outcome } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
@@ -37,7 +37,6 @@ import {
   contextSize,
   createAskLoop,
   effortInForce,
-  type AnswerSoFar,
   type AskLoopChat,
   type AskLoopEnd,
 } from "./ask-loop";
@@ -57,6 +56,7 @@ import {
   resolveProfileForIntent,
   type Intent,
 } from "./ask-prompt";
+import { startTurn, type Turn } from "./ask-turn";
 import { createConversationTools } from "./conversation-tools";
 import type { CaptureScreen } from "./screen-capture";
 
@@ -78,8 +78,6 @@ export type AskService = ReturnType<typeof createAskService>;
 
 const ASSIST_ME = "Assist me";
 
-const STOPPED: Outcome = { success: false, error: "The answer was stopped." };
-
 const CHAT_GONE: Outcome = {
   success: false,
   error: "This chat is no longer here.",
@@ -95,6 +93,11 @@ const NOT_SAVED: AgentFailure = {
   message: "Whisper could not save this question.",
 };
 
+const WINDOW_GONE: AgentFailure = {
+  code: "rejected",
+  message: "Ask window is not available.",
+};
+
 type AskedFrom =
   | { kind: "ask-window"; useScreenCapture: boolean }
   | { kind: "summary" }
@@ -108,16 +111,16 @@ type OpenChat = AskLoopChat & {
   reopened: { under: CurrentPreset; instructions: AskInstructions } | null;
 };
 
-type LiveTurn = {
-  readonly turnId: number;
-  readonly controller: AbortController;
+type AskedTurn = {
   stored: { chatId: AskChatId; number: number } | null;
+  summarizedBefore: boolean;
 };
 
-type TurnEnd = AskLoopEnd | { kind: "window-gone" };
-
-const isFinished = (answer: AskAnswer): answer is FinishedAnswer =>
-  answer.kind !== "waiting" && answer.kind !== "streaming";
+const failedWith = (failure: AgentFailure): AskLoopEnd => ({
+  kind: "failed",
+  failure,
+  content: NO_CONTENT,
+});
 
 const isAssistMe = (question: string) =>
   question.trim().toLowerCase() === ASSIST_ME.toLowerCase();
@@ -239,7 +242,7 @@ export function createAskService({
 
   let panel: AskState = emptyPanel;
   let useScreenCapture = true;
-  let live: LiveTurn | null = null;
+  let latestTurn: Turn | null = null;
   let open: OpenChat | null = null;
   let lastTurnId = 0;
 
@@ -269,18 +272,19 @@ export function createAskService({
   });
 
   function keepShownAnswer({
-    turnId,
-    stored,
-  }: Pick<LiveTurn, "turnId" | "stored">) {
-    const turn = panel.thread.find(({ id }) => id === turnId);
-    if (stored === null || turn === undefined || !isFinished(turn.answer))
-      return;
-    repositories.askChats.finishTurn({
-      ...stored,
-      answer: turn.answer,
-      summarizedBefore: turn.summarizedBefore,
-    });
-    chatsChanged();
+    asked: { stored, summarizedBefore },
+    answer,
+  }: {
+    asked: AskedTurn;
+    answer: FinishedAnswer;
+  }) {
+    if (stored === null) return;
+    try {
+      repositories.askChats.finishTurn({ ...stored, answer, summarizedBefore });
+      chatsChanged();
+    } catch (err) {
+      log.error({ err, chatId: stored.chatId }, "Ask answer could not be kept");
+    }
   }
 
   async function nameChat({
@@ -298,13 +302,13 @@ export function createAskService({
     if (repositories.askChats.nameByAi({ chatId, title })) chatsChanged();
   }
 
-  function stopLiveAnswer({ reason }: { reason: string }) {
-    if (live === null) return;
-    const { turnId, controller, stored } = live;
-    live = null;
-    controller.abort(reason);
-    update({ kind: "stopped", turnId });
-    keepShownAnswer({ turnId, stored });
+  function refreshChat() {
+    if (open === null) return;
+    try {
+      update({ kind: "chat", chat: shownChat(open) });
+    } catch (err) {
+      log.error({ err, chatId: open.id }, "Ask chat could not be read");
+    }
   }
 
   function endChat({ why }: { why: string }) {
@@ -314,10 +318,17 @@ export function createAskService({
     update({ kind: "chat", chat: null });
   }
 
-  function newChat() {
-    stopLiveAnswer({ reason: "New chat" });
-    endChat({ why: "Ask chat ended" });
+  function newChat({ why = "Ask chat ended" }: { why?: string } = {}) {
+    endChat({ why });
     update({ kind: "cleared" });
+    latestTurn?.stop({ reason: "New chat" });
+  }
+
+  function useModel({ model }: Pick<AiChoice, "model">) {
+    if (open === null || open.ai.model === model)
+      return { startedNewChat: false };
+    newChat({ why: "Ask chat ended: another model" });
+    return { startedNewChat: true };
   }
 
   const toolsFor = (uid: string) =>
@@ -344,11 +355,12 @@ export function createAskService({
     const stored =
       uid === null ? null : repositories.askChats.forUser(uid).get(chatId);
     if (uid === null || stored === null) return CHAT_GONE;
+    const openBefore = open;
     const ai = await aiOf(stored);
     if (ai === null)
       return { success: false, error: "Could not open this chat. Try again." };
+    if (open !== openBefore) return { success: true };
 
-    stopLiveAnswer({ reason: "Another chat opened" });
     open = {
       id: stored.id,
       uid,
@@ -391,6 +403,7 @@ export function createAskService({
             },
           ],
         });
+    latestTurn?.stop({ reason: "Another chat opened" });
     return { success: true };
   }
 
@@ -448,28 +461,29 @@ export function createAskService({
 
   function interruptStream() {
     if (panel.thread.length === 0) return;
-    log.info("User interrupted the stream");
-    stopLiveAnswer({ reason: "User interrupted" });
+    latestTurn?.stop({ reason: "User interrupted" });
   }
 
-  async function openChat({
+  function openChat({
     question,
     title,
     intent,
+    ai,
   }: {
     question: string;
     title: string;
     intent: Intent | null;
-  }): Promise<
+    ai: AiChoice;
+  }):
     | { kind: "opened"; chat: OpenChat }
-    | { kind: "failed"; failure: AgentFailure }
-  > {
-    const settings = await aiSettings.get();
-    if (settings.kind === "failed") return settings;
+    | { kind: "failed"; failure: AgentFailure } {
     const uid = userIdOf(currentUser());
     if (uid === null) return { kind: "failed", failure: SIGNED_OUT };
-    const ai = settings.settings.ask;
-    const listenSessionId = listenHistory.getCurrentSessionData().sessionId;
+    const heardSessionId = listenHistory.getCurrentSessionData().sessionId;
+    const listenSessionId =
+      heardSessionId !== null && repositories.session.getById(heardSessionId)
+        ? heardSessionId
+        : null;
     const sessionId =
       listenSessionId ??
       repositories.session.create({ userId: uid, type: "ask" });
@@ -522,25 +536,59 @@ export function createAskService({
     return lines;
   }
 
+  function keepQuestion({
+    asked,
+    chat,
+    question,
+  }: {
+    asked: AskedTurn;
+    chat: OpenChat;
+    question: string;
+  }) {
+    repositories.conversations.record.askTurn({
+      sessionId: chat.sessionId,
+      role: "user",
+      content: question.trim(),
+      chatId: chat.id,
+    });
+    asked.stored = {
+      chatId: chat.id,
+      number: repositories.askChats.startTurn({ chatId: chat.id, question }),
+    };
+    chatsChanged();
+  }
+
   async function runTurn({
     turnId,
-    signal,
+    turn,
+    asked,
     prompt,
     question,
     from,
   }: {
     turnId: number;
-    signal: AbortSignal;
+    turn: Turn;
+    asked: AskedTurn;
     prompt: ReturnType<typeof parsePrompt>;
     question: string;
     from: AskedFrom;
-  }): Promise<TurnEnd> {
+  }): Promise<AskLoopEnd> {
+    const { signal } = turn;
     const intent = prompt.intent || intentFromText({ prompt: question }).mode;
 
     if (open !== null && open.uid !== userIdOf(currentUser()))
       endChat({ why: "Ask chat ended: another user" });
-    if (open === null) {
-      const opened = await openChat({
+    if (open !== null && repositories.askChats.get(open.id) === null)
+      endChat({ why: "Ask chat ended: its Conversation was deleted" });
+    let chat = open;
+    if (chat !== null) keepQuestion({ asked, chat, question });
+
+    const settings = await aiSettings.get();
+    if (signal.aborted) return { kind: "cancelled" };
+
+    if (chat === null) {
+      if (settings.kind === "failed") return failedWith(settings.failure);
+      const opened = openChat({
         question,
         title: deriveTitleFromPrompt({ prompt: prompt.query }),
         intent:
@@ -549,36 +597,14 @@ export function createAskService({
             null
             ? null
             : intent,
+        ai: settings.settings.ask,
       });
-      if (opened.kind === "failed")
-        return {
-          kind: "failed",
-          failure: opened.failure,
-          text: "",
-          thinking: "",
-          thinkingMs: null,
-          citations: [],
-        };
-      if (signal.aborted) return { kind: "cancelled" };
-      open = opened.chat;
-      update({ kind: "chat", chat: shownChat(open) });
+      if (opened.kind === "failed") return failedWith(opened.failure);
+      chat = opened.chat;
+      open = chat;
+      update({ kind: "chat", chat: shownChat(chat) });
+      keepQuestion({ asked, chat, question });
     }
-    const chat = open;
-    repositories.conversations.record.askTurn({
-      sessionId: chat.sessionId,
-      role: "user",
-      content: question.trim(),
-      chatId: chat.id,
-    });
-    const stored = {
-      chatId: chat.id,
-      number: repositories.askChats.startTurn({ chatId: chat.id, question }),
-    };
-    if (live?.turnId === turnId) live.stored = stored;
-    chatsChanged();
-
-    const settings = await aiSettings.get();
-    if (signal.aborted) return { kind: "cancelled" };
     const effort =
       settings.kind === "loaded"
         ? settings.settings.ask.effort
@@ -598,7 +624,7 @@ export function createAskService({
         ],
       });
 
-    if (!windows.isOpen({ window: "ask" })) return { kind: "window-gone" };
+    if (!windows.isOpen({ window: "ask" })) return failedWith(WINDOW_GONE);
 
     const instructions = instructionsOf({ chat, preset: presets.current() });
     const end = await loop.answer({
@@ -621,26 +647,27 @@ export function createAskService({
         );
         return questionMessage({ question, transcript, screenshot });
       },
-      onProgress: (soFar: AnswerSoFar) => {
-        if (live?.turnId === turnId)
-          update({
-            kind: "answered",
-            turnId,
-            answer: { kind: "streaming", ...soFar },
-          });
-      },
+      onProgress: turn.progress,
       onSummarized: () => {
-        if (live?.turnId === turnId) update({ kind: "summarized", turnId });
+        if (signal.aborted) return;
+        asked.summarizedBefore = true;
+        update({ kind: "summarized", turnId });
       },
     });
     const deleted = repositories.askChats.get(chat.id) === null;
-    if (end.kind !== "cancelled" && end.text !== "" && !deleted)
+    if (end.kind !== "cancelled" && end.content.text !== "" && !deleted)
       repositories.conversations.record.askTurn({
         sessionId: chat.sessionId,
         role: "assistant",
-        content: end.text,
+        content: end.content.text,
         chatId: chat.id,
       });
+    if (
+      end.kind === "failed" &&
+      end.failure.code === "model_not_allowed" &&
+      open?.id === chat.id
+    )
+      endChat({ why: "Ask chat ended: model not allowed" });
     return end;
   }
 
@@ -654,97 +681,31 @@ export function createAskService({
     const parsed = parsePrompt({ prompt });
     const question = parsed.query || "Help me";
 
-    stopLiveAnswer({ reason: "New request received." });
+    latestTurn?.stop({ reason: "New request received." });
     const turnId = ++lastTurnId;
-    const controller = new AbortController();
-    live = { turnId, controller, stored: null };
+    const asked: AskedTurn = { stored: null, summarizedBefore: false };
+    const turn = startTurn({
+      turnId,
+      show: (answer) => update({ kind: "answered", turnId, answer }),
+      onEnd: (answer) => {
+        keepShownAnswer({ asked, answer });
+        if (answer.kind === "done" && asked.stored !== null)
+          void nameChat({
+            chatId: asked.stored.chatId,
+            question,
+            answer: answer.text,
+          });
+      },
+    });
+    latestTurn = turn;
     windows.setVisibility({ window: "ask", visible: true });
     update({ kind: "asked", turnId, question });
 
-    const end = await runTurn({
-      turnId,
-      signal: controller.signal,
-      prompt: parsed,
-      question,
-      from,
-    });
-    const outcome = settle({ turnId, question, end });
-    if (end.kind !== "cancelled" && open !== null)
-      update({ kind: "chat", chat: shownChat(open) });
+    const outcome = await turn.settle(
+      runTurn({ turnId, turn, asked, prompt: parsed, question, from }),
+    );
+    refreshChat();
     return outcome;
-  }
-
-  function settle({
-    turnId,
-    question,
-    end,
-  }: {
-    turnId: number;
-    question: string;
-    end: TurnEnd;
-  }): Outcome {
-    switch (end.kind) {
-      case "cancelled":
-        return STOPPED;
-      case "stopped":
-        return { success: true };
-      case "window-gone":
-        log.error({ turnId }, "Ask window is not available for the answer");
-        if (live?.turnId === turnId) live = null;
-        return { success: false, error: "Ask window is not available." };
-      case "failed": {
-        const { failure, text, thinking, thinkingMs, citations } = end;
-        if (live?.turnId !== turnId) return STOPPED;
-        const { stored } = live;
-        live = null;
-        if (failure.code === "model_not_allowed")
-          endChat({ why: "Ask chat ended: model not allowed" });
-        log.warn({ turnId, code: failure.code }, "Ask failed");
-        update({
-          kind: "answered",
-          turnId,
-          answer: {
-            kind: "failed",
-            text,
-            thinking,
-            thinkingMs,
-            citations,
-            code: failure.code,
-            error: failure.message,
-          },
-        });
-        keepShownAnswer({ turnId, stored });
-        return { success: false, error: failure.message };
-      }
-      case "answered":
-        if (live?.turnId === turnId) {
-          const { stored } = live;
-          live = null;
-          update({
-            kind: "answered",
-            turnId,
-            answer: {
-              kind: "done",
-              text: end.text,
-              thinking: end.thinking,
-              thinkingMs: end.thinkingMs,
-              citations: end.citations,
-            },
-          });
-          keepShownAnswer({ turnId, stored });
-          if (stored !== null)
-            void nameChat({
-              chatId: stored.chatId,
-              question,
-              answer: end.text,
-            });
-        }
-        return { success: true };
-      default: {
-        const _exhaustive: never = end;
-        return _exhaustive;
-      }
-    }
   }
 
   return {
@@ -780,6 +741,7 @@ export function createAskService({
       if (!showsAnswer(panel)) close();
     },
     interruptStream,
-    newChat,
+    newChat: () => newChat(),
+    useModel,
   };
 }

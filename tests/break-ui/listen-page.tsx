@@ -3,7 +3,7 @@ import { ListenWindow } from "@/renderer/listen/listen";
 import type { ResolvedPreset } from "@/shared/preset";
 import { mountWindow } from "@/renderer/shared/mount-window";
 import { ASK_FIXTURES, dataSetOf } from "./fixtures";
-import { emit, installApi, tellParent } from "./stub-api";
+import { emit, fitPanel, installApi } from "./stub-api";
 
 const data = dataSetOf(new URLSearchParams(location.search).get("data"));
 
@@ -24,10 +24,7 @@ installApi({
     listen: {
       getAnalysisPreset: () => Promise.resolve({ presetId: PRESET.id }),
       listAnalysisPresets: () => Promise.resolve([PRESET]),
-      adjustWindowHeight: ({ height }) => {
-        tellParent({ kind: "size", height });
-        return Promise.resolve();
-      },
+      adjustWindowHeight: (content) => fitPanel({ panel: "listen", content }),
     },
   },
 });
@@ -37,8 +34,8 @@ mountWindow({ app: <ListenWindow /> });
 setTimeout(
   () =>
     emit({
-      channel: "listen:session-state-changed",
-      args: [{ isActive: true, mode: "start" }],
+      channel: "listen:state-changed",
+      args: [{ status: "inSession", resumed: false }],
     }),
   50,
 );

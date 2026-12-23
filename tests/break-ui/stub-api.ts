@@ -1,3 +1,5 @@
+import type { PanelContent, PanelFit } from "@/shared/ipc-channels";
+import { PANEL_HEIGHT, type Panel } from "@/shared/panel-height";
 import type { WhisperApi } from "@/preload/preload";
 import type { EventArgs, EventChannel } from "@/shared/ipc-channels";
 
@@ -72,4 +74,21 @@ export function installApi({
       value: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
     });
   }
+}
+
+const ROOM_UNDER_HEADER = 994;
+
+export function fitPanel({
+  panel,
+  content: { height, menuRoom },
+}: {
+  panel: Panel;
+  content: PanelContent;
+}): Promise<PanelFit> {
+  const room = new URLSearchParams(location.search).get("room");
+  const tallest = room === null ? ROOM_UNDER_HEADER : Number(room);
+  const { min, max } = PANEL_HEIGHT[panel];
+  const fitted = Math.min(max, Math.max(min, height)) + menuRoom;
+  tellParent({ kind: "size", height: Math.min(tallest, fitted) });
+  return Promise.resolve({ tallest });
 }

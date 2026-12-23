@@ -8,6 +8,7 @@ import {
 import { useEffectEvent, useState, type ReactNode } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
+import { watchHeight } from "@/renderer/shared/window-fit";
 import type { DisplayList } from "@/shared/ipc-types";
 import { AccountTab } from "./account-tab";
 import { GeneralTab } from "./general-tab";
@@ -25,18 +26,15 @@ const CONTAINER =
   "block max-h-screen w-85 cursor-default overflow-y-auto overscroll-contain rounded-2xl p-4 font-sans text-foreground select-none " +
   "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-track]:bg-transparent";
 
-const fitWindow = (content: HTMLDivElement) => {
-  const shell = content.parentElement;
-  if (!shell) return;
-  const fit = () =>
-    window.api.settings.adjustWindowHeight({
-      height: shell.scrollHeight + shell.offsetHeight - shell.clientHeight,
-    });
-  fit();
-  const observer = new ResizeObserver(fit);
-  observer.observe(content);
-  return () => observer.disconnect();
-};
+const fitWindow = (shell: HTMLDivElement | null) =>
+  shell === null
+    ? undefined
+    : watchHeight({
+        frame: shell,
+        shrinking: [shell],
+        onHeight: (height) =>
+          window.api.settings.adjustWindowHeight({ height }),
+      });
 
 export function Settings() {
   const [account, setAccount] = useState<Account | null>(null);
@@ -163,6 +161,7 @@ export function Settings() {
 
   return (
     <div
+      ref={fitWindow}
       data-glass="solid"
       className={CONTAINER}
       onMouseEnter={() => {
@@ -171,7 +170,7 @@ export function Settings() {
       }}
       onMouseLeave={() => window.api.settings.hide()}
     >
-      <div ref={fitWindow} className="flex flex-col">
+      <div className="flex flex-col">
         <h1 className="sr-only">Settings</h1>
         <Tabs defaultValue="general" className="settings-tabs gap-3">
           <TabsList aria-label="Settings">

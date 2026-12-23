@@ -6,6 +6,7 @@ import {
   type AskTurn,
 } from "@/shared/ask-thread";
 import type { Credits } from "@/shared/credits";
+import type { ListenState } from "@/shared/ipc-channels";
 import type { UserState } from "@/shared/ipc-types";
 import type { PlanName } from "@/shared/plan";
 
@@ -312,7 +313,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
 export type HeaderFixture = {
   user: UserState;
   credits: Credits | null;
-  listenStatus: "beforeSession" | "inSession" | "paused" | "afterSession";
+  listen: ListenState;
   isMac: boolean;
 };
 
@@ -330,31 +331,31 @@ export const HEADER_FIXTURES: Record<DataSet, HeaderFixture> = {
   demo: {
     user: signedIn("pro"),
     credits: { balance: 999, grants: [] },
-    listenStatus: "beforeSession",
+    listen: { status: "beforeSession" },
     isMac: true,
   },
   worst: {
     user: signedIn("free"),
     credits: { balance: 1_284_567, grants: [] },
-    listenStatus: "paused",
+    listen: { status: "paused" },
     isMac: false,
   },
   empty: {
     user: signedIn(null),
     credits: null,
-    listenStatus: "afterSession",
+    listen: { status: "beforeSession" },
     isMac: false,
   },
   one: {
     user: signedIn("pro_plus"),
     credits: { balance: 1, grants: [] },
-    listenStatus: "inSession",
+    listen: { status: "inSession", resumed: false },
     isMac: true,
   },
   "picker-failed": {
     user: signedIn("ultra"),
     credits: { balance: 0, grants: [] },
-    listenStatus: "paused",
+    listen: { status: "paused" },
     isMac: true,
   },
 };

@@ -1,39 +1,16 @@
-import { z } from "zod";
-import type { EventArgs } from "@/shared/ipc-channels";
+import type { ListenAction, ListenState } from "@/shared/ipc-channels";
 import { PLAN_LABELS, pricingUrl, type Plan } from "@/shared/plan";
 
-const ListenStatusSchema = z.enum([
-  "beforeSession",
-  "inSession",
-  "paused",
-  "afterSession",
-]);
-export type ListenStatus = z.infer<typeof ListenStatusSchema>;
+export type ListenButton = { text: string; action: ListenAction };
 
-export function listenStatusOf({
-  result,
-}: {
-  result: EventArgs["listen:change-session-result"][0];
-}): ListenStatus {
-  if (!result.success) return "beforeSession";
-  const status = ListenStatusSchema.safeParse(result.nextStatus);
-  return status.success ? status.data : "beforeSession";
-}
-
-export function listenButtonText({
-  status,
-}: {
-  status: ListenStatus;
-}): "Listen" | "Stop" | "Resume" | "Done" {
+export function listenButton({ status }: ListenState): ListenButton {
   switch (status) {
     case "beforeSession":
-      return "Listen";
+      return { text: "Listen", action: "start" };
     case "inSession":
-      return "Stop";
+      return { text: "Stop", action: "pause" };
     case "paused":
-      return "Resume";
-    case "afterSession":
-      return "Done";
+      return { text: "Resume", action: "resume" };
   }
 }
 

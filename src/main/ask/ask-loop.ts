@@ -15,6 +15,8 @@ import {
 } from "@/shared/agent-contract";
 import {
   CitationSchema,
+  NO_CONTENT,
+  type AnswerContent,
   type AskActivity,
   type AskChatId,
   type Citation,
@@ -122,32 +124,13 @@ export type AskLoopChat = {
   containerId: string | null;
 };
 
-export type AnswerSoFar = {
-  text: string;
-  thinking: string;
-  thinkingMs: number | null;
-  citations: Citation[];
-  activity: AskActivity | null;
-};
+export type AnswerSoFar = AnswerContent & { activity: AskActivity | null };
 
 export type AskLoopEnd =
   | { kind: "cancelled" }
-  | { kind: "stopped"; text: string }
-  | {
-      kind: "failed";
-      failure: AgentFailure;
-      text: string;
-      thinking: string;
-      thinkingMs: number | null;
-      citations: Citation[];
-    }
-  | {
-      kind: "answered";
-      text: string;
-      thinking: string;
-      thinkingMs: number | null;
-      citations: Citation[];
-    };
+  | { kind: "stopped"; content: AnswerContent }
+  | { kind: "failed"; failure: AgentFailure; content: AnswerContent }
+  | { kind: "answered"; content: AnswerContent };
 
 type Compaction =
   | { kind: "compacted" }
@@ -306,13 +289,7 @@ export function createAskLoop({
     const earlier = askChats.toSend(chat.id);
     const size = contextSize({ ai: chat.ai, messages: earlier });
     if (earlier.length > 0 && size.tokens > size.limit) {
-      onProgress({
-        text: "",
-        thinking: "",
-        thinkingMs: null,
-        citations: [],
-        activity: SUMMARIZING,
-      });
+      onProgress({ ...NO_CONTENT, activity: SUMMARIZING });
       const compaction = await compact({ chat, instructions, signal });
       if (compaction.kind === "compacted") onSummarized();
       if (compaction.kind === "aborted") return { kind: "cancelled" };
@@ -320,10 +297,7 @@ export function createAskLoop({
         return {
           kind: "failed",
           failure: compaction.failure,
-          text: "",
-          thinking: "",
-          thinkingMs: null,
-          citations: [],
+          content: NO_CONTENT,
         };
     }
 
@@ -331,12 +305,8 @@ export function createAskLoop({
     appendQuestion({ chat, question, effort });
     keepRequest({ chat, instructions });
 
-    const soFar: Omit<AnswerSoFar, "thinkingMs"> = {
-      text: "",
-      thinking: "",
-      citations: [],
-      activity: null,
-    };
+    const { thinkingMs: _notYet, ...soFar }: AnswerContent = NO_CONTENT;
+    let activity: AskActivity | null = null;
     let roundText = "";
     let blockThinking = "";
     let thinkingSince: number | null = null;
@@ -348,14 +318,15 @@ export function createAskLoop({
     };
     const thinkingMs = (): number | null =>
       thinkingSince === null && soFar.thinking !== "" ? thoughtMs : null;
-    const report = () => onProgress({ ...soFar, thinkingMs: thinkingMs() });
+    const content = (): AnswerContent => ({
+      ...soFar,
+      thinkingMs: thinkingMs(),
+    });
+    const report = () => onProgress({ ...content(), activity });
     const failed = (failure: AgentFailure): AskLoopEnd => ({
       kind: "failed",
       failure,
-      text: soFar.text,
-      thinking: soFar.thinking,
-      thinkingMs: thinkingMs(),
-      citations: soFar.citations,
+      content: content(),
     });
 
     const onEvent = (event: AgentProgress) => {
@@ -365,13 +336,13 @@ export function createAskLoop({
           if (roundText === "" && soFar.text !== "") soFar.text += "\n\n";
           roundText += event.data.delta;
           soFar.text += event.data.delta;
-          soFar.activity = null;
+          activity = null;
           break;
         case "thinking":
           endThinking();
           thinkingSince = Date.now();
           blockThinking = "";
-          soFar.activity = { kind: "thinking" };
+          activity = { kind: "thinking" };
           break;
         case "thinking_delta":
           if (blockThinking === "" && soFar.thinking !== "")
@@ -381,7 +352,7 @@ export function createAskLoop({
           break;
         case "server_tool":
           endThinking();
-          soFar.activity = { kind: event.data.name };
+          activity = { kind: event.data.name };
           break;
         default: {
           const _exhaustive: never = event;
@@ -409,7 +380,7 @@ export function createAskLoop({
       switch (result.kind) {
         case "aborted":
           log.info({ chatId: chat.id }, "Ask answer stopped");
-          return { kind: "stopped", text: soFar.text };
+          return { kind: "stopped", content: content() };
         case "failed": {
           const retryAfterCompaction =
             result.failure.code === "context_full" &&
@@ -431,13 +402,13 @@ export function createAskLoop({
             return failed(result.failure);
           }
           compactedForContext = true;
-          soFar.activity = SUMMARIZING;
+          activity = SUMMARIZING;
           report();
           const compaction = await compact({ chat, instructions, signal });
-          soFar.activity = null;
+          activity = null;
           switch (compaction.kind) {
             case "aborted":
-              return { kind: "stopped", text: soFar.text };
+              return { kind: "stopped", content: content() };
             case "failed":
               return failed(compaction.failure);
             case "no_summary":
@@ -471,7 +442,7 @@ export function createAskLoop({
             message: { role: "user", content: results },
           });
           const last = result.calls.at(-1);
-          soFar.activity =
+          activity =
             last?.name === "read_conversation"
               ? {
                   kind: "reading_conversation",
@@ -505,10 +476,7 @@ export function createAskLoop({
             );
             return {
               kind: "answered",
-              text: soFar.text,
-              thinking: soFar.thinking,
-              thinkingMs: thinkingMs(),
-              citations: soFar.citations,
+              content: content(),
             };
           }
           if (result.assistantContent.length === 0)

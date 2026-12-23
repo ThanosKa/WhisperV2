@@ -5,6 +5,7 @@ import { PromptComposer } from "@whisper/ui/components/prompt-composer";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { cn } from "@whisper/ui/lib/cn";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
+import type { AiModelId } from "@/shared/agent-contract";
 import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -12,6 +13,11 @@ import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { objectKey } from "@/renderer/shared/object-key";
 import { useCopied } from "@/renderer/shared/use-copied";
 import { RunOnMount } from "@/renderer/shared/run-on-mount";
+import {
+  insideWindow,
+  usePanelFit,
+  watchHeight,
+} from "@/renderer/shared/window-fit";
 import { AskHeader } from "./ask-header";
 import {
   askReducer,
@@ -26,7 +32,7 @@ import {
   type AskAction,
   type AskView,
 } from "./ask-state";
-import { askWindowHeight, conversationText, type CopyBlock } from "./ask-text";
+import { conversationText, type CopyBlock } from "./ask-text";
 import {
   AnswerMessage,
   InterruptedLine,
@@ -37,10 +43,9 @@ import {
 } from "./ask-thread";
 import { ContextRing } from "./context-ring";
 
-const PANEL =
-  "relative box-border flex h-full max-h-160 w-full flex-col rounded-2xl";
+const FRAME =
+  "box-border flex w-full cursor-default flex-col pb-2.5 font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden";
 
-const FIRST_HEIGHT_DELAY_MS = 300;
 const BOTTOM_TOLERANCE = 24;
 
 const askViewReducer = (state: AskView, action: AskAction) =>
@@ -73,55 +78,38 @@ export function AskWindow() {
   const picker = useAiPicker({ use: "ask" });
   const { copied, markCopied, resetTimer } = useCopied();
 
+  const frame = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const answerContents = useRef(new Map<number, HTMLDivElement>());
-  const heightThrottled = useRef(false);
   const followsThread = useRef(true);
   const lastMarks = useRef(scrollMarks({ state: emptyAsk }));
   const lastTick = useRef(0);
   const typingIdle = useRef(true);
-  const menu = useRef({ open: false, roomBelow: 0 });
+  const menuOpen = useRef(false);
 
   const status = askStatus({ state });
   const showsResponse = hasResponse({ state });
 
-  const adjustHeight = () => {
-    if (panel.current === null) return;
-    const contentHeight = panel.current.scrollHeight;
-    const { roomBelow } = menu.current;
-    const height =
-      roomBelow > 0
-        ? contentHeight + roomBelow
-        : askWindowHeight({ contentHeight });
-    window.api.ask.adjustWindowHeight({ height }).catch(() => undefined);
-  };
-
-  const adjustHeightThrottled = () => {
-    if (heightThrottled.current) return;
-    heightThrottled.current = true;
-    requestAnimationFrame(() => {
-      adjustHeight();
-      heightThrottled.current = false;
-    });
-  };
+  const { fitTo, makeMenuRoom } = usePanelFit({
+    adjust: (content) => window.api.ask.adjustWindowHeight(content),
+  });
 
   useMountEffect(() => {
-    const first = setTimeout(() => adjustHeight(), FIRST_HEIGHT_DELAY_MS);
-    const observer = new ResizeObserver(() => adjustHeightThrottled());
-    if (panel.current !== null) observer.observe(panel.current);
-    return () => {
-      clearTimeout(first);
-      observer.disconnect();
-    };
+    if (!frame.current || !panel.current || !thread.current) return;
+    return watchHeight({
+      frame: frame.current,
+      shrinking: [panel.current, thread.current],
+      onHeight: fitTo,
+    });
   });
 
   const focusInput = () => input.current?.focus();
 
   const focusOnShow = useEffectEvent(() => {
     const selection = window.getSelection();
-    if (menu.current.open || (selection && !selection.isCollapsed)) return;
+    if (menuOpen.current || (selection && !selection.isCollapsed)) return;
     focusInput();
   });
 
@@ -145,14 +133,22 @@ export function AskWindow() {
       .catch(() => undefined);
   };
 
-  const onMenuOpenChange = (next: { open: boolean; roomBelow: number }) => {
-    menu.current = next;
-    adjustHeight();
+  const onMenuOpenChange = (open: boolean) => {
+    menuOpen.current = open;
   };
 
   const newChat = () => {
     window.api.ask.newChat().catch(() => undefined);
     focusInput();
+  };
+
+  const answerWithModel = (model: AiModelId) => {
+    window.api.ask
+      .useModel({ model })
+      .then(({ startedNewChat }) => {
+        if (startedNewChat) focusInput();
+      })
+      .catch(() => undefined);
   };
 
   const toggleScreenCapture = () => {
@@ -224,7 +220,6 @@ export function AskWindow() {
   };
 
   const runStateEffects = () => {
-    adjustHeightThrottled();
     const stopTyping = typeNextWords();
     followThread();
     return stopTyping;
@@ -290,13 +285,17 @@ export function AskWindow() {
   };
 
   return (
-    <div className="block h-full w-full cursor-default font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden">
+    <div ref={frame} className={FRAME} style={insideWindow({ panel: "ask" })}>
       <RunOnMount
         key={`state-${objectKey({ object: state })}`}
         run={runStateEffects}
       />
       {resetTimer}
-      <div ref={panel} data-glass className={PANEL}>
+      <div
+        ref={panel}
+        data-glass
+        className="relative box-border flex min-h-0 w-full flex-col rounded-2xl"
+      >
         <AskHeader
           visible={showsResponse}
           copied={copied}
@@ -308,7 +307,6 @@ export function AskWindow() {
         <ScrollArea
           viewportRef={thread}
           className={showsResponse ? "min-h-0 flex-1" : "hidden"}
-          viewportClassName="max-h-112.5"
           onScrollCapture={trackScroll}
         >
           <div className="flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text contain-inline-size">
@@ -379,11 +377,9 @@ export function AskWindow() {
                 <AiChoiceMenu
                   picker={picker}
                   use="ask"
-                  chat={
-                    state.chat
-                      ? { ai: state.chat.ai, startNew: newChat }
-                      : undefined
-                  }
+                  chatChoice={state.chat?.ai}
+                  onModelSaved={answerWithModel}
+                  makeRoom={makeMenuRoom}
                   onOpenChange={onMenuOpenChange}
                 />
                 <Button

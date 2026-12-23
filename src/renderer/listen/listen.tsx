@@ -18,11 +18,14 @@ import { ResetAfter } from "@/renderer/shared/reset-after";
 import { useCopied } from "@/renderer/shared/use-copied";
 import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import {
+  insideWindow,
+  usePanelFit,
+  watchHeight,
+} from "@/renderer/shared/window-fit";
+import {
   barTitle,
   formatElapsed,
-  idealWindowHeight,
   listenNotice,
-  needsResize,
   selectedPresetValue,
   sessionChange,
   stoppedStopwatch,
@@ -52,10 +55,8 @@ import {
 import { useAudioCapture } from "./use-audio-capture";
 
 const PANEL =
-  "relative box-border flex h-auto max-h-125 min-h-62.5 w-full flex-col overflow-hidden rounded-2xl text-body text-foreground";
+  "relative box-border flex w-full flex-col overflow-hidden rounded-2xl text-body text-foreground";
 
-const HEIGHT_THROTTLE_MS = 16;
-const FIRST_HEIGHT_DELAY_MS = 200;
 const FOLLOW_UPS_SCROLL_DELAY_MS = 200;
 const TRANSCRIPT_SCROLL_RESTORE_DELAY_MS = 10;
 const BOTTOM_TOLERANCE = 10;
@@ -86,71 +87,28 @@ export function ListenWindow() {
   );
 
   const panel = useRef<HTMLDivElement>(null);
-  const topBar = useRef<HTMLDivElement>(null);
-  const shownView = useRef<HTMLDivElement>(null);
   const transcriptContainer = useRef<HTMLDivElement>(null);
   const insightsContainer = useRef<HTMLDivElement>(null);
   const sessionActive = useRef(false);
   const stopwatch = useRef<Stopwatch>(stoppedStopwatch);
   const transcriptScrollTop = useRef(0);
   const followsTranscript = useRef(false);
-  const heightThrottled = useRef(false);
 
-  const footer = useRef<HTMLDivElement>(null);
-  const menuRoom = useRef(0);
   const picker = useAiPicker({ use: "listen" });
   useAudioCapture();
 
-  const adjustHeight = () => {
-    const bar = topBar.current;
-    const content = shownView.current;
-    const foot = footer.current;
-    if (bar === null || content === null || foot === null) return;
-    const height = idealWindowHeight({
-      topBarHeight: bar.offsetHeight,
-      contentHeight: content.scrollHeight,
-      footerHeight: foot.offsetHeight,
-      menuRoom: menuRoom.current,
-    });
-    window.api.listen.adjustWindowHeight({ height }).catch(() => undefined);
-  };
-
-  const makeRoomForMenu = ({ roomBelow }: { roomBelow: number }) => {
-    menuRoom.current = roomBelow;
-    adjustHeight();
-  };
-
-  const adjustHeightThrottled = () => {
-    if (heightThrottled.current) return;
-    adjustHeight();
-    heightThrottled.current = true;
-    setTimeout(() => {
-      heightThrottled.current = false;
-    }, HEIGHT_THROTTLE_MS);
-  };
-
-  useMountEffect(() => {
-    const first = setTimeout(() => adjustHeight(), FIRST_HEIGHT_DELAY_MS);
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (
-          needsResize({
-            containerHeight: entry.contentRect.height,
-            windowHeight: window.innerHeight,
-          })
-        )
-          adjustHeightThrottled();
-      }
-    });
-    if (panel.current !== null) observer.observe(panel.current);
-    return () => {
-      clearTimeout(first);
-      observer.disconnect();
-    };
+  const { fitTo, makeMenuRoom } = usePanelFit({
+    adjust: (content) => window.api.listen.adjustWindowHeight(content),
   });
 
+  const watchShownView = () => {
+    const frame = panel.current;
+    const view = transcriptContainer.current ?? insightsContainer.current;
+    if (frame === null || view === null) return;
+    return watchHeight({ frame, shrinking: [frame, view], onHeight: fitTo });
+  };
+
   const followTranscript = () => {
-    adjustHeightThrottled();
     if (!followsTranscript.current) return;
     followsTranscript.current = false;
     const scroll = setTimeout(() => {
@@ -161,19 +119,13 @@ export function ListenWindow() {
   };
 
   useIpcEvent({
-    channel: "listen:force-height-recalc",
-    listener: () => adjustHeightThrottled(),
-  });
-
-  useIpcEvent({
-    channel: "listen:session-state-changed",
-    listener: ({ isActive, mode }) => {
+    channel: "listen:state-changed",
+    listener: (state) => {
       const change = sessionChange({
         wasActive: sessionActive.current,
-        isActive,
-        mode,
+        state,
       });
-      sessionActive.current = isActive;
+      sessionActive.current = state.status === "inSession";
       stopwatch.current = stopwatchAfter({
         watch: stopwatch.current,
         change,
@@ -258,8 +210,8 @@ export function ListenWindow() {
   });
   useIpcEvent({
     channel: "listen:sync-conversation-history",
-    listener: (history) =>
-      dispatchSummary({ kind: "history-synced", length: history.length }),
+    listener: ({ lines }) =>
+      dispatchSummary({ kind: "history-synced", length: lines }),
   });
 
   const askAbout = ({ text }: { text: string }) => {
@@ -328,15 +280,14 @@ export function ListenWindow() {
   });
 
   return (
-    <div className="box-border block max-h-125 min-h-62.5 w-100 max-w-100 min-w-100 cursor-default font-sans select-none">
-      <RunOnMount key={viewMode} run={() => adjustHeight()} />
+    <div className="box-border block w-100 max-w-100 min-w-100 cursor-default font-sans select-none">
+      <RunOnMount key={viewMode} run={watchShownView} />
       {viewMode === "transcript" && (
         <ResetAfter
           ms={TRANSCRIPT_SCROLL_RESTORE_DELAY_MS}
           onElapsed={restoreTranscriptScroll}
         />
       )}
-      {hasCompletedRecording && <RunOnMount run={() => adjustHeight()} />}
       {hasCompletedRecording && (
         <ResetAfter
           ms={FOLLOW_UPS_SCROLL_DELAY_MS}
@@ -355,11 +306,13 @@ export function ListenWindow() {
         />
       )}
       {resetTimer}
-      <div ref={panel} data-glass className={PANEL}>
-        <div
-          ref={topBar}
-          className="relative z-1 box-border flex h-10 w-full shrink-0 items-center gap-1.5 border-b border-border ps-4 pe-1.5"
-        >
+      <div
+        ref={panel}
+        data-glass
+        className={PANEL}
+        style={insideWindow({ panel: "listen" })}
+      >
+        <div className="relative z-1 box-border flex h-10 w-full shrink-0 items-center gap-1.5 border-b border-border ps-4 pe-1.5">
           <span className="min-w-0 flex-1 truncate text-small font-medium tabular-nums">
             {barTitle({ isHovering, viewMode, elapsed })}
           </span>
@@ -409,9 +362,12 @@ export function ListenWindow() {
           </Button>
         </div>
 
-        <div ref={shownView} className="block w-full">
+        <div className="flex min-h-0 w-full flex-col">
           {notice !== null && (
-            <FailureNoticeView notice={notice} className="mx-3 mt-3 w-auto" />
+            <FailureNoticeView
+              notice={notice}
+              className="mx-3 mt-3 w-auto shrink-0"
+            />
           )}
           {viewMode === "transcript" ? (
             <TranscriptView
@@ -428,15 +384,8 @@ export function ListenWindow() {
           )}
         </div>
 
-        <div
-          ref={footer}
-          className="mt-auto box-border flex h-9 w-full shrink-0 items-center justify-between gap-2 border-t border-border ps-1.5 pe-3"
-        >
-          <AiChoiceMenu
-            picker={picker}
-            use="listen"
-            onOpenChange={makeRoomForMenu}
-          />
+        <div className="mt-auto box-border flex h-9 w-full shrink-0 items-center justify-between gap-2 border-t border-border ps-1.5 pe-3">
+          <AiChoiceMenu picker={picker} use="listen" makeRoom={makeMenuRoom} />
         </div>
       </div>
     </div>

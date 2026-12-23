@@ -28,23 +28,21 @@ const result = <T>() => z.custom<T>();
 
 const none = z.undefined();
 const noArgs = z.tuple([]);
-export const ListenButtonTextSchema = z.enum([
-  "Listen",
-  "Stop",
-  "Resume",
-  "Done",
-]);
-export type ListenButtonText = z.infer<typeof ListenButtonTextSchema>;
-export const HeaderKindSchema = z.enum(["main", "auth", "permission"]);
-export type HeaderKind = z.infer<typeof HeaderKindSchema>;
-export const ListenModeSchema = z.enum([
+export const ListenActionSchema = z.enum([
   "start",
   "pause",
   "resume",
-  "end",
-  "transcriptionStopped",
+  "finish",
 ]);
-export type ListenMode = z.infer<typeof ListenModeSchema>;
+export type ListenAction = z.infer<typeof ListenActionSchema>;
+export const HeaderKindSchema = z.enum(["main", "auth", "permission"]);
+export type HeaderKind = z.infer<typeof HeaderKindSchema>;
+export const ListenStateSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("beforeSession") }),
+  z.object({ status: z.literal("inSession"), resumed: z.boolean() }),
+  z.object({ status: z.literal("paused") }),
+]);
+export type ListenState = z.infer<typeof ListenStateSchema>;
 export const TranscriptionStopSchema = z.enum([
   "out_of_credits",
   "daily_limit",
@@ -55,6 +53,9 @@ export type RecoveryAction = z.infer<typeof RecoveryActionSchema>;
 const audioContent = z.object({ data: z.string(), mimeType: z.string() });
 const strandedSessionInfo = StrandedSessionInfoSchema.loose();
 const windowHeight = z.object({ height: z.number() });
+const panelContent = z.object({ height: z.number(), menuRoom: z.number() });
+export type PanelContent = z.infer<typeof panelContent>;
+export type PanelFit = { tallest: number };
 
 const invoke = {
   "settings:get-app-version": { payload: none, result: result<string>() },
@@ -113,6 +114,10 @@ const invoke = {
   "ask:close": { payload: none, result: result<{ success: true }>() },
   "ask:interrupt-stream": { payload: none, result: result<void>() },
   "ask:new-chat": { payload: none, result: result<void>() },
+  "ask:use-model": {
+    payload: AiChoiceSchema.pick({ model: true }),
+    result: result<{ startedNewChat: boolean }>(),
+  },
   "settings:get-ai": { payload: none, result: result<AiSettingsResult>() },
   "settings:set-ai": {
     payload: z.object({ ask: AiChoiceSchema, listen: AiChoiceSchema }),
@@ -138,7 +143,7 @@ const invoke = {
   },
   "audio:is-session-active": { payload: none, result: result<boolean>() },
   "listen:change-session": {
-    payload: z.object({ buttonText: ListenButtonTextSchema }),
+    payload: z.object({ action: ListenActionSchema }),
     result: result<Outcome>(),
   },
   "listen:list-analysis-presets": {
@@ -187,12 +192,12 @@ const invoke = {
     result: result<void>(),
   },
   "listen:adjust-window-height": {
-    payload: windowHeight,
-    result: result<void>(),
+    payload: panelContent,
+    result: result<PanelFit>(),
   },
   "ask:adjust-window-height": {
-    payload: windowHeight,
-    result: result<void>(),
+    payload: panelContent,
+    result: result<PanelFit>(),
   },
   "listen:set-window-visibility": {
     payload: z.object({ visible: z.boolean() }),
@@ -253,41 +258,15 @@ const event = {
   "auth:notify-started": { args: noArgs },
   "settings:show-permission-onboarding": { args: noArgs },
 
-  "listen:change-session-result": {
-    args: z.tuple([
-      z.union([
-        z.object({ success: z.literal(true), nextStatus: z.string() }),
-        z.object({
-          success: z.literal(false),
-          nextStatus: z.string().optional(),
-          error: z.string().optional(),
-        }),
-      ]),
-    ]),
-  },
+  "listen:state-changed": { args: z.tuple([ListenStateSchema]) },
   "listen:window-visibility": { args: z.tuple([z.boolean()]) },
   "listen:stranded-session-detected": { args: z.tuple([strandedSessionInfo]) },
   "listen:transcription-stopped": {
     args: z.tuple([TranscriptionStopSchema]),
   },
   "listen:analysis-failed": { args: z.tuple([result<AgentFailureCode>()]) },
-  "listen:session-state-changed": {
-    args: z.tuple([
-      z.object({ isActive: z.boolean(), mode: ListenModeSchema }),
-    ]),
-  },
   "listen:sync-conversation-history": {
-    args: z.tuple([
-      z.union([
-        z.array(z.string()),
-        z.array(
-          z.object({
-            speaker: z.string().nullable(),
-            text: z.string().nullable(),
-          }),
-        ),
-      ]),
-    ]),
+    args: z.tuple([z.object({ lines: z.number() })]),
   },
   "listen:stt-update": {
     args: z.tuple([
@@ -311,7 +290,6 @@ const event = {
   "listen:insights": {
     args: z.tuple([z.looseObject({ presetId: z.string().nullable() })]),
   },
-  "listen:force-height-recalc": { args: noArgs },
   "listen:change-capture-state": {
     args: z.tuple([z.object({ status: z.enum(["start", "stop"]) })]),
   },

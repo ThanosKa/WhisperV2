@@ -20,7 +20,7 @@ const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerAskIpc", () => {
-  test("registers the seven Ask channels", () => {
+  test("registers the eight Ask channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "ask:close",
       "ask:interrupt-stream",
@@ -28,6 +28,7 @@ describe("registerAskIpc", () => {
       "ask:send-question",
       "ask:set-use-screen-capture",
       "ask:toggle",
+      "ask:use-model",
       "listen:send-question-from-summary",
     ]);
     expect(channelsRegisteredWith("on")).toEqual([]);
@@ -127,5 +128,29 @@ describe("registerAskIpc", () => {
       thinkingMs: null,
       citations: [],
     });
+  });
+
+  test("another model chosen in Ask starts a new chat, and the same one goes on", async () => {
+    await invoke("ask:send-question", { text: "One", useScreenCapture: false });
+    const running = ask.lastState().chat?.ai.model;
+
+    await expect(invoke("ask:use-model", { model: running })).resolves.toEqual({
+      startedNewChat: false,
+    });
+    expect(ask.lastState().thread).toHaveLength(1);
+
+    await expect(
+      invoke("ask:use-model", { model: "claude-haiku-5-5" }),
+    ).resolves.toEqual({ startedNewChat: true });
+    expect(ask.lastState()).toMatchObject({ chat: null, thread: [] });
+  });
+
+  test("a model that is not one of Whisper's is refused, and the chat goes on", async () => {
+    await invoke("ask:send-question", { text: "One", useScreenCapture: false });
+
+    await expect(invoke("ask:use-model", { model: "gpt-5" })).rejects.toThrow(
+      /ask:use-model/,
+    );
+    expect(ask.lastState().thread).toHaveLength(1);
   });
 });

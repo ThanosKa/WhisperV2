@@ -12,6 +12,7 @@ import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import type { InsightPayload } from "@/main/db/conversations";
 import type { AudioStream } from "@/shared/audio-stream";
 import type { WindowName } from "@/main/window/window-manager";
+import type { ListenState } from "@/shared/ipc-channels";
 import type { SessionId } from "@/shared/session-id";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
@@ -36,8 +37,12 @@ const sentTo = ({
     .filter(([sent]) => sent === channel)
     .map(([, payload]) => payload);
 
-const lastResult = () =>
-  sentTo({ window: "header", channel: "listen:change-session-result" }).at(-1);
+const shown = () => ({
+  header: sentTo({ window: "header", channel: "listen:state-changed" }).at(-1),
+  listen: sentTo({ window: "listen", channel: "listen:state-changed" }).at(-1),
+});
+
+const both = (state: ListenState) => ({ header: state, listen: state });
 
 const insight = ({
   summary,
@@ -270,10 +275,7 @@ describe("finding a session left open", () => {
 
     await w.listenService.act({ action: "start" });
 
-    expect(lastResult()).toEqual({
-      success: false,
-      nextStatus: "beforeSession",
-    });
+    expect(shown()).toEqual(both({ status: "beforeSession" }));
     expect(
       sentTo({ window: "header", channel: "listen:stranded-session-detected" }),
     ).toHaveLength(2);
@@ -302,11 +304,6 @@ describe("resume", () => {
     w.windows.reset();
 
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
-    await vi.waitFor(() =>
-      expect(
-        sentTo({ window: "listen", channel: "listen:force-height-recalc" }),
-      ).toHaveLength(1),
-    );
 
     const me = { speaker: "Me", text: "Before the crash we discussed hiring" };
     const them = { speaker: "Them", text: "And the new office" };
@@ -327,7 +324,7 @@ describe("resume", () => {
         method: "send",
         window: "listen",
         channel: "listen:sync-conversation-history",
-        args: [[me, them]],
+        args: [{ lines: 2 }],
       },
       {
         method: "send",
@@ -363,24 +360,18 @@ describe("resume", () => {
         channel: "listen:change-capture-state",
         args: [{ status: "start" }],
       },
-      {
-        method: "send",
-        window: "listen",
-        channel: "listen:session-state-changed",
-        args: [{ isActive: true, mode: "resume" }],
-      },
       { method: "setVisibility", window: "listen", visible: true },
       {
         method: "send",
-        window: "header",
-        channel: "listen:change-session-result",
-        args: [{ success: true, nextStatus: "inSession" }],
+        window: "listen",
+        channel: "listen:state-changed",
+        args: [{ status: "inSession", resumed: true }],
       },
       {
         method: "send",
-        window: "listen",
-        channel: "listen:force-height-recalc",
-        args: [],
+        window: "header",
+        channel: "listen:state-changed",
+        args: [{ status: "inSession", resumed: true }],
       },
     ]);
   });
@@ -406,10 +397,10 @@ describe("resume", () => {
         "me: Before the crash we discussed hiring",
         "them: And the new office",
       ],
-      analysisData: {
-        previousResult: { summary: ["Latest"], actions: ["❓ Who hires?"] },
-      },
     });
+    expect(
+      sentTo({ window: "listen", channel: "listen:insights" }).at(-1),
+    ).toMatchObject({ summary: ["Latest"], actions: ["❓ Who hires?"] });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     expect(w.listenService.isListening()).toBe(true);
     await vi.waitFor(() =>
@@ -432,6 +423,23 @@ describe("resume", () => {
     expect(
       w.listenService.getCurrentSessionData().conversationHistory.at(-1),
     ).toBe("me: Picking up where we left off");
+  });
+
+  test("a short answer is part of the conversation before the restart as well as after it", async () => {
+    await w.listenService.act({ action: "start" });
+    const heard = () => w.listenService.getCurrentSessionData();
+    const { sessionId } = heard();
+    if (sessionId === null) throw new Error("no Listen session is open");
+    await say({ sessionId, text: "I can ship it on Friday", count: 1 });
+    await say({ sessionId, text: "Yes.", count: 2 });
+    const beforeRestart = heard().conversationHistory;
+
+    await restartApp();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
+
+    expect(beforeRestart).toEqual(["me: I can ship it on Friday", "me: Yes."]);
+    expect(heard().conversationHistory).toEqual(beforeRestart);
   });
 
   test("shows every saved line of a long session, in order", async () => {
@@ -503,8 +511,11 @@ describe("resume", () => {
     });
 
     expect(result).toEqual({ success: true });
+    expect(shown()).toEqual({
+      header: { status: "inSession", resumed: true },
+      listen: undefined,
+    });
     expect(w.windows.eventsTo("listen")).toEqual([]);
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
   });
 
@@ -524,8 +535,8 @@ describe("resume", () => {
     });
     expect(soniox.connections).toHaveLength(0);
     expect(
-      sentTo({ window: "header", channel: "listen:change-session-result" }),
-    ).toEqual([{ success: false, nextStatus: "beforeSession" }]);
+      sentTo({ window: "header", channel: "listen:state-changed" }),
+    ).toEqual([{ status: "beforeSession" }]);
   });
 });
 
@@ -711,7 +722,7 @@ describe("finalize", () => {
 
     await w.listenService.act({ action: "start" });
 
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
     expect(w.listenService.getCurrentSessionData().sessionId).not.toBe(
       sessionId,
     );
@@ -785,7 +796,7 @@ describe("quitting while work is still running", () => {
     const { sessionId } = w.listenService.getCurrentSessionData();
     answer();
 
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
     expect(sessionId).not.toBe(strandedId);
     await vi.waitFor(() =>
       expect(w.repositories.session.getById(strandedId)?.ended_at).toEqual(

@@ -3,17 +3,15 @@ import type Database from "better-sqlite3";
 import { z } from "zod";
 import type { AudioStream } from "@/shared/audio-stream";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
-import { logger } from "@/main/logger/logger";
+import { logger, type Logger } from "@/main/logger/logger";
+import { shortId } from "@/main/logger/short-id";
 import { renameChatOf } from "@/main/db/ask-chats";
 import { deleteConversations } from "@/main/db/delete-conversations";
 import { nowSeconds } from "@/main/db/now-seconds";
 import {
   SessionRowSchema,
   type SessionRow,
-  type SessionType,
 } from "@/main/db/repositories/session";
-
-const log = logger.child({ module: "Conversations" });
 
 export const TranscriptRowSchema = z.object({
   id: z.string(),
@@ -88,10 +86,6 @@ export const AskRoleSchema = z.enum(["user", "assistant"]);
 
 export type AskRole = z.infer<typeof AskRoleSchema>;
 
-export type SearchScope = "title" | "all";
-
-export type Page<T> = { items: T[]; nextOffset: number | null; total: number };
-
 export type ConversationDetails = {
   session: SessionRow;
   transcripts: TranscriptRow[];
@@ -100,31 +94,6 @@ export type ConversationDetails = {
   insights: Insight[] | null;
 };
 
-const pageOf = <T>({
-  items,
-  limit,
-  offset,
-}: {
-  items: T[];
-  limit: number;
-  offset: number;
-}): Page<T> => {
-  const page = items.slice(offset, offset + limit);
-  return {
-    items: page,
-    nextOffset:
-      offset + page.length < items.length ? offset + page.length : null,
-    total: items.length,
-  };
-};
-
-const SearchRowSchema = SessionRowSchema.extend({
-  summary_tldr: z.string().nullable(),
-  summary_text: z.string().nullable(),
-});
-
-type SearchRow = z.infer<typeof SearchRowSchema>;
-
 const TextUnitSchema = z.object({
   session_id: SessionIdSchema,
   text: z.string().nullable(),
@@ -132,25 +101,14 @@ const TextUnitSchema = z.object({
 
 export type TextUnit = z.infer<typeof TextUnitSchema>;
 
-const StatsSchema = z.object({
-  totalMeetingSeconds: z.number(),
-  totalQuestions: z.number(),
-});
-
-const includesText = ({
-  text,
-  needle,
-}: {
-  text: string | null;
-  needle: string;
-}) => (text || "").toLowerCase().includes(needle);
-
 export function createConversations({
   db,
   now = nowSeconds,
+  log = logger.child({ module: "Conversations" }),
 }: {
   db: Database.Database;
   now?: () => number;
+  log?: Pick<Logger, "warn">;
 }) {
   const of = (sessionId: SessionId) => ({
     transcripts: (): TranscriptRow[] =>
@@ -292,63 +250,30 @@ export function createConversations({
       if (row === undefined) return null;
       const session = SessionRowSchema.parse(row);
       if (session.uid !== uid) {
-        log.warn({ sessionId, action }, "Conversation of another user blocked");
+        log.warn(
+          {
+            sessionId,
+            sessionOwner: shortId(session.uid),
+            currentUid: shortId(uid),
+            action,
+          },
+          "Conversation of another user blocked",
+        );
         return null;
       }
       return session;
     };
 
-    const list = ({ type }: { type?: SessionType } = {}): SessionRow[] =>
+    const list = (): SessionRow[] =>
       z
         .array(SessionRowSchema)
         .parse(
           db
             .prepare(
-              "SELECT * FROM sessions WHERE uid = ? AND (? IS NULL OR session_type = ?) ORDER BY started_at DESC",
+              "SELECT * FROM sessions WHERE uid = ? ORDER BY started_at DESC",
             )
-            .all(uid, type ?? null, type ?? null),
+            .all(uid),
         );
-
-    const search = ({
-      q,
-      scope,
-      limit,
-      offset,
-    }: {
-      q: string;
-      scope: SearchScope;
-      limit: number;
-      offset: number;
-    }): Page<SessionRow> => {
-      const needle = q.trim().toLowerCase();
-      const matches: Record<SearchScope, (row: SearchRow) => boolean> = {
-        title: (row) =>
-          needle !== "" && includesText({ text: row.title, needle }),
-        all: (row) =>
-          needle === "" ||
-          includesText({ text: row.title, needle }) ||
-          includesText({ text: row.summary_tldr, needle }) ||
-          includesText({ text: row.summary_text, needle }),
-      };
-      const rows = z.array(SearchRowSchema).parse(
-        db
-          .prepare(
-            `SELECT s.*, su.tldr AS summary_tldr, su.text AS summary_text
-               FROM sessions s
-               LEFT JOIN summaries su ON su.session_id = s.id AND s.session_type = 'listen'
-               WHERE s.uid = ?
-               ORDER BY s.started_at DESC`,
-          )
-          .all(uid),
-      );
-      return pageOf({
-        items: rows
-          .filter(matches[scope])
-          .map((row) => SessionRowSchema.parse(row)),
-        limit,
-        offset,
-      });
-    };
 
     const textUnits = function* ({
       excludeSessionId,
@@ -368,45 +293,9 @@ export function createConversations({
       for (const row of rows) yield TextUnitSchema.parse(row);
     };
 
-    const stats = ({
-      liveSessionId,
-    }: {
-      liveSessionId: SessionId | null;
-    }): z.infer<typeof StatsSchema> =>
-      StatsSchema.parse(
-        db
-          .prepare(
-            `SELECT
-               COALESCE(SUM(CASE WHEN session_type = 'listen' AND started_at <> 0
-                 THEN MAX(0, CASE
-                   WHEN ended_at > 0 THEN ended_at
-                   WHEN id IS @live THEN @now
-                   ELSE COALESCE(
-                     (SELECT MAX(t.start_at) FROM transcripts t WHERE t.session_id = sessions.id),
-                     started_at)
-                 END - started_at) END), 0)
-                 AS totalMeetingSeconds,
-               (SELECT COUNT(*) FROM ai_messages a JOIN sessions q ON q.id = a.session_id
-                 WHERE q.uid = @uid AND a.role = 'user') AS totalQuestions
-             FROM sessions WHERE uid = @uid`,
-          )
-          .get({ uid, now: now(), live: liveSessionId }),
-      );
-
     return {
       list,
-      page: ({
-        type,
-        limit,
-        offset,
-      }: {
-        type: SessionType;
-        limit: number;
-        offset: number;
-      }): Page<SessionRow> => pageOf({ items: list({ type }), limit, offset }),
-      search,
       textUnits,
-      stats,
       details: (sessionId: SessionId): ConversationDetails | null => {
         const session = owned({ sessionId, action: "details" });
         if (!session) return null;

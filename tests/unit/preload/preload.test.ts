@@ -80,6 +80,7 @@ const expectedShape = {
     "setUseScreenCapture",
     "interruptStream",
     "newChat",
+    "useModel",
   ],
   shortcuts: ["toggleAllWindowsVisibility"],
 };
@@ -153,12 +154,7 @@ describe("window.api", () => {
     ["header", "getPosition", [], "header:get-position"],
     ["header", "moveTo", [{ x: 412, y: 8 }], "header:move-to"],
     ["header", "resize", [{ width: 600, height: 50 }], "header:resize"],
-    [
-      "listen",
-      "changeSession",
-      [{ buttonText: "Stop" }],
-      "listen:change-session",
-    ],
+    ["listen", "changeSession", [{ action: "pause" }], "listen:change-session"],
     [
       "listen",
       "setWindowVisibility",

@@ -4,7 +4,7 @@ import {
   type FailureNotice,
 } from "@/renderer/shared/agent-failure";
 import type { AgentFailureCode } from "@/shared/agent-contract";
-import type { ListenMode, TranscriptionStop } from "@/shared/ipc-channels";
+import type { ListenState, TranscriptionStop } from "@/shared/ipc-channels";
 
 export type ViewMode = "insights" | "transcript";
 
@@ -15,17 +15,16 @@ export type SessionChange =
 
 export function sessionChange({
   wasActive,
-  isActive,
-  mode,
+  state,
 }: {
   wasActive: boolean;
-  isActive: boolean;
-  mode: ListenMode;
+  state: ListenState;
 }): SessionChange {
-  if (!wasActive && isActive)
-    return { kind: "started", isNew: mode === "start" };
-  if (wasActive && !isActive) return { kind: "ended" };
-  return { kind: "unchanged" };
+  if (state.status === "inSession")
+    return wasActive
+      ? { kind: "unchanged" }
+      : { kind: "started", isNew: !state.resumed };
+  return { kind: wasActive ? "ended" : "unchanged" };
 }
 
 export function barTitle({
@@ -97,45 +96,6 @@ export function selectedPresetValue({
   presetId: string | null;
 }): string {
   return presetId ?? "";
-}
-
-const MIN_WINDOW_HEIGHT = 250;
-const MAX_WINDOW_HEIGHT = 500;
-const BORDER_PADDING = 10;
-const RESIZE_TOLERANCE = 5;
-
-const clampHeight = ({ height }: { height: number }) =>
-  Math.max(MIN_WINDOW_HEIGHT, Math.min(MAX_WINDOW_HEIGHT, height));
-
-export function idealWindowHeight({
-  topBarHeight,
-  contentHeight,
-  footerHeight,
-  menuRoom,
-}: {
-  topBarHeight: number;
-  contentHeight: number;
-  footerHeight: number;
-  menuRoom: number;
-}): number {
-  return (
-    clampHeight({ height: topBarHeight + contentHeight + footerHeight }) +
-    menuRoom
-  );
-}
-
-export function needsResize({
-  containerHeight,
-  windowHeight,
-}: {
-  containerHeight: number;
-  windowHeight: number;
-}): boolean {
-  return (
-    Math.abs(
-      windowHeight - clampHeight({ height: containerHeight + BORDER_PADDING }),
-    ) > RESIZE_TOLERANCE
-  );
 }
 
 export function listenNotice({

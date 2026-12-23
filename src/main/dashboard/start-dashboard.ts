@@ -45,7 +45,6 @@ export async function startDashboard({
       repositories,
       currentUser: auth.currentUser,
       liveSessionId,
-      log,
     }),
     notifyPresetUpdate: settingsService.notifyPresetUpdate,
     log,

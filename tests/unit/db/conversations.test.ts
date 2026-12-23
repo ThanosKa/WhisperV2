@@ -6,6 +6,7 @@ import {
   createConversations,
   type Conversations,
 } from "@/main/db/conversations";
+import { createLogger } from "@/main/logger/logger";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 
 const NOW = 10_000;
@@ -149,98 +150,19 @@ describe("recording a conversation", () => {
 });
 
 describe("a user's conversations", () => {
-  test("list and page return only that user's sessions, newest first", () => {
+  test("the list holds only that user's sessions, newest first", () => {
     seed({ id: "l1", startedAt: 1 });
     seed({ id: "a1", type: "ask", startedAt: 2 });
     seed({ id: "l2", startedAt: 3 });
-    seed({ id: "l3", startedAt: 4 });
     seed({ id: "bob", uid: "bob", startedAt: 5 });
-    const ann = conversations.forUser("ann");
-
-    expect(ann.list().map((row) => row.id)).toEqual(["l3", "l2", "a1", "l1"]);
-    expect(ann.list({ type: "ask" }).map((row) => row.id)).toEqual(["a1"]);
-    expect(ann.page({ type: "listen", limit: 2, offset: 0 })).toMatchObject({
-      items: [{ id: "l3" }, { id: "l2" }],
-      nextOffset: 2,
-      total: 3,
-    });
-    expect(ann.page({ type: "listen", limit: 2, offset: 2 })).toMatchObject({
-      items: [{ id: "l1" }],
-      nextOffset: null,
-      total: 3,
-    });
-  });
-
-  test("search by title ignores case in Greek and needs a query", () => {
-    seed({ id: "g", title: "Σύσκεψη ομάδας", startedAt: 1 });
-    seed({ id: "x", title: "Standup", startedAt: 2 });
-    seed({ id: "b", uid: "bob", title: "σύσκεψη", startedAt: 3 });
-    const ann = conversations.forUser("ann");
 
     expect(
-      ann.search({ q: " ΣΎΣΚΕΨΗ ", scope: "title", limit: 10, offset: 0 }),
-    ).toMatchObject({ items: [{ id: "g" }], total: 1, nextOffset: null });
-    expect(
-      ann.search({ q: "", scope: "title", limit: 10, offset: 0 }).items,
-    ).toEqual([]);
-  });
-
-  test("search in everything matches a listen session's summary, not an ask session's", () => {
-    const listen = seed({ id: "l", title: "Call", startedAt: 1 });
-    const ask = seed({ id: "a", type: "ask", title: "Question", startedAt: 2 });
-    summaryOf({ sessionId: listen, tldr: "budget review", text: "" });
-    summaryOf({ sessionId: ask, tldr: "budget review", text: "" });
-    const ann = conversations.forUser("ann");
-
-    expect(
-      ann
-        .search({ q: "BUDGET", scope: "all", limit: 10, offset: 0 })
-        .items.map((row) => row.id),
-    ).toEqual(["l"]);
-    expect(
-      ann.search({ q: "", scope: "all", limit: 1, offset: 0 }),
-    ).toMatchObject({ items: [{ id: "a" }], nextOffset: 1, total: 2 });
-  });
-
-  test("stats add up listen time, the live session to now, one left open to its last line, and the user's own questions", () => {
-    seed({ id: "done", startedAt: 100, endedAt: 160 });
-    const live = seed({ id: "live", startedAt: NOW - 30 });
-    const leftOpen = seed({ id: "left-open", startedAt: 1_000 });
-    db.prepare(
-      "INSERT INTO transcripts (id, session_id, start_at, speaker, text, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-    ).run("last-line", leftOpen, 1_040, "Me", "bye", 1_040);
-    seed({ id: "left-open-silent", startedAt: 2_000 });
-    seed({ id: "never", startedAt: 0, endedAt: 50 });
-    const ask = seed({ id: "ask", type: "ask", startedAt: 1, endedAt: 9_000 });
-    const bob = seed({ id: "bob", uid: "bob", startedAt: 1, endedAt: 500 });
-    conversations.record.askTurn({
-      sessionId: ask,
-      role: "user",
-      content: "q1",
-    });
-    conversations.record.askTurn({
-      sessionId: ask,
-      role: "assistant",
-      content: "a1",
-    });
-    conversations.record.askTurn({
-      sessionId: bob,
-      role: "user",
-      content: "q2",
-    });
-
-    expect(conversations.forUser("ann").stats({ liveSessionId: live })).toEqual(
-      {
-        totalMeetingSeconds: 130,
-        totalQuestions: 1,
-      },
-    );
-    expect(
-      conversations.forUser("carl").stats({ liveSessionId: null }),
-    ).toEqual({
-      totalMeetingSeconds: 0,
-      totalQuestions: 0,
-    });
+      conversations
+        .forUser("ann")
+        .list()
+        .map((row) => row.id),
+    ).toEqual(["l2", "a1", "l1"]);
+    expect(conversations.forUser("carl").list()).toEqual([]);
   });
 
   test("details show everything recorded, with live insights only while the session runs", () => {
@@ -278,6 +200,41 @@ describe("a user's conversations", () => {
       "Bob's",
     );
     expect(rowsOf(sessionId)).toHaveLength(5);
+  });
+
+  test("only another user's conversation is logged as blocked, with short user ids, and not a missing one", () => {
+    const lines: string[] = [];
+    const watched = createConversations({
+      db,
+      log: createLogger({
+        level: "info",
+        pretty: false,
+        destination: { write: (line) => lines.push(line) },
+      }),
+    });
+    const sessionId = seed({
+      id: "b1",
+      uid: "bob-0123456789",
+      startedAt: 1,
+    });
+    const ann = watched.forUser("ann-0123456789");
+
+    ann.remove(SessionIdSchema.parse("nope"));
+    expect(lines).toEqual([]);
+
+    ann.details(sessionId);
+    ann.rename({ sessionId, title: "Mine" });
+    ann.remove(sessionId);
+    expect(lines.map((line): unknown => JSON.parse(line))).toMatchObject(
+      ["details", "rename", "remove"].map((action) => ({
+        msg: "Conversation of another user blocked",
+        sessionId: "b1",
+        sessionOwner: "bob-0123...",
+        currentUid: "ann-0123...",
+        action,
+      })),
+    );
+    expect(lines.join()).not.toContain("0123456789");
   });
 
   test("renaming changes the owner's title", () => {

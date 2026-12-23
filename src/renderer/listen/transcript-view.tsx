@@ -62,23 +62,22 @@ export function TranscriptView({
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
   return (
-    <ScrollArea
-      viewportRef={containerRef}
-      viewportClassName="min-h-50 max-h-103"
-    >
-      {messages.length === 0 ? (
-        <p className="m-0 flex h-25 items-center justify-center text-caption text-muted-foreground">
-          Waiting for speech
-        </p>
-      ) : (
-        <TooltipProvider>
-          <div className="flex flex-col gap-2 px-3 pt-3 pb-4">
-            {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
-            ))}
-          </div>
-        </TooltipProvider>
-      )}
+    <ScrollArea viewportRef={containerRef}>
+      <div className="min-h-50">
+        {messages.length === 0 ? (
+          <p className="m-0 flex h-25 items-center justify-center text-caption text-muted-foreground">
+            Waiting for speech
+          </p>
+        ) : (
+          <TooltipProvider>
+            <div className="flex flex-col gap-2 px-3 pt-3 pb-4">
+              {messages.map((message) => (
+                <MessageBubble key={message.id} message={message} />
+              ))}
+            </div>
+          </TooltipProvider>
+        )}
+      </div>
     </ScrollArea>
   );
 }

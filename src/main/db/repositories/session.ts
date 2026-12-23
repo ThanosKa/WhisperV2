@@ -70,17 +70,6 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
     }
   }
 
-  function getAllByUserId({ userId }: { userId: string | null }): SessionRow[] {
-    if (!userId) {
-      log.warn("Cannot get sessions: user not authenticated");
-      return [];
-    }
-    const uid = userId;
-    const query =
-      "SELECT id, uid, title, session_type, started_at, ended_at, updated_at FROM sessions WHERE uid = ? ORDER BY started_at DESC";
-    return z.array(SessionRowSchema).parse(db.prepare(query).all(uid));
-  }
-
   function updateTitle({ id, title }: { id: SessionId; title: string }): {
     changes: number;
   } {
@@ -170,7 +159,6 @@ export function createSessionRepository({ db }: { db: Database.Database }) {
   return {
     getById,
     create,
-    getAllByUserId,
     updateTitle,
     end,
     endAtLastLine,

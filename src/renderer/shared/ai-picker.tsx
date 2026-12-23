@@ -13,7 +13,7 @@ import {
 } from "@whisper/ui/components/dropdown-menu";
 import { AlertTriangle, ChevronDown, Lock, RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
-import { askFailureNotice } from "@/renderer/shared/agent-failure";
+import { modelsFailureText } from "@/renderer/shared/agent-failure";
 import { openPricing } from "@/renderer/shared/external-links";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -128,7 +128,7 @@ export function AiChoiceMenu({
       <Button
         variant="ghost"
         size="sm"
-        title={`${askFailureNotice(state.code).text} Click to try again.`}
+        title={`${modelsFailureText({ use, code: state.code })} Click to try again.`}
         className="min-w-0 gap-1.5 font-sans text-muted-foreground"
         onClick={retry}
       >
@@ -186,7 +186,7 @@ export function AiChoiceMenu({
       >
         {state.kind === "failed" && (
           <p className="m-0 px-2 py-1.5 text-caption text-muted-foreground">
-            {askFailureNotice(state.code).text}
+            {modelsFailureText({ use, code: state.code })}
           </p>
         )}
         {state.kind === "loaded" && (

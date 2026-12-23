@@ -1,5 +1,6 @@
 import type { AgentFailureCode } from "@/shared/agent-contract";
 import type { TranscriptionStop } from "@/shared/ipc-channels";
+import type { AiUse } from "./ai-picker-state";
 
 export type FailureAction = "buy_credits" | "upgrade" | "new_chat" | "sign_in";
 
@@ -54,6 +55,13 @@ const ASK_NOTICES = {
 
 export const askFailureNotice = (code: AgentFailureCode): FailureNotice =>
   ASK_NOTICES[code];
+
+export const modelsFailureText = ({
+  code,
+}: {
+  use: AiUse;
+  code: AgentFailureCode;
+}): string => ASK_NOTICES[code].text;
 
 const INSIGHTS_RETRY: FailureNotice = {
   text: "Live insights could not update. Whisper tries again as the call goes on.",

@@ -59,19 +59,19 @@ describe("a failed Ask answer", () => {
     });
     expect(shown("upstream")).toEqual({
       text: "The AI service had a problem. Send your question again.",
-      button: null,
+      button: "Retry",
     });
     expect(shown("network")).toEqual({
       text: "Whisper could not reach the server. Send your question again.",
-      button: null,
+      button: "Retry",
     });
     expect(shown("rejected")).toEqual({
       text: "Whisper could not get an answer. Send your question again.",
-      button: null,
+      button: "Retry",
     });
     expect(shown("bad_response")).toEqual({
       text: "Whisper could not get an answer. Send your question again.",
-      button: null,
+      button: "Retry",
     });
     expect(shown("cut_off")).toEqual({
       text: "The answer reached its length limit and stopped early. Ask Whisper to continue.",

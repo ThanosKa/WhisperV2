@@ -27,7 +27,7 @@ function Textarea({
       id={id}
       onValueChange={onValueChange}
       className={cn(
-        "field-sizing-content min-h-20 w-full min-w-0 rounded-lg border border-transparent bg-secondary px-3 py-2 text-base text-foreground shadow-field sm:text-body",
+        "box-border field-sizing-content min-h-20 w-full min-w-0 rounded-lg border border-transparent bg-secondary px-3 py-2 font-sans text-base text-foreground shadow-field sm:text-body",
         "dark:scheme-dark",
         "transition-[box-shadow]",
         "placeholder:text-muted-foreground",

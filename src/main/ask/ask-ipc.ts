@@ -10,6 +10,7 @@ export function registerAskIpc({
   askService: Pick<
     AskService,
     | "askFromAskWindow"
+    | "askAgain"
     | "askFromSummary"
     | "toggle"
     | "setUseScreenCapture"
@@ -30,6 +31,10 @@ export function registerAskIpc({
         "Question typed in Ask",
       );
       return ask.askFromAskWindow({ userPrompt: text, useScreenCapture });
+    },
+    "ask:ask-again": ({ turnId, text }) => {
+      log.info({ turnId, characters: text.length }, "Question asked again");
+      return ask.askAgain({ turnId, userPrompt: text });
     },
     "listen:send-question-from-summary": ({ text }) => {
       log.info({ characters: text.length }, "Question from the summary");

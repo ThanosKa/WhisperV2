@@ -98,6 +98,45 @@ Then compare what each environment points at:
 
 The file to look at is \`infrastructure/environments/production/services/q3-launch-migration-runner/config/database.connection.ts\`, and the full log is at ${LONG_URL}.`;
 
+const EVERY_FORMAT_ANSWER = `# Q3 launch plan
+
+We ship to **Northwind** first, then to everyone else. The numbers come from the [capacity report](https://docs.example.com/capacity/q3) and from *Monday's call* [1].
+
+## What is left
+
+- [x] Move the invoices to the new table
+- [ ] Ask Aleksandra Wiśniewska-Kowalczyk to approve \`invoice_currency\`
+- [ ] Tell support about the new limits
+
+### Order of work
+
+1. Turn on the flag for staging.
+2. Watch the error rate for a day:
+   - under 0.1% we go on
+   - over 0.1% we turn it off
+3. Turn it on for production.
+
+> We said "no surprises before the board meeting", so nothing goes out on a Friday.
+
+\`\`\`ts
+type Plan = "free" | "pro" | "scale";
+
+export async function limitFor(plan: Plan): Promise<number> {
+  const limits = { free: 100, pro: 5_000, scale: 80_000 };
+  return limits[plan]; // requests a minute
+}
+\`\`\`
+
+| Plan | Requests a minute | Price |
+| :-- | --: | --: |
+| Free | 100 | $0 |
+| Pro | 5,000 | $29 |
+| Scale | 80,000 | $2,400 |
+
+---
+
+Το κείμενο στα ελληνικά έχει το ίδιο στυλ. ~~Friday~~ Monday it is.`;
+
 const FILLER_QUESTIONS = [
   "What did they say about the renewal date?",
   "Who owns the migration on their side?",
@@ -179,7 +218,13 @@ const WORST_STEPS: AskStep[] = [
 ];
 
 const WORST_THREAD: AskTurn[] = [
-  ...fillerTurns(36),
+  ...fillerTurns(35),
+  done({
+    id: 36,
+    question: "Write the launch plan with everything we agreed.",
+    text: EVERY_FORMAT_ANSWER,
+    thinking: "",
+  }),
   {
     id: 37,
     summarizedBefore: true,
@@ -299,6 +344,24 @@ const DEMO_THREAD: AskTurn[] = [
   },
 ];
 
+const FAILED_THREAD: AskTurn[] = [
+  {
+    id: 1,
+    summarizedBefore: false,
+    question: "What did they promise about the renewal date?",
+    answer: {
+      kind: "failed",
+      text: "",
+      thinking: "",
+      thinkingMs: null,
+      citations: [],
+      steps: [],
+      code: "network",
+      error: "fetch failed",
+    },
+  },
+];
+
 const ONE_THREAD: AskTurn[] = [
   done({ id: 1, question: "Assist me", text: "Yes." }),
 ];
@@ -369,7 +432,14 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
     saveFails: false,
   },
   "picker-failed": {
-    state: { thread: [], chat: null },
+    state: {
+      thread: FAILED_THREAD,
+      chat: {
+        id: chatId(4),
+        ai: { model: "claude-sonnet-5-6", effort: "medium" },
+        context: { tokens: 0, limit: 150_000 },
+      },
+    },
     screenshots: [],
     ai: PICKER_FAILED,
     saveFails: false,

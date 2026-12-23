@@ -183,6 +183,32 @@ describe("an Ask chat", () => {
     expect(chats.toSend(chat.id)).toEqual([question, answer]);
   });
 
+  test("rewinding to a question drops it and everything after it", () => {
+    const chat = start();
+    const other = start();
+    chats.append({ chatId: other.id, message: question });
+    for (const words of ["One", "Two", "Three"]) {
+      chats.startTurn({ chatId: chat.id, question: words });
+      chats.append({
+        chatId: chat.id,
+        message: { role: "user", content: words },
+      });
+      chats.append({ chatId: chat.id, message: answer });
+    }
+
+    chats.rewind({ chatId: chat.id, number: 2 });
+
+    expect(chats.messages(chat.id)).toEqual([
+      { role: "user", content: "One" },
+      answer,
+    ]);
+    expect(chats.messages(other.id)).toEqual([question]);
+
+    chats.rewind({ chatId: chat.id, number: 9 });
+
+    expect(chats.messages(chat.id)).toHaveLength(2);
+  });
+
   test("goes when its conversation is removed", () => {
     const chat = start();
     chats.append({ chatId: chat.id, message: question });

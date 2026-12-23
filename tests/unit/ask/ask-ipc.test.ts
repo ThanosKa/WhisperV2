@@ -20,8 +20,9 @@ const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerAskIpc", () => {
-  test("registers the twelve Ask channels", () => {
+  test("registers the thirteen Ask channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
+      "ask:ask-again",
       "ask:close",
       "ask:delete-chat",
       "ask:interrupt-stream",

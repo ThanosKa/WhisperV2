@@ -11,12 +11,28 @@ export const emptyPanel: AskState = {
 };
 
 export type PanelChange =
-  | { kind: "asked"; turnId: number; question: string }
+  | {
+      kind: "asked";
+      turnId: number;
+      question: string;
+      insteadOf: number | null;
+    }
   | { kind: "answered"; turnId: number; answer: AskAnswer }
   | { kind: "summarized"; turnId: number }
   | { kind: "chat"; chat: AskChat | null }
   | { kind: "opened"; thread: AskTurn[]; chat: AskChat }
   | { kind: "cleared" };
+
+function turnsBefore({
+  thread,
+  turnId,
+}: {
+  thread: AskTurn[];
+  turnId: number | null;
+}): AskTurn[] {
+  const index = thread.findIndex(({ id }) => id === turnId);
+  return index === -1 ? thread : thread.slice(0, index);
+}
 
 export function panelAfter({
   panel,
@@ -30,7 +46,7 @@ export function panelAfter({
       return {
         ...panel,
         thread: [
-          ...panel.thread,
+          ...turnsBefore({ thread: panel.thread, turnId: change.insteadOf }),
           {
             id: change.turnId,
             question: change.question,

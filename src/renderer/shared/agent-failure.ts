@@ -2,7 +2,12 @@ import type { AgentFailureCode } from "@/shared/agent-contract";
 import type { TranscriptionStop } from "@/shared/ipc-channels";
 import type { AiUse } from "./ai-picker-state";
 
-export type FailureAction = "buy_credits" | "upgrade" | "new_chat" | "sign_in";
+export type FailureAction =
+  | "buy_credits"
+  | "upgrade"
+  | "new_chat"
+  | "sign_in"
+  | "retry";
 
 export type FailureNotice = { text: string; action: FailureAction | null };
 
@@ -11,11 +16,12 @@ export const FAILURE_ACTION_LABELS = {
   upgrade: "Upgrade",
   new_chat: "New chat",
   sign_in: "Sign in",
+  retry: "Retry",
 } as const satisfies Record<FailureAction, string>;
 
 const SEND_AGAIN: FailureNotice = {
   text: "Whisper could not get an answer. Send your question again.",
-  action: null,
+  action: "retry",
 };
 
 const ASK_NOTICES = {
@@ -38,11 +44,11 @@ const ASK_NOTICES = {
   },
   upstream: {
     text: "The AI service had a problem. Send your question again.",
-    action: null,
+    action: "retry",
   },
   network: {
     text: "Whisper could not reach the server. Send your question again.",
-    action: null,
+    action: "retry",
   },
   signed_out: { text: "Sign in to use Whisper.", action: "sign_in" },
   rejected: SEND_AGAIN,

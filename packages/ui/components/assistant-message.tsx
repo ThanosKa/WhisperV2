@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   ExternalLink,
+  Pencil,
   RotateCcw,
 } from "lucide-react";
 import * as React from "react";
@@ -40,6 +41,8 @@ type AssistantMessageProps = {
   onOpenSource?: ((source: { url: string }) => void) | undefined;
   copyText?: (() => string | null) | undefined;
   onRetry?: (() => void) | undefined;
+  onEdit?: (() => void) | undefined;
+  editButtonRef?: React.Ref<HTMLButtonElement> | undefined;
   footer?: React.ReactNode;
   bodyRef?: React.Ref<HTMLDivElement> | undefined;
   actionsVisibility?: "always" | "hover" | undefined;
@@ -115,10 +118,12 @@ function SourceList({
 function ActionButton({
   label,
   onClick,
+  ref,
   children,
 }: {
   label: string;
   onClick: () => void;
+  ref?: React.Ref<HTMLButtonElement> | undefined;
   children: React.ReactNode;
 }) {
   return (
@@ -128,6 +133,7 @@ function ActionButton({
           <Button
             variant="ghost"
             size="icon-sm"
+            ref={ref}
             aria-label={label}
             onClick={onClick}
           />
@@ -190,6 +196,8 @@ function AssistantMessage({
   onOpenSource,
   copyText,
   onRetry,
+  onEdit,
+  editButtonRef,
   footer,
   bodyRef,
   actionsVisibility = "always",
@@ -203,10 +211,21 @@ function AssistantMessage({
         className={cn("group/message flex flex-col items-end gap-1", className)}
       >
         <div className="flex w-full items-center justify-end gap-1">
-          {copyText ? (
+          {copyText || onEdit ? (
             <TooltipProvider>
               <div className={cn("flex shrink-0 items-center", hoverOnly)}>
-                <CopyAction copyText={copyText} label="Copy message" />
+                {onEdit ? (
+                  <ActionButton
+                    ref={editButtonRef}
+                    label="Edit message"
+                    onClick={onEdit}
+                  >
+                    <Pencil />
+                  </ActionButton>
+                ) : null}
+                {copyText ? (
+                  <CopyAction copyText={copyText} label="Copy message" />
+                ) : null}
               </div>
             </TooltipProvider>
           ) : null}
@@ -303,4 +322,9 @@ function AssistantMessage({
   );
 }
 
-export { AssistantMessage, type AssistantMessageProps, type Source };
+export {
+  AssistantMessage,
+  CopyAction,
+  type AssistantMessageProps,
+  type Source,
+};

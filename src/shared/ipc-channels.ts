@@ -108,6 +108,13 @@ const invoke = {
     }),
     result: result<Outcome>(),
   },
+  "ask:ask-again": {
+    payload: z.object({
+      turnId: z.number().int(),
+      text: z.string(),
+    }),
+    result: result<Outcome>(),
+  },
   "listen:send-question-from-summary": {
     payload: z.object({ text: z.string() }),
     result: result<Outcome>(),

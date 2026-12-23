@@ -436,6 +436,32 @@ export function createAskChats({
         indexForSearch({ db, chatId });
         return NumberRowSchema.parse(row).number;
       })(),
+    rewind: ({
+      chatId,
+      number,
+    }: {
+      chatId: AskChatId;
+      number: number;
+    }): void => {
+      db.transaction(() => {
+        db.prepare(
+          `DELETE FROM ask_chat_messages WHERE chat_id = @chatId AND seq >=
+             (SELECT first_seq FROM ask_chat_turns WHERE chat_id = @chatId AND number = @number)`,
+        ).run({ chatId, number });
+        const { changes: dropped } = db
+          .prepare(
+            "DELETE FROM ask_chat_turns WHERE chat_id = ? AND number >= ?",
+          )
+          .run(chatId, number);
+        if (dropped === 0) return;
+        db.prepare(
+          `DELETE FROM ai_messages WHERE chat_id = @chatId AND rowid >= COALESCE(
+             (SELECT rowid FROM ai_messages WHERE chat_id = @chatId AND role = 'user'
+              ORDER BY rowid DESC LIMIT 1 OFFSET @dropped - 1), 0)`,
+        ).run({ chatId, dropped });
+        indexForSearch({ db, chatId });
+      })();
+    },
     finishTurn: ({
       chatId,
       number,

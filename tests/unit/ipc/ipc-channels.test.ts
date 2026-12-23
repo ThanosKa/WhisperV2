@@ -34,6 +34,7 @@ const invokeCallsFromTheUi: [string, unknown][] = [
       useScreenCapture: true,
     },
   ],
+  ["ask:ask-again", { turnId: 3, text: "What did they promise?" }],
   ["listen:send-question-from-summary", { text: "Who owns the launch?" }],
   ["ask:toggle", undefined],
   ["ask:set-use-screen-capture", { useScreenCapture: true }],

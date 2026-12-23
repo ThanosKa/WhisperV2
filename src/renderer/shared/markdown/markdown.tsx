@@ -1,40 +1,107 @@
 import {
+  Fragment,
   useRef,
+  useSyncExternalStore,
   type ComponentProps,
   type MouseEvent,
   type ReactNode,
 } from "react";
+import type { Element } from "hast";
+import { Check } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
-import { useCopied } from "@/renderer/shared/use-copied";
+import { CopyAction } from "@whisper/ui/components/assistant-message";
+import { RunOnMount } from "@/renderer/shared/run-on-mount";
+import {
+  codeColorsFor,
+  languageName,
+  loadCodeColors,
+  onCodeColorsReady,
+  type CodeToken,
+} from "./highlight-code";
 import {
   rehypeCitationLinks,
   rehypeHtmlAsText,
   type CitationLink,
 } from "./markdown-plugins";
+import { settledMarkdown } from "./settled-markdown";
 
-const writeClipboard = ({ text }: { text: string }) =>
-  void navigator.clipboard.writeText(text).catch(() => undefined);
-
-function CodeBlock({ children }: { children?: ReactNode }) {
-  const pre = useRef<HTMLPreElement>(null);
-  const { copied, markCopied, resetTimer } = useCopied();
-  const copy = () => {
-    writeClipboard({
-      text: pre.current?.querySelector("code")?.textContent ?? "",
-    });
-    markCopied();
+const codeOf = (pre: Element | undefined) => {
+  const code = pre?.children.find(
+    (child): child is Element =>
+      child.type === "element" && child.tagName === "code",
+  );
+  const classes = code?.properties.className;
+  const named = Array.isArray(classes)
+    ? classes.map(String).find((name) => name.startsWith("language-"))
+    : undefined;
+  return {
+    code: (code?.children ?? [])
+      .map((child) => (child.type === "text" ? child.value : ""))
+      .join("")
+      .replace(/\n$/, ""),
+    language: named?.slice("language-".length),
   };
+};
+
+const notReady = () => null;
+
+function ColoredLine({ tokens }: { tokens: readonly CodeToken[] }) {
+  let start = 0;
+  return tokens.map(({ text, color }) => {
+    const key = start;
+    start += text.length;
+    if (color === undefined) return <Fragment key={key}>{text}</Fragment>;
+    const style: Record<`--${string}`, string> = { "--code-color": color };
+    return (
+      <span key={key} className="text-(--code-color)" style={style}>
+        {text}
+      </span>
+    );
+  });
+}
+
+function CodeBlock({
+  code,
+  language,
+}: {
+  code: string;
+  language: string | undefined;
+}) {
+  const colorCode = useSyncExternalStore(
+    onCodeColorsReady,
+    () => codeColorsFor(language),
+    notReady,
+  );
+  const colored = colorCode?.(code);
+  const name = language === undefined ? "Code" : languageName(language);
   return (
     <div className="code-chrome">
-      {resetTimer}
-      <div className="code-bar">
-        <button type="button" className="code-copy" onClick={copy}>
-          {copied ? "Copied" : "Copy"}
-        </button>
+      {language !== undefined && (
+        <RunOnMount
+          key={language}
+          run={() => {
+            void loadCodeColors(language);
+          }}
+        />
+      )}
+      <div className="code-bar" data-not-copied="">
+        <span className="code-language">{name}</span>
+        <CopyAction copyText={() => code} label="Copy code" />
       </div>
-      <pre ref={pre}>{children}</pre>
+      <pre dir="ltr">
+        <code>
+          {colored
+            ? colored.map((tokens, line) => (
+                <Fragment key={line}>
+                  {line > 0 && "\n"}
+                  <ColoredLine tokens={tokens} />
+                </Fragment>
+              ))
+            : code}
+        </code>
+      </pre>
     </div>
   );
 }
@@ -50,18 +117,14 @@ const tableText = ({ table }: { table: HTMLTableElement }): string =>
 
 function Table({ children }: { children?: ReactNode }) {
   const table = useRef<HTMLTableElement>(null);
-  const { copied, markCopied, resetTimer } = useCopied();
-  const copy = () => {
-    if (table.current === null) return;
-    writeClipboard({ text: tableText({ table: table.current }) });
-    markCopied();
-  };
   return (
     <div className="table-wrapper">
-      {resetTimer}
-      <button type="button" className="table-copy" onClick={copy}>
-        {copied ? "Copied" : "Copy Table"}
-      </button>
+      <div className="table-copy" data-not-copied="">
+        <CopyAction
+          copyText={() => table.current && tableText({ table: table.current })}
+          label="Copy table"
+        />
+      </div>
       <div className="table-scroll">
         <table ref={table}>{children}</table>
       </div>
@@ -93,8 +156,18 @@ function Link({ href = "", title, className, children }: ComponentProps<"a">) {
   );
 }
 
+function TaskBox({ done }: { done: boolean }) {
+  return (
+    <span className="task-box" data-done={done || undefined} data-not-copied="">
+      {done && <Check aria-hidden strokeWidth={2.5} />}
+      <span className="sr-only">{done ? "Done:" : "Not done:"}</span>
+    </span>
+  );
+}
+
 const components: Components = {
-  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+  pre: ({ node }) => <CodeBlock {...codeOf(node)} />,
+  input: ({ checked }) => <TaskBox done={checked === true} />,
   table: ({ children }) => <Table>{children}</Table>,
   a: Link,
   img: ({ src, alt }) => {
@@ -111,9 +184,11 @@ const NO_CITATIONS: readonly CitationLink[] = [];
 export function Markdown({
   text,
   citations = NO_CITATIONS,
+  streaming = false,
 }: {
   text: string;
   citations?: readonly CitationLink[];
+  streaming?: boolean;
 }) {
   return (
     <ReactMarkdown
@@ -121,7 +196,7 @@ export function Markdown({
       rehypePlugins={[rehypeHtmlAsText, [rehypeCitationLinks, { citations }]]}
       components={components}
     >
-      {text}
+      {streaming ? settledMarkdown(text) : text}
     </ReactMarkdown>
   );
 }

@@ -6,6 +6,7 @@ import {
   applyLoaded,
   applySaved,
   effortLabel,
+  menuPlacement,
   modelOptions,
   pickChoice,
   shownChoice,
@@ -40,7 +41,12 @@ describe("the effort list", () => {
       { effort: "low", label: "Low", recommended: false, warning: null },
       { effort: "medium", label: "Medium", recommended: true, warning: null },
       { effort: "high", label: "High", recommended: false, warning: null },
-      { effort: "xhigh", label: "Extra", recommended: false, warning: null },
+      {
+        effort: "xhigh",
+        label: "Extra high",
+        recommended: false,
+        warning: null,
+      },
       {
         effort: "max",
         label: "Max",
@@ -54,7 +60,7 @@ describe("the effort list", () => {
 describe("the chip", () => {
   test("names the effort without the Recommended note", () => {
     expect(effortLabel({ effort: "medium" })).toBe("Medium");
-    expect(effortLabel({ effort: "xhigh" })).toBe("Extra");
+    expect(effortLabel({ effort: "xhigh" })).toBe("Extra high");
   });
 
   test("shows an open chat's own model with the saved effort, which its next question uses", () => {
@@ -192,5 +198,57 @@ describe("settings that main reads again", () => {
         settings: free,
       }),
     ).toEqual({ kind: "loaded", settings: free, saveFailed: true });
+  });
+});
+
+describe("where the model menu opens", () => {
+  const screen = { top: 25, height: 875 };
+  const at = (top: number) => ({ top, bottom: top + 24 });
+
+  test("a short chat has no room above, so the menu opens below and asks for room there", () => {
+    expect(
+      menuPlacement({
+        trigger: at(60),
+        window: { top: 100, height: 100 },
+        screen,
+      }),
+    ).toEqual({ side: "bottom", maxHeight: 394, roomBelow: 400 });
+  });
+
+  test("a tall chat has room above, so the menu opens over it and the window keeps its size", () => {
+    expect(
+      menuPlacement({
+        trigger: at(640),
+        window: { top: 100, height: 680 },
+        screen,
+      }),
+    ).toEqual({ side: "top", maxHeight: 394, roomBelow: 0 });
+  });
+
+  test("with too little room on both sides it takes the larger one and fits inside it", () => {
+    expect(
+      menuPlacement({
+        trigger: at(250),
+        window: { top: 100, height: 290 },
+        screen: { top: 25, height: 575 },
+      }),
+    ).toEqual({ side: "top", maxHeight: 244, roomBelow: 0 });
+    expect(
+      menuPlacement({
+        trigger: at(200),
+        window: { top: 100, height: 240 },
+        screen: { top: 25, height: 575 },
+      }),
+    ).toEqual({ side: "bottom", maxHeight: 270, roomBelow: 276 });
+  });
+
+  test("a short chat above the header still opens below, because its window grows upward", () => {
+    expect(
+      menuPlacement({
+        trigger: at(60),
+        window: { top: 700, height: 100 },
+        screen,
+      }),
+    ).toEqual({ side: "bottom", maxHeight: 394, roomBelow: 400 });
   });
 });

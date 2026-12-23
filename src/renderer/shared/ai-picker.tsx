@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@whisper/ui/components/dropdown-menu";
 import { AlertTriangle, ChevronDown, Lock, RotateCw } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
 import { openPricing } from "@/renderer/shared/external-links";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -26,12 +26,15 @@ import {
   type Effort,
 } from "@/shared/agent-contract";
 import {
+  CLOSED_MENU,
   EFFORT_OPTIONS,
+  MENU_GAP,
   applyChanged,
   applyLoaded,
   applySaved,
   effortLabel,
   loadingPicker,
+  menuPlacement,
   modelOptions,
   pickChoice,
   shownChoice,
@@ -39,7 +42,12 @@ import {
   type PickerState,
 } from "./ai-picker-state";
 
-export const MODEL_MENU_ROOM = 400;
+const screenTop = () => {
+  const { screen } = window;
+  return "availTop" in screen && typeof screen.availTop === "number"
+    ? screen.availTop
+    : 0;
+};
 
 export type AiPicker = {
   state: PickerState;
@@ -109,9 +117,11 @@ export function AiChoiceMenu({
   picker: AiPicker;
   use: AiUse;
   chat?: RunningChat | undefined;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: (menu: { open: boolean; roomBelow: number }) => void;
 }) {
   const { state, choose, retry } = picker;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [placement, setPlacement] = useState(CLOSED_MENU);
   const choice = shownChoice({ state, use, chatChoice: chat?.ai });
   if (choice === undefined && state.kind === "failed")
     return (
@@ -134,9 +144,22 @@ export function AiChoiceMenu({
       chat.startNew();
   };
 
+  const placeMenu = (open: boolean) => {
+    if (!open || trigger.current === null)
+      return onOpenChange({ open, roomBelow: 0 });
+    const next = menuPlacement({
+      trigger: trigger.current.getBoundingClientRect(),
+      window: { top: window.screenY, height: window.innerHeight },
+      screen: { top: screenTop(), height: window.screen.availHeight },
+    });
+    setPlacement(next);
+    onOpenChange({ open, roomBelow: next.roomBelow });
+  };
+
   return (
-    <DropdownMenu onOpenChange={onOpenChange}>
+    <DropdownMenu onOpenChange={placeMenu}>
       <DropdownMenuTrigger
+        ref={trigger}
         render={
           <Button
             variant="ghost"
@@ -155,9 +178,11 @@ export function AiChoiceMenu({
         <ChevronDown aria-hidden className="size-3" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        sideOffset={6}
+        side={placement.side}
+        sideOffset={MENU_GAP}
         collisionAvoidance={{ side: "none" }}
-        className="max-h-none w-80 font-sans"
+        style={{ maxHeight: placement.maxHeight }}
+        className="w-80 font-sans"
       >
         {state.kind === "failed" && (
           <p className="m-0 px-2 py-1.5 text-caption text-muted-foreground">

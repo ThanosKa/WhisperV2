@@ -9,11 +9,7 @@ import {
   SelectValue,
 } from "@whisper/ui/components/select";
 import type { ResolvedPreset } from "@/shared/preset";
-import {
-  AiChoiceMenu,
-  MODEL_MENU_ROOM,
-  useAiPicker,
-} from "@/renderer/shared/ai-picker";
+import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
 import { CopyGlyph } from "@/renderer/shared/copy-glyph";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -104,7 +100,7 @@ export function ListenWindow() {
   const heightThrottled = useRef(false);
 
   const footer = useRef<HTMLDivElement>(null);
-  const menuOpen = useRef(false);
+  const menuRoom = useRef(0);
   const picker = useAiPicker({ use: "listen" });
   useAudioCapture();
 
@@ -117,13 +113,13 @@ export function ListenWindow() {
       topBarHeight: bar.offsetHeight,
       contentHeight: content.scrollHeight,
       footerHeight: foot.offsetHeight,
-      menuRoom: menuOpen.current ? MODEL_MENU_ROOM : 0,
+      menuRoom: menuRoom.current,
     });
     window.api.listen.adjustWindowHeight({ height }).catch(() => undefined);
   };
 
-  const makeRoomForMenu = (open: boolean) => {
-    menuOpen.current = open;
+  const makeRoomForMenu = ({ roomBelow }: { roomBelow: number }) => {
+    menuRoom.current = roomBelow;
     adjustHeight();
   };
 

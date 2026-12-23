@@ -9,14 +9,10 @@ import {
   TooltipTrigger,
 } from "@whisper/ui/components/tooltip";
 import { cn } from "@whisper/ui/lib/cn";
+import { WhisperLogo } from "@/renderer/shared/whisper-logo";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { keyCaps, type KeybindAction } from "@/shared/keybinds";
-import {
-  CloseIcon,
-  MicrophoneIcon,
-  ScreenIcon,
-  WhisperLogo,
-} from "./header-icons";
+import { CloseIcon, MicrophoneIcon, ScreenIcon } from "./header-icons";
 import { HEADER_WINDOW_SIZES } from "./header-state";
 import {
   allGranted,

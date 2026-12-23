@@ -125,6 +125,7 @@ export function createListenService({
     listenAgent,
     presets,
     repositories,
+    currentUser,
   });
   const transcript = createTranscript();
   const summarizing = new Set<SessionId>();

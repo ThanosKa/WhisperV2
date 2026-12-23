@@ -494,6 +494,8 @@ export function showScreenshot({
   }, SCREENSHOT_PAINT_MS);
 }
 
+let offered: StrandedSession | null = null;
+
 export function showRecoveryToast({
   session,
   headerBounds,
@@ -501,6 +503,7 @@ export function showRecoveryToast({
   session: StrandedSession;
   headerBounds?: Rectangle | undefined;
 }) {
+  offered = session;
   const present = (win: BrowserWindow) => {
     const header = headerBounds ?? registry.get("header")?.getBounds();
     if (header) win.setBounds(toastFrame({ header }));
@@ -520,11 +523,12 @@ export function showRecoveryToast({
   if (!header) return;
   const win = featureWindow({ name: "recoveryToast", header });
   win.webContents.once("did-finish-load", () => {
-    if (!win.isDestroyed()) present(win);
+    if (!win.isDestroyed() && offered === session) present(win);
   });
 }
 
 export function hideRecoveryToast() {
+  offered = null;
   registry.get("recoveryToast")?.hide();
 }
 

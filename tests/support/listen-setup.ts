@@ -101,6 +101,7 @@ export function buildListen({
       ? createListenAgent({
           client: createAgentClient(whisperAppClient),
           settings: createAiSettings({ ...whisperAppClient, windows }),
+          currentUser,
         })
       : { answer };
 

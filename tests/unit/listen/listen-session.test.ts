@@ -222,7 +222,9 @@ describe("the Listen session chart", () => {
       if (from.session.kind === "leaving") {
         expect(["idle", "leaving"]).toContain(world.session.kind);
         if (event.kind === "streamsClosed")
-          expect(effects).toEqual([{ kind: "resetConversation" }]);
+          expect(
+            effects.filter((effect) => effect.kind !== "finalize"),
+          ).toEqual([{ kind: "resetConversation" }]);
       }
   });
 
@@ -293,7 +295,9 @@ describe("the Listen session chart", () => {
   test("a session is summarized, then ended, exactly when the streams of a Done close (now) or a stranded session is finalized (at its last line)", () => {
     for (const { from, event, effects } of walk(DEPTH)) {
       const done =
-        from.session.kind === "finishing" && event.kind === "streamsClosed";
+        event.kind === "streamsClosed" &&
+        (from.session.kind === "finishing" ||
+          (from.session.kind === "leaving" && from.session.finished));
       const finalized =
         from.session.kind === "stranded" && event.kind === "finalizeStranded";
       expect(

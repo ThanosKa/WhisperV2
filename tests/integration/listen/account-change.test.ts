@@ -18,6 +18,7 @@ import { CLIENT_VERSIONS } from "@/tests/support/fake-whisper-app";
 import {
   buildListen,
   closeSoniox,
+  holdAnswers,
   type ListenWorld,
 } from "@/tests/support/listen-setup";
 
@@ -178,6 +179,21 @@ describe("what the first user said stays theirs when another account signs in", 
     expect(w.answer).not.toHaveBeenCalled();
   });
 
+  test("a round that fails after the change says nothing in the next user's Listen", async () => {
+    const releaseAnswers = holdAnswers(w);
+    await listenAndSay("What salary did they offer you?");
+    await vi.waitFor(() => expect(w.answer).toHaveBeenCalled());
+    w.windows.reset();
+    w.windows.open("listen", { visible: true });
+
+    w.changeUser(secondUser);
+    await vi.waitFor(() => expect(w.listenService.isListening()).toBe(false));
+    releaseAnswers();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(shownInListen()).not.toContain("listen:analysis-failed");
+  });
+
   test("a stranded session is no longer offered or resumed", async () => {
     await listenAndSay(SECRET);
     const sessionId = firstUsersSession();
@@ -200,7 +216,7 @@ describe("what the first user said stays theirs when another account signs in", 
 });
 
 describe("a Listen session whose user signs out", () => {
-  test("stops: the lease ends, both windows are before the session, and Listen is hidden", async () => {
+  test("stops: nothing is transcribed, both windows are before the session, and Listen is hidden", async () => {
     await listenAndSay(SECRET);
     w.windows.reset();
     w.windows.open("listen", { visible: true });
@@ -255,6 +271,40 @@ describe("a Listen session whose user signs out", () => {
     expect(live().sessionId).not.toBeNull();
     expect(live().sessionId).not.toBe(first);
     expect(w.listenService.isListening()).toBe(true);
+  });
+
+  test("that they had finished is ended with its last round as the summary", async () => {
+    await listenAndSay(SECRET);
+    const sessionId = firstUsersSession();
+    const firstUser = w.user.current;
+    w.repositories.conversations.record.insights({
+      sessionId,
+      analysisRound: 1,
+      payload: {
+        summary: ["An offer was made."],
+        actions: [],
+        followUps: [],
+        sections: [],
+      },
+    });
+    const done = w.listenService.act({ action: "finish" });
+
+    w.changeUser(secondUser);
+    await done;
+    await vi.waitFor(() =>
+      expect(
+        w.repositories.session.getById(sessionId)?.ended_at,
+      ).not.toBeNull(),
+    );
+
+    expect(w.answer).not.toHaveBeenCalled();
+    expect(w.repositories.conversations.of(sessionId).summary()).toMatchObject({
+      model: "latest_insights",
+      bullet_json: JSON.stringify(["An offer was made."]),
+    });
+    w.changeUser(firstUser);
+    await w.listenService.act({ action: "start" });
+    expect(live().sessionId).not.toBe(sessionId);
   });
 
   test("is theirs to go on with when they come back", async () => {

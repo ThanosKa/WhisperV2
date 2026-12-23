@@ -26,7 +26,7 @@ export type ListenSession =
   | { kind: "paused"; sessionId: SessionId }
   | { kind: "finishing"; sessionId: SessionId }
   | { kind: "closing"; sessionId: SessionId }
-  | { kind: "leaving"; sessionId: SessionId };
+  | { kind: "leaving"; sessionId: SessionId; finished: boolean };
 
 export type ListenEvent =
   | { kind: "act"; action: ListenAction }
@@ -198,6 +198,12 @@ const finish = (sessionId: SessionId): Step => ({
   effects: release,
 });
 
+const finalizeNow = (sessionId: SessionId): ListenEffect => ({
+  kind: "finalize",
+  sessionId,
+  endsAt: "now",
+});
+
 const startFailed = (session: { resuming: StrandedSession | null }): Step => ({
   session: session.resuming
     ? { kind: "stranded", stranded: session.resuming }
@@ -284,13 +290,21 @@ function userChanged(session: ListenSession): Step {
     case "listening":
     case "paused":
       return {
-        session: { kind: "leaving", sessionId: session.sessionId },
+        session: {
+          kind: "leaving",
+          sessionId: session.sessionId,
+          finished: false,
+        },
         effects: [forgetUser, ...release, beforeSession],
       };
     case "finishing":
     case "closing":
       return {
-        session: { kind: "leaving", sessionId: session.sessionId },
+        session: {
+          kind: "leaving",
+          sessionId: session.sessionId,
+          finished: session.kind === "finishing",
+        },
         effects: [forgetUser, beforeSession],
       };
     case "leaving":
@@ -384,12 +398,18 @@ export function step({
     case "streamsClosed":
       if (session.kind === "closing") return { session: idle, effects: [] };
       if (session.kind === "leaving")
-        return { session: idle, effects: [{ kind: "resetConversation" }] };
+        return {
+          session: idle,
+          effects: [
+            ...(session.finished ? [finalizeNow(session.sessionId)] : []),
+            { kind: "resetConversation" },
+          ],
+        };
       return session.kind === "finishing"
         ? {
             session: idle,
             effects: [
-              { kind: "finalize", sessionId: session.sessionId, endsAt: "now" },
+              finalizeNow(session.sessionId),
               { kind: "showWindow", visible: false },
               { kind: "resetConversation" },
               beforeSession,

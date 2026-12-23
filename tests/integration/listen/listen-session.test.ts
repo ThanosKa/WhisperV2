@@ -974,10 +974,7 @@ describe("Live insights", () => {
       }),
     });
     await w.listenService.act({ action: "start" });
-    const preset = await w.listenService.setAnalysisPreset({
-      presetId: "sales",
-    });
-    expect(preset).toEqual({ success: true });
+    w.presets.select({ presetId: "sales" });
 
     await sayTurns(currentSessionId(), turns);
 
@@ -998,21 +995,5 @@ describe("Live insights", () => {
       ],
       presetId: "sales",
     });
-    expect(w.listenService.getAnalysisContext()).toEqual({
-      analysisProfile: "sales_analysis",
-      selectedPresetId: "sales",
-      roleText: expect.stringContaining(
-        "You are a real-time AI sales assistant",
-      ),
-    });
-  });
-
-  test("an unknown preset is reported and clears the role", async () => {
-    const result = await w.listenService.setAnalysisPreset({
-      presetId: "no-such-preset",
-    });
-
-    expect(result).toEqual({ success: false, error: "preset_not_found" });
-    expect(w.listenService.getAnalysisContext().roleText).toBe("");
   });
 });

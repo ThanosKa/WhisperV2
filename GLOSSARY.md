@@ -56,11 +56,11 @@ One numbered step that changes the desktop database's schema, in `src/main/db/mi
 _Avoid_: schema sync, schema update
 
 **Preset**:
-One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks for a Listen session; it picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append their **Personalization** to one, stored per user. There are no custom presets.
+One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks in the Listen window; the latest choice applies everywhere at once, even during a meeting: Insights, the Session summary and the Ask chats opened from a Pill (`current()` in `src/main/presets/presets.ts`). It picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append their **Personalization** to one, stored per user. There are no custom presets.
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
 
 **Personalization**:
-The text a user writes for a Preset on the dashboard's Personalize page: facts about themselves (who they are, what they sell, prices, names) and how they want answers. The model gets it whole: after the Preset's own text in Insights and in Ask, and alone, as context about the user, in the Session summary (from the Preset chosen for the session).
+The text a user writes for a Preset on the dashboard's Personalize page: facts about themselves (who they are, what they sell, prices, names) and how they want answers. The model gets it whole: after the Preset's own text in Insights and in Ask, and alone, as context about the user, in the Session summary. The current Preset's text is read each time the model is asked.
 _Avoid_: append text, custom instructions, role (the role is the Preset text and the Personalization together, as the model gets it)
 
 **Listen session**:

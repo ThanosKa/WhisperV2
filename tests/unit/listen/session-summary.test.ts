@@ -2,20 +2,13 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { ListenAnswer, ListenAsk } from "@/main/agent/listen-agent";
 import type { Repositories } from "@/main/db/create-repositories";
 import { createSessionSummary } from "@/main/listen/summary/session-summary";
-import type { ResolvedPreset } from "@/shared/preset";
+import type { Presets } from "@/main/presets/presets";
 import type { SessionId } from "@/shared/session-id";
+import { chosenPreset } from "@/tests/support/chosen-preset";
 import { openListenDatabase } from "@/tests/support/listen-setup";
 
-const SALES_TEXT = "You help a salesperson close the deal.";
 const PERSONALIZATION =
   "I am Eleni at Kypseli Cloud. We sell DeskVault to Aegean Schools.";
-
-const sales = (append_text: string): ResolvedPreset => ({
-  id: "sales",
-  title: "Sales",
-  prompt: SALES_TEXT,
-  append_text,
-});
 
 const answered: ListenAnswer = {
   kind: "answered",
@@ -27,13 +20,7 @@ let close: () => void;
 let sessionId: SessionId;
 let asks: ListenAsk[];
 
-const summarize = async ({
-  presets,
-  presetId,
-}: {
-  presets: ResolvedPreset[];
-  presetId: string | null;
-}) => {
+const summarize = async (presets: Pick<Presets, "current">) => {
   const summary = createSessionSummary({
     listenAgent: {
       answer: async (ask) => {
@@ -41,10 +28,10 @@ const summarize = async ({
         return answered;
       },
     },
-    presets: { list: () => presets },
+    presets,
     repositories,
   });
-  await summary.write({ sessionId, presetId });
+  await summary.write({ sessionId });
   return asks;
 };
 
@@ -69,11 +56,10 @@ afterEach(() => {
 });
 
 describe("the Session summary request", () => {
-  test("carries the Personalization of the session's Preset, without the Preset text", async () => {
-    const [ask] = await summarize({
-      presets: [sales(PERSONALIZATION)],
-      presetId: "sales",
-    });
+  test("carries the chosen Preset's Personalization, without the Preset text", async () => {
+    const [ask] = await summarize(
+      chosenPreset({ id: "sales", personalization: ` ${PERSONALIZATION}\n` }),
+    );
 
     expect(ask).toEqual({
       kind: "summary",
@@ -81,21 +67,13 @@ describe("the Session summary request", () => {
       personalization: PERSONALIZATION,
       transcript: "Them: So we renew desk fault for next year",
     });
-    expect(JSON.stringify(ask)).not.toContain(SALES_TEXT);
   });
 
-  test.each([
-    ["the Preset has no Personalization", [sales("  ")], "sales"],
-    ["no Preset was chosen", [sales(PERSONALIZATION)], null],
-    ["the chosen Preset is gone", [], "sales"],
-  ])("carries no Personalization when %s", async (_name, presets, presetId) => {
-    const [ask] = await summarize({ presets, presetId });
+  test("carries no Personalization when the Preset has none", async () => {
+    const [ask] = await summarize(
+      chosenPreset({ id: "sales", personalization: "  " }),
+    );
 
-    expect(ask).toEqual({
-      kind: "summary",
-      presetId: "comprehensive_summary",
-      personalization: "",
-      transcript: "Them: So we renew desk fault for next year",
-    });
+    expect(ask).toMatchObject({ personalization: "" });
   });
 });

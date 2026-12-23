@@ -6,6 +6,7 @@ import type Store from "electron-store";
 import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import { createPresetRepository } from "@/main/db/repositories/preset";
+import { defaultPresetOf } from "@/main/presets/default-presets";
 import { createPresets } from "@/main/presets/presets";
 import type { CurrentUser } from "@/main/auth/current-user";
 import {
@@ -128,6 +129,106 @@ describe("the analysis preset selection", () => {
 
     settingsStore.set("users.ann", "not settings");
     expect(launch({ settingsStore }).selected()).toBe("meetings");
+  });
+});
+
+describe("the Preset in use", () => {
+  const personalize = ({
+    id,
+    userId,
+    text,
+  }: {
+    id: string;
+    userId: string;
+    text: string;
+  }) =>
+    createPresetRepository({ db }).update({
+      id,
+      changes: { append_text: text },
+      userId,
+    });
+
+  test("is Meetings with its own text when nothing was chosen or written", () => {
+    expect(launch().current()).toEqual({
+      id: "meetings",
+      profile: "meeting",
+      role: defaultPresetOf({ presetId: "meetings" })?.prompt,
+      personalization: "",
+    });
+  });
+
+  test("is the stored choice after a restart, with the Personalization after the Preset text", () => {
+    personalize({ id: "sales", userId: "ann", text: " We sell to clinics.\n" });
+    launch().select({ presetId: "sales" });
+
+    expect(launch().current()).toEqual({
+      id: "sales",
+      profile: "sales",
+      role: `${defaultPresetOf({ presetId: "sales" })?.prompt} We sell to clinics.`,
+      personalization: "We sell to clinics.",
+    });
+  });
+
+  test("follows a new choice, new Personalization and another user, without a restart", () => {
+    const presets = launch();
+    presets.select({ presetId: "sales" });
+    expect(presets.current()).toMatchObject({ id: "sales" });
+
+    personalize({ id: "sales", userId: "ann", text: "We sell desks." });
+    expect(presets.current().personalization).toBe("We sell desks.");
+
+    presets.select({ presetId: "school" });
+    expect(presets.current()).toMatchObject({
+      id: "school",
+      personalization: "",
+    });
+
+    user = bob;
+    expect(presets.current()).toMatchObject({ id: "meetings" });
+    user = ann;
+    expect(presets.current()).toMatchObject({ id: "school" });
+  });
+
+  test("keeps the choice for this run when the settings file cannot be written", () => {
+    const settingsStore = store();
+    vi.spyOn(settingsStore, "set").mockImplementation(() => {
+      throw new Error("EACCES: permission denied");
+    });
+    const presets = launch({ settingsStore });
+
+    expect(presets.select({ presetId: "sales" })).toEqual({
+      success: false,
+      error: "EACCES: permission denied",
+    });
+
+    expect(presets.current()).toMatchObject({ id: "sales" });
+    expect(launch().current()).toMatchObject({ id: "meetings" });
+  });
+
+  test("is Meetings when the settings file cannot be read, and a choice made then holds for this run and leaves the file alone", () => {
+    const presets = launch();
+    const file = store().path;
+    fs.writeFileSync(file, "{ not json");
+
+    expect(presets.current()).toMatchObject({ id: "meetings" });
+    expect(presets.select({ presetId: "sales" })).toMatchObject({
+      success: false,
+    });
+    expect(presets.current()).toMatchObject({ id: "sales" });
+    expect(fs.readFileSync(file, "utf8")).toBe("{ not json");
+  });
+
+  test("keeps the chosen Preset, without Personalization, when the database fails", () => {
+    personalize({ id: "sales", userId: "ann", text: "We sell desks." });
+    const presets = launch();
+    presets.select({ presetId: "sales" });
+    db.close();
+
+    expect(presets.current()).toMatchObject({
+      id: "sales",
+      role: defaultPresetOf({ presetId: "sales" })?.prompt,
+      personalization: "",
+    });
   });
 });
 

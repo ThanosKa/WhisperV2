@@ -32,6 +32,7 @@ import {
 } from "@/tests/support/agent-events";
 import { buildListen, openListenDatabase } from "@/tests/support/listen-setup";
 import { madeUpPlan, madeUpProfile } from "@/tests/support/made-up-plan";
+import { chosenPreset } from "@/tests/support/chosen-preset";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
 const SESSION_UUID = "3f2b8c1e-6d4a-4e8f-9b7c-2a1d5e6f7a8b";
@@ -289,7 +290,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
         }),
         sessions: repositories.session,
         conversations: repositories.conversations,
-        presets: { list: () => [] },
+        presets: chosenPreset(),
         windows,
         triggers: {
           analysisStep: 2,
@@ -302,7 +303,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
       return { insights, windows };
     };
 
-    test("an analysis round sends kind listen_analysis with the Listen model, no role, and the previous items and new lines as one user message, with the session header", async () => {
+    test("an analysis round sends kind listen_analysis with the Listen model, the Preset's role, and the previous items and new lines as one user message, with the session header", async () => {
       const { insights, windows } = buildInsights();
       whisperApp.answerAgentWith({
         chunks: analysisAnswer(["What is the budget?"]),
@@ -343,7 +344,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
         conversationId: expect.any(String),
         kind: "listen_analysis",
         presetId: "meeting_analysis",
-        role: null,
+        role: chosenPreset().current().role,
         model: DEFAULT_AI_SETTINGS.listen.model,
         effort: DEFAULT_AI_SETTINGS.listen.effort,
         promptVersion: "listen_analysis-v2",

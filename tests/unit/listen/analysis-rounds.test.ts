@@ -13,6 +13,7 @@ import {
 import type { ListenAnswer, ListenAsk } from "@/main/agent/listen-agent";
 import type { SessionId } from "@/shared/session-id";
 import { FIXED_PROMPTS } from "@/shared/summary-prompts";
+import { chosenPreset } from "@/tests/support/chosen-preset";
 import {
   createWindowsRecorder,
   type WindowsRecorder,
@@ -56,7 +57,7 @@ const everyTwoTurns: InsightsServiceDependencies["triggers"] = {
 
 const build = ({
   triggers = everyTwoTurns,
-  presets = { list: () => [] },
+  presets = chosenPreset(),
 }: {
   triggers?: InsightsServiceDependencies["triggers"];
   presets?: InsightsServiceDependencies["presets"];
@@ -153,7 +154,7 @@ describe("a round the agent cannot answer", () => {
 
     await say(2);
     expect(shown()).toEqual([
-      { summary: [], actions: [], followUps: [], presetId: null },
+      { summary: [], actions: [], followUps: [], presetId: "meetings" },
     ]);
     expect(saved()).toEqual([]);
 
@@ -278,7 +279,7 @@ describe("a resumed session", () => {
         FIXED_PROMPTS.showSummary,
       ],
       sections: [],
-      presetId: null,
+      presetId: "meetings",
     });
   });
 });
@@ -302,40 +303,23 @@ describe("a reset", () => {
         FIXED_PROMPTS.actionItems,
         FIXED_PROMPTS.showSummary,
       ],
-      presetId: null,
+      presetId: "meetings",
     });
     expect(requests.at(-1)?.previousItems).toEqual([]);
   });
 });
 
 describe("the analysis preset", () => {
-  const preset = (prompt: string, append_text = "") => ({
-    id: "sales",
-    title: "Sales",
-    prompt,
-    append_text,
-  });
+  test("a round is asked with the chosen Preset's profile and role, and shown under it", async () => {
+    build({ presets: chosenPreset({ id: "sales" }) });
 
-  test("a known preset sends its profile and its role, with the appended text", async () => {
-    build({
-      presets: {
-        list: () => [preset("  Sell well.\n\nAsk for budget.", "Be brief.")],
-      },
-    });
-
-    expect(insights.usePreset({ presetId: "sales" })).toEqual({
-      success: true,
-    });
     await say(2);
 
     expect(requests[0]).toMatchObject({
       presetId: "sales_analysis",
-      role: "Sell well.\n\nAsk for budget. Be brief.",
-    });
-    expect(insights.preset()).toEqual({
-      presetId: "sales",
-      profile: "sales_analysis",
-      role: "Sell well.\n\nAsk for budget. Be brief.",
+      role: expect.stringMatching(
+        /^You are a real-time AI sales assistant.*advance deals\.$/s,
+      ),
     });
     expect(shown().at(-1)?.presetId).toBe("sales");
   });
@@ -347,47 +331,12 @@ describe("the analysis preset", () => {
     )
       .join(" ")
       .slice(0, 2000);
-    build({
-      presets: {
-        list: () => [
-          {
-            id: "school",
-            title: "School",
-            prompt: "Help me study.",
-            append_text: personalization,
-          },
-        ],
-      },
-    });
+    build({ presets: chosenPreset({ id: "school", personalization }) });
 
-    insights.usePreset({ presetId: "school" });
     await say(2);
 
-    expect(requests[0]?.role).toBe(`Help me study. ${personalization}`);
-  });
-
-  test("no Personalization sends the Preset text alone", async () => {
-    build({ presets: { list: () => [preset("Sell well.")] } });
-
-    insights.usePreset({ presetId: "sales" });
-    await say(2);
-
-    expect(requests[0]?.role).toBe("Sell well.");
-  });
-
-  test("no preset sends the meeting profile with no role", async () => {
-    build();
-
-    expect(insights.usePreset({ presetId: null })).toEqual({
-      success: false,
-      error: "preset_not_found",
-    });
-    await say(2);
-
-    expect(requests[0]).toMatchObject({
-      presetId: "meeting_analysis",
-      role: "",
-    });
+    expect(requests[0]?.role).toMatch(/^You are a school and lecture/);
+    expect(requests[0]?.role.endsWith(` ${personalization}`)).toBe(true);
   });
 });
 

@@ -198,6 +198,7 @@ void app.whenReady().then(async () => {
       windows,
       currentUser: auth.currentUser,
       listenHistory: listen,
+      presets,
       captureScreen: createScreenCapture({
         platform: process.platform,
         capturer: desktopCapturer,

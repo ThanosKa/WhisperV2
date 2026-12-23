@@ -116,11 +116,11 @@ function addCitations({
 export type AskLoopChat = {
   readonly id: AskChatId;
   ai: AiChoice;
-  readonly presetId: string;
-  readonly role: string | null;
   readonly tools: ConversationTools;
   containerId: string | null;
 };
+
+export type Instructions = { presetId: string; role: string | null };
 
 export type AnswerSoFar = {
   text: string;
@@ -164,17 +164,19 @@ export function createAskLoop({
 }) {
   const requestFor = ({
     chat,
+    instructions,
     messages,
     compact,
   }: {
     chat: AskLoopChat;
+    instructions: Instructions;
     messages: AgentMessage[];
     compact: boolean;
   }): AgentRequest => ({
     conversationId: chat.id,
     kind: "ask",
-    presetId: chat.presetId,
-    role: chat.role,
+    presetId: instructions.presetId,
+    role: instructions.role,
     model: chat.ai.model,
     effort: chat.ai.effort,
     promptVersion: PROMPT_VERSION_OF.ask,
@@ -185,9 +187,11 @@ export function createAskLoop({
 
   async function compact({
     chat,
+    instructions,
     signal,
   }: {
     chat: AskLoopChat;
+    instructions: Instructions;
     signal: AbortSignal;
   }): Promise<Compaction> {
     const messages = askChats.toSend(chat.id);
@@ -196,7 +200,7 @@ export function createAskLoop({
       "Compacting Ask chat",
     );
     const result = await agent.call({
-      request: requestFor({ chat, messages, compact: true }),
+      request: requestFor({ chat, instructions, messages, compact: true }),
       signal,
     });
     switch (result.kind) {
@@ -269,6 +273,7 @@ export function createAskLoop({
 
   async function answer({
     chat,
+    instructions,
     effort,
     composeQuestion,
     signal,
@@ -276,6 +281,7 @@ export function createAskLoop({
     onSummarized,
   }: {
     chat: AskLoopChat;
+    instructions: Instructions;
     effort: Effort;
     composeQuestion: () => AgentQuestion;
     signal: AbortSignal;
@@ -292,7 +298,7 @@ export function createAskLoop({
         citations: [],
         activity: SUMMARIZING,
       });
-      const compaction = await compact({ chat, signal });
+      const compaction = await compact({ chat, instructions, signal });
       if (compaction.kind === "compacted") onSummarized();
       if (compaction.kind === "aborted") return { kind: "cancelled" };
       if (compaction.kind === "failed")
@@ -376,6 +382,7 @@ export function createAskLoop({
       const result = await agent.call({
         request: requestFor({
           chat,
+          instructions,
           messages: askChats.toSend(chat.id),
           compact: false,
         }),
@@ -410,7 +417,7 @@ export function createAskLoop({
           compactedForContext = true;
           soFar.activity = SUMMARIZING;
           report();
-          const compaction = await compact({ chat, signal });
+          const compaction = await compact({ chat, instructions, signal });
           soFar.activity = null;
           switch (compaction.kind) {
             case "aborted":

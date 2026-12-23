@@ -41,7 +41,7 @@ export const signedIn: CurrentUser = {
 export type ListenWorld = {
   listenService: ListenService;
   repositories: Repositories;
-  presets: Presets;
+  readonly presets: Presets;
   windows: WindowsRecorder;
   answer: ReturnType<typeof vi.fn<ListenAgent["answer"]>>;
   user: { current: CurrentUser };
@@ -74,12 +74,15 @@ export function buildListen({
   }));
   const user = { current: signedIn };
   const currentUser = () => user.current;
-  const presets = createPresets({
-    repository: repositories.preset,
-    store: new Store(),
-    currentUser,
-    windows,
-  });
+  const store = new Store();
+  const openPresets = () =>
+    createPresets({
+      repository: repositories.preset,
+      store,
+      currentUser,
+      windows,
+    });
+  let presets = openPresets();
   const config = tuningConfigFromUserConfig({ userConfig: undefined });
   const whisperApp = createFakeWhisperApp();
   const fetch = whisperAppFetch({
@@ -135,12 +138,17 @@ export function buildListen({
   return {
     listenService: build(),
     repositories,
-    presets,
+    get presets() {
+      return presets;
+    },
     windows,
     answer,
     user,
     whisperApp,
-    restart: build,
+    restart: () => {
+      presets = openPresets();
+      return build();
+    },
     closeDatabase: () => db.close(),
   };
 }

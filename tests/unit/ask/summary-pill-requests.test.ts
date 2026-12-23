@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { defaultPresetOf } from "@/main/presets/default-presets";
 import { createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
 
 beforeEach(() => {
   ask = createAskSetup();
-  ask.listen.roleText = "You are an assistant.";
   ask.listen.history = ["me: hi", "them: hello"];
 });
 
 afterEach(() => ask.close());
 
 const PRESETS = [
-  null,
+  "meetings",
   "sales",
   "recruiting",
   "customer-support",
@@ -132,14 +132,17 @@ describe("what a clicked summary question sends to /api/agent", () => {
   test.each(cases)(
     '"$pill" under the $preset preset',
     async ({ pill, preset, profile, transcript = true, role = true }) => {
-      ask.listen.presetId = preset;
+      ask.preset.id = preset;
 
       await ask.askService.askFromSummary({ userPrompt: pill });
 
       expect(ask.sent()).toHaveLength(1);
       expect(ask.firstSent()).toMatchObject({
         presetId: profile,
-        role: role && profile !== "whisper" ? "You are an assistant." : null,
+        role:
+          role && profile !== "whisper"
+            ? defaultPresetOf({ presetId: preset })?.prompt
+            : null,
       });
       expect(lastQuestion(ask.firstSent()).text).toBe(
         transcript

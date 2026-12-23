@@ -131,9 +131,9 @@ describe("registerListenIpc", () => {
     await expect(invoke("listen:get-analysis-preset")).resolves.toEqual({
       presetId: "sales",
     });
-    expect(w.listenService.getAnalysisContext()).toMatchObject({
-      selectedPresetId: "sales",
-      analysisProfile: "sales_analysis",
+    expect(w.presets.current()).toMatchObject({
+      id: "sales",
+      profile: "sales",
     });
   });
 
@@ -150,9 +150,9 @@ describe("registerListenIpc", () => {
       error: "EACCES: permission denied",
     });
 
-    expect(w.listenService.getAnalysisContext()).toMatchObject({
-      selectedPresetId: "sales",
-      analysisProfile: "sales_analysis",
+    expect(w.presets.current()).toMatchObject({
+      id: "sales",
+      profile: "sales",
     });
   });
 

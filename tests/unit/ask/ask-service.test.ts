@@ -1,5 +1,6 @@
 import { serialize } from "node:v8";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { DefaultPresetId } from "@/main/presets/default-presets";
 import { answer, errorEvent, textEvent } from "@/tests/support/agent-events";
 import { SCREENSHOT, createAskSetup, lastQuestion } from "./ask-setup";
 
@@ -152,8 +153,7 @@ describe("a question typed in the Ask window", () => {
   });
 
   test("uses the generic whisper preset, with the transcript and without the role", async () => {
-    ask.listen.presetId = "sales";
-    ask.listen.roleText = "You are a sales assistant.";
+    ask.preset.id = "sales";
     ask.listen.history = ["me: some context"];
 
     await typeInAsk({ userPrompt: "✨ What should I say next?" });
@@ -582,10 +582,10 @@ describe("interrupting", () => {
 });
 
 describe("a question clicked in the summary", () => {
-  test.each([
+  test.each<{ prompt: string; preset: DefaultPresetId; profile: string }>([
     {
       prompt: "✨ What should I say next?",
-      preset: "meeting",
+      preset: "meetings",
       profile: "meeting_next",
     },
     {
@@ -615,10 +615,10 @@ describe("a question clicked in the summary", () => {
     },
     {
       prompt: "📘 Define API",
-      preset: "unknown-preset",
+      preset: "meetings",
       profile: "meeting_define",
     },
-    { prompt: "Random text input", preset: "meeting", profile: "whisper" },
+    { prompt: "Random text input", preset: "meetings", profile: "whisper" },
     {
       prompt: "📈 Sales Follow-Up: pricing tiers",
       preset: "sales",
@@ -646,14 +646,14 @@ describe("a question clicked in the summary", () => {
     },
     {
       prompt: "❓ Who owns the launch?",
-      preset: "meeting",
+      preset: "meetings",
       profile: "meeting_question",
     },
     { prompt: "📘 Define OKR", preset: "school", profile: "school_define" },
   ])(
     '"$prompt" under the $preset preset asks for $profile',
     async ({ prompt, preset, profile }) => {
-      ask.listen.presetId = preset;
+      ask.preset.id = preset;
 
       await ask.askService.askFromSummary({ userPrompt: prompt });
 
@@ -661,10 +661,57 @@ describe("a question clicked in the summary", () => {
     },
   );
 
+  test.each([
+    { next: "recruiting", profile: "recruiting_question" },
+    { next: "meetings", profile: "meeting_question" },
+    { next: "school", profile: "school_question" },
+    { next: "customer-support", profile: "customer_support_question" },
+  ] as const)(
+    "a chat opened from an objection goes on as a question under $next, which has no objections",
+    async ({ next, profile }) => {
+      ask.preset.id = "sales";
+      ask.answerWith(answer("Offer a pilot."));
+      await ask.askService.askFromSummary({
+        userPrompt: "❗❗ Objection: too expensive",
+      });
+
+      ask.preset.id = next;
+      ask.preset.personalization = "Reply in one line.";
+      await ask.askService.askFromAskWindow({
+        userPrompt: "And if they still say no?",
+        useScreenCapture: false,
+      });
+
+      expect(ask.firstSent().presetId).toBe("sales_objection");
+      expect(ask.lastSent()).toMatchObject({
+        conversationId: ask.firstSent().conversationId,
+        presetId: profile,
+        role: expect.stringContaining("Reply in one line."),
+      });
+    },
+  );
+
+  test("a chat whose first click had no profile stays without a Preset", async () => {
+    ask.preset.id = "recruiting";
+    ask.answerWith(answer("Offer a pilot."));
+    await ask.askService.askFromSummary({
+      userPrompt: "❗❗ Objection: too expensive",
+    });
+
+    await ask.askService.askFromAskWindow({
+      userPrompt: "And if they still say no?",
+      useScreenCapture: false,
+    });
+
+    expect(ask.sent()).toMatchObject([
+      { presetId: "whisper", role: null },
+      { presetId: "whisper", role: null },
+    ]);
+  });
+
   test("an action goes with the transcript and the role", async () => {
-    ask.listen.presetId = "sales";
-    ask.listen.roleText =
-      "You are a sales assistant helping sell CRM software.";
+    ask.preset.id = "sales";
+    ask.preset.personalization = "We sell CRM software.";
     ask.listen.history = ["me: hi", "them: hello"];
 
     await ask.askService.askFromSummary({
@@ -673,7 +720,7 @@ describe("a question clicked in the summary", () => {
 
     expect(ask.firstSent()).toMatchObject({
       presetId: "sales_next",
-      role: "You are a sales assistant helping sell CRM software.",
+      role: expect.stringMatching(/sales assistant.* We sell CRM software\.$/s),
     });
     expect(lastQuestion(ask.firstSent()).text).toBe(
       "<transcription>\nme: hi\nthem: hello\n</transcription>\n\n✨ What should I say next?",
@@ -681,8 +728,7 @@ describe("a question clicked in the summary", () => {
   });
 
   test("a definition goes without the transcript and without the role", async () => {
-    ask.listen.presetId = "sales";
-    ask.listen.roleText = "You are a sales assistant.";
+    ask.preset.id = "sales";
     ask.listen.history = ["me: we use an API"];
 
     await ask.askService.askFromSummary({ userPrompt: "📘 Define API" });
@@ -697,8 +743,7 @@ describe("a question clicked in the summary", () => {
   test.each(["🗒️ Recap meeting so far", "📝 Show summary"])(
     '"%s" goes with the transcript, without the role',
     async (prompt) => {
-      ask.listen.presetId = "recruiting";
-      ask.listen.roleText = "You are a recruiting assistant.";
+      ask.preset.id = "recruiting";
       ask.listen.history = ["me: candidate looks great"];
 
       await ask.askService.askFromSummary({ userPrompt: prompt });
@@ -709,14 +754,4 @@ describe("a question clicked in the summary", () => {
       );
     },
   );
-
-  test("with no role set, sends none", async () => {
-    ask.listen.presetId = "sales";
-
-    await ask.askService.askFromSummary({
-      userPrompt: "✨ What should I say next?",
-    });
-
-    expect(ask.firstSent().role).toBeNull();
-  });
 });

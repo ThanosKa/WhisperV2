@@ -218,6 +218,12 @@ function featureWindow({
     name,
     options: WINDOW_CATALOG[name].parent === "header" ? { parent: header } : {},
   });
+  if (isPanel(name)) {
+    win.on("moved", () => {
+      if (!motion.headingTo({ win })) followHeader({ animate: false });
+    });
+    win.on("show", () => followHeader({ animate: false }));
+  }
   if (name === "ask") {
     win.on("blur", () => {
       const focused = BrowserWindow.getFocusedWindow();

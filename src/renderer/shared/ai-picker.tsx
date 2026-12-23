@@ -119,6 +119,7 @@ export function AiChoiceMenu({
   const { state, choose, retry } = picker;
   const trigger = useRef<HTMLButtonElement>(null);
   const [placement, setPlacement] = useState(CLOSED_MENU);
+  const [effortOpen, setEffortOpen] = useState(false);
   const choice = shownChoice({ state, use, chatChoice });
   if (choice === undefined && state.kind === "failed")
     return (
@@ -231,7 +232,7 @@ export function AiChoiceMenu({
               </p>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuSub>
+            <DropdownMenuSub open={effortOpen} onOpenChange={setEffortOpen}>
               <DropdownMenuSubTrigger className="[&>svg:last-child]:ms-0">
                 Effort
                 <span className="ms-auto text-muted-foreground">
@@ -258,7 +259,7 @@ export function AiChoiceMenu({
                     <DropdownMenuRadioItem
                       key={option.effort}
                       value={option.effort}
-                      closeOnClick
+                      onClick={() => setEffortOpen(false)}
                     >
                       {option.label}
                       {option.recommended && (

@@ -213,7 +213,7 @@ void app.whenReady().then(async () => {
     errorReports.setUserId(userIdOf(auth.currentUser()));
     auth.subscribe((user) => {
       errorReports.setUserId(userIdOf(user));
-      askService.newChat();
+      askService.userChanged();
       account.refresh();
     });
     const shortcutsService = createShortcutsService({

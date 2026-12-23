@@ -37,7 +37,7 @@ export const askChatResume: Migration = {
         contentless_delete=1,
         contentless_unindexed=1,
         detail=none,
-        tokenize='unicode61'
+        tokenize="unicode61 categories 'L* N* Co Mc'"
       );
     `);
   },

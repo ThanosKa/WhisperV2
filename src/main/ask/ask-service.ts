@@ -49,6 +49,7 @@ import {
 } from "./ask-panel";
 import {
   deriveTitleFromPrompt,
+  cutTitle,
   intentFromText,
   parsePrompt,
   goesWithTranscript,
@@ -299,7 +300,11 @@ export function createAskService({
     if (!repositories.askChats.waitsForTitle(chatId)) return;
     const title = await titles.write({ question, answer });
     if (title === null) return;
-    if (repositories.askChats.nameByAi({ chatId, title })) chatsChanged();
+    try {
+      if (repositories.askChats.nameByAi({ chatId, title })) chatsChanged();
+    } catch (err) {
+      log.error({ err, chatId }, "Ask chat title could not be kept");
+    }
   }
 
   function refreshChat() {
@@ -322,6 +327,11 @@ export function createAskService({
     endChat({ why });
     update({ kind: "cleared" });
     latestTurn?.stop({ reason: "New chat" });
+  }
+
+  function userChanged() {
+    newChat({ why: "Ask chat ended: another user" });
+    chatsChanged();
   }
 
   function useModel({ model }: Pick<AiChoice, "model">) {
@@ -359,7 +369,12 @@ export function createAskService({
     const ai = await aiOf(stored);
     if (ai === null)
       return { success: false, error: "Could not open this chat. Try again." };
+    if (userIdOf(currentUser()) !== uid) return CHAT_GONE;
     if (open !== openBefore) return { success: true };
+    const turns = repositories.askChats.turns(chatId).map((turn) => ({
+      ...turn,
+      id: ++lastTurnId,
+    }));
 
     open = {
       id: stored.id,
@@ -376,10 +391,6 @@ export function createAskService({
           : { under: presets.current(), instructions: stored.instructions },
       tools: toolsFor(uid),
     };
-    const turns = repositories.askChats.turns(chatId).map((turn) => ({
-      ...turn,
-      id: ++lastTurnId,
-    }));
     log.info({ chatId, turns: turns.length }, "Ask chat reopened");
     update({
       kind: "opened",
@@ -492,7 +503,7 @@ export function createAskService({
       repositories.session.updateTitle({ id: sessionId, title });
     const { id } = repositories.askChats.start({
       sessionId,
-      title: title || question,
+      title: title || cutTitle(question),
       intent,
       model: ai.model,
       effort: ai.effort,
@@ -716,6 +727,7 @@ export function createAskService({
         : repositories.askChats.forUser(uid).list({ query });
     },
     reopenChat,
+    userChanged,
     renameChat,
     deleteChat,
     askFromAskWindow: ({

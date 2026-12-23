@@ -158,7 +158,7 @@ describe("the IPC list", () => {
   test.each<[string, unknown]>([
     ["header:move-to", { x: "412", y: 8 }],
     ["ask:rename-chat", { chatId: "chat-1", title: "   " }],
-    ["ask:rename-chat", { chatId: "chat-1", title: "k".repeat(101) }],
+    ["ask:rename-chat", { chatId: "chat-1", title: "k".repeat(201) }],
     ["listen:adjust-window-height", {}],
     [
       "audio:send-mic-audio",

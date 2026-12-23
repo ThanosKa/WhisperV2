@@ -15,6 +15,11 @@ const SESSION_TABLES = [
   "ask_chats",
 ] as const;
 
+function wipeDeletedText({ db }: { db: Database.Database }): void {
+  db.exec("INSERT INTO ask_chat_search (ask_chat_search) VALUES ('optimize')");
+  db.pragma("wal_checkpoint(TRUNCATE)");
+}
+
 export function deleteConversations({
   db,
   ids,
@@ -37,6 +42,7 @@ export function deleteConversations({
     }
     db.prepare(`DELETE FROM sessions WHERE id IN (${marks})`).run(ids);
   })();
+  wipeDeletedText({ db });
 }
 
 export function deleteChatOnly({
@@ -52,4 +58,5 @@ export function deleteChatOnly({
     }
     db.prepare("DELETE FROM ask_chats WHERE id = ?").run(chatId);
   })();
+  wipeDeletedText({ db });
 }

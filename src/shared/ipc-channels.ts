@@ -3,7 +3,6 @@ import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
 import {
   AskChatIdSchema,
-  MAX_CHAT_TITLE,
   type AskChatSummary,
   type AskScreenshot,
   type AskState,
@@ -29,6 +28,7 @@ import {
   SystemSettingsPaneSchema,
   type UserState,
 } from "./ipc-types";
+import { SESSION_TITLE_MAX_LENGTH } from "./session-title";
 
 const result = <T>() => z.custom<T>();
 
@@ -135,7 +135,7 @@ const invoke = {
   "ask:rename-chat": {
     payload: z.object({
       chatId: AskChatIdSchema,
-      title: z.string().trim().min(1).max(MAX_CHAT_TITLE),
+      title: z.string().trim().min(1).max(SESSION_TITLE_MAX_LENGTH),
     }),
     result: result<Outcome>(),
   },

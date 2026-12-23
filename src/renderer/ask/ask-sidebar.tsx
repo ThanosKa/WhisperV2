@@ -21,11 +21,8 @@ import { cn } from "@whisper/ui/lib/cn";
 import { showFocusRing } from "@/renderer/shared/keyboard-focus";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
-import {
-  MAX_CHAT_TITLE,
-  type AskChatId,
-  type AskChatSummary,
-} from "@/shared/ask-thread";
+import { type AskChatId, type AskChatSummary } from "@/shared/ask-thread";
+import { SESSION_TITLE_MAX_LENGTH } from "@/shared/session-title";
 import { NewChatButton } from "./ask-header";
 import {
   focusAfterDelete,
@@ -472,6 +469,7 @@ function RenameField({
 }) {
   const field = useRef<HTMLInputElement>(null);
   const ended = useRef(false);
+  const titleBefore = useRef(title);
 
   useMountEffect(() => {
     field.current?.focus();
@@ -481,7 +479,8 @@ function RenameField({
   const end = ({ save, byKey }: { save: boolean; byKey: boolean }) => {
     if (ended.current) return;
     ended.current = true;
-    if (save) onSave(field.current?.value.trim() ?? "");
+    const typed = field.current?.value.trim() ?? "";
+    if (save && typed !== titleBefore.current) onSave(typed);
     onDone({ byKey });
   };
 
@@ -498,7 +497,7 @@ function RenameField({
       aria-label="Chat name"
       dir="auto"
       defaultValue={title}
-      maxLength={MAX_CHAT_TITLE}
+      maxLength={SESSION_TITLE_MAX_LENGTH}
       onKeyDown={onKeyDown}
       onBlur={() => end({ save: true, byKey: false })}
       className="box-border h-8 px-2 font-sans text-small sm:text-small"

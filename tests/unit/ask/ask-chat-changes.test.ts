@@ -3,7 +3,9 @@ import os from "os";
 import path from "path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { CurrentUser } from "@/main/auth/current-user";
 import { AskChatIdSchema, type AskChatId } from "@/shared/ask-thread";
+import { SESSION_TITLE_MAX_LENGTH } from "@/shared/session-title";
 import {
   answer,
   errorEvent,
@@ -59,6 +61,12 @@ const titleWasAskedFor = (times = 1) =>
       ask.server.requests.filter((request) => request === TITLE_CALL),
     ).toHaveLength(times),
   );
+
+const bob: CurrentUser = {
+  kind: "signedIn",
+  sessionUuid: "bob-session",
+  profile: { uid: "bob" },
+};
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -170,6 +178,67 @@ describe("the title Haiku writes", () => {
   });
 });
 
+describe("the first words of the question as a title", () => {
+  test.each([
+    ["a long link", `https://example.com/${"path/".repeat(60)}`],
+    ["many emoji", `a${"🧀".repeat(150)}`],
+  ])("fit in the rename field, %s", async (_, question) => {
+    ask.answerWith(answer("One"));
+
+    await type(question);
+
+    const [title] = titles();
+    expect(title?.length).toBeLessThanOrEqual(SESSION_TITLE_MAX_LENGTH);
+    expect(title?.isWellFormed()).toBe(true);
+    expect(title).not.toBe("");
+  });
+});
+
+describe("searching", () => {
+  test("a word with a letter the index knows as a mark finds its chat", async () => {
+    ask.answerWith(answer("One"));
+    await type("What does a\u19b0b mean?");
+
+    expect(chats("a\u19b0b")).toHaveLength(1);
+    expect(chats("x\u19b0y")).toEqual([]);
+  });
+});
+
+describe("another user signing in", () => {
+  test("makes the Ask window read its list again", async () => {
+    ask.answerWith(answer("One"));
+    await type("Ann's");
+    const told = () =>
+      ask.windows.argsSentTo({ window: "ask", channel: "ask:chats-changed" })
+        .length;
+    const before = told();
+    ask.user.current = bob;
+
+    ask.askService.userChanged();
+
+    expect(told()).toBe(before + 1);
+    expect(chats()).toEqual([]);
+    expect(ask.lastState()).toMatchObject({ thread: [], chat: null });
+  });
+
+  test("while a chat is being opened keeps it closed", async () => {
+    ask.answerWith(answer("One"));
+    await type("Ann's");
+    const chatId = lastChatId();
+    ask.askService.newChat();
+    const db = new Database(file);
+    db.prepare("UPDATE ask_chats SET model = 'no longer offered'").run();
+    db.close();
+
+    const opening = ask.askService.reopenChat({ chatId });
+    ask.user.current = bob;
+    ask.askService.userChanged();
+
+    expect((await opening).success).toBe(false);
+    expect(ask.lastState()).toMatchObject({ thread: [], chat: null });
+  });
+});
+
 describe("renaming a chat", () => {
   test("wins over a title that arrives later", async () => {
     let reply = () => {};
@@ -213,11 +282,7 @@ describe("renaming a chat", () => {
     ask.answerWith(answer("One"));
     await type("Ann's");
     const chatId = lastChatId();
-    ask.user.current = {
-      kind: "signedIn",
-      sessionUuid: "bob-session",
-      profile: { uid: "bob" },
-    };
+    ask.user.current = bob;
 
     expect(ask.askService.renameChat({ chatId, title: "Bob's" }).success).toBe(
       false,
@@ -277,6 +342,20 @@ describe("deleting a chat", () => {
     expect(filesHolding("zebraword")).toEqual([]);
     expect(filesHolding(image)).toEqual([]);
     expect(filesHolding("RECORDINGWORD")).not.toEqual([]);
+  });
+
+  test("from the dashboard wipes its text from the files too", async () => {
+    ask.answerWith(answer("The answer has ZEBRAWORD in it"));
+    await type("Tell me about ZEBRAWORD");
+    await titleWasAskedFor();
+    const sessionId = ask.repositories.askChats.get(lastChatId())?.sessionId;
+    if (sessionId === undefined) throw new Error("no conversation was kept");
+    expect(filesHolding("ZEBRAWORD")).not.toEqual([]);
+
+    ask.repositories.conversations.forUser("ann").remove(sessionId);
+
+    expect(filesHolding("ZEBRAWORD")).toEqual([]);
+    expect(filesHolding("zebraword")).toEqual([]);
   });
 
   test("typed outside a recording leaves nothing behind", async () => {

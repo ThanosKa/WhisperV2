@@ -320,15 +320,9 @@ export function createAskChats({
       remove: (chatId: AskChatId): boolean => {
         const owner = owned({ chatId, action: "remove" });
         if (owner === null) return false;
-        db.transaction(() => {
-          if (owner.session_type === "ask")
-            deleteConversations({ db, ids: [owner.session_id] });
-          else deleteChatOnly({ db, chatId });
-          db.exec(
-            "INSERT INTO ask_chat_search (ask_chat_search) VALUES ('optimize')",
-          );
-        })();
-        db.pragma("wal_checkpoint(TRUNCATE)");
+        if (owner.session_type === "ask")
+          deleteConversations({ db, ids: [owner.session_id] });
+        else deleteChatOnly({ db, chatId });
         return true;
       },
     };

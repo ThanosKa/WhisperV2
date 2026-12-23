@@ -125,13 +125,16 @@ export function createAskSetup() {
       answer.kind === "failed" ? [answer.error] : [],
     );
   const savedSessions = () =>
-    repositories.session.getAllByUserId({ userId: "ann" }).map((session) => ({
-      ...session,
-      messages: repositories.conversations
-        .of(session.id)
-        .askTurns()
-        .map(({ role, content }) => ({ role, content })),
-    }));
+    repositories.conversations
+      .forUser("ann")
+      .list()
+      .map((session) => ({
+        ...session,
+        messages: repositories.conversations
+          .of(session.id)
+          .askTurns()
+          .map(({ role, content }) => ({ role, content })),
+      }));
 
   return {
     askService,

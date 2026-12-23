@@ -521,6 +521,20 @@ describe.each(DASHBOARDS)(
           });
         });
 
+        test("title scope ignores case in Greek and the spaces around the query", async () => {
+          desktop.seedSession({
+            id: "g1",
+            uid: "ann",
+            type: "listen",
+            title: "Σύσκεψη ομάδας",
+            startedAt: T0,
+          });
+
+          expect(
+            (await page(`?q=${encodeURIComponent(" ΣΎΣΚΕΨΗ ")}`)).ids,
+          ).toEqual(["g1"]);
+        });
+
         test("all scope matches titles or summaries", async () => {
           expect(await page("?scope=all&q=plan")).toEqual({
             status: 200,
@@ -747,16 +761,17 @@ describe.each(DASHBOARDS)(
     });
 
     describe("pins from the old fake", () => {
-      test("R6: a meeting with no start adds no time", async () => {
+      test("R6: a meeting with no start, or a start of zero, adds no time", async () => {
         desktop.signIn({ uid: "ann", name: "Ann" });
-        desktop.seedSession({
-          id: "n1",
-          uid: "ann",
-          type: "listen",
-          title: "No start",
-          startedAt: null,
-          endedAt: T0,
-        });
+        for (const startedAt of [null, 0])
+          desktop.seedSession({
+            id: `n-${startedAt}`,
+            uid: "ann",
+            type: "listen",
+            title: "No start",
+            startedAt,
+            endedAt: T0,
+          });
         expect((await call("/api/conversations/stats")).body).toEqual({
           totalMeetingSeconds: 0,
           totalQuestions: 0,
@@ -835,7 +850,6 @@ describe("routes on SQLite only", () => {
         repositories: desktop.repositories,
         currentUser: desktop.currentUser,
         liveSessionId: () => null,
-        log: logger,
       }),
       presetNotices: [],
     });
@@ -861,48 +875,6 @@ describe("routes on SQLite only", () => {
         plan: "pro",
       },
     });
-  });
-
-  test("Y11: only another user's session is logged as blocked, not a missing one", async () => {
-    const warn = vi.spyOn(logger, "warn");
-    desktop.signIn({ uid: "bob", name: "Bob" });
-    desktop.seedSession({
-      id: "b1",
-      uid: "bob",
-      type: "listen",
-      title: "Bob's",
-      startedAt: T0,
-    });
-    desktop.signIn({ uid: "ann", name: "Ann" });
-    const blocked = () =>
-      warn.mock.calls.filter(
-        (args) => args[1] === "Session access by another user blocked",
-      ).length;
-
-    await call("/api/conversations/nope", { method: "DELETE" });
-    expect(blocked()).toBe(0);
-    await call("/api/conversations/b1", { method: "DELETE" });
-    expect(blocked()).toBe(1);
-  });
-
-  test("a blocked access logs short user ids", async () => {
-    const warn = vi.spyOn(logger, "warn");
-    desktop.signIn({ uid: "bob-0123456789", name: "Bob" });
-    desktop.seedSession({
-      id: "b1",
-      uid: "bob-0123456789",
-      type: "listen",
-      title: "Bob's",
-      startedAt: T0,
-    });
-    desktop.signIn({ uid: "ann-0123456789", name: "Ann" });
-
-    await call("/api/conversations/b1", { method: "DELETE" });
-
-    const logged = JSON.stringify(warn.mock.calls);
-    expect(logged).not.toContain("bob-0123456789");
-    expect(logged).not.toContain("ann-0123456789");
-    expect(logged).toContain("bob-0123...");
   });
 
   describe("a failed read is an error, not an empty account", () => {

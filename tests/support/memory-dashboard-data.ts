@@ -1,14 +1,14 @@
 import type {
   DashboardData,
   DashboardProfile,
-  SessionDetails,
 } from "@/main/dashboard/dashboard-data";
+import type { ConversationDetails } from "@/main/db/conversations";
 import type { SessionRow } from "@/main/db/repositories/session";
 import { DEFAULT_PRESETS } from "@/main/presets/default-presets";
 import type { ResolvedPreset } from "@/shared/preset";
 import type { SessionId } from "@/shared/session-id";
 
-export type SessionContent = Omit<SessionDetails, "session">;
+export type SessionContent = Omit<ConversationDetails, "session">;
 
 export type MemoryDesktop = {
   user: DashboardProfile | null;

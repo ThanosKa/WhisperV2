@@ -49,6 +49,7 @@ export const channelApi = {
   },
   ask: {
     sendQuestion: invokeWith("ask:send-question"),
+    askAgain: invokeWith("ask:ask-again"),
     toggle: invoke("ask:toggle"),
     setUseScreenCapture: invokeWith("ask:set-use-screen-capture"),
     close: invoke("ask:close"),

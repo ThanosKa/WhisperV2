@@ -11,16 +11,19 @@ import { openBuyCredits, openPricing } from "@/renderer/shared/external-links";
 export function FailureNoticeView({
   notice,
   onNewChat,
+  onRetry,
   className,
 }: {
   notice: FailureNotice;
   onNewChat?: () => void;
+  onRetry?: (() => void) | undefined;
   className?: string;
 }) {
   const run: Record<FailureAction, (() => void) | undefined> = {
     buy_credits: openBuyCredits,
     upgrade: openPricing,
     new_chat: onNewChat,
+    retry: onRetry,
     sign_in: () =>
       void window.api.auth.startWebappAuth().catch(() => undefined),
   };

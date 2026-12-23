@@ -115,8 +115,20 @@ type OpenChat = AskLoopChat & {
 };
 
 type AskedTurn = {
+  readonly from: AskedFrom;
+  readonly prompt: string;
+  readonly question: string;
   stored: { chatId: AskChatId; number: number } | null;
+  heardBefore: HeardLines;
+  screenshot: string | null;
   summarizedBefore: boolean;
+};
+
+const NOTHING_HEARD: HeardLines = { listenSessionId: null, lines: 0 };
+
+const QUESTION_GONE: Outcome = {
+  success: false,
+  error: "This question is no longer in the chat.",
 };
 
 const failedWith = (failure: AgentFailure): AskLoopEnd => ({
@@ -248,6 +260,8 @@ export function createAskService({
   let latestTurn: Turn | null = null;
   let open: OpenChat | null = null;
   let lastTurnId = 0;
+  let askedTurns = new Map<number, AskedTurn>();
+  let answersEnded: Promise<unknown> = Promise.resolve();
 
   function update(change: PanelChange) {
     const next = panelAfter({ panel, change });
@@ -278,7 +292,7 @@ export function createAskService({
     asked: { stored, summarizedBefore },
     answer,
   }: {
-    asked: AskedTurn;
+    asked: Pick<AskedTurn, "stored" | "summarizedBefore">;
     answer: FinishedAnswer;
   }) {
     if (stored === null) return;
@@ -327,6 +341,7 @@ export function createAskService({
 
   function newChat({ why = "Ask chat ended" }: { why?: string } = {}) {
     endChat({ why });
+    askedTurns = new Map();
     update({ kind: "cleared" });
     latestTurn?.stop({ reason: "New chat" });
   }
@@ -400,6 +415,20 @@ export function createAskService({
           : { under: presets.current(), instructions: stored.instructions },
       tools: toolsFor(uid),
     };
+    askedTurns = new Map(
+      turns.map(({ id, number, question, screenshot, summarizedBefore }) => [
+        id,
+        {
+          from: { kind: "ask-window", useScreenCapture: false },
+          prompt: question,
+          question,
+          stored: { chatId, number },
+          heardBefore: NOTHING_HEARD,
+          screenshot,
+          summarizedBefore,
+        },
+      ]),
+    );
     log.info({ chatId, turns: turns.length }, "Ask chat reopened");
     update({
       kind: "opened",
@@ -533,7 +562,7 @@ export function createAskService({
         ai,
         nextModel: ai.model,
         containerId: null,
-        heard: { listenSessionId: null, lines: 0 },
+        heard: NOTHING_HEARD,
         reopened: null,
         tools: toolsFor(uid),
       },
@@ -557,15 +586,9 @@ export function createAskService({
     return lines;
   }
 
-  function keepQuestion({
-    asked,
-    chat,
-    question,
-  }: {
-    asked: AskedTurn;
-    chat: OpenChat;
-    question: string;
-  }) {
+  function keepQuestion({ asked, chat }: { asked: AskedTurn; chat: OpenChat }) {
+    const { question } = asked;
+    asked.heardBefore = chat.heard;
     repositories.conversations.record.askTurn({
       sessionId: chat.sessionId,
       role: "user",
@@ -584,17 +607,16 @@ export function createAskService({
     turn,
     asked,
     prompt,
-    question,
     from,
   }: {
     turnId: number;
     turn: Turn;
     asked: AskedTurn;
     prompt: ReturnType<typeof parsePrompt>;
-    question: string;
     from: AskedFrom;
   }): Promise<AskLoopEnd> {
     const { signal } = turn;
+    const { question } = asked;
     const intent = prompt.intent || intentFromText({ prompt: question }).mode;
 
     if (open !== null && open.uid !== userIdOf(currentUser()))
@@ -602,7 +624,7 @@ export function createAskService({
     if (open !== null && repositories.askChats.get(open.id) === null)
       endChat({ why: "Ask chat ended: its Conversation was deleted" });
     let chat = open;
-    if (chat !== null) keepQuestion({ asked, chat, question });
+    if (chat !== null) keepQuestion({ asked, chat });
 
     const settings = await aiSettings.get();
     if (signal.aborted) return { kind: "cancelled" };
@@ -624,7 +646,7 @@ export function createAskService({
       chat = opened.chat;
       open = chat;
       update({ kind: "chat", chat: shownChat(chat) });
-      keepQuestion({ asked, chat, question });
+      keepQuestion({ asked, chat });
     }
     if (settings.kind === "loaded") keepToPlan(settings.settings);
     const effort =
@@ -632,11 +654,11 @@ export function createAskService({
         ? settings.settings.ask.effort
         : chatEffort(chat);
 
-    let screenshot: string | null = null;
-    if (takesScreenshot({ from, question })) {
-      screenshot = await captureScreen();
+    if (asked.screenshot === null && takesScreenshot({ from, question })) {
+      asked.screenshot = await captureScreen();
       if (signal.aborted) return { kind: "cancelled" };
     }
+    const { screenshot } = asked;
     if (screenshot !== null)
       windows.send({
         window: "ask",
@@ -695,16 +717,29 @@ export function createAskService({
   async function ask({
     prompt,
     from,
+    insteadOf = null,
+    screenshot = null,
   }: {
     prompt: string;
     from: AskedFrom;
+    insteadOf?: number | null;
+    screenshot?: string | null;
   }): Promise<Outcome> {
     const parsed = parsePrompt({ prompt });
     const question = parsed.query || "Help me";
 
     latestTurn?.stop({ reason: "New request received." });
     const turnId = ++lastTurnId;
-    const asked: AskedTurn = { stored: null, summarizedBefore: false };
+    const asked: AskedTurn = {
+      from,
+      prompt,
+      question,
+      stored: null,
+      heardBefore: NOTHING_HEARD,
+      screenshot,
+      summarizedBefore: false,
+    };
+    askedTurns.set(turnId, asked);
     const turn = startTurn({
       turnId,
       show: (answer) => update({ kind: "answered", turnId, answer }),
@@ -720,13 +755,52 @@ export function createAskService({
     });
     latestTurn = turn;
     windows.setVisibility({ window: "ask", visible: true });
-    update({ kind: "asked", turnId, question });
+    update({ kind: "asked", turnId, question, insteadOf });
 
-    const outcome = await turn.settle(
-      runTurn({ turnId, turn, asked, prompt: parsed, question, from }),
+    const answering = turn.settle(
+      runTurn({ turnId, turn, asked, prompt: parsed, from }),
     );
+    answersEnded = Promise.allSettled([answersEnded, answering]);
+    const outcome = await answering;
     refreshChat();
     return outcome;
+  }
+
+  function rewind({ turnId, asked }: { turnId: number; asked: AskedTurn }) {
+    if (asked.stored !== null) repositories.askChats.rewind(asked.stored);
+    if (open !== null && open.id === asked.stored?.chatId) {
+      open.heard = asked.heardBefore;
+      repositories.askChats.keepHeard({ chatId: open.id, heard: open.heard });
+    }
+    for (const id of askedTurns.keys()) if (id >= turnId) askedTurns.delete(id);
+  }
+
+  async function askAgain({
+    turnId,
+    userPrompt,
+  }: {
+    turnId: number;
+    userPrompt: string;
+  }): Promise<Outcome> {
+    if (!askedTurns.has(turnId)) return QUESTION_GONE;
+    latestTurn?.stop({ reason: "Question asked again" });
+    await answersEnded;
+    const asked = askedTurns.get(turnId);
+    if (asked === undefined) return QUESTION_GONE;
+    rewind({ turnId, asked });
+    const { from } = asked;
+    return ask({
+      prompt: userPrompt === asked.question ? asked.prompt : userPrompt,
+      from:
+        from.kind === "summary"
+          ? from
+          : {
+              ...from,
+              useScreenCapture: from.useScreenCapture && useScreenCapture,
+            },
+      insteadOf: turnId,
+      screenshot: asked.screenshot,
+    });
   }
 
   return {
@@ -751,6 +825,7 @@ export function createAskService({
         prompt: userPrompt,
         from: { kind: "ask-window", useScreenCapture: capture },
       }),
+    askAgain,
     askFromSummary: ({ userPrompt }: { userPrompt: string }) =>
       ask({ prompt: userPrompt, from: { kind: "summary" } }),
     setUseScreenCapture: (choice: { useScreenCapture: boolean }) => {

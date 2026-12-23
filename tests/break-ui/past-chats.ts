@@ -4,6 +4,7 @@ import {
   type AskState,
   type AskTurn,
 } from "@/shared/ask-thread";
+import type { Outcome } from "@/shared/ipc-types";
 import { emit, type ApiHandlers } from "./stub-api";
 
 type PastChat = {
@@ -216,6 +217,53 @@ export function pastChats({ set }: { set: ChatSet }): ApiHandlers["ask"] {
       });
   };
 
+  const sendQuestion = ({
+    text: question,
+  }: {
+    text: string;
+  }): Promise<Outcome> => {
+    stop();
+    const asked: PastChat = open ?? {
+      id: AskChatIdSchema.parse(`new-${nextTurn}`),
+      title: question,
+      lastActivityAt: 0,
+      thread: [],
+    };
+    open = asked;
+    if (!chats.includes(asked)) chats = [asked, ...chats];
+    asked.lastActivityAt = now();
+    asked.thread = [
+      ...asked.thread,
+      {
+        ...turn({ id: 10_000 + nextTurn++, question, text: "" }),
+        answer: { kind: "waiting" },
+      },
+    ];
+    show();
+    changed();
+    const words = Array.from({ length: 200 }, (_, index) => `word${index} `);
+    let said = "";
+    answering = setInterval(() => {
+      const word = words.shift();
+      said += word ?? "";
+      const content = {
+        text: said,
+        thinking: "",
+        thinkingMs: null,
+        citations: [],
+        steps: [],
+      };
+      answerLast(
+        word === undefined
+          ? { kind: "done", ...content }
+          : { kind: "streaming", activity: null, ...content },
+      );
+      if (word === undefined) clearInterval(answering);
+      show();
+    }, WORD_MS);
+    return Promise.resolve({ success: true });
+  };
+
   return {
     listChats: ({ query }) => {
       if (failedLoads > 0) {
@@ -282,47 +330,14 @@ export function pastChats({ set }: { set: ChatSet }): ApiHandlers["ask"] {
       show();
       return Promise.resolve();
     },
-    sendQuestion: ({ text: question }) => {
+    sendQuestion,
+    askAgain: ({ turnId, text }) => {
       stop();
-      const asked: PastChat = open ?? {
-        id: AskChatIdSchema.parse(`new-${nextTurn}`),
-        title: question,
-        lastActivityAt: 0,
-        thread: [],
-      };
-      open = asked;
-      if (!chats.includes(asked)) chats = [asked, ...chats];
-      asked.lastActivityAt = now();
-      asked.thread = [
-        ...asked.thread,
-        {
-          ...turn({ id: 10_000 + nextTurn++, question, text: "" }),
-          answer: { kind: "waiting" },
-        },
-      ];
-      show();
-      changed();
-      const words = Array.from({ length: 200 }, (_, index) => `word${index} `);
-      let said = "";
-      answering = setInterval(() => {
-        const word = words.shift();
-        said += word ?? "";
-        const content = {
-          text: said,
-          thinking: "",
-          thinkingMs: null,
-          citations: [],
-          steps: [],
-        };
-        answerLast(
-          word === undefined
-            ? { kind: "done", ...content }
-            : { kind: "streaming", activity: null, ...content },
-        );
-        if (word === undefined) clearInterval(answering);
-        show();
-      }, WORD_MS);
-      return Promise.resolve({ success: true });
+      if (open !== null) {
+        const from = open.thread.findIndex(({ id }) => id === turnId);
+        if (from !== -1) open.thread = open.thread.slice(0, from);
+      }
+      return sendQuestion({ text });
     },
   };
 }

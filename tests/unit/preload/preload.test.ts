@@ -81,6 +81,7 @@ const expectedShape = {
     "deleteChat",
     "adjustWindowHeight",
     "sendQuestion",
+    "askAgain",
     "setUseScreenCapture",
     "interruptStream",
     "newChat",
@@ -141,6 +142,12 @@ describe("window.api", () => {
       "ask:set-use-screen-capture",
     ],
     ["ask", "interruptStream", [], "ask:interrupt-stream"],
+    [
+      "ask",
+      "askAgain",
+      [{ turnId: 3, text: "What did they promise?" }],
+      "ask:ask-again",
+    ],
     ["ask", "listChats", [{ query: "key" }], "ask:list-chats"],
     ["ask", "openChat", [{ chatId: "chat-1" }], "ask:open-chat"],
     [

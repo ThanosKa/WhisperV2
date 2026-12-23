@@ -105,7 +105,7 @@ function PromptComposer({
           onCompositionEnd={() => {
             composing.current = false;
           }}
-          className="box-border max-h-60 min-h-[3lh] resize-none bg-transparent font-sans shadow-none disabled:opacity-100 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-0"
+          className="max-h-60 min-h-[3lh] resize-none bg-transparent shadow-none disabled:opacity-100 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-0"
         />
         <div className="flex min-w-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1">{tools}</div>

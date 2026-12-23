@@ -1,7 +1,7 @@
 "use client";
 
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button, type ButtonProps } from "@whisper/ui/components/button";
 import { cn } from "@whisper/ui/lib/cn";
 
@@ -61,15 +61,15 @@ function CollapsibleChevron({
         className,
       )}
     >
-      <ChevronDown
+      <ChevronRight
         className={cn(
           icon,
-          "transition-[rotate,opacity] duration-fast ease-power3-out group-data-panel-open/collapsible:duration-base",
-          "motion-safe:group-data-panel-open/collapsible:rotate-180 motion-safe:group-data-panel-open/collapsible:ease-smooth-in-out",
+          "transition-[rotate,opacity] duration-base rtl:-scale-x-100",
+          "motion-safe:group-data-panel-open/collapsible:rotate-90 motion-safe:rtl:group-data-panel-open/collapsible:-rotate-90",
           "motion-reduce:group-data-panel-open/collapsible:opacity-0",
         )}
       />
-      <ChevronUp
+      <ChevronDown
         className={cn(
           icon,
           "opacity-0 transition-[opacity] duration-fast motion-reduce:group-data-panel-open/collapsible:opacity-100",

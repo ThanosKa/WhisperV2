@@ -125,7 +125,7 @@ export function AskWindow() {
     const selection = window.getSelection();
     const isBusyElsewhere =
       document.activeElement?.closest(
-        "input, [role=menu], [role=alertdialog]",
+        "input, [data-question-editor], [role=menu], [role=alertdialog]",
       ) != null;
     if (
       menuOpen.current ||
@@ -154,6 +154,11 @@ export function AskWindow() {
     window.api.ask
       .sendQuestion({ text, useScreenCapture })
       .catch(() => undefined);
+  };
+
+  const askAgain = ({ turnId, text }: { turnId: number; text: string }) => {
+    window.api.ask.askAgain({ turnId, text }).catch(() => undefined);
+    focusInput();
   };
 
   const onMenuOpenChange = (open: boolean) => {
@@ -339,7 +344,7 @@ export function AskWindow() {
       {resetTimer}
       <div
         ref={panel}
-        data-glass
+        data-glass="solid"
         className="relative box-border flex min-h-0 w-full rounded-2xl"
       >
         <div
@@ -413,12 +418,24 @@ export function AskWindow() {
                     interrupted,
                     failure,
                   } = shownTurn({ typed });
+                  const isLast = typed === state.turns.at(-1);
+                  const retry = isLast
+                    ? () => askAgain({ turnId: id, text: question })
+                    : undefined;
+                  const notice =
+                    failure === null ? null : askFailureNotice(failure);
+                  const retriesInAnswer =
+                    !interrupted && notice?.action !== "retry";
                   return (
                     <Fragment key={id}>
                       {typed.turn.summarizedBefore && <SummarizedLine />}
                       <QuestionMessage
                         text={question}
                         screenshot={screenshot}
+                        dropsLater={!isLast}
+                        onAskAgain={({ text }) =>
+                          askAgain({ turnId: id, text })
+                        }
                       />
                       {thinking !== null && (
                         <ThinkingMessage
@@ -436,14 +453,16 @@ export function AskWindow() {
                           sources={answer.sources}
                           links={answer.links}
                           contentRef={registerAnswer}
+                          onRetry={retriesInAnswer ? retry : undefined}
                         />
                       )}
-                      {interrupted && <InterruptedLine />}
-                      {failure !== null && (
+                      {interrupted && <InterruptedLine onRetry={retry} />}
+                      {notice !== null && (
                         <FailureNoticeView
                           className="mb-2.5"
-                          notice={askFailureNotice(failure)}
+                          notice={notice}
                           onNewChat={newChat}
+                          onRetry={retry}
                         />
                       )}
                     </Fragment>

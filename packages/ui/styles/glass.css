@@ -36,7 +36,7 @@
   );
 }
 
-/* Settings: many small labels to read, so the same slider moves it a third as far (95% at 55). */
+/* Settings and Ask: a lot to read, so the same slider moves them a third as far (95% at 55). */
 [data-glass="solid"] {
   background-color: color-mix(
     in oklab,

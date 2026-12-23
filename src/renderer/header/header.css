@@ -39,9 +39,19 @@ body {
     var(--ease-css-in-out) infinite;
   --animate-listen-ripple: listen-ripple var(--animation-duration-ripple)
     infinite var(--ease-css-out) backwards;
+  /* Onboarding: each part of a step rises in, one after the other */
+  --animate-step-enter: step-enter var(--transition-duration-base)
+    var(--ease-power3-out) both;
   /* Sign-in: the three dots while the browser sign-in is pending */
   --animate-login-pulse: login-pulse var(--animation-duration-bounce) infinite
     var(--ease-css-in-out) both;
+
+  @keyframes step-enter {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
 
   @keyframes audio-wave {
     0% {

@@ -28,22 +28,3 @@ body {
   transform-origin: center center;
   contain: layout style paint;
 }
-
-/* The listening dots' bounce: `animate-listen-bounce` */
-@theme {
-  --animate-listen-bounce: listen-bounce var(--animation-duration-bounce)
-    var(--ease-css-in-out) infinite;
-
-  @keyframes listen-bounce {
-    0%,
-    60%,
-    100% {
-      transform: translateY(0);
-      opacity: 0.4;
-    }
-    30% {
-      transform: translateY(-8px);
-      opacity: 1;
-    }
-  }
-}

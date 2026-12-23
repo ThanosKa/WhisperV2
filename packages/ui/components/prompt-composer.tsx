@@ -27,7 +27,7 @@ type PromptComposerProps = {
 };
 
 const swapIcon = cn(
-  "absolute transition-[opacity,scale,filter] duration-slow",
+  "absolute transition-[opacity,scale,filter] duration-base",
   "data-hidden:opacity-0 data-hidden:duration-fast motion-safe:data-hidden:scale-25 motion-safe:data-hidden:blur-xs",
 );
 

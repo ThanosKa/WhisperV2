@@ -53,7 +53,7 @@ function TabsList({
         renderBeforeHydration
         className={cn(
           "pointer-events-none absolute bg-primary motion-reduce:hidden",
-          "transition-[translate,width,height] duration-slow ease-smooth-in-out",
+          "transition-[translate,width,height] duration-base ease-smooth-in-out",
           "data-[orientation=horizontal]:top-0 data-[orientation=horizontal]:left-0 data-[orientation=horizontal]:h-0.5 data-[orientation=horizontal]:w-(--active-tab-width) data-[orientation=horizontal]:translate-x-(--active-tab-left) data-[orientation=horizontal]:translate-y-[calc(var(--active-tab-top)+var(--active-tab-height)-100%)]",
           "data-[orientation=vertical]:top-0 data-[orientation=vertical]:-start-px data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:h-(--active-tab-height) data-[orientation=vertical]:translate-y-(--active-tab-top)",
         )}

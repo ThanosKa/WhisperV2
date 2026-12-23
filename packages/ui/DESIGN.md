@@ -362,19 +362,20 @@ A focus ring shows only while the person moves with the keyboard. `shared/keyboa
 
 Main fades the popovers (Settings, the Plan menu, Screenshot) in and out over 150ms (`src/main/window/window-manager.ts`), and slides Ask and Listen into place. When the header moves to another display, its panels slide with it. A window that is fading out lets clicks through. A slide given a new target bends to it from where it is, and with reduced motion it lands at once. The recovery toast slides and fades with a CSS transition, so closing it halfway turns it around; keyframes are only for loops and one-time entrances.
 
-A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. Kosmos components use Kosmos's durations. Loops (spinners, pulses, the audio wave, typing dots) have their own durations; animation delays (the typing-dot offsets, the header's sound bars) stay in the component as choreography, like spacing. Playwright's screenshots stop animations.
+What the user reads or repeats all day appears at once: transcript lines, their own question, and the dashboard's data have no entrance. Icon swaps, switches, tab indicators and folds finish within `duration-base`, tooltips within `duration-fast`. A loading skeleton shows only after 300ms, so a quick load never flashes one.
 
-| Token                          | Value         | Used for                                             |
-| ------------------------------ | ------------- | ---------------------------------------------------- |
-| `--animation-duration-spin`    | `1s`          | spinners (loop, `animate-spin`)                      |
-| `--animation-duration-wave`    | `1.2s`        | the Listen audio wave (loop)                         |
-| `--animation-duration-bounce`  | `1.4s`        | typing dots (loop)                                   |
-| `--animation-duration-breathe` | `2s`          | the toast dot's pulse (loop)                         |
-| `--animation-duration-pulse`   | `2s`          | the loading pulse and reduced-motion fallback (loop) |
-| `--animation-duration-ripple`  | `2.5s`        | ripple rings (loop)                                  |
-| `--ease-css-out`               | `ease-out`    | the CSS keyword `ease-out`: the ripple rings         |
-| `--ease-css-in-out`            | `ease-in-out` | the CSS keyword `ease-in-out`: loops                 |
-| `--ease-linear`                | `linear`      | spinners                                             |
+A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. Kosmos components use Kosmos's durations. Loops (spinners, pulses, the audio wave) have their own durations; animation delays (the header's sound bars) stay in the component as choreography, like spacing. Playwright's screenshots stop animations.
+
+| Token                         | Value         | Used for                                             |
+| ----------------------------- | ------------- | ---------------------------------------------------- |
+| `--animation-duration-spin`   | `1s`          | spinners (loop, `animate-spin`)                      |
+| `--animation-duration-wave`   | `1.2s`        | the Listen audio wave (loop)                         |
+| `--animation-duration-bounce` | `1.4s`        | the sign-in bar's waiting dots (loop)                |
+| `--animation-duration-pulse`  | `2s`          | the loading pulse and reduced-motion fallback (loop) |
+| `--animation-duration-ripple` | `2.5s`        | ripple rings (loop)                                  |
+| `--ease-css-out`              | `ease-out`    | the CSS keyword `ease-out`: the ripple rings         |
+| `--ease-css-in-out`           | `ease-in-out` | the CSS keyword `ease-in-out`: loops                 |
+| `--ease-linear`               | `linear`      | spinners                                             |
 
 ### Components
 
@@ -384,7 +385,7 @@ A bare `transition` class takes Soft's default: 180ms with `--ease-power3-out`. 
 - **Settings:** a glass panel, 340px wide, with two `Tabs` drawn as one full-width pill. **General** holds what people change often: the Stealth Mode and Send error reports `Switch` rows, the Transparency `Slider`, four icon `Button`s that move the windows (left, up, down, right), the displays as `Button`s with a blue "Current" `Badge` when there is more than one, and the shortcuts as `Kbd` keycaps. **Account** holds the email and plan beside an `avatar` with the email's first letter, the links, the version beside the Whisper mark, and Quit. Whisper's Stealth icon stays on its row. Both tabs keep the height of the taller one, so the window does not resize between them; it takes its content's height, up to the screen's, then scrolls. It holds no model choice: each model is picked where it is used.
 - **Plan menu:** a glass panel: the Credits `Meter` (amber from 80%, red when empty) and small `Button`s for Upgrade and Buy Credits, which show a spinner and "Processing…" until the browser has the link.
 - **Screenshot view:** a glass panel; the image sits inside with Kosmos's `rounded-md` and `shadow-card`.
-- **Permission setup:** a glass panel with the Whisper logo; each permission is a Kosmos `Card` with a `StatusIcon` (not asked, requesting, granted, denied) and a secondary `Button`; the commands are one `Card` of `Kbd` rows; Back and Next/Continue are large secondary and primary buttons; the close × has a Kosmos `Tooltip`. It fades between its two steps with Kosmos's `duration-fast`.
+- **Permission setup:** a glass panel with the Whisper logo; each permission is a Kosmos `Card` with a `StatusIcon` (not asked, requesting, granted, denied) and a secondary `Button`; the commands are one `Card` of `Kbd` rows; Back and Next/Continue are large secondary and primary buttons; the close × has a Kosmos `Tooltip`. Each step's parts rise in one after the other (`animate-step-enter`, 0, 50 and 90ms); with reduced motion they only fade.
 - **Recovery toast:** a glass panel in Kosmos's toast layout: a pulsing `bg-warning` dot, the title and subtitle, a ghost × `Button`, and small Resume (secondary, a `StatusIcon` spinner while it resumes) and Finalize (ghost) `Button`s.
 
 ### Do's and Don'ts

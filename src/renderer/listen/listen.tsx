@@ -54,9 +54,6 @@ import { useAudioCapture } from "./use-audio-capture";
 const PANEL =
   "relative box-border flex h-auto max-h-125 min-h-62.5 w-full flex-col overflow-hidden rounded-2xl text-body text-foreground";
 
-const DOT =
-  "size-1 rounded-full bg-foreground/90 motion-safe:animate-listen-bounce";
-
 const HEIGHT_THROTTLE_MS = 16;
 const FIRST_HEIGHT_DELAY_MS = 200;
 const FOLLOW_UPS_SCROLL_DELAY_MS = 200;
@@ -330,9 +327,6 @@ export function ListenWindow() {
     failure: summary.failure,
   });
 
-  const showListeningDots =
-    !isHovering && viewMode === "transcript" && isSessionActive;
-
   return (
     <div className="box-border block max-h-125 min-h-62.5 w-100 max-w-100 min-w-100 cursor-default font-sans select-none">
       <RunOnMount key={viewMode} run={() => adjustHeight()} />
@@ -443,16 +437,6 @@ export function ListenWindow() {
             use="listen"
             onOpenChange={makeRoomForMenu}
           />
-          {showListeningDots && (
-            <div
-              aria-hidden
-              className="ms-auto inline-flex items-center gap-0.75"
-            >
-              <span className={DOT} />
-              <span className={`${DOT} [animation-delay:0.2s]`} />
-              <span className={`${DOT} [animation-delay:0.4s]`} />
-            </div>
-          )}
         </div>
       </div>
     </div>

@@ -41,7 +41,7 @@ function RowSkeleton() {
 
 function ListSkeleton() {
   return (
-    <output className="flex flex-col p-1">
+    <output className="flex animate-reveal-fade flex-col p-1 [animation-delay:300ms]">
       <span className="sr-only">Loading your activity...</span>
       <RowSkeleton />
       <RowSkeleton />
@@ -101,7 +101,7 @@ export function SessionList({
     );
 
   return (
-    <div className="p-1 motion-safe:animate-reveal-fade">
+    <div className="p-1">
       <ul className="flex flex-col">
         {list.items.map((session) => (
           <SessionCard

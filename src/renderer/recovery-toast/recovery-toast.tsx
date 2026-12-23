@@ -62,7 +62,7 @@ export function RecoveryToast() {
         <div className="flex min-w-0 flex-1 items-center">
           <span
             aria-hidden
-            className="mr-2.5 size-2 shrink-0 motion-safe:animate-status-pulse rounded-full bg-warning"
+            className="mr-2.5 size-2 shrink-0 rounded-full bg-warning"
           />
           <div className="min-w-0 flex-1">
             <div className="text-small leading-tight font-medium">

@@ -61,7 +61,7 @@ function DetailsSkeleton() {
       <span className="sr-only">Loading...</span>
       <div
         aria-hidden
-        className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-12 sm:px-8"
+        className="mx-auto flex max-w-4xl animate-reveal-fade flex-col gap-6 px-4 py-12 [animation-delay:300ms] sm:px-8"
       >
         <div className="flex flex-col gap-3">
           <Skeleton className="h-7 w-2/3" />
@@ -137,7 +137,7 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
 
   return (
     <>
-      <div className="min-h-full bg-background text-foreground motion-safe:animate-reveal-fade">
+      <div className="min-h-full bg-background text-foreground">
         <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-12 sm:px-8">
           <SessionHeader
             session={session}

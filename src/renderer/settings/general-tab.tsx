@@ -2,7 +2,7 @@ import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
 import { Kbd, KbdGroup } from "@whisper/ui/components/kbd";
 import { Separator } from "@whisper/ui/components/separator";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
 import { useId } from "react";
 import type { DisplayList } from "@/shared/ipc-types";
 import { keyCaps, type KeybindAction } from "@/shared/keybinds";
@@ -17,8 +17,10 @@ const SHORTCUT_NAMES = [
 ] as const satisfies readonly { name: string; action: KeybindAction }[];
 
 const MOVES = [
-  { name: "Left", direction: "left" },
-  { name: "Right", direction: "right" },
+  { name: "Move left", direction: "left", Icon: ArrowLeft },
+  { name: "Move up", direction: "up", Icon: ArrowUp },
+  { name: "Move down", direction: "down", Icon: ArrowDown },
+  { name: "Move right", direction: "right", Icon: ArrowRight },
 ] as const;
 
 const isMac = navigator.userAgent.includes("Mac");
@@ -50,20 +52,19 @@ export function GeneralTab({
       <SettingRow title="Move windows">
         {({ titleId }) => (
           <fieldset aria-labelledby={titleId} className="flex shrink-0 gap-1">
-            {MOVES.map(({ name, direction }) => (
+            {MOVES.map(({ name, direction, Icon }) => (
               <Button
                 key={direction}
-                size="sm"
+                size="icon-sm"
                 variant="secondary"
+                aria-label={name}
                 onClick={() =>
                   void window.api.settings
                     .moveWindowStep({ direction })
                     .catch(() => undefined)
                 }
               >
-                {direction === "left" && <ArrowLeft aria-hidden />}
-                {name}
-                {direction === "right" && <ArrowRight aria-hidden />}
+                <Icon aria-hidden />
               </Button>
             ))}
           </fieldset>

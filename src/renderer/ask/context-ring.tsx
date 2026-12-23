@@ -8,13 +8,21 @@ import type { ContextShown } from "./ask-state";
 
 const RADIUS = 5.5;
 const LENGTH = 2 * Math.PI * RADIUS;
+const OPEN_DELAY_MS = 100;
 
 export function ContextRing({ context }: { context: ContextShown }) {
   return (
     <Tooltip>
       <TooltipTrigger
+        delay={OPEN_DELAY_MS}
+        closeOnClick={false}
         render={
-          <Button variant="ghost" size="icon-sm" aria-label={context.label} />
+          <Button
+            variant="item"
+            size="icon-sm"
+            aria-label={context.label}
+            onMouseDown={(event) => event.preventDefault()}
+          />
         }
       >
         <svg

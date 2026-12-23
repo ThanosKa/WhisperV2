@@ -1,8 +1,11 @@
+import { Avatar, AvatarFallback } from "@whisper/ui/components/avatar";
 import { Button } from "@whisper/ui/components/button";
 import { Separator } from "@whisper/ui/components/separator";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
+import { WhisperLogo } from "@/renderer/shared/whisper-logo";
 import {
+  accountInitial,
   accountSummary,
   type Account,
   type UpdateStatus,
@@ -28,7 +31,10 @@ export function AccountTab({
       <div className="flex min-h-12 items-center justify-between gap-4 py-1.5">
         {account && (
           <>
-            <AccountName account={account} />
+            <div className="flex min-w-0 items-center gap-2.5">
+              <AccountAvatar account={account} />
+              <AccountName account={account} />
+            </div>
             {account.kind === "signed-in" ? (
               <Button
                 size="sm"
@@ -96,9 +102,12 @@ export function AccountTab({
           )}
         </output>
         <div className="flex items-center justify-between gap-4">
-          <span className="version-info text-caption text-muted-foreground tabular-nums">
-            {appVersion && `Version ${appVersion}`}
-          </span>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <WhisperLogo className="h-4" />
+            <span className="version-info text-caption tabular-nums">
+              {appVersion && `Version ${appVersion}`}
+            </span>
+          </div>
           <Button
             size="sm"
             variant="secondary"
@@ -112,6 +121,17 @@ export function AccountTab({
         </div>
       </div>
     </>
+  );
+}
+
+function AccountAvatar({ account }: { account: Account }) {
+  const initial = accountInitial({ account });
+  return (
+    initial && (
+      <Avatar aria-hidden className="bg-accent">
+        <AvatarFallback>{initial}</AvatarFallback>
+      </Avatar>
+    )
   );
 }
 

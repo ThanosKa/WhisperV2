@@ -29,6 +29,15 @@ export function accountSummary({ account }: { account: Account }): {
   }
 }
 
+export const accountInitial = ({
+  account,
+}: {
+  account: Account;
+}): string | null =>
+  account.kind === "signed-in" && account.email
+    ? (Array.from(account.email)[0] ?? null)
+    : null;
+
 export type UpdateStatus = "idle" | "ready" | "failed";
 
 export type UpdateEvent =

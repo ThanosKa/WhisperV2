@@ -3,7 +3,7 @@ import { ListenWindow } from "@/renderer/listen/listen";
 import type { ResolvedPreset } from "@/shared/preset";
 import { mountWindow } from "@/renderer/shared/mount-window";
 import { ASK_FIXTURES, dataSetOf } from "./fixtures";
-import { emit, installApi } from "./stub-api";
+import { emit, installApi, tellParent } from "./stub-api";
 
 const data = dataSetOf(new URLSearchParams(location.search).get("data"));
 
@@ -24,6 +24,10 @@ installApi({
     listen: {
       getAnalysisPreset: () => Promise.resolve({ presetId: PRESET.id }),
       listAnalysisPresets: () => Promise.resolve([PRESET]),
+      adjustWindowHeight: ({ height }) => {
+        tellParent({ kind: "size", height });
+        return Promise.resolve();
+      },
     },
   },
 });

@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { UserState } from "@/shared/ipc-types";
 import {
   accountOf,
+  accountInitial,
   accountSummary,
   nextUpdateStatus,
   type UpdateEvent,
@@ -18,6 +19,20 @@ const userState = ({
 }): UserState => ({
   isLoggedIn,
   currentUser: isLoggedIn ? { uid: "u1", email, plan: null } : null,
+});
+
+describe("accountInitial", () => {
+  const signedIn = (email: string | undefined) =>
+    accountInitial({ account: { kind: "signed-in", email, plan: null } });
+
+  test("is the first letter of the email", () => {
+    expect(signedIn("ada@example.com")).toBe("a");
+  });
+
+  test("is absent without an email or an account", () => {
+    expect(signedIn(undefined)).toBeNull();
+    expect(accountInitial({ account: { kind: "signed-out" } })).toBeNull();
+  });
 });
 
 describe("accountSummary", () => {

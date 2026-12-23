@@ -5,11 +5,7 @@ import { PromptComposer } from "@whisper/ui/components/prompt-composer";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { cn } from "@whisper/ui/lib/cn";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
-import {
-  MODEL_MENU_ROOM,
-  AiChoiceMenu,
-  useAiPicker,
-} from "@/renderer/shared/ai-picker";
+import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -86,7 +82,7 @@ export function AskWindow() {
   const lastMarks = useRef(scrollMarks({ state: emptyAsk }));
   const lastTick = useRef(0);
   const typingIdle = useRef(true);
-  const menuOpen = useRef(false);
+  const menu = useRef({ open: false, roomBelow: 0 });
 
   const status = askStatus({ state });
   const showsResponse = hasResponse({ state });
@@ -94,9 +90,11 @@ export function AskWindow() {
   const adjustHeight = () => {
     if (panel.current === null) return;
     const contentHeight = panel.current.scrollHeight;
-    const height = menuOpen.current
-      ? contentHeight + MODEL_MENU_ROOM
-      : askWindowHeight({ contentHeight });
+    const { roomBelow } = menu.current;
+    const height =
+      roomBelow > 0
+        ? contentHeight + roomBelow
+        : askWindowHeight({ contentHeight });
     window.api.ask.adjustWindowHeight({ height }).catch(() => undefined);
   };
 
@@ -123,7 +121,7 @@ export function AskWindow() {
 
   const focusOnShow = useEffectEvent(() => {
     const selection = window.getSelection();
-    if (menuOpen.current || (selection && !selection.isCollapsed)) return;
+    if (menu.current.open || (selection && !selection.isCollapsed)) return;
     focusInput();
   });
 
@@ -147,8 +145,8 @@ export function AskWindow() {
       .catch(() => undefined);
   };
 
-  const onMenuOpenChange = (open: boolean) => {
-    menuOpen.current = open;
+  const onMenuOpenChange = (next: { open: boolean; roomBelow: number }) => {
+    menu.current = next;
     adjustHeight();
   };
 

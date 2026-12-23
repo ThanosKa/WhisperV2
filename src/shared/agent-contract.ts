@@ -34,7 +34,7 @@ export const EFFORT_LABELS = {
   low: "Low",
   medium: "Medium (Recommended)",
   high: "High",
-  xhigh: "Extra",
+  xhigh: "Extra high",
   max: "Max",
 } as const satisfies Record<Effort, string>;
 

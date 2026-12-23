@@ -13,12 +13,13 @@ type PastChat = {
   thread: AskTurn[];
 };
 
-const CHAT_SETS = ["demo", "none", "one", "many", "long"] as const;
+const CHAT_SETS = ["demo", "none", "one", "many", "long", "broken"] as const;
 type ChatSet = (typeof CHAT_SETS)[number];
 
 export const chatSetOf = (value: string | null): ChatSet =>
   CHAT_SETS.find((set) => set === value) ?? "demo";
 
+const STRICT_MODE_LOADS = 2;
 const HOUR = 3_600;
 const DAY = 24 * HOUR;
 const WORD_MS = 60;
@@ -137,6 +138,7 @@ const PAST_CHATS: Record<ChatSet, () => PastChat[]> = {
   none: () => [],
   one: () => demoChats().slice(0, 1),
   demo: () => demoChats(),
+  broken: () => demoChats(),
   many: () =>
     Array.from({ length: 1_000 }, (_, index) =>
       chatOf({
@@ -173,6 +175,7 @@ export function pastChats({ set }: { set: ChatSet }): ApiHandlers["ask"] {
   let chats = PAST_CHATS[set]();
   let open: PastChat | null = null;
   let nextTurn = 1;
+  let failedLoads = set === "broken" ? STRICT_MODE_LOADS : 0;
   let answering: ReturnType<typeof setInterval> | undefined;
 
   const show = () => {
@@ -206,8 +209,12 @@ export function pastChats({ set }: { set: ChatSet }): ApiHandlers["ask"] {
   };
 
   return {
-    listChats: ({ query }) =>
-      Promise.resolve(
+    listChats: ({ query }) => {
+      if (failedLoads > 0) {
+        failedLoads -= 1;
+        return Promise.reject(new Error("chat list failed"));
+      }
+      return Promise.resolve(
         chats
           .filter(({ title, thread }) =>
             fold(
@@ -220,7 +227,8 @@ export function pastChats({ set }: { set: ChatSet }): ApiHandlers["ask"] {
             title,
             lastActivityAt,
           })),
-      ),
+      );
+    },
     openChat: ({ chatId }) => {
       const chat = chats.find(({ id }) => id === chatId);
       if (!chat)

@@ -72,6 +72,7 @@ export function AskSidebar({
     onDeleteDialogChange(next.open);
   };
   const [problem, setProblem] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [menu] = useState(() => createDropdownMenuHandle<AskChatSummary>());
 
   const list = useRef<HTMLDivElement>(null);
@@ -87,10 +88,10 @@ export function AskSidebar({
       (chats) => {
         if (ticket !== lastLoad.current) return;
         setLoaded({ chats, query: wanted, at: new Date() });
+        setLoadFailed(false);
       },
       () => {
-        if (ticket === lastLoad.current)
-          setProblem("Could not load your chats. Try again.");
+        if (ticket === lastLoad.current) setLoadFailed(true);
       },
     );
   };
@@ -267,6 +268,24 @@ export function AskSidebar({
             {problem}
           </p>
         )}
+        {loadFailed && (
+          <div className="flex shrink-0 flex-col items-start gap-1 px-4 py-1.5">
+            <p role="alert" className="m-0 text-caption text-destructive">
+              Could not load your chats.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                search.current?.focus();
+                setLoadFailed(false);
+                reload();
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        )}
         <ScrollArea
           className="min-h-0 flex-1"
           viewportClassName="overscroll-contain [&>[data-slot=scroll-area-content]]:min-w-0!"
@@ -275,13 +294,13 @@ export function AskSidebar({
             {loaded !== null && chats.length === 0 && (
               <p className="m-0 px-2 py-1.5 text-small wrap-anywhere text-muted-foreground">
                 {loaded.query.trim() === ""
-                  ? "No past chats yet"
+                  ? "No past chats yet. What you ask here will show up in this list."
                   : `No chats match “${loaded.query.trim()}”`}
               </p>
             )}
             {loaded !== null &&
               groupChats({ chats, now: loaded.at }).map((group) => (
-                <section key={group.label} aria-label={group.label}>
+                <section key={group.label}>
                   <h2 className="m-0 px-2 py-1 text-caption font-medium text-muted-foreground">
                     {group.label}
                   </h2>
@@ -414,7 +433,9 @@ function ChatRow({
           isOpen && "font-medium",
         )}
       >
-        <span className="truncate">{chat.title}</span>
+        <span dir="auto" className="truncate text-start">
+          {chat.title}
+        </span>
       </Button>
       <DropdownMenuTrigger
         {...{ [OPTIONS]: chat.id }}
@@ -475,6 +496,7 @@ function RenameField({
     <Input
       ref={field}
       aria-label="Chat name"
+      dir="auto"
       defaultValue={title}
       maxLength={MAX_CHAT_TITLE}
       onKeyDown={onKeyDown}

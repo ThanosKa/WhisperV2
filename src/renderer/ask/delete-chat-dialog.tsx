@@ -53,8 +53,8 @@ export function DeleteChatDialog({
         <DialogHeader>
           <DialogTitle className="m-0">Delete this chat?</DialogTitle>
           <DialogDescription className="m-0 wrap-anywhere">
-            “{chat.title}” and its screenshots will be deleted for good.
-            Recordings stay.
+            “<bdi>{chat.title}</bdi>” and its screenshots will be deleted for
+            good. Recordings stay.
           </DialogDescription>
           {problem !== null && (
             <p role="alert" className="m-0 text-small text-destructive">

@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
-import type { AskScreenshot, AskState } from "./ask-thread";
+import {
+  AskChatIdSchema,
+  MAX_CHAT_TITLE,
+  type AskChatSummary,
+  type AskScreenshot,
+  type AskState,
+} from "./ask-thread";
 import {
   AiChoiceSchema,
   type AgentFailureCode,
@@ -117,6 +123,25 @@ const invoke = {
   "ask:use-model": {
     payload: AiChoiceSchema.pick({ model: true }),
     result: result<{ startedNewChat: boolean }>(),
+  },
+  "ask:list-chats": {
+    payload: z.object({ query: z.string() }),
+    result: result<AskChatSummary[]>(),
+  },
+  "ask:open-chat": {
+    payload: z.object({ chatId: AskChatIdSchema }),
+    result: result<Outcome>(),
+  },
+  "ask:rename-chat": {
+    payload: z.object({
+      chatId: AskChatIdSchema,
+      title: z.string().trim().min(1).max(MAX_CHAT_TITLE),
+    }),
+    result: result<Outcome>(),
+  },
+  "ask:delete-chat": {
+    payload: z.object({ chatId: AskChatIdSchema }),
+    result: result<Outcome>(),
   },
   "settings:get-ai": { payload: none, result: result<AiSettingsResult>() },
   "settings:set-ai": {

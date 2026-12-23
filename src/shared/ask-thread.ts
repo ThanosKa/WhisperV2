@@ -5,6 +5,8 @@ import type { ScreenshotData } from "./ipc-types";
 export const AskChatIdSchema = z.string().brand<"AskChatId">();
 export type AskChatId = z.infer<typeof AskChatIdSchema>;
 
+export const MAX_CHAT_TITLE = 100;
+
 export const CitationSchema = z.object({
   url: z.string().refine((url) => URL.canParse(url)),
   title: z.string(),

@@ -434,6 +434,23 @@ describe("resume", () => {
     ).toBe("me: Picking up where we left off");
   });
 
+  test("a short answer is part of the conversation before the restart as well as after it", async () => {
+    await w.listenService.act({ action: "start" });
+    const heard = () => w.listenService.getCurrentSessionData();
+    const { sessionId } = heard();
+    if (sessionId === null) throw new Error("no Listen session is open");
+    await say({ sessionId, text: "I can ship it on Friday", count: 1 });
+    await say({ sessionId, text: "Yes.", count: 2 });
+    const beforeRestart = heard().conversationHistory;
+
+    await restartApp();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
+
+    expect(beforeRestart).toEqual(["me: I can ship it on Friday", "me: Yes."]);
+    expect(heard().conversationHistory).toEqual(beforeRestart);
+  });
+
   test("shows every saved line of a long session, in order", async () => {
     const transcripts = Array.from({ length: 150 }, (_, index) => ({
       stream: index % 2 === 0 ? ("me" as const) : ("them" as const),

@@ -6,6 +6,7 @@ import { askAQuestion, listenUntilTranscript, QUESTION } from "./flows";
 
 const MORE_QUESTIONS = 7;
 const MOVE = "window-move";
+const checkEverySpot = expect.configure({ soft: true });
 const HEADER_SPOTS = [0, 0.25, 0.45, 0.55, 0.65, 0.8, 1, 0];
 
 const cutOff = ({ page }: { page: Page }) =>
@@ -58,14 +59,18 @@ test("Ask and Listen stay on the screen, whole and clear of the header, wherever
   });
   for (const [name, win] of Object.entries({ header, ...windows }))
     await win.evaluate((win: BrowserWindow, label) => {
-      const note = () => {
+      let last = "";
+      const note = (how: string) => {
         const { x, y, width, height } = win.getBounds();
-        process.stdout.write(
-          `\n${label} ${Date.now()} x=${x} y=${y} ${width}x${height}\n`,
-        );
+        const now = `x=${x} y=${y} ${width}x${height}`;
+        if (now === last) return;
+        last = now;
+        process.stdout.write(`\n${label} ${Date.now()} ${how} ${now}\n`);
       };
-      win.on("moved", note);
-      win.on("resize", note);
+      win.on("moved", () => note("moved"));
+      win.on("resize", () => note("resize"));
+      const watch = setInterval(() => note("unannounced"), 5);
+      win.once("closed", () => clearInterval(watch));
     }, `${MOVE} ${name}`);
 
   const problems = async () => {
@@ -97,12 +102,15 @@ test("Ask and Listen stay on the screen, whole and clear of the header, wherever
       },
       { ...area, spot },
     );
-    await expect.poll(problems, { message: `header at ${spot}` }).toEqual([]);
+    moves.push(`${MOVE} ${Date.now()} header goes to ${spot}`);
+    await checkEverySpot
+      .poll(problems, { message: `header at ${spot}` })
+      .toEqual([]);
     await askWindow.waitForTimeout(400);
     const settled = await problems();
-    expect(
+    checkEverySpot(
       settled,
-      `header at ${spot}, settled\n${moves.slice(-20).join("\n")}`,
+      `header at ${spot}, settled\n${moves.slice(-40).join("\n")}`,
     ).toEqual([]);
     heights.push((await boundsOf("ask")).height);
   }

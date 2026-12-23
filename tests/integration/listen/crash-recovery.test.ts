@@ -809,3 +809,162 @@ test("an action for another session is refused, and the stranded session kept", 
     id: sessionId,
   });
 });
+
+describe("the Preset after a restart", () => {
+  const PERSONALIZATION = "We sell to dental clinics.";
+
+  const personalize = ({ id, text }: { id: string; text: string }) =>
+    w.repositories.preset.update({
+      id,
+      changes: { append_text: text },
+      userId: "user-1",
+    });
+
+  const requestsOf = (kind: "listen_analysis" | "summary") =>
+    w.answer.mock.calls
+      .map(([request]) => request)
+      .filter((request) => request.kind === kind);
+
+  const sayOneRound = async ({
+    sessionId,
+    savedLines,
+    round,
+  }: {
+    sessionId: SessionId;
+    savedLines: number;
+    round: number;
+  }) => {
+    for (const index of [1, 2, 3])
+      await say({
+        sessionId,
+        text: `Round ${round}, point ${index} about the price of the offer`,
+        count: savedLines + index,
+      });
+    await vi.waitFor(() =>
+      expect(requestsOf("listen_analysis")).toHaveLength(round),
+    );
+    return requestsOf("listen_analysis").at(-1);
+  };
+
+  const resumeAfterRestart = async () => {
+    const sessionId = leaveSessionOpen();
+    await restartApp();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
+    return sessionId;
+  };
+
+  beforeEach(() => {
+    personalize({ id: "sales", text: PERSONALIZATION });
+    w.presets.select({ presetId: "sales" });
+  });
+
+  test("a resumed session shows its saved rounds with the stored Preset", async () => {
+    await resumeAfterRestart();
+
+    expect(
+      sentTo({ window: "listen", channel: "listen:insights" }).at(-1),
+    ).toMatchObject({ summary: ["Hiring plan"], presetId: "sales" });
+  });
+
+  test("a resumed session is analysed with the stored Preset, its role and its Personalization", async () => {
+    const sessionId = await resumeAfterRestart();
+
+    const request = await sayOneRound({ sessionId, savedLines: 2, round: 1 });
+
+    expect(request).toMatchObject({
+      presetId: "sales_analysis",
+      role: expect.stringMatching(/sales.*We sell to dental clinics\.$/is),
+    });
+  });
+
+  test("Done on a resumed session writes the Session summary with the Personalization", async () => {
+    await resumeAfterRestart();
+
+    await w.listenService.act({ action: "finish" });
+
+    await vi.waitFor(() => expect(requestsOf("summary")).toHaveLength(1));
+    expect(requestsOf("summary")[0]).toMatchObject({
+      personalization: PERSONALIZATION,
+    });
+  });
+
+  test("finalize writes the Session summary with the Personalization", async () => {
+    const sessionId = leaveSessionOpen();
+    await restartApp();
+    await w.listenService.bootstrapRecovery();
+
+    await w.listenService.handleRecoveryAction({
+      action: "finalize",
+      sessionId,
+    });
+
+    await vi.waitFor(() => expect(requestsOf("summary")).toHaveLength(1));
+    expect(requestsOf("summary")[0]).toMatchObject({
+      personalization: PERSONALIZATION,
+    });
+  });
+});
+
+describe("the Preset during a meeting", () => {
+  test("a Preset chosen mid-meeting is used by the next round and by the Session summary", async () => {
+    w.repositories.preset.update({
+      id: "recruiting",
+      changes: { append_text: "We hire nurses." },
+      userId: "user-1",
+    });
+    w.presets.select({ presetId: "sales" });
+    await w.listenService.act({ action: "start" });
+    const { sessionId } = w.listenService.getCurrentSessionData();
+    if (!sessionId) throw new Error("No listen session");
+
+    w.presets.select({ presetId: "recruiting" });
+    for (const index of [1, 2, 3])
+      await say({
+        sessionId,
+        text: `Point ${index} about the open position in the clinic`,
+        count: index,
+      });
+    await vi.waitFor(() => expect(w.answer).toHaveBeenCalledTimes(1));
+    await w.listenService.act({ action: "finish" });
+    await vi.waitFor(() => expect(w.answer).toHaveBeenCalledTimes(2));
+
+    expect(w.answer.mock.calls.map(([request]) => request)).toEqual([
+      expect.objectContaining({
+        kind: "listen_analysis",
+        presetId: "recruiting_analysis",
+        role: expect.stringMatching(/We hire nurses\.$/),
+      }),
+      expect.objectContaining({
+        kind: "summary",
+        personalization: "We hire nurses.",
+      }),
+    ]);
+  });
+
+  test("Personalization edited mid-meeting reaches the next round", async () => {
+    w.presets.select({ presetId: "sales" });
+    await w.listenService.act({ action: "start" });
+    const { sessionId } = w.listenService.getCurrentSessionData();
+    if (!sessionId) throw new Error("No listen session");
+
+    w.repositories.preset.update({
+      id: "sales",
+      changes: { append_text: "Offer the yearly plan." },
+      userId: "user-1",
+    });
+    for (const index of [1, 2, 3])
+      await say({
+        sessionId,
+        text: `Point ${index} about the price of the offer`,
+        count: index,
+      });
+    await vi.waitFor(() => expect(w.answer).toHaveBeenCalledTimes(1));
+
+    expect(w.answer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        role: expect.stringMatching(/Offer the yearly plan\.$/),
+      }),
+    );
+  });
+});

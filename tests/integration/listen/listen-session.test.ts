@@ -119,6 +119,16 @@ describe("Listen button", () => {
     expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
   });
 
+  test("Listen during a session that was paused and resumed starts a rebuilt window afresh, like any other session", async () => {
+    await w.listenService.act({ action: "start" });
+    await w.listenService.act({ action: "pause" });
+    await w.listenService.act({ action: "resume" });
+
+    await w.listenService.act({ action: "start" });
+
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
+  });
+
   test("Done finishes both Soniox streams, ends the session and saves the meeting summary from the LLM", async () => {
     w.answer.mockResolvedValue({
       kind: "answered",

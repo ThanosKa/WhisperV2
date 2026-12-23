@@ -22,7 +22,7 @@ export type ListenSession =
       sessionId: SessionId;
       resuming: StrandedSession | null;
     }
-  | { kind: "listening"; sessionId: SessionId; resumed: boolean }
+  | { kind: "listening"; sessionId: SessionId }
   | { kind: "paused"; sessionId: SessionId }
   | { kind: "finishing"; sessionId: SessionId }
   | { kind: "closing"; sessionId: SessionId };
@@ -78,7 +78,7 @@ function stay(session: ListenSession): Step {
     case "closing":
       return { session, effects: [beforeSession] };
     case "listening":
-      return { session, effects: [inSession(session)] };
+      return { session, effects: [inSession({ resumed: true })] };
     case "paused":
       return { session, effects: [paused] };
     case "opening":
@@ -107,7 +107,7 @@ function actListening({
         effects: [
           { kind: "showWindow", visible: true },
           { kind: "syncHistory" },
-          inSession(session),
+          inSession({ resumed: false }),
         ],
       };
     case "pause":
@@ -139,11 +139,7 @@ function actPaused({
       return stay(session);
     case "resume":
       return {
-        session: {
-          kind: "listening",
-          sessionId: session.sessionId,
-          resumed: true,
-        },
+        session: { kind: "listening", sessionId: session.sessionId },
         effects: [
           { kind: "capture", status: "start" },
           inSession({ resumed: true }),
@@ -220,16 +216,15 @@ function afterRelease(
 }
 
 function leaseStarted({ sessionId, resuming }: In<"starting">): Step {
-  const resumed = resuming !== null;
   return {
-    session: { kind: "listening", sessionId, resumed },
+    session: { kind: "listening", sessionId },
     effects: [
       ...(resuming
         ? [{ kind: "replayInsights", insights: resuming.insights } as const]
         : []),
       { kind: "capture", status: "start" },
       { kind: "showWindow", visible: true },
-      inSession({ resumed }),
+      inSession({ resumed: resuming !== null }),
     ],
   };
 }

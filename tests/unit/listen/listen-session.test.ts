@@ -322,7 +322,6 @@ describe("named actions", () => {
   const listening: ListenSession = {
     kind: "listening",
     sessionId: opened,
-    resumed: false,
   };
 
   test("Stop pauses capture and keeps the lease", () => {

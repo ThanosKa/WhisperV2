@@ -327,7 +327,7 @@ describe("resume", () => {
         method: "send",
         window: "listen",
         channel: "listen:sync-conversation-history",
-        args: [[me, them]],
+        args: [{ lines: 2 }],
       },
       {
         method: "send",
@@ -406,10 +406,10 @@ describe("resume", () => {
         "me: Before the crash we discussed hiring",
         "them: And the new office",
       ],
-      analysisData: {
-        previousResult: { summary: ["Latest"], actions: ["❓ Who hires?"] },
-      },
     });
+    expect(
+      sentTo({ window: "listen", channel: "listen:insights" }).at(-1),
+    ).toMatchObject({ summary: ["Latest"], actions: ["❓ Who hires?"] });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     expect(w.listenService.isListening()).toBe(true);
     await vi.waitFor(() =>
@@ -432,6 +432,23 @@ describe("resume", () => {
     expect(
       w.listenService.getCurrentSessionData().conversationHistory.at(-1),
     ).toBe("me: Picking up where we left off");
+  });
+
+  test("a short answer is part of the conversation before the restart as well as after it", async () => {
+    await w.listenService.act({ action: "start" });
+    const heard = () => w.listenService.getCurrentSessionData();
+    const { sessionId } = heard();
+    if (sessionId === null) throw new Error("no Listen session is open");
+    await say({ sessionId, text: "I can ship it on Friday", count: 1 });
+    await say({ sessionId, text: "Yes.", count: 2 });
+    const beforeRestart = heard().conversationHistory;
+
+    await restartApp();
+    await w.listenService.bootstrapRecovery();
+    await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
+
+    expect(beforeRestart).toEqual(["me: I can ship it on Friday", "me: Yes."]);
+    expect(heard().conversationHistory).toEqual(beforeRestart);
   });
 
   test("shows every saved line of a long session, in order", async () => {

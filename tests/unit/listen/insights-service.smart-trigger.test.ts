@@ -330,14 +330,29 @@ describe("without the smart trigger", () => {
 });
 
 describe("each turn", () => {
-  test("an utterance shorter than five characters is left out", async () => {
+  test("a short answer goes to the model with the round it was said in", async () => {
     build();
 
-    await insights.hear({ stream: "me", text: "ok" });
-    expect(insights.lines()).toEqual([]);
+    await say([medium, "Yes.", medium, long]);
 
-    await insights.hear({ stream: "me", text: "great idea" });
-    expect(insights.lines()).toEqual(["me: great idea"]);
+    expect(requests).toEqual([
+      expect.objectContaining({
+        transcript: `me: ${medium}\nthem: Yes.\nme: ${medium}\nthem: ${long}`,
+      }),
+    ]);
+  });
+
+  test("short answers alone bring no round sooner", async () => {
+    build();
+
+    await say(["Yes.", "No.", "Yes.", "No.", "Yes.", "No.", "Yes."]);
+    expect(requests).toEqual([]);
+
+    await say([long, "Yes.", long]);
+    expect(requests).toEqual([]);
+
+    await say([long]);
+    expect(requests).toHaveLength(1);
   });
 
   test("an analysis is shown in the Listen window and saved for recovery", async () => {
@@ -494,10 +509,6 @@ describe("rounds whose answers arrive out of order", () => {
       .map(([update]) => update);
     expect(shown).toHaveLength(2);
     expect(shown.at(-1)).toMatchObject({
-      reply,
-      summary: ["Asks about price"],
-    });
-    expect(insights.latest()).toMatchObject({
       reply,
       summary: ["Asks about price"],
     });

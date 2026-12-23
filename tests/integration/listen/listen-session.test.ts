@@ -315,6 +315,45 @@ describe("Sessions left open", () => {
         ),
     ).toHaveLength(1);
   });
+
+  test("Listen again after a limit stopped it goes on with everything the session heard", async () => {
+    const conversation = () =>
+      w.listenService.getCurrentSessionData().conversationHistory;
+    const say = async (text: string) => {
+      const heard = conversation().length;
+      soniox.partial({ stream: "them", text });
+      soniox.endTurn({ stream: "them" });
+      await vi.waitFor(() => expect(conversation()).toHaveLength(heard + 1));
+    };
+    await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
+    await say("Can you ship on Friday?");
+    await say("Yes.");
+    w.whisperApp.refuseLeasesWith({
+      status: 429,
+      body: {
+        ok: false,
+        code: "STT_AUDIO_QUOTA_EXCEEDED",
+        reason: "daily_limit",
+        message: "Transcription stopped",
+      },
+    });
+    soniox.expireLease({ stream: "me" });
+    await vi.waitFor(() =>
+      expect(w.listenService.getCurrentSessionData().sessionId).toBeNull(),
+    );
+    w.whisperApp.grantLeases();
+
+    await w.listenService.act({ action: "start" });
+    expect(currentSessionId()).toBe(sessionId);
+    await say("Then we ship on Friday.");
+
+    expect(conversation()).toEqual([
+      "them: Can you ship on Friday?",
+      "them: Yes.",
+      "them: Then we ship on Friday.",
+    ]);
+  });
 });
 
 describe("Asking for a lease", () => {
@@ -857,10 +896,9 @@ describe("Live insights", () => {
       },
     });
     expect(w.repositories.conversations.of(sessionId).summary()).toBeNull();
-    expect(w.listenService.getCurrentSessionData()).toMatchObject({
-      totalTexts: 3,
-      analysisData: { conversationLength: 3 },
-    });
+    expect(
+      w.listenService.getCurrentSessionData().conversationHistory,
+    ).toHaveLength(3);
   });
 
   test("when the meeting summary cannot be made at Done, the latest analysis round is saved in its place before the session ends", async () => {

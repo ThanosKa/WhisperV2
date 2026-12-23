@@ -220,6 +220,20 @@ describe("what a round sends to the model", () => {
     expect(lines?.[0]).toBe("them: line 06");
     expect(lines?.at(-1)).toBe("me: line 35");
   });
+
+  test("every sentence heard, however many short answers came between, and the last 30 of those", async () => {
+    build();
+    await say(1);
+    for (let index = 0; index < 40; index++)
+      await insights.hear({ stream: "them", text: "Yes." });
+    await say(1, 2);
+
+    expect(requests.at(-1)?.transcript.split("\n")).toEqual([
+      "me: line 01",
+      ...Array.from({ length: 30 }, () => "them: Yes."),
+      "them: line 02",
+    ]);
+  });
 });
 
 describe("a resumed session", () => {
@@ -227,10 +241,7 @@ describe("a resumed session", () => {
     build();
     insights.resume({
       sessionId,
-      transcripts: [
-        { speaker: "Me", text: " we start " },
-        { speaker: null, text: null },
-      ],
+      savedLines: 2,
       latest: {
         summary: ["Restored point"],
         actions: [],
@@ -246,19 +257,13 @@ describe("a resumed session", () => {
       "me: line 03\nthem: line 04",
     ]);
     expect(shown().at(-1)?.summary).toEqual(["Restored point"]);
-    expect(insights.lines()).toEqual([
-      "me: we start",
-      ": ",
-      "me: line 03",
-      "them: line 04",
-    ]);
   });
 
   test("shows the restored analysis, with its sections, when the next answer is unreadable", async () => {
     build();
     insights.resume({
       sessionId,
-      transcripts: [],
+      savedLines: 0,
       latest: {
         summary: ["Restored point"],
         actions: ["❓ Old question"],
@@ -294,7 +299,7 @@ describe("a reset", () => {
     fallbackReply = answered("not json");
     await say(2, 3);
 
-    expect(insights.lines()).toEqual(["me: line 03", "them: line 04"]);
+    expect(requests.at(-1)?.transcript).toBe("me: line 03\nthem: line 04");
     expect(shown().at(-1)).toEqual({
       summary: [],
       actions: [FIXED_PROMPTS.sayNext, FIXED_PROMPTS.suggestFollowUps],

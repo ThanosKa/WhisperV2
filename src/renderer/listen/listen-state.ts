@@ -4,7 +4,7 @@ import {
   type FailureNotice,
 } from "@/renderer/shared/agent-failure";
 import type { AgentFailureCode } from "@/shared/agent-contract";
-import type { ListenMode, TranscriptionStop } from "@/shared/ipc-channels";
+import type { ListenState, TranscriptionStop } from "@/shared/ipc-channels";
 
 export type ViewMode = "insights" | "transcript";
 
@@ -15,17 +15,16 @@ export type SessionChange =
 
 export function sessionChange({
   wasActive,
-  isActive,
-  mode,
+  state,
 }: {
   wasActive: boolean;
-  isActive: boolean;
-  mode: ListenMode;
+  state: ListenState;
 }): SessionChange {
-  if (!wasActive && isActive)
-    return { kind: "started", isNew: mode === "start" };
-  if (wasActive && !isActive) return { kind: "ended" };
-  return { kind: "unchanged" };
+  if (state.status === "inSession")
+    return wasActive
+      ? { kind: "unchanged" }
+      : { kind: "started", isNew: !state.resumed };
+  return { kind: wasActive ? "ended" : "unchanged" };
 }
 
 export function barTitle({

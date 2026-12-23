@@ -1,56 +1,26 @@
 import { describe, expect, test } from "vitest";
 import {
-  listenButtonText,
-  listenStatusOf,
+  listenButton,
   planLabel,
   planPricingUrl,
 } from "@/renderer/header/main-header-state";
 import { PLAN_LABELS, planOf } from "@/shared/plan";
 import { madeUpPlan, madeUpProfile } from "@/tests/support/made-up-plan";
 
-describe("listenStatusOf", () => {
-  test("a successful change shows main's next status", () => {
-    expect(
-      listenStatusOf({ result: { success: true, nextStatus: "inSession" } }),
-    ).toBe("inSession");
-    expect(
-      listenStatusOf({ result: { success: true, nextStatus: "paused" } }),
-    ).toBe("paused");
-    expect(
-      listenStatusOf({
-        result: { success: true, nextStatus: "beforeSession" },
-      }),
-    ).toBe("beforeSession");
-  });
-
-  test("a failed change goes back to before the session, whatever status it names", () => {
-    expect(
-      listenStatusOf({
-        result: {
-          success: false,
-          nextStatus: "inSession",
-          error: "STT_AUDIO_QUOTA_EXCEEDED",
-        },
-      }),
-    ).toBe("beforeSession");
-    expect(listenStatusOf({ result: { success: false } })).toBe(
-      "beforeSession",
-    );
-  });
-
-  test("an empty status is before the session", () => {
-    expect(listenStatusOf({ result: { success: true, nextStatus: "" } })).toBe(
-      "beforeSession",
-    );
-  });
-});
-
-describe("listenButtonText", () => {
-  test("names what a click does now", () => {
-    expect(listenButtonText({ status: "beforeSession" })).toBe("Listen");
-    expect(listenButtonText({ status: "inSession" })).toBe("Stop");
-    expect(listenButtonText({ status: "paused" })).toBe("Resume");
-    expect(listenButtonText({ status: "afterSession" })).toBe("Done");
+describe("the Listen button", () => {
+  test("names what a click does now, and asks for exactly that", () => {
+    expect(listenButton({ status: "beforeSession" })).toEqual({
+      text: "Listen",
+      action: "start",
+    });
+    expect(listenButton({ status: "inSession", resumed: false })).toEqual({
+      text: "Stop",
+      action: "pause",
+    });
+    expect(listenButton({ status: "paused" })).toEqual({
+      text: "Resume",
+      action: "resume",
+    });
   });
 });
 

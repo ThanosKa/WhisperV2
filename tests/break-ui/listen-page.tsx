@@ -37,8 +37,8 @@ mountWindow({ app: <ListenWindow /> });
 setTimeout(
   () =>
     emit({
-      channel: "listen:session-state-changed",
-      args: [{ isActive: true, mode: "start" }],
+      channel: "listen:state-changed",
+      args: [{ status: "inSession", resumed: false }],
     }),
   50,
 );

@@ -10,9 +10,9 @@ describe("stepOf", () => {
     expect(
       stepOf({
         channel: "listen:change-session",
-        payload: { buttonText: "Stop" },
+        payload: { action: "pause" },
       }),
-    ).toBe("pressed Stop");
+    ).toBe("chose pause on Listen");
     expect(
       stepOf({
         channel: "recovery:handle-action",
@@ -53,7 +53,7 @@ describe("an IPC call", () => {
       fromRenderer({
         method: "handle",
         channel: "listen:change-session",
-        args: [{ buttonText: "Delete everything" }],
+        args: [{ action: "Delete everything" }],
       }),
     ).rejects.toThrow();
 

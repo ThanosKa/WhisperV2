@@ -8,13 +8,12 @@ import { logger } from "@/main/logger/logger";
 import type { Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import type { AudioStream } from "@/shared/audio-stream";
-import type { RecoveryAction } from "@/shared/ipc-channels";
+import type { ListenAction, RecoveryAction } from "@/shared/ipc-channels";
 import type { ListenResult, StrandedSessionInfo } from "@/shared/ipc-types";
 import type { SessionId } from "@/shared/session-id";
 import {
   sessionIdOf,
   step,
-  type ListenAction,
   type ListenEffect,
   type ListenEvent,
   type ListenSession,
@@ -470,19 +469,13 @@ export function createListenService({
       case "replayInsights":
         replay(effect.insights);
         return null;
-      case "tellWindow":
-        windows.send({
-          window: "listen",
-          channel: "listen:session-state-changed",
-          args: [effect.state],
-        });
-        return null;
-      case "tellHeader":
-        windows.send({
-          window: "header",
-          channel: "listen:change-session-result",
-          args: [effect.result],
-        });
+      case "tellWindows":
+        for (const window of ["listen", "header"] as const)
+          windows.send({
+            window,
+            channel: "listen:state-changed",
+            args: [effect.state],
+          });
         return null;
       case "tellTranscriptionStopped":
         windows.send({

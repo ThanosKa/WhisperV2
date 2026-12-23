@@ -71,7 +71,7 @@ describe("registerListenIpc", () => {
     await expect(invoke("audio:is-session-active")).resolves.toBe(false);
 
     await expect(
-      invoke("listen:change-session", { buttonText: "Listen" }),
+      invoke("listen:change-session", { action: "start" }),
     ).resolves.toEqual({
       success: true,
     });
@@ -107,9 +107,9 @@ describe("registerListenIpc", () => {
     ).toEqual([[{ data: "BBBB" }]]);
   });
 
-  test("a button text the header does not have is rejected before Listen sees it", async () => {
+  test("an action Listen does not have is rejected before Listen sees it", async () => {
     await expect(
-      invoke("listen:change-session", { buttonText: "Pause" }),
+      invoke("listen:change-session", { action: "stop" }),
     ).rejects.toThrow(/listen:change-session/);
 
     expect(w.windows.eventsTo("header")).toEqual([]);

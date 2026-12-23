@@ -48,10 +48,10 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["audio:start-macos-system-audio", undefined],
   ["audio:stop-macos-system-audio", undefined],
   ["audio:is-session-active", undefined],
-  ["listen:change-session", { buttonText: "Listen" }],
-  ["listen:change-session", { buttonText: "Stop" }],
-  ["listen:change-session", { buttonText: "Resume" }],
-  ["listen:change-session", { buttonText: "Done" }],
+  ["listen:change-session", { action: "start" }],
+  ["listen:change-session", { action: "pause" }],
+  ["listen:change-session", { action: "resume" }],
+  ["listen:change-session", { action: "finish" }],
   ["listen:list-analysis-presets", undefined],
   ["listen:get-analysis-preset", undefined],
   ["listen:set-analysis-preset", { presetId: "meetings" }],
@@ -159,7 +159,7 @@ describe("the IPC list", () => {
     ],
     ["app:open-external", undefined],
     ["auth:get-current-user", "extra"],
-    ["listen:change-session", { buttonText: "Pause" }],
+    ["listen:change-session", { action: "stop" }],
     ["recovery:handle-action", { action: "restart", sessionId: "session-1" }],
   ])("rejects a malformed payload on %s", (channel, payload) => {
     expect(parsesInvoke([channel, payload])).toBe(false);
@@ -177,15 +177,17 @@ describe("the IPC list", () => {
     ).toEqual([true, true, true, false]);
   });
 
-  test("the Listen window's session mode is one main sends", () => {
-    const parsesMode = (mode: string) =>
-      ipcChannels.event["listen:session-state-changed"].args.safeParse([
-        { isActive: true, mode },
-      ]).success;
+  test("the Listen state is one of three, and a session in progress says if it was resumed", () => {
+    const parsesState = (state: unknown) =>
+      ipcChannels.event["listen:state-changed"].args.safeParse([state]).success;
     expect(
-      ["start", "pause", "resume", "end", "transcriptionStopped", "stop"].map(
-        parsesMode,
-      ),
-    ).toEqual([true, true, true, true, true, false]);
+      [
+        { status: "beforeSession" },
+        { status: "inSession", resumed: false },
+        { status: "paused" },
+        { status: "inSession" },
+        { status: "afterSession" },
+      ].map(parsesState),
+    ).toEqual([true, true, true, false, false]);
   });
 });

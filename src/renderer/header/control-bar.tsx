@@ -6,16 +6,11 @@ import { balanceTooltip } from "@/renderer/shared/credits-text";
 import { useCredits } from "@/renderer/shared/hooks/use-credits";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
+import type { ListenAction, ListenState } from "@/shared/ipc-channels";
 import type { StrandedSessionInfo, UserState } from "@/shared/ipc-types";
 import { keyCaps, type KeybindAction } from "@/shared/keybinds";
 import type { Plan } from "@/shared/plan";
-import {
-  listenButtonText,
-  listenStatusOf,
-  planLabel,
-  planPricingUrl,
-  type ListenStatus,
-} from "./main-header-state";
+import { listenButton, planLabel, planPricingUrl } from "./main-header-state";
 import {
   BackslashIcon,
   ChevronDownIcon,
@@ -32,11 +27,13 @@ import { CAPSULE, ROUND_GLASS } from "./header-styles";
 const isMac = navigator.userAgent.includes("Mac");
 
 export function ControlBar() {
-  const [status, setStatusState] = useState<ListenStatus>("beforeSession");
-  const statusRef = useRef(status);
-  const setStatus = (value: ListenStatus) => {
-    statusRef.current = value;
-    setStatusState(value);
+  const [listen, setListenState] = useState<ListenState>({
+    status: "beforeSession",
+  });
+  const listenRef = useRef(listen);
+  const setListen = (value: ListenState) => {
+    listenRef.current = value;
+    setListenState(value);
   };
   const [toggling, setTogglingState] = useState(false);
   const togglingRef = useRef(false);
@@ -52,7 +49,7 @@ export function ControlBar() {
     setPlan(user?.plan ?? null);
 
   const offerRecovery = async (sessionInfo: StrandedSessionInfo) => {
-    if (statusRef.current !== "beforeSession") return;
+    if (listenRef.current.status !== "beforeSession") return;
     try {
       const headerBounds = await window.api.header.getPosition();
       await window.api.recovery.showToast({ sessionInfo, headerBounds });
@@ -62,9 +59,9 @@ export function ControlBar() {
   };
 
   useIpcEvent({
-    channel: "listen:change-session-result",
-    listener: (result) => {
-      setStatus(listenStatusOf({ result }));
+    channel: "listen:state-changed",
+    listener: (state) => {
+      setListen(state);
       setToggling(false);
     },
   });
@@ -98,18 +95,14 @@ export function ControlBar() {
       .catch(() => undefined);
   });
 
-  const buttonText = listenButtonText({ status });
-  const inSession = status === "inSession";
-  const paused = status === "paused";
-  const done = status === "afterSession";
-  const iconOnly = inSession || paused;
+  const button = listenButton(listen);
+  const paused = listen.status === "paused";
+  const iconOnly = listen.status !== "beforeSession";
 
-  const changeSession = (text: typeof buttonText) => {
+  const changeSession = (action: ListenAction) => {
     if (togglingRef.current) return;
     setToggling(true);
-    window.api.listen
-      .changeSession({ buttonText: text })
-      .catch(() => setToggling(false));
+    window.api.listen.changeSession({ action }).catch(() => setToggling(false));
   };
 
   const toggleListenWindow = async () => {
@@ -160,16 +153,15 @@ export function ControlBar() {
           variant={iconOnly ? "ghost" : "secondary"}
           size="sm"
           className={cn(
-            "relative rounded-full",
+            "relative rounded-full listen-ring",
             !iconOnly && "w-21",
-            !done && "listen-ring",
           )}
-          aria-label={buttonText}
-          onClick={() => changeSession(buttonText)}
+          aria-label={button.text}
+          onClick={() => changeSession(button.action)}
           disabled={toggling}
         >
-          {iconOnly ? null : buttonText}
-          <ListenIcon status={status} toggling={toggling} />
+          {iconOnly ? null : button.text}
+          <ListenIcon status={listen.status} toggling={toggling} />
         </Button>
 
         {iconOnly && (
@@ -194,7 +186,7 @@ export function ControlBar() {
             variant="secondary"
             size="sm"
             className="w-19 rounded-full"
-            onClick={() => changeSession("Done")}
+            onClick={() => changeSession("finish")}
             disabled={toggling}
           >
             Done
@@ -246,7 +238,7 @@ function ListenIcon({
   status,
   toggling,
 }: {
-  status: ListenStatus;
+  status: ListenState["status"];
   toggling: boolean;
 }) {
   if (toggling) {
@@ -275,8 +267,6 @@ function ListenIcon({
       );
     case "paused":
       return <PlayIcon className={STATE_ICON} />;
-    case "afterSession":
-      return <StopSquareIcon className={STATE_ICON} />;
     case "beforeSession":
       return <SoundBarsIcon className={STATE_ICON} />;
   }

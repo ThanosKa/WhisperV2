@@ -2,24 +2,9 @@ import { registerHandlers, type IpcHandlers } from "@/main/ipc/typed-ipc";
 import { errorMessage } from "@/main/logger/errors";
 import { logger } from "@/main/logger/logger";
 import type { Presets } from "@/main/presets/presets";
-import type { ListenButtonText } from "@/shared/ipc-channels";
-import type { ListenAction } from "./listen-session";
 import type { ListenService } from "./listen-service";
 
 const log = logger.child({ module: "ListenIpc" });
-
-export function actionOf(buttonText: ListenButtonText): ListenAction {
-  switch (buttonText) {
-    case "Listen":
-      return "start";
-    case "Stop":
-      return "pause";
-    case "Resume":
-      return "resume";
-    case "Done":
-      return "finish";
-  }
-}
 
 export function registerListenIpc({
   listenService,
@@ -45,16 +30,13 @@ export function registerListenIpc({
     "audio:start-macos-system-audio": () => listenService.startSystemAudio(),
     "audio:stop-macos-system-audio": () => listenService.stopSystemAudio(),
     "audio:is-session-active": () => listenService.isListening(),
-    "listen:change-session": async ({ buttonText: listenButtonText }) => {
-      log.info({ listenButtonText }, "listen:change-session from main header");
+    "listen:change-session": async ({ action }) => {
+      log.info({ action }, "listen:change-session from main header");
       try {
-        await listenService.act({ action: actionOf(listenButtonText) });
+        await listenService.act({ action });
         return { success: true };
       } catch (error) {
-        log.error(
-          { err: error, listenButtonText },
-          "listen:change-session failed",
-        );
+        log.error({ err: error, action }, "listen:change-session failed");
         return { success: false, error: errorMessage(error) };
       }
     },

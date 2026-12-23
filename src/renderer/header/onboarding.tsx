@@ -63,6 +63,14 @@ const isMac = navigator.userAgent.includes("Mac");
 const SETUP_CARD =
   "gap-0 bg-foreground/5 shadow-none ring-1 ring-border ring-inset";
 
+const ENTER =
+  "motion-safe:animate-step-enter motion-reduce:animate-reveal-fade";
+
+const ROW_DELAY = {
+  microphone: "[animation-delay:50ms]",
+  screen: "[animation-delay:90ms]",
+} as const satisfies Record<PermissionName, string>;
+
 type RowAction = { permission: PermissionName; action: PermissionRowAction };
 
 export function Onboarding({
@@ -230,7 +238,7 @@ export function Onboarding({
 
       <div
         key={step}
-        className="flex flex-1 animate-reveal-fade flex-col items-center justify-center"
+        className="flex flex-1 flex-col items-center justify-center"
       >
         <div className="flex w-full max-w-130 flex-col items-center">
           {step === "permissions" ? (
@@ -283,7 +291,9 @@ function StepHeading({
   logo?: boolean;
 }) {
   return (
-    <div className="mb-8 flex flex-col items-center gap-2 text-center">
+    <div
+      className={cn("mb-8 flex flex-col items-center gap-2 text-center", ENTER)}
+    >
       {logo && <WhisperLogo className="mb-4 h-14" />}
       <h1 className="text-display font-semibold">{title}</h1>
       <p className="max-w-110 text-lead text-muted-foreground">{subtitle}</p>
@@ -333,6 +343,7 @@ function PermissionsStep({
               description={ready ? "Access granted" : view.description}
               mark={view.mark}
               state={state}
+              className={ROW_DELAY[permission]}
               button={
                 <Button
                   variant="secondary"
@@ -362,6 +373,7 @@ function PermissionRow({
   description,
   mark,
   state,
+  className,
   button,
 }: {
   icon: ReactNode;
@@ -369,12 +381,18 @@ function PermissionRow({
   description: string;
   mark: PermissionMark;
   state: PermissionRowState;
+  className: string;
   button: ReactNode;
 }) {
   return (
     <Card
       data-state={state}
-      className={cn(SETUP_CARD, "flex-row items-center gap-4 px-5 py-4")}
+      className={cn(
+        SETUP_CARD,
+        "flex-row items-center gap-4 px-5 py-4",
+        ENTER,
+        className,
+      )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-4 [&>svg]:size-6 [&>svg]:opacity-90">
         {icon}
@@ -396,7 +414,13 @@ function CommandsStep() {
         title="Commands We Love"
         subtitle="Whisper works with these easy to remember commands."
       />
-      <Card className={cn(SETUP_CARD, "w-full divide-y divide-border py-1")}>
+      <Card
+        className={cn(
+          SETUP_CARD,
+          "w-full divide-y divide-border py-1 [animation-delay:50ms]",
+          ENTER,
+        )}
+      >
         {COMMANDS.map((command) => (
           <div
             key={command.title}

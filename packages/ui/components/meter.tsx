@@ -123,7 +123,7 @@ function MeterBar({ className, ...props }: MeterPrimitive.Track.Props) {
         data-slot="meter-indicator"
         className={cn(
           "h-full rounded-full transition-[background-color] forced-colors:bg-[CanvasText]",
-          "motion-safe:transition-[width,background-color] motion-safe:duration-slow motion-safe:ease-smooth-in-out",
+          "motion-safe:transition-[width,background-color] motion-safe:duration-base motion-safe:ease-smooth-in-out",
           toneFill[tone],
         )}
       />

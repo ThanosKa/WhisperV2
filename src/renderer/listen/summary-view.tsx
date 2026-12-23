@@ -114,7 +114,7 @@ export function SummaryView({
         )}
 
         {hasCompletedRecording && state.allFollowUps.length > 0 && (
-          <>
+          <div className="motion-safe:animate-reveal-fade">
             <h3 data-section="followups" className={HEADING}>
               Follow-Ups
             </h3>
@@ -131,7 +131,7 @@ export function SummaryView({
                 </Button>
               ))}
             </div>
-          </>
+          </div>
         )}
 
         <p className="mt-4 mb-1 text-center text-small text-muted-foreground">

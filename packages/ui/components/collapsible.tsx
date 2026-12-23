@@ -64,7 +64,7 @@ function CollapsibleChevron({
       <ChevronDown
         className={cn(
           icon,
-          "transition-[rotate,opacity] duration-fast ease-power3-out group-data-panel-open/collapsible:duration-slow",
+          "transition-[rotate,opacity] duration-fast ease-power3-out group-data-panel-open/collapsible:duration-base",
           "motion-safe:group-data-panel-open/collapsible:rotate-180 motion-safe:group-data-panel-open/collapsible:ease-smooth-in-out",
           "motion-reduce:group-data-panel-open/collapsible:opacity-0",
         )}
@@ -87,7 +87,7 @@ function CollapsibleContent({
     <CollapsiblePrimitive.Panel
       data-slot="collapsible-content"
       className={cn(
-        "h-(--collapsible-panel-height) overflow-hidden duration-fast ease-power3-out data-open:duration-slow",
+        "h-(--collapsible-panel-height) overflow-hidden duration-fast ease-power3-out data-open:duration-base",
         "motion-safe:transition-[height] motion-safe:data-open:ease-smooth-in-out motion-safe:data-ending-style:h-0 motion-safe:data-starting-style:h-0",
         "motion-reduce:transition-[opacity] motion-reduce:data-ending-style:opacity-0 motion-reduce:data-starting-style:opacity-0",
         className,

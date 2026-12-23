@@ -48,7 +48,7 @@ type AssistantMessageProps = {
 const COPIED_FOR_MS = 1500;
 
 const iconSwap = cn(
-  "opacity-0 transition-[opacity,scale,filter] duration-fast data-visible:opacity-100 data-visible:duration-slow",
+  "opacity-0 transition-[opacity,scale,filter] duration-fast data-visible:opacity-100 data-visible:duration-base",
   "motion-safe:scale-25 motion-safe:blur-xs motion-safe:data-visible:scale-100 motion-safe:data-visible:blur-none",
 );
 

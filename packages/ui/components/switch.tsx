@@ -30,7 +30,7 @@ function Switch({ className, ...props }: SwitchProps) {
         className={cn(
           thumbSurface,
           "data-checked:bg-primary-foreground",
-          "motion-safe:transition-[translate] motion-safe:duration-slow motion-safe:ease-smooth-in-out",
+          "motion-safe:transition-[translate] motion-safe:duration-fast motion-safe:ease-smooth-in-out",
           "data-checked:translate-x-3.5 rtl:data-checked:-translate-x-3.5",
           "motion-reduce:invisible",
         )}

@@ -25,7 +25,6 @@ export function QuestionMessage({
   return (
     <AssistantMessage
       from="user"
-      className={ENTER}
       copyText={() => messageCopyText({ text, sources: null })}
       footer={
         screenshot !== null && <ScreenshotIndicator screenshot={screenshot} />

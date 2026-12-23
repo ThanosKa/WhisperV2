@@ -43,7 +43,7 @@ export function ContextRing({ context }: { context: ContextShown }) {
             r={RADIUS}
             strokeDasharray={LENGTH}
             strokeDashoffset={LENGTH * (1 - context.percent / 100)}
-            className={`${context.nearFull ? "stroke-warning" : "stroke-muted-foreground"} transition-[stroke] forced-colors:stroke-current motion-safe:transition-[stroke,stroke-dashoffset] motion-safe:duration-slow motion-safe:ease-smooth-in-out`}
+            className={`${context.nearFull ? "stroke-warning" : "stroke-muted-foreground"} transition-[stroke] forced-colors:stroke-current motion-safe:transition-[stroke,stroke-dashoffset] motion-safe:duration-base motion-safe:ease-smooth-in-out`}
           />
         </svg>
       </TooltipTrigger>

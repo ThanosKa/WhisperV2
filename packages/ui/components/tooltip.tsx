@@ -55,8 +55,8 @@ function TooltipContent({
           data-slot="tooltip-content"
           className={cn(
             "w-fit max-w-[min(20rem,var(--available-width))] rounded-lg border border-transparent bg-popover px-2 py-1 text-small text-pretty text-popover-foreground shadow-popover",
-            "origin-(--transform-origin) transition-[opacity,scale] duration-base",
-            "data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-fast",
+            "origin-(--transform-origin) transition-[opacity,scale] duration-fast",
+            "data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-instant",
             "motion-safe:data-starting-style:scale-[0.97] motion-safe:data-ending-style:scale-[0.97]",
             "data-instant:duration-0",
             className,

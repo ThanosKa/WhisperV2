@@ -87,6 +87,8 @@ test("Ask and Listen stay on the screen, whole and clear of the header, wherever
           `${panel} covers the header (${panel} y=${y} height=${height}, header y=${bar.y} height=${bar.height})`,
         );
     }
+    const [ask, listen] = [await boundsOf("ask"), await boundsOf("listen")];
+    if (listen.x + listen.width > ask.x) found.push("listen covers ask");
     if ((await cutOff({ page: askWindow })) > 0) found.push("ask is cut off");
     if ((await cutOff({ page: listenWindow })) > 0)
       found.push("listen is cut off");

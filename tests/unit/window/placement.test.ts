@@ -71,6 +71,21 @@ describe("window placement", () => {
       });
     });
 
+    test.each([
+      { when: "a full Ask fits below", y: 700, side: "below" },
+      { when: "a full Ask does not fit below", y: 800, side: "above" },
+    ])("on a tall screen with more room above, $when", ({ y, side }) => {
+      const tall = { x: 0, y: 0, width: 1920, height: 1440 };
+      const low = { ...header, y };
+      const frames = panelFrames({
+        header: low,
+        screen: tall,
+        ask,
+        listen: null,
+      });
+      expect((frames.ask?.y ?? 0) > y ? "below" : "above").toBe(side);
+    });
+
     test("each height is held between that window's own limits", () => {
       const heightsAt = (height: number) => {
         const frames = panelFrames({
@@ -90,6 +105,12 @@ describe("window placement", () => {
       expect(panelFrames({ header, screen, ask: null, listen: full })).toEqual({
         listen: { x: 761, y: 101, width: 400, height: 900 },
       });
+    });
+
+    test("an open menu adds exactly its room to a short window", () => {
+      const short = { ...listen, height: 300, menuRoom: 100 };
+      const frames = panelFrames({ header, screen, ask: null, listen: short });
+      expect(frames.listen?.height).toBe(400);
     });
 
     test("a window with an open menu still stops at the screen edge", () => {

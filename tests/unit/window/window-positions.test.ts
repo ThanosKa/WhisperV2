@@ -517,6 +517,71 @@ describe("window positions, sizes, show order and animation timing", () => {
       });
     });
 
+    describe("macOS carries Ask and Listen along with the header", () => {
+      const carryPanels = ({ lateBy }: { lateBy: number | null }) => {
+        const header = win("header");
+        const setPosition = header.setPosition;
+        const carry = (by: number) => {
+          for (const panel of PANELS.map(win)) {
+            if (by === 0 || !panel.isVisible()) continue;
+            const { y } = panel.getBounds();
+            panel.setBounds({ y: y + by });
+            panel.emit("moved");
+          }
+        };
+        header.setPosition = (x, y) => {
+          const by = y - header.getBounds().y;
+          setPosition(x, y);
+          header.emit("moved");
+          if (lateBy === null) carry(by);
+          else setTimeout(() => carry(by), lateBy);
+        };
+      };
+
+      test.each([
+        { when: "in the same step", lateBy: null },
+        { when: "a moment later", lateBy: 20 },
+      ])("$when, and they still end beside it", ({ lateBy }) => {
+        showBoth();
+        windowManager.fitPanelHeight({
+          panel: "ask",
+          height: TALLEST.ask,
+          menuRoom: 0,
+        });
+        carryPanels({ lateBy });
+        const wrong: unknown[] = [];
+        for (const y of [271, 461, 556, 651, 793, 1033, 34]) {
+          windowManager.dragHeaderTo({ x: 780, y });
+          vi.advanceTimersByTime(400);
+          const header = win("header").getBounds();
+          for (const panel of PANELS) {
+            const { top, bottom } = placed(panel);
+            const gap = Math.max(
+              top - header.y - header.height,
+              header.y - bottom,
+            );
+            if (gap !== 8) wrong.push({ panel, top, bottom, header: header.y });
+          }
+        }
+        expect(wrong).toEqual([]);
+      });
+    });
+
+    test("a panel opened again after signing out forgets the old height", () => {
+      windowManager.fitPanelHeight({
+        panel: "listen",
+        height: TALLEST.listen,
+        menuRoom: 0,
+      });
+      windowManager.setHeaderKind("auth");
+      const before = created.length;
+      windowManager.setHeaderKind("main");
+      const listen = created.slice(before).find((w) => nameOf(w) === "listen");
+      windowManager.windows.setVisibility({ window: "listen", visible: true });
+      vi.advanceTimersByTime(400);
+      expect(listen?.getBounds().height).toBe(250);
+    });
+
     test("a panel measured while hidden opens on the screen", () => {
       putHeaderAt(450);
       windowManager.fitPanelHeight({ panel: "ask", height: 650, menuRoom: 0 });
@@ -625,6 +690,23 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect({ hidden, shown: state() }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
     expect(headerEvents()).toMatchSnapshot();
+  });
+
+  test("Ask and Listen stay side by side when macOS hides and shows the app and Listen grew meanwhile", () => {
+    showBoth();
+    const panels = [win("listen"), win("ask")];
+    for (const panel of panels) panel.hide();
+    windowManager.fitPanelHeight({ panel: "listen", height: 420, menuRoom: 0 });
+    for (const panel of panels) {
+      panel.showInactive();
+      panel.emit("show");
+    }
+
+    const listen = win("listen").getBounds();
+    expect(listen.height).toBe(420);
+    expect(listen.x + listen.width).toBeLessThanOrEqual(
+      win("ask").getBounds().x,
+    );
   });
 
   test("Show brings Ask and Listen back side by side, whatever changed while they were hidden", () => {

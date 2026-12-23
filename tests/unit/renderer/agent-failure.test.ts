@@ -4,6 +4,7 @@ import {
   FAILURE_ACTION_LABELS,
   askFailureNotice,
   listenFailureNotice,
+  modelsFailureText,
 } from "@/renderer/shared/agent-failure";
 import { listenNotice } from "@/renderer/listen/listen-state";
 
@@ -142,5 +143,25 @@ describe("the Listen window's notice", () => {
       listenFailureNotice("network"),
     );
     expect(listenNotice({ stopped: null, failure: null })).toBeNull();
+  });
+});
+
+describe("the models that did not load", () => {
+  test("in Listen, never talks about a question, since none was sent", () => {
+    const inListen = (code: AgentFailureCode) =>
+      modelsFailureText({ use: "listen", code });
+
+    expect(inListen("network")).toBe("Whisper could not reach the server.");
+    expect(inListen("upstream")).toBe("Whisper could not load the AI models.");
+    expect(inListen("signed_out")).toBe("Sign in to use Whisper.");
+    for (const code of ALL_CODES)
+      expect(inListen(code)).not.toMatch(/question|answer|chat/i);
+  });
+
+  test("in Ask, says what a failed answer says", () => {
+    for (const code of ALL_CODES)
+      expect(modelsFailureText({ use: "ask", code })).toBe(
+        askFailureNotice(code).text,
+      );
   });
 });

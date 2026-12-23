@@ -80,6 +80,7 @@ const expectedShape = {
     "setUseScreenCapture",
     "interruptStream",
     "newChat",
+    "useModel",
   ],
   shortcuts: ["toggleAllWindowsVisibility"],
 };

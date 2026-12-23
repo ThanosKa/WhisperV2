@@ -111,6 +111,10 @@ const invoke = {
   "ask:close": { payload: none, result: result<{ success: true }>() },
   "ask:interrupt-stream": { payload: none, result: result<void>() },
   "ask:new-chat": { payload: none, result: result<void>() },
+  "ask:use-model": {
+    payload: AiChoiceSchema.pick({ model: true }),
+    result: result<{ startedNewChat: boolean }>(),
+  },
   "settings:get-ai": { payload: none, result: result<AiSettingsResult>() },
   "settings:set-ai": {
     payload: z.object({ ask: AiChoiceSchema, listen: AiChoiceSchema }),

@@ -1,6 +1,7 @@
 import { serialize } from "node:v8";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { DefaultPresetId } from "@/main/presets/default-presets";
+import type { AiModelId } from "@/shared/agent-contract";
 import { answer, errorEvent, textEvent } from "@/tests/support/agent-events";
 import { SCREENSHOT, createAskSetup, lastQuestion } from "./ask-setup";
 
@@ -428,6 +429,60 @@ describe("closing Ask", () => {
     ask.askService.newChat();
     ask.askService.closeIfEmpty();
     expect(ask.windows.isVisible({ window: "ask" })).toBe(false);
+  });
+});
+
+describe("the model of an Ask chat", () => {
+  const typed = (userPrompt: string) =>
+    ask.askService.askFromAskWindow({ userPrompt, useScreenCapture: false });
+  const chooseForAsk = (model: AiModelId) =>
+    ask.aiSettings.set({
+      ask: { model, effort: "medium" },
+      listen: { model: "claude-haiku-5-5", effort: "medium" },
+    });
+
+  test("choosing another one ends the chat, and the next question starts a chat with it", async () => {
+    await typed("One");
+    await chooseForAsk("claude-sonnet-5-6");
+
+    expect(ask.askService.useModel({ model: "claude-sonnet-5-6" })).toEqual({
+      startedNewChat: true,
+    });
+    expect(ask.lastState()).toMatchObject({ chat: null, thread: [] });
+
+    await typed("Two");
+    expect(ask.lastSent().model).toBe("claude-sonnet-5-6");
+    expect(ask.lastSent().messages).toHaveLength(1);
+    expect(ask.savedSessions()).toHaveLength(2);
+  });
+
+  test("choosing another one stops the answer still on its way", async () => {
+    ask.server.answerAgentWith({ chunks: [textEvent("Half")], end: "hold" });
+    const asked = typed("One");
+    await vi.waitFor(() => expect(ask.answerText()).toBe("Half"));
+
+    ask.askService.useModel({ model: "claude-sonnet-5-6" });
+
+    await expect(asked).resolves.toEqual({ success: true });
+    expect(ask.lastState()).toMatchObject({ chat: null, thread: [] });
+  });
+
+  test("the saved model changing on its own leaves the chat, with its model", async () => {
+    await typed("One");
+    const { chat } = ask.lastState();
+
+    await chooseForAsk("claude-sonnet-5-6");
+    await typed("Two");
+
+    expect(ask.lastSent().model).toBe(chat?.ai.model);
+    expect(ask.lastState().thread).toHaveLength(2);
+  });
+
+  test("with no chat open, choosing one shows nothing new", () => {
+    expect(ask.askService.useModel({ model: "claude-haiku-5-5" })).toEqual({
+      startedNewChat: false,
+    });
+    expect(ask.states()).toEqual([]);
   });
 });
 

@@ -5,6 +5,7 @@ import { PromptComposer } from "@whisper/ui/components/prompt-composer";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { cn } from "@whisper/ui/lib/cn";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
+import type { AiModelId } from "@/shared/agent-contract";
 import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -153,6 +154,15 @@ export function AskWindow() {
   const newChat = () => {
     window.api.ask.newChat().catch(() => undefined);
     focusInput();
+  };
+
+  const answerWithModel = (model: AiModelId) => {
+    window.api.ask
+      .useModel({ model })
+      .then(({ startedNewChat }) => {
+        if (startedNewChat) focusInput();
+      })
+      .catch(() => undefined);
   };
 
   const toggleScreenCapture = () => {
@@ -379,11 +389,8 @@ export function AskWindow() {
                 <AiChoiceMenu
                   picker={picker}
                   use="ask"
-                  chat={
-                    state.chat
-                      ? { ai: state.chat.ai, startNew: newChat }
-                      : undefined
-                  }
+                  chatChoice={state.chat?.ai}
+                  onModelSaved={answerWithModel}
                   onOpenChange={onMenuOpenChange}
                 />
                 <Button

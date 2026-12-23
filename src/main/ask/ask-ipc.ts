@@ -16,6 +16,7 @@ export function registerAskIpc({
     | "close"
     | "interruptStream"
     | "newChat"
+    | "useModel"
   >;
 }) {
   return registerHandlers({
@@ -35,5 +36,6 @@ export function registerAskIpc({
     "ask:close": () => ask.close(),
     "ask:interrupt-stream": () => ask.interruptStream(),
     "ask:new-chat": () => ask.newChat(),
+    "ask:use-model": (choice) => ask.useModel(choice),
   } satisfies Partial<IpcHandlers>);
 }

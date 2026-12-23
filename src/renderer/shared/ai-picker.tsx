@@ -13,7 +13,7 @@ import {
 } from "@whisper/ui/components/dropdown-menu";
 import { AlertTriangle, ChevronDown, Lock, RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
-import { askFailureNotice } from "@/renderer/shared/agent-failure";
+import { modelsFailureText } from "@/renderer/shared/agent-failure";
 import { openPricing } from "@/renderer/shared/external-links";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
@@ -103,32 +103,29 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
   return { state, choose, retry };
 }
 
-export type RunningChat = {
-  ai: AiChoice;
-  startNew: () => void;
-};
-
 export function AiChoiceMenu({
   picker,
   use,
-  chat,
+  chatChoice,
+  onModelSaved,
   onOpenChange,
 }: {
   picker: AiPicker;
   use: AiUse;
-  chat?: RunningChat | undefined;
+  chatChoice?: AiChoice | undefined;
+  onModelSaved?: (model: AiModelId) => void;
   onOpenChange: (menu: { open: boolean; roomBelow: number }) => void;
 }) {
   const { state, choose, retry } = picker;
   const trigger = useRef<HTMLButtonElement>(null);
   const [placement, setPlacement] = useState(CLOSED_MENU);
-  const choice = shownChoice({ state, use, chatChoice: chat?.ai });
+  const choice = shownChoice({ state, use, chatChoice });
   if (choice === undefined && state.kind === "failed")
     return (
       <Button
         variant="ghost"
         size="sm"
-        title={`${askFailureNotice(state.code).text} Click to try again.`}
+        title={`${modelsFailureText({ use, code: state.code })} Click to try again.`}
         className="min-w-0 gap-1.5 font-sans text-muted-foreground"
         onClick={retry}
       >
@@ -139,9 +136,8 @@ export function AiChoiceMenu({
   if (choice === undefined) return null;
 
   const pickModel = async (model: AiModelId) => {
-    const accepted = await choose({ model });
-    if (accepted && chat !== undefined && chat.ai.model !== model)
-      chat.startNew();
+    const saved = await choose({ model });
+    if (saved) onModelSaved?.(model);
   };
 
   const placeMenu = (open: boolean) => {
@@ -186,7 +182,7 @@ export function AiChoiceMenu({
       >
         {state.kind === "failed" && (
           <p className="m-0 px-2 py-1.5 text-caption text-muted-foreground">
-            {askFailureNotice(state.code).text}
+            {modelsFailureText({ use, code: state.code })}
           </p>
         )}
         {state.kind === "loaded" && (
@@ -228,7 +224,7 @@ export function AiChoiceMenu({
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-            {chat !== undefined && (
+            {chatChoice !== undefined && (
               <p className="m-0 px-2 pt-1 pb-1.5 text-caption text-muted-foreground">
                 Choosing another model starts a new chat. Effort can change at
                 any time.

@@ -40,6 +40,7 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["ask:close", undefined],
   ["ask:interrupt-stream", undefined],
   ["ask:new-chat", undefined],
+  ["ask:use-model", { model: "claude-sonnet-5-6" }],
   ["audio:send-mic-audio", { data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
   [
     "audio:send-system-audio",

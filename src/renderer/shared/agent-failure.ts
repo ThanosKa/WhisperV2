@@ -1,5 +1,6 @@
 import type { AgentFailureCode } from "@/shared/agent-contract";
 import type { TranscriptionStop } from "@/shared/ipc-channels";
+import type { AiUse } from "./ai-picker-state";
 
 export type FailureAction = "buy_credits" | "upgrade" | "new_chat" | "sign_in";
 
@@ -54,6 +55,31 @@ const ASK_NOTICES = {
 
 export const askFailureNotice = (code: AgentFailureCode): FailureNotice =>
   ASK_NOTICES[code];
+
+const MODELS_NOT_LOADED = "Whisper could not load the AI models.";
+
+const LISTEN_MODELS_FAILURES = {
+  out_of_credits: ASK_NOTICES.out_of_credits.text,
+  model_not_allowed: ASK_NOTICES.model_not_allowed.text,
+  signed_out: ASK_NOTICES.signed_out.text,
+  network: "Whisper could not reach the server.",
+  refusal: MODELS_NOT_LOADED,
+  loop_cap: MODELS_NOT_LOADED,
+  context_full: MODELS_NOT_LOADED,
+  upstream: MODELS_NOT_LOADED,
+  rejected: MODELS_NOT_LOADED,
+  bad_response: MODELS_NOT_LOADED,
+  cut_off: MODELS_NOT_LOADED,
+} as const satisfies Record<AgentFailureCode, string>;
+
+export const modelsFailureText = ({
+  use,
+  code,
+}: {
+  use: AiUse;
+  code: AgentFailureCode;
+}): string =>
+  use === "ask" ? ASK_NOTICES[code].text : LISTEN_MODELS_FAILURES[code];
 
 const INSIGHTS_RETRY: FailureNotice = {
   text: "Live insights could not update. Whisper tries again as the call goes on.",

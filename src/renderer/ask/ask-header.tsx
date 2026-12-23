@@ -27,10 +27,10 @@ export function AskHeader({
         besideChats ? "ps-4" : "ps-11",
       )}
     >
-      <span className="flex shrink-0 items-center gap-1.5 text-small font-medium whitespace-nowrap">
+      <h1 className="m-0 flex shrink-0 items-center gap-1.5 text-small font-medium whitespace-nowrap">
         <Sparkles aria-hidden className="size-4 text-accent-text" />
         Ask
-      </span>
+      </h1>
       <span className="min-w-0 flex-1" />
       <div className="flex shrink-0 items-center gap-0.5">
         {hasChat && !besideChats && <NewChatButton onClick={onNewChat} />}

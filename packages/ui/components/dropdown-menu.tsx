@@ -74,6 +74,7 @@ function DropdownMenuPopup({
       <ScrollArea
         data-slot="dropdown-menu-scroll-area"
         focusable={false}
+        viewportRender={<div tabIndex={undefined} />}
         className="rounded-none"
         viewportClassName="overscroll-contain scroll-py-1 [&>[data-slot=scroll-area-content]]:min-w-0!"
       >

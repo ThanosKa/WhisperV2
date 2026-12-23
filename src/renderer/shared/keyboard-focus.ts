@@ -21,5 +21,4 @@ export function followKeyboardFocus(): void {
   );
   window.addEventListener("pointerdown", hideRing, { capture: true });
   window.addEventListener("blur", hideRing);
-  window.addEventListener("focus", hideRing);
 }

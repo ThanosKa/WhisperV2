@@ -289,7 +289,7 @@ describe("the React windows", () => {
   test.each(reactEntries())(
     "%s is dark: its <html> carries the .dark class",
     (entry) => {
-      expect(read(entry)).toMatch(/<html class="dark">/);
+      expect(read(entry)).toMatch(/<html( lang="en")? class="dark">/);
     },
   );
 

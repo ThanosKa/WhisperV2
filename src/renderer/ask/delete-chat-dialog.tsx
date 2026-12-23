@@ -43,6 +43,7 @@ export function DeleteChatDialog({
     >
       <DialogContent
         role="alertdialog"
+        aria-modal="true"
         container={container}
         showCloseButton={false}
         initialFocus={cancel}

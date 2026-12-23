@@ -50,19 +50,27 @@ const OPTIONS = "data-chat-options";
 export function AskSidebar({
   openChatId,
   dialogContainer,
+  menuContainer,
   onNewChat,
   onChatOpened,
+  onDeleteDialogChange,
 }: {
   openChatId: AskChatId | undefined;
   dialogContainer: RefObject<HTMLElement | null>;
+  menuContainer: RefObject<HTMLElement | null>;
   onNewChat: () => void;
   onChatOpened: () => void;
+  onDeleteDialogChange: (open: boolean) => void;
 }) {
   const [loaded, setLoaded] = useState<LoadedChats | null>(null);
   const [query, setQuery] = useState("");
   const [focusedId, setFocusedId] = useState<AskChatId | null>(null);
   const [renamingId, setRenamingId] = useState<AskChatId | null>(null);
   const [deletion, setDeletion] = useState<Deletion | null>(null);
+  const showDeletion = (next: Deletion) => {
+    setDeletion(next);
+    onDeleteDialogChange(next.open);
+  };
   const [problem, setProblem] = useState<string | null>(null);
   const [menu] = useState(() => createDropdownMenuHandle<AskChatSummary>());
 
@@ -168,7 +176,7 @@ export function AskSidebar({
 
   const askToDelete = (chat: AskChatSummary) => {
     focusAfterDialog.current = () => elementOf({ id: chat.id, part: OPTIONS });
-    setDeletion({ chat, open: true });
+    showDeletion({ chat, open: true });
   };
 
   const deleteChat = async (chat: AskChatSummary): Promise<string | null> => {
@@ -189,7 +197,7 @@ export function AskSidebar({
           chats: current.chats.filter(({ id }) => id !== chat.id),
         },
     );
-    setDeletion({ chat, open: false });
+    showDeletion({ chat, open: false });
     return null;
   };
 
@@ -221,10 +229,10 @@ export function AskSidebar({
   };
 
   return (
-    <aside
+    <nav
       id={SIDEBAR_ID}
       aria-label="Past chats"
-      className="relative w-56 shrink-0 border-0 border-e border-solid border-border"
+      className="relative w-56 shrink-0 border-0 border-e border-solid border-border max-sm:absolute max-sm:inset-y-0 max-sm:start-0 max-sm:z-10 max-sm:rounded-s-2xl max-sm:bg-popover"
     >
       <div className="absolute inset-0 flex flex-col">
         <div className="box-border flex h-12 shrink-0 items-center justify-end pe-2">
@@ -320,6 +328,7 @@ export function AskSidebar({
         {({ payload: chat }) => (
           <DropdownMenuContent
             align="start"
+            container={menuContainer}
             finalFocus={() => !menuPick.current}
             className="min-w-36 font-sans"
           >
@@ -358,10 +367,10 @@ export function AskSidebar({
           container={dialogContainer}
           focusAfter={() => focusAfterDialog.current()}
           onDelete={() => deleteChat(deletion.chat)}
-          onClose={() => setDeletion({ ...deletion, open: false })}
+          onClose={() => showDeletion({ ...deletion, open: false })}
         />
       )}
-    </aside>
+    </nav>
   );
 }
 

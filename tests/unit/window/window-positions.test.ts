@@ -626,4 +626,22 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect(takeTimeline()).toMatchSnapshot();
     expect(headerEvents()).toMatchSnapshot();
   });
+
+  test("Show brings Ask and Listen back side by side, whatever changed while they were hidden", () => {
+    showBoth();
+    windowManager.windows.toggleAllVisibility({ visible: false });
+    windowManager.fitPanelHeight({ panel: "listen", height: 420, menuRoom: 0 });
+    useDisplays([SHORT_LAPTOP]);
+    emitDisplayEvent("display-metrics-changed");
+    windowManager.windows.toggleAllVisibility({ visible: true });
+
+    const listen = win("listen").getBounds();
+    const ask = win("ask").getBounds();
+    const { workArea } = SHORT_LAPTOP;
+    expect(listen.x + listen.width).toBeLessThanOrEqual(ask.x);
+    for (const { y, height } of [listen, ask]) {
+      expect(y).toBeGreaterThanOrEqual(workArea.y);
+      expect(y + height).toBeLessThanOrEqual(workArea.y + workArea.height);
+    }
+  });
 });

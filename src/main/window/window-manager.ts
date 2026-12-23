@@ -707,6 +707,16 @@ function toggleAllVisibility({ visible }: { visible: boolean }) {
   const header = registry.get("header");
   if (!header || header.isVisible() === visible) return;
   if (visible) {
+    const { listen, ask } = shownPanels();
+    placePanels({
+      frames: panelTargets({
+        shown: {
+          listen: listen || shownBeforeHide.includes("listen"),
+          ask: ask || shownBeforeHide.includes("ask"),
+        },
+      }),
+      animate: false,
+    });
     for (const name of shownBeforeHide) {
       const win = registry.get(name);
       if (!win) continue;

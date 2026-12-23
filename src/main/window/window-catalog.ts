@@ -51,10 +51,6 @@ export const WINDOW_CATALOG: Record<WindowName, WindowSpec> = {
       ...FEATURE,
       width: 400,
       height: PANEL_HEIGHT.listen.min,
-      minWidth: 400,
-      maxWidth: 400,
-      minHeight: PANEL_HEIGHT.listen.min,
-      resizable: true,
     },
   },
   ask: {

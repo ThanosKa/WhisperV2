@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@whisper/ui/components/dropdown-menu";
 import { AlertTriangle, ChevronDown, Lock, RotateCw } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffectEvent, useRef, useState } from "react";
 import { modelsFailureText } from "@/renderer/shared/agent-failure";
 import { openPricing } from "@/renderer/shared/external-links";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -97,27 +97,18 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
   return { state, choose, retry };
 }
 
-export function AiChoiceMenu({
-  picker,
-  use,
-  chatChoice,
-  onModelSaved,
-  makeRoom,
-  onOpenChange,
-}: {
+type MenuProps = {
   picker: AiPicker;
   use: AiUse;
   chatChoice?: AiChoice | undefined;
   onModelSaved?: (model: AiModelId) => void;
   makeRoom: (room: { menuRoom: number }) => Promise<PanelFit>;
   onOpenChange?: (open: boolean) => void;
-}) {
-  const { state, choose, retry } = picker;
-  const trigger = useRef<HTMLButtonElement>(null);
-  const wantsOpen = useRef(false);
-  const [open, setOpen] = useState(false);
-  const [placement, setPlacement] = useState(CLOSED_MENU);
-  const [effortOpen, setEffortOpen] = useState(false);
+};
+
+export function AiChoiceMenu(menu: MenuProps) {
+  const { picker, use, chatChoice } = menu;
+  const { state, retry } = picker;
   const choice = shownChoice({ state, use, chatChoice });
   if (choice === undefined && state.kind === "failed")
     return (
@@ -133,6 +124,24 @@ export function AiChoiceMenu({
       </Button>
     );
   if (choice === undefined) return null;
+  return <ChoiceMenu {...menu} choice={choice} />;
+}
+
+function ChoiceMenu({
+  picker,
+  use,
+  choice,
+  chatChoice,
+  onModelSaved,
+  makeRoom,
+  onOpenChange,
+}: MenuProps & { choice: AiChoice }) {
+  const { state, choose } = picker;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const wantsOpen = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState(CLOSED_MENU);
+  const [effortOpen, setEffortOpen] = useState(false);
 
   const pickModel = async (model: AiModelId) => {
     const saved = await choose({ model });
@@ -168,6 +177,11 @@ export function AiChoiceMenu({
     show(false);
     makeRoom({ menuRoom: 0 }).catch(() => undefined);
   };
+
+  const closeWithTheMenu = useEffectEvent(() => {
+    if (wantsOpen.current) toggleMenu(false);
+  });
+  useMountEffect(() => () => closeWithTheMenu());
 
   return (
     <DropdownMenu open={open} onOpenChange={toggleMenu}>

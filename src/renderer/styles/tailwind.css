@@ -72,6 +72,9 @@
 @theme inline reference {
   /* Colors: `border-white-a15` */
   --color-white-a15: var(--white-a15);
+  --color-toggle-on: var(--toggle-on);
+  --color-toggle-on-hover: var(--toggle-on-hover);
+  --color-toggle-on-foreground: var(--toggle-on-foreground);
 
   /* Radii: `rounded-window` */
   --radius-window: var(--radius-window);

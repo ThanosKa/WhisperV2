@@ -387,14 +387,17 @@ export function AskWindow() {
                   onOpenChange={onMenuOpenChange}
                 />
                 <Button
-                  variant={useScreenCapture ? "primary" : "ghost"}
+                  variant="ghost"
                   size="sm"
                   aria-pressed={useScreenCapture}
-                  className="font-sans not-aria-pressed:text-muted-foreground"
+                  className="font-sans not-aria-pressed:text-muted-foreground aria-pressed:bg-toggle-on aria-pressed:text-toggle-on-foreground aria-pressed:hover:not-data-disabled:bg-toggle-on-hover"
                   onClick={toggleScreenCapture}
                 >
                   {useScreenCapture ? (
-                    <Monitor data-icon="inline-start" />
+                    <Monitor
+                      data-icon="inline-start"
+                      className="text-current"
+                    />
                   ) : (
                     <MonitorOff data-icon="inline-start" />
                   )}

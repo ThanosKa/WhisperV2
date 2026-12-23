@@ -512,10 +512,6 @@ describe("rounds whose answers arrive out of order", () => {
       reply,
       summary: ["Asks about price"],
     });
-    expect(insights.latest()).toMatchObject({
-      reply,
-      summary: ["Asks about price"],
-    });
     const saved = repositories.conversations.of(sessionId).insights();
     expect(saved.map((round) => round.analysis_round)).toEqual(
       expect.arrayContaining([1, 2]),

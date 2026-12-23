@@ -258,8 +258,8 @@ export function ListenWindow() {
   });
   useIpcEvent({
     channel: "listen:sync-conversation-history",
-    listener: (history) =>
-      dispatchSummary({ kind: "history-synced", length: history.length }),
+    listener: ({ lines }) =>
+      dispatchSummary({ kind: "history-synced", length: lines }),
   });
 
   const askAbout = ({ text }: { text: string }) => {

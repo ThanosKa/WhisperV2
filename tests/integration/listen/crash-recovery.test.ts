@@ -327,7 +327,7 @@ describe("resume", () => {
         method: "send",
         window: "listen",
         channel: "listen:sync-conversation-history",
-        args: [[me, them]],
+        args: [{ lines: 2 }],
       },
       {
         method: "send",
@@ -406,10 +406,10 @@ describe("resume", () => {
         "me: Before the crash we discussed hiring",
         "them: And the new office",
       ],
-      analysisData: {
-        previousResult: { summary: ["Latest"], actions: ["❓ Who hires?"] },
-      },
     });
+    expect(
+      sentTo({ window: "listen", channel: "listen:insights" }).at(-1),
+    ).toMatchObject({ summary: ["Latest"], actions: ["❓ Who hires?"] });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
     expect(w.listenService.isListening()).toBe(true);
     await vi.waitFor(() =>

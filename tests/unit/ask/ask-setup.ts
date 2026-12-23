@@ -61,12 +61,6 @@ export function createAskSetup() {
     getCurrentSessionData: () => ({
       sessionId: listen.sessionId,
       conversationHistory: listen.history,
-      totalTexts: listen.history.length,
-      analysisData: {
-        previousResult: null,
-        history: [],
-        conversationLength: listen.history.length,
-      },
     }),
   };
   const screen: {

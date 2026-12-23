@@ -29,6 +29,7 @@ import type {
 import { productionSttTiming } from "./stt/stt-timing";
 import type { InsightsService } from "./summary/insights-service";
 import { createSessionSummary } from "./summary/session-summary";
+import { createTranscript } from "./transcript";
 
 export type { StrandedSession } from "./listen-session";
 
@@ -67,7 +68,6 @@ const log = logger.child({ module: "ListenService" });
 const LEASE_ATTEMPTS = 10;
 const BETWEEN_LEASE_ATTEMPTS_MS = 300;
 const QUIT_BUDGET_MS = productionSttTiming.finishTimeoutMs;
-const SHORTEST_KEPT_LINE = 3;
 const SYNC_HISTORY_AFTER_MS = 100;
 const RECALC_HEIGHT_AFTER_MS = 200;
 const UNTITLED = "Untitled Session";
@@ -119,6 +119,7 @@ export function createListenService({
     presets,
     repositories,
   });
+  const transcript = createTranscript();
   const summarizing = new Set<SessionId>();
   const unsettled = new Set<Promise<void>>();
 
@@ -166,11 +167,11 @@ export function createListenService({
   }
 
   function keepLine({ stream, text }: { stream: AudioStream; text: string }) {
-    const line = text.trim();
     const sessionId = openSessionId();
-    if (line.length < SHORTEST_KEPT_LINE) {
+    const line = transcript.hear({ stream, text });
+    if (line === null) {
       log.info(
-        { sessionId, stream, chars: line.length },
+        { sessionId, stream, chars: text.trim().length },
         "Line too short to keep",
       );
       return;
@@ -182,15 +183,14 @@ export function createListenService({
         repositories.session.touch(sessionId);
         repositories.conversations.record.transcript({
           sessionId,
-          stream,
-          text: line,
+          ...line,
         });
-        log.info({ sessionId, stream, chars: line.length }, "Line saved");
+        log.info({ sessionId, stream, chars: line.text.length }, "Line saved");
       } catch (err) {
         log.error({ err, sessionId, stream }, "Line not saved");
       }
     }
-    void insights.hear({ stream, text: line });
+    void insights.hear(line);
   }
 
   function hear(event: TranscriptEvent): void {
@@ -279,6 +279,7 @@ export function createListenService({
         return { kind: "openFailed" };
       }
       endOtherListens({ userId, keep: sessionId });
+      transcript.clear();
       insights.start({ sessionId });
       log.info({ sessionId }, "Listen session open");
       return { kind: "sessionOpened", sessionId };
@@ -293,9 +294,10 @@ export function createListenService({
     transcripts,
     insights: rounds,
   }: StrandedSession): void {
+    transcript.restore({ saved: transcripts });
     insights.resume({
       sessionId: row.id,
-      transcripts,
+      savedLines: transcripts.length,
       latest: rounds.at(-1)?.payload ?? null,
     });
     const said = transcripts.map(({ speaker, text }) => ({ speaker, text }));
@@ -320,7 +322,7 @@ export function createListenService({
       windows.send({
         window: "listen",
         channel: "listen:sync-conversation-history",
-        args: [said],
+        args: [{ lines: said.length }],
       });
     }
     log.info(
@@ -458,7 +460,7 @@ export function createListenService({
             windows.send({
               window: "listen",
               channel: "listen:sync-conversation-history",
-              args: [insights.lines()],
+              args: [{ lines: transcript.lines().length }],
             }),
           SYNC_HISTORY_AFTER_MS,
         );
@@ -495,6 +497,7 @@ export function createListenService({
         });
         return null;
       case "resetConversation":
+        transcript.clear();
         insights.clear();
         return null;
       default: {
@@ -681,15 +684,9 @@ export function createListenService({
     },
 
     getCurrentSessionData() {
-      const lines = insights.lines();
       return {
         sessionId: openSessionId(),
-        conversationHistory: lines,
-        totalTexts: lines.length,
-        analysisData: {
-          previousResult: insights.latest(),
-          conversationLength: lines.length,
-        },
+        conversationHistory: transcript.lines(),
       };
     },
   };

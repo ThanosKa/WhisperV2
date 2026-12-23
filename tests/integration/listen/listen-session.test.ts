@@ -857,10 +857,9 @@ describe("Live insights", () => {
       },
     });
     expect(w.repositories.conversations.of(sessionId).summary()).toBeNull();
-    expect(w.listenService.getCurrentSessionData()).toMatchObject({
-      totalTexts: 3,
-      analysisData: { conversationLength: 3 },
-    });
+    expect(
+      w.listenService.getCurrentSessionData().conversationHistory,
+    ).toHaveLength(3);
   });
 
   test("when the meeting summary cannot be made at Done, the latest analysis round is saved in its place before the session ends", async () => {

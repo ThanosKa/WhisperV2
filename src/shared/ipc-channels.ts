@@ -277,17 +277,7 @@ const event = {
     ]),
   },
   "listen:sync-conversation-history": {
-    args: z.tuple([
-      z.union([
-        z.array(z.string()),
-        z.array(
-          z.object({
-            speaker: z.string().nullable(),
-            text: z.string().nullable(),
-          }),
-        ),
-      ]),
-    ]),
+    args: z.tuple([z.object({ lines: z.number() })]),
   },
   "listen:stt-update": {
     args: z.tuple([

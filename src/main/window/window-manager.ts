@@ -219,10 +219,10 @@ function featureWindow({
     options: WINDOW_CATALOG[name].parent === "header" ? { parent: header } : {},
   });
   if (isPanel(name)) {
-    win.on("moved", () => {
-      if (!motion.headingTo({ win })) followHeader({ animate: false });
-    });
-    win.on("show", () => followHeader({ animate: false }));
+    const putBack = () => followHeader({ animate: false });
+    win.on("moved", putBack);
+    win.on("resize", putBack);
+    win.on("show", putBack);
   }
   if (name === "ask") {
     win.on("blur", () => {
@@ -304,8 +304,8 @@ function showPanel({ panel, win }: { panel: Panel; win: BrowserWindow }) {
   });
   if (!target) return;
   placePanels({ frames: { [panel]: target }, animate: false });
-  fadeIn({ win, present: () => win.show() });
   placePanels({ frames: others, animate: true });
+  fadeIn({ win, present: () => win.show() });
   tellHeaderShown({ window: panel, shown: true });
 }
 

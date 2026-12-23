@@ -1,4 +1,4 @@
-import { Monitor } from "lucide-react";
+import { Monitor, MonitorOff } from "lucide-react";
 import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
 import { Button } from "@whisper/ui/components/button";
 import { PromptComposer } from "@whisper/ui/components/prompt-composer";
@@ -387,13 +387,17 @@ export function AskWindow() {
                   onOpenChange={onMenuOpenChange}
                 />
                 <Button
-                  variant="ghost"
+                  variant={useScreenCapture ? "primary" : "ghost"}
                   size="sm"
                   aria-pressed={useScreenCapture}
-                  className="font-sans text-muted-foreground aria-pressed:bg-primary/15 aria-pressed:text-foreground aria-pressed:hover:bg-primary/25 aria-pressed:[&_svg]:text-primary"
+                  className="font-sans not-aria-pressed:text-muted-foreground"
                   onClick={toggleScreenCapture}
                 >
-                  <Monitor data-icon="inline-start" />
+                  {useScreenCapture ? (
+                    <Monitor data-icon="inline-start" />
+                  ) : (
+                    <MonitorOff data-icon="inline-start" />
+                  )}
                   Use Screen
                 </Button>
                 {state.chat !== null && (

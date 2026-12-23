@@ -186,7 +186,11 @@ export function AppSidebar({ onSearch }: { onSearch: () => void }) {
               className="h-10 gap-2.5 px-1.5 text-sidebar-foreground group-data-[collapsible=icon]/sidebar:px-1"
               onClick={goTo(userHref)}
             >
-              <Avatar size="sm" aria-hidden>
+              <Avatar
+                size="sm"
+                aria-hidden
+                className="bg-secondary shadow-control"
+              >
                 <AvatarFallback>
                   {user.name.trim().charAt(0).toUpperCase()}
                 </AvatarFallback>

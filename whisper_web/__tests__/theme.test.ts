@@ -42,6 +42,7 @@ describe("dashboard theme on Kosmos", () => {
     expect([...declaredNames(theme)].sort()).toEqual([
       "--color-code",
       "--color-code-foreground",
+      "--color-radio-outline",
       "--default-ring-color",
     ]);
     const unknown = [...theme.matchAll(/var\((--[\w-]+)\)/g)]

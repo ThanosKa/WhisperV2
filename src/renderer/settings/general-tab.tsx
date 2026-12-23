@@ -5,7 +5,7 @@ import { Separator } from "@whisper/ui/components/separator";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
 import { useId } from "react";
 import type { DisplayList } from "@/shared/ipc-types";
-import { keyCaps, type KeybindAction } from "@/shared/keybinds";
+import { keyCaps, modifierCap, type KeybindAction } from "@/shared/keybinds";
 import { ErrorReportsSwitch } from "./error-reports-switch";
 import { SettingRow, SwitchRow } from "./setting-row";
 import { StealthIcon } from "./stealth-icon";
@@ -51,7 +51,11 @@ export function GeneralTab({
       <TransparencySlider />
       <SettingRow title="Move windows">
         {({ titleId }) => (
-          <fieldset aria-labelledby={titleId} className="flex shrink-0 gap-1">
+          <fieldset
+            aria-labelledby={titleId}
+            className="flex shrink-0 items-center gap-1"
+          >
+            <Kbd>{modifierCap({ isMac })}</Kbd>
             {MOVES.map(({ name, direction, Icon }) => (
               <Button
                 key={direction}

@@ -6,25 +6,10 @@ import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { cn } from "@whisper/ui/lib/cn";
 import {
-  oneDark,
-  oneLight,
+  coldarkCold,
+  coldarkDark,
 } from "react-syntax-highlighter/dist/cjs/styles/prism";
-
-const DARK = "(prefers-color-scheme: dark)";
-
-function subscribeToScheme(onChange: () => void) {
-  const query = window.matchMedia(DARK);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function useSystemDark() {
-  return React.useSyncExternalStore(
-    subscribeToScheme,
-    () => window.matchMedia(DARK).matches,
-    () => false,
-  );
-}
+import { useIsDark } from "@/lib/theme";
 
 function textOf({ children }: { children: React.ReactNode }): string {
   if (typeof children === "string") return children;
@@ -42,7 +27,7 @@ type MarkdownProps = {
 };
 
 export function Markdown({ content, className }: MarkdownProps) {
-  const dark = useSystemDark();
+  const dark = useIsDark();
   return (
     <div className={cn("wrap-anywhere", className)}>
       <ReactMarkdown
@@ -119,7 +104,7 @@ export function Markdown({ content, className }: MarkdownProps) {
               return (
                 <div className="my-3 contain-inline-size">
                   <SyntaxHighlighter
-                    style={dark ? oneDark : oneLight}
+                    style={dark ? coldarkDark : coldarkCold}
                     language={match[1]}
                     PreTag="div"
                     codeTagProps={{ className: "font-mono bg-transparent!" }}

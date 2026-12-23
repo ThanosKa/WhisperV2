@@ -4,6 +4,7 @@ import {
   KEYBIND_ACTIONS,
   KEYBINDS,
   keyCaps,
+  modifierCap,
 } from "@/shared/keybinds";
 
 describe("keybinds", () => {
@@ -39,6 +40,11 @@ describe("keybinds", () => {
       "Shift",
       "←",
     ]);
+  });
+
+  test("the key held with the arrows is the one on the user's keyboard", () => {
+    expect(modifierCap({ isMac: true })).toBe("⌘");
+    expect(modifierCap({ isMac: false })).toBe("Ctrl");
   });
 
   test("two actions that share a modifier show it once", () => {

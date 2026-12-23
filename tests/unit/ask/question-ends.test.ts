@@ -24,6 +24,13 @@ const onlyConversation = () => {
   return conversation;
 };
 
+async function untilSaved() {
+  for (let waited = 0; ask.savedSessions().length === 0; waited += 1) {
+    if (waited === 1000) throw new Error("no Conversation was saved");
+    await Promise.resolve();
+  }
+}
+
 const NOT_ANSWERED = {
   success: false,
   error: "Whisper could not answer this question.",
@@ -114,6 +121,18 @@ describe("a question given up before it is sent", () => {
     expect(ask.sent()).toEqual([]);
   });
 
+  test("stopped the moment its Conversation is saved, never leaves it empty", async () => {
+    await ask.aiSettings.get();
+    const sending = typeInAsk("Never mind");
+    await untilSaved();
+    ask.askService.interruptStream();
+    await sending;
+
+    expect(onlyConversation().messages).toEqual([
+      { role: "user", content: "Never mind" },
+    ]);
+  });
+
   test("replaced by another question, leaves only the Conversation of the second", async () => {
     ask.answerWith(answer("Two"));
     const first = typeInAsk("Never mind");
@@ -136,6 +155,18 @@ test("a question that cannot be saved shows as failed instead of waiting for eve
     kind: "failed",
     code: "rejected",
     error: NOT_ANSWERED.error,
+  });
+});
+
+test("a question whose answer can no longer be saved still ends, with the text already shown", async () => {
+  ask.answerWith([textEvent("Hel"), () => ask.close(), ...answer("lo")]);
+
+  await expect(typeInAsk("Hi")).resolves.toEqual(NOT_ANSWERED);
+
+  expect(ask.lastTurn().answer).toMatchObject({
+    kind: "failed",
+    code: "rejected",
+    text: "Hello",
   });
 });
 

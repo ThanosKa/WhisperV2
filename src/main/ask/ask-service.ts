@@ -7,6 +7,7 @@ import { logger } from "@/main/logger/logger";
 import type { CurrentPreset, Presets } from "@/main/presets/presets";
 import type { Windows } from "@/main/window/window-manager";
 import {
+  type AiChoice,
   PROMPT_VERSION_OF,
   type AgentFailure,
   type AgentQuestion,
@@ -214,6 +215,15 @@ export function createAskService({
     }),
   });
 
+  function refreshChat() {
+    if (open === null) return;
+    try {
+      update({ kind: "chat", chat: shownChat(open) });
+    } catch (err) {
+      log.error({ err, chatId: open.id }, "Ask chat could not be read");
+    }
+  }
+
   function endChat({ why }: { why: string }) {
     if (open === null) return;
     log.info({ chatId: open.id }, why);
@@ -255,25 +265,19 @@ export function createAskService({
     latestTurn?.stop({ reason: "User interrupted" });
   }
 
-  async function openChat({
+  function openChat({
     title,
     intent,
-    signal,
+    ai,
   }: {
     title: string;
     intent: Intent | null;
-    signal: AbortSignal;
-  }): Promise<
+    ai: AiChoice;
+  }):
     | { kind: "opened"; chat: OpenChat }
-    | { kind: "cancelled" }
-    | { kind: "failed"; failure: AgentFailure }
-  > {
-    const settings = await aiSettings.get();
-    if (signal.aborted) return { kind: "cancelled" };
-    if (settings.kind === "failed") return settings;
+    | { kind: "failed"; failure: AgentFailure } {
     const uid = userIdOf(currentUser());
     if (uid === null) return { kind: "failed", failure: SIGNED_OUT };
-    const ai = settings.settings.ask;
     const heardSessionId = listenHistory.getCurrentSessionData().sessionId;
     const listenSessionId =
       heardSessionId !== null && repositories.session.getById(heardSessionId)
@@ -345,12 +349,16 @@ export function createAskService({
     const { signal } = turn;
     const intent = prompt.intent || intentFromText({ prompt: question }).mode;
 
+    const settings = await aiSettings.get();
+    if (signal.aborted) return { kind: "cancelled" };
+
     if (open !== null && open.uid !== userIdOf(currentUser()))
       endChat({ why: "Ask chat ended: another user" });
     if (open !== null && repositories.askChats.get(open.id) === null)
       endChat({ why: "Ask chat ended: its Conversation was deleted" });
     if (open === null) {
-      const opened = await openChat({
+      if (settings.kind === "failed") return failedWith(settings.failure);
+      const opened = openChat({
         title: deriveTitleFromPrompt({ prompt: prompt.query }),
         intent:
           from.kind === "ask-window" ||
@@ -358,16 +366,13 @@ export function createAskService({
             null
             ? null
             : intent,
-        signal,
+        ai: settings.settings.ask,
       });
-      if (opened.kind === "cancelled") return opened;
       if (opened.kind === "failed") return failedWith(opened.failure);
       open = opened.chat;
       update({ kind: "chat", chat: shownChat(open) });
     }
     const chat = open;
-    const settings = await aiSettings.get();
-    if (signal.aborted) return { kind: "cancelled" };
     const effort =
       settings.kind === "loaded"
         ? settings.settings.ask.effort
@@ -461,7 +466,7 @@ export function createAskService({
     const outcome = await turn.settle(
       runTurn({ turnId, turn, prompt: parsed, question, from }),
     );
-    if (open !== null) update({ kind: "chat", chat: shownChat(open) });
+    refreshChat();
     return outcome;
   }
 

@@ -13,14 +13,16 @@ function withSlot<Render>({ render, slot }: { render: Render; slot: string }) {
     : render;
 }
 
-function DropdownMenu(props: MenuPrimitive.Root.Props) {
+const createDropdownMenuHandle = MenuPrimitive.createHandle;
+
+function DropdownMenu<Payload>(props: MenuPrimitive.Root.Props<Payload>) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
 
-function DropdownMenuTrigger({
+function DropdownMenuTrigger<Payload>({
   render,
   ...props
-}: MenuPrimitive.Trigger.Props) {
+}: MenuPrimitive.Trigger.Props<Payload>) {
   return (
     <MenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
@@ -336,6 +338,7 @@ function DropdownMenuSubContent({
 }
 
 export {
+  createDropdownMenuHandle,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,

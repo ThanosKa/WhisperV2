@@ -279,7 +279,9 @@ export function createListenService({
         return { kind: "openFailed" };
       }
       endOtherListens({ userId, keep: sessionId });
-      transcript.clear();
+      transcript.restore({
+        saved: repositories.conversations.of(sessionId).transcripts(),
+      });
       insights.start({ sessionId });
       log.info({ sessionId }, "Listen session open");
       return { kind: "sessionOpened", sessionId };

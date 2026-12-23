@@ -35,6 +35,7 @@ import {
   deriveTitleFromPrompt,
   intentFromText,
   parsePrompt,
+  goesWithTranscript,
   resolveProfileForIntent,
   type Intent,
 } from "./ask-prompt";
@@ -50,7 +51,7 @@ export type AskServiceDependencies = {
   windows: Pick<Windows, "send" | "isOpen" | "isVisible" | "setVisibility">;
   currentUser: ReadCurrentUser;
   listenHistory: Pick<ListenService, "getCurrentSessionData">;
-  presets: Pick<Presets, "current">;
+  presets: Pick<Presets, "current" | "selected">;
   captureScreen: CaptureScreen;
 };
 
@@ -108,21 +109,22 @@ function takesScreenshot({
   }
 }
 
-function instructionsFor({
+const WITHOUT_PRESET: Instructions = { presetId: "whisper", role: null };
+
+function instructionsUnder({
   intent,
   preset,
 }: {
-  intent: Intent | null;
+  intent: Intent;
   preset: CurrentPreset;
 }): Instructions {
-  if (intent === null) return { presetId: "whisper", role: null };
-  const { profileToUse, shouldIncludeRole } = resolveProfileForIntent({
-    intent,
-    presetId: preset.id,
-  });
+  const resolved =
+    resolveProfileForIntent({ intent, presetId: preset.id }) ??
+    resolveProfileForIntent({ intent: "question", presetId: preset.id });
+  if (resolved === null) return WITHOUT_PRESET;
   return {
-    presetId: profileToUse,
-    role: shouldIncludeRole && profileToUse !== "whisper" ? preset.role : null,
+    presetId: resolved.profile,
+    role: resolved.withRole ? preset.role : null,
   };
 }
 
@@ -342,7 +344,12 @@ export function createAskService({
     if (open === null) {
       const opened = await openChat({
         title: deriveTitleFromPrompt({ prompt: prompt.query }),
-        intent: from.kind === "ask-window" ? null : intent,
+        intent:
+          from.kind === "ask-window" ||
+          resolveProfileForIntent({ intent, presetId: presets.selected() }) ===
+            null
+            ? null
+            : intent,
       });
       if (opened.kind === "failed")
         return {
@@ -387,19 +394,20 @@ export function createAskService({
 
     if (!windows.isOpen({ window: "ask" })) return { kind: "window-gone" };
 
-    const preset = presets.current();
-    const { useConversationContext } = resolveProfileForIntent({
-      intent,
-      presetId: preset.id,
-    });
-    const instructions = instructionsFor({ intent: chat.intent, preset });
+    const instructions =
+      chat.intent === null
+        ? WITHOUT_PRESET
+        : instructionsUnder({
+            intent: chat.intent,
+            preset: presets.current(),
+          });
     const end = await loop.answer({
       chat,
       instructions,
       effort,
       signal,
       composeQuestion: () => {
-        const transcript = useConversationContext
+        const transcript = goesWithTranscript(intent)
           ? takeUnheardLines({ chat })
           : [];
         log.info(

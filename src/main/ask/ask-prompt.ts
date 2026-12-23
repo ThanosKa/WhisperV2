@@ -2,6 +2,7 @@ import { FIXED_PROMPTS, PREFIX, type PillKind } from "@/shared/summary-prompts";
 import {
   profileOf,
   type AnalysisProfile,
+  type DefaultPresetId,
 } from "@/main/presets/default-presets";
 
 export type Intent =
@@ -74,13 +75,19 @@ function intentOf({ raw }: { raw: string }): Intent | null {
   return null;
 }
 
+const INTENTS_WITHOUT_TRANSCRIPT = new Set<Intent>(["define"]);
+const INTENTS_WITHOUT_ROLE = new Set<Intent>(["define", "recap", "summary"]);
+
+export const goesWithTranscript = (intent: Intent): boolean =>
+  !INTENTS_WITHOUT_TRANSCRIPT.has(intent);
+
 export function resolveProfileForIntent({
   intent,
   presetId,
 }: {
   intent: Intent;
-  presetId: string | null;
-}) {
+  presetId: DefaultPresetId;
+}): { profile: string; withRole: boolean } | null {
   const MAP: Record<AnalysisProfile, ProfileTable> = {
     meeting: {
       next: "meeting_next",
@@ -147,16 +154,9 @@ export function resolveProfileForIntent({
     },
   };
 
-  const table = MAP[profileOf({ presetId: (presetId || "").trim() })];
-  const profileToUse = table[intent] || MAP.meeting[intent] || "whisper";
-
-  const intentsWithoutContext = new Set<Intent>(["define"]);
-  const useConversationContext = !intentsWithoutContext.has(intent);
-
-  const intentsWithoutRole = new Set<Intent>(["define", "recap", "summary"]);
-  const shouldIncludeRole = !intentsWithoutRole.has(intent);
-
-  return { profileToUse, useConversationContext, shouldIncludeRole };
+  const profile = MAP[profileOf({ presetId })][intent] ?? MAP.meeting[intent];
+  if (profile === undefined) return null;
+  return { profile, withRole: !INTENTS_WITHOUT_ROLE.has(intent) };
 }
 
 const EMOJI =

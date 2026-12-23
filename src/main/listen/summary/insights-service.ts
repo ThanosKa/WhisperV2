@@ -26,7 +26,7 @@ export type InsightsServiceDependencies = {
   listenAgent: Pick<ListenAgent, "answer">;
   sessions: Pick<Repositories["session"], "touch">;
   conversations: Pick<Repositories["conversations"], "record" | "of">;
-  presets: Pick<Presets, "current">;
+  presets: Pick<Presets, "current" | "selected">;
   windows: Pick<Windows, "send">;
   triggers: Pick<
     TuningConfig,
@@ -100,7 +100,7 @@ export function createInsightsService({
     windows.send({
       window: "listen",
       channel: "listen:insights",
-      args: [{ ...analysis, presetId: presets.current().id }],
+      args: [{ ...analysis, presetId: presets.selected() }],
     });
   }
 

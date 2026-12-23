@@ -661,6 +661,54 @@ describe("a question clicked in the summary", () => {
     },
   );
 
+  test.each([
+    { next: "recruiting", profile: "recruiting_question" },
+    { next: "meetings", profile: "meeting_question" },
+    { next: "school", profile: "school_question" },
+    { next: "customer-support", profile: "customer_support_question" },
+  ] as const)(
+    "a chat opened from an objection goes on as a question under $next, which has no objections",
+    async ({ next, profile }) => {
+      ask.preset.id = "sales";
+      ask.answerWith(answer("Offer a pilot."));
+      await ask.askService.askFromSummary({
+        userPrompt: "❗❗ Objection: too expensive",
+      });
+
+      ask.preset.id = next;
+      ask.preset.personalization = "Reply in one line.";
+      await ask.askService.askFromAskWindow({
+        userPrompt: "And if they still say no?",
+        useScreenCapture: false,
+      });
+
+      expect(ask.firstSent().presetId).toBe("sales_objection");
+      expect(ask.lastSent()).toMatchObject({
+        conversationId: ask.firstSent().conversationId,
+        presetId: profile,
+        role: expect.stringContaining("Reply in one line."),
+      });
+    },
+  );
+
+  test("a chat whose first click had no profile stays without a Preset", async () => {
+    ask.preset.id = "recruiting";
+    ask.answerWith(answer("Offer a pilot."));
+    await ask.askService.askFromSummary({
+      userPrompt: "❗❗ Objection: too expensive",
+    });
+
+    await ask.askService.askFromAskWindow({
+      userPrompt: "And if they still say no?",
+      useScreenCapture: false,
+    });
+
+    expect(ask.sent()).toMatchObject([
+      { presetId: "whisper", role: null },
+      { presetId: "whisper", role: null },
+    ]);
+  });
+
   test("an action goes with the transcript and the role", async () => {
     ask.preset.id = "sales";
     ask.preset.personalization = "We sell CRM software.";

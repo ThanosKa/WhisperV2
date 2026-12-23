@@ -93,9 +93,15 @@ export function createPresets({
 
   function selected(): DefaultPresetId {
     const chosen = chosenThisRun.get(userKey(uid()));
-    return SelectionSchema.parse(
-      chosen === undefined ? storedUser() : { analysisPresetId: chosen },
-    ).analysisPresetId;
+    if (chosen !== undefined)
+      return SelectionSchema.parse({ analysisPresetId: chosen })
+        .analysisPresetId;
+    try {
+      return SelectionSchema.parse(storedUser()).analysisPresetId;
+    } catch (error) {
+      log.error({ err: error }, "Error reading the chosen Preset");
+      return DEFAULT_PRESET_ID;
+    }
   }
 
   function current(): CurrentPreset {

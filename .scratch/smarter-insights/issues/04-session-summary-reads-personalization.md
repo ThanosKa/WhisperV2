@@ -10,7 +10,7 @@ Status: resolved
 
 - [x] A summary request may carry the Personalization of the session's Preset. Without one, the request and the prompt are as today.
 - [x] `summary-v2` (edited in place, re-pinned) treats it as context about the user, not as a role or instructions. Only the Personalization goes, not the Preset text.
-- [x] The desktop sends it from the Preset chosen for the session.
+- [x] The desktop sends it from the Preset chosen when the summary is written.
 - [x] Desktop test through the Session summary with a fake listen agent: present when set, absent when not.
 - [x] Server tests: the prompt builds with and without it; the new pins are recorded.
 - [x] `pnpm check` passes in both repos.
@@ -18,4 +18,4 @@ Status: resolved
 ## Comments
 
 - Resolved: WhisperAPP 97f163e, WhisperV2 ac30c990 (merged in bf18949b). `summary-v2` puts the Personalization in an `<about_user>` block as context; other request kinds that carry it get a 400; a route test checks it stays out of logs.
-- Known gap: a Stranded session finalized later has no Preset recorded, so its summary goes without a Personalization.
+- Closed later: a Stranded session finalized after a restart now uses the Preset chosen at that moment, as every summary does.

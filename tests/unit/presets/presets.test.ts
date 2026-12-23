@@ -205,6 +205,19 @@ describe("the Preset in use", () => {
     expect(launch().current()).toMatchObject({ id: "meetings" });
   });
 
+  test("is Meetings when the settings file cannot be read, and a choice made then holds for this run and leaves the file alone", () => {
+    const presets = launch();
+    const file = store().path;
+    fs.writeFileSync(file, "{ not json");
+
+    expect(presets.current()).toMatchObject({ id: "meetings" });
+    expect(presets.select({ presetId: "sales" })).toMatchObject({
+      success: false,
+    });
+    expect(presets.current()).toMatchObject({ id: "sales" });
+    expect(fs.readFileSync(file, "utf8")).toBe("{ not json");
+  });
+
   test("keeps the chosen Preset, without Personalization, when the database fails", () => {
     personalize({ id: "sales", userId: "ann", text: "We sell desks." });
     const presets = launch();

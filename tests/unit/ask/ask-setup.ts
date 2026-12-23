@@ -88,7 +88,7 @@ export function createAskSetup() {
     windows,
     currentUser,
     listenHistory,
-    presets: { current: () => presetInUse(preset) },
+    presets: { current: () => presetInUse(preset), selected: () => preset.id },
     captureScreen: async () => {
       screen.captures++;
       return screen.result;

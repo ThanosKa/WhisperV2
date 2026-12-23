@@ -93,7 +93,7 @@ Whisper helps during a live call, when the user has no time to type or search. T
 
 ### Session summary
 
-- The summary request carries the session's Personalization (from the Preset chosen for the session). With none, the request is as today.
+- The summary request carries the Personalization of the Preset chosen when the summary is written. With none, the request is as today.
 
 ### Personalize page (dashboard)
 

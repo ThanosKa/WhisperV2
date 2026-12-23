@@ -49,7 +49,7 @@ export type ListenServiceDependencies = {
     >;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
   };
-  presets: Pick<Presets, "current">;
+  presets: Pick<Presets, "current" | "selected">;
   listenAgent: Pick<ListenAgent, "answer">;
   windows: Pick<Windows, "send" | "setVisibility" | "isOpen">;
   currentUser: ReadCurrentUser;
@@ -413,7 +413,7 @@ export function createListenService({
 
   function replay(rounds: StrandedSession["insights"]): void {
     if (!windows.isOpen({ window: "listen" })) return;
-    const { id: presetId } = presets.current();
+    const presetId = presets.selected();
     for (const { payload } of rounds)
       windows.send({
         window: "listen",

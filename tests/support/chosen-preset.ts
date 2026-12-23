@@ -7,6 +7,7 @@ export const chosenPreset = ({
 }: {
   id?: DefaultPresetId;
   personalization?: string;
-} = {}): Pick<Presets, "current"> => ({
+} = {}): Pick<Presets, "current" | "selected"> => ({
   current: () => presetInUse({ id, personalization }),
+  selected: () => id,
 });

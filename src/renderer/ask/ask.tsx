@@ -31,6 +31,7 @@ import {
   interruptsOnEscape,
   isTypingDue,
   shownTurn,
+  statusLine,
   wordsDue,
   type AskAction,
   type AskView,
@@ -38,6 +39,7 @@ import {
 import { conversationText, type CopyBlock } from "./ask-text";
 import {
   AnswerMessage,
+  answerText,
   InterruptedLine,
   ThinkingMessage,
   QuestionMessage,
@@ -45,6 +47,7 @@ import {
   SummarizedLine,
 } from "./ask-thread";
 import { ContextRing } from "./context-ring";
+import { FAR_FROM_END, ToLatestButton } from "./to-latest-button";
 
 const FRAME =
   "box-border flex w-full cursor-default flex-col pb-2.5 font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden";
@@ -97,6 +100,7 @@ export function AskWindow() {
   const menuOpen = useRef(false);
 
   const status = askStatus({ state });
+  const line = statusLine({ state });
   const showsResponse = hasResponse({ state });
   const showsChats = chatsPanel === "open";
   const holdsChats = chatsPanel !== "closed";
@@ -222,6 +226,18 @@ export function AskWindow() {
         thread.current.scrollTop = thread.current.scrollHeight;
     });
 
+  const goToLatest = () => {
+    followsThread.current = true;
+    const isStill =
+      status !== null ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    thread.current?.scrollTo({
+      top: thread.current.scrollHeight,
+      behavior: isStill ? "auto" : "smooth",
+    });
+    focusInput();
+  };
+
   const trackScroll = () => {
     const container = thread.current;
     if (container === null) return;
@@ -235,16 +251,18 @@ export function AskWindow() {
     const last = lastMarks.current;
     lastMarks.current = marks;
     const isAnotherChat = marks.firstTurn !== last.firstTurn;
-    if (isAnotherChat || marks.answers > last.answers || marks.status !== null)
+    if (isAnotherChat || marks.questions > last.questions)
       followsThread.current = true;
-    const added =
+    const changed =
       isAnotherChat ||
       marks.questions > last.questions ||
-      (marks.status !== null && marks.status !== last.status) ||
+      marks.answers > last.answers ||
+      marks.status !== last.status ||
       marks.failures > last.failures ||
-      marks.sources > last.sources;
-    const grew = marks.typed > last.typed || marks.thinking > last.thinking;
-    if (added || (grew && followsThread.current)) scrollToEnd();
+      marks.sources > last.sources ||
+      marks.typed > last.typed ||
+      marks.thinking > last.thinking;
+    if (changed && followsThread.current) scrollToEnd();
   };
 
   const runStateEffects = () => {
@@ -301,7 +319,7 @@ export function AskWindow() {
           : [
               {
                 kind: "answer" as const,
-                text: answerContents.current.get(id)?.textContent ?? "",
+                text: answerText(answerContents.current.get(id)),
                 sources: answer.sources,
               },
             ]),
@@ -358,10 +376,11 @@ export function AskWindow() {
 
             <ScrollArea
               viewportRef={thread}
+              overflowEdgeThreshold={FAR_FROM_END}
               className={
                 showsThread
                   ? cn(
-                      "flex-1 transition-[min-height] starting:min-h-0",
+                      "peer flex-1 transition-[min-height] starting:min-h-0",
                       chatsMotion({ isOpen: showsChats }),
                       showsChats && "min-h-60",
                     )
@@ -411,7 +430,8 @@ export function AskWindow() {
                       {answer !== null && (
                         <AnswerMessage
                           id={id}
-                          text={answer.text}
+                          parts={answer.parts}
+                          typing={answer.typing}
                           done={answer.done}
                           sources={answer.sources}
                           links={answer.links}
@@ -429,10 +449,11 @@ export function AskWindow() {
                     </Fragment>
                   );
                 })}
-                {status !== null && <StatusLine text={status} />}
+                {line !== null && <StatusLine text={line} />}
                 <output className="sr-only">{status ?? ""}</output>
               </div>
             </ScrollArea>
+            {showsThread && <ToLatestButton onClick={goToLatest} />}
 
             <div
               className={cn(

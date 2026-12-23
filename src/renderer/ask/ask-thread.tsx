@@ -7,7 +7,9 @@ import type { Citation } from "@/shared/ask-thread";
 import type { ScreenshotData } from "@/shared/ipc-types";
 import { Markdown } from "@/renderer/shared/markdown/markdown";
 import { messageCopyText, sourceCards } from "./ask-text";
+import type { ShownPart } from "./ask-state";
 import { ScreenshotIndicator } from "./screenshot-indicator";
+import { StepsRow } from "./steps-row";
 
 const ENTER = "motion-safe:animate-reveal-fade";
 
@@ -55,16 +57,24 @@ export function ThinkingMessage({
   );
 }
 
+export const answerText = (element: HTMLElement | null | undefined): string =>
+  Array.from(
+    element?.querySelectorAll(".msg-content") ?? [],
+    ({ textContent }) => textContent.trim(),
+  ).join("\n\n");
+
 export function AnswerMessage({
   id,
-  text,
+  parts,
+  typing,
   done,
   sources,
   links,
   contentRef,
 }: {
   id: number;
-  text: string;
+  parts: ShownPart[];
+  typing: boolean;
   done: boolean;
   sources: Citation[] | null;
   links: Citation[];
@@ -77,6 +87,7 @@ export function AnswerMessage({
   }) => void;
 }) {
   const content = useRef<HTMLDivElement | null>(null);
+  const hasText = parts.some(({ kind }) => kind === "text");
   return (
     <AssistantMessage
       author={null}
@@ -86,15 +97,33 @@ export function AnswerMessage({
         content.current = element;
         contentRef({ id, element });
       }}
-      copyText={() =>
-        messageCopyText({ text: content.current?.textContent ?? "", sources })
+      caret={false}
+      copyText={
+        hasText
+          ? () =>
+              messageCopyText({ text: answerText(content.current), sources })
+          : undefined
       }
       sources={sources ? sourceCards({ sources }) : undefined}
       onOpenSource={openSource}
     >
-      <div className="msg-content">
-        <Markdown text={text} citations={links} />
-      </div>
+      {parts.map((part, index) =>
+        part.kind === "text" ? (
+          <div
+            key={`text-${part.at}`}
+            className="msg-content"
+            data-typing={(typing && index === parts.length - 1) || undefined}
+          >
+            <Markdown text={part.text} citations={links} />
+          </div>
+        ) : (
+          <StepsRow
+            key={`steps-${part.at}`}
+            steps={part.steps}
+            live={part.live}
+          />
+        ),
+      )}
     </AssistantMessage>
   );
 }

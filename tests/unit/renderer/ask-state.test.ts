@@ -5,6 +5,7 @@ import {
   type AskActivity,
   type AskAnswer,
   type AskChat,
+  type AskStep,
   type AskTurn,
   type Citation,
 } from "@/shared/ask-thread";
@@ -17,9 +18,11 @@ import {
   interruptsOnEscape,
   isTypingDue,
   shownTurn,
+  statusLine,
   wordsDue,
   type AskAction,
   type AskView,
+  type ShownAnswer,
 } from "@/renderer/ask/ask-state";
 
 const run = ({
@@ -63,24 +66,33 @@ const streaming = (
   thinking: "",
   thinkingMs: null,
   citations: [],
+  steps: [],
   activity: null,
   ...more,
 });
 
-const done = (text: string, citations: Citation[] = []): AskAnswer => ({
+const done = (
+  text: string,
+  citations: Citation[] = [],
+  steps: AskStep[] = [],
+): AskAnswer => ({
   kind: "done",
   text,
   thinking: "",
   thinkingMs: null,
   citations,
+  steps,
 });
 
 const shown = ({ state }: { state: AskView }) =>
   state.turns.map((typed) => shownTurn({ typed }));
 
+const textOf = (answer: ShownAnswer): string =>
+  answer.parts.map((part) => (part.kind === "text" ? part.text : "")).join("");
+
 const shownAnswers = ({ state }: { state: AskView }) =>
   shown({ state }).flatMap(({ id, answer }) =>
-    answer === null ? [] : [{ id, text: answer.text, done: answer.done }],
+    answer === null ? [] : [{ id, text: textOf(answer), done: answer.done }],
   );
 
 const typeAll = (state: AskView): AskView => {
@@ -212,7 +224,10 @@ describe("the answer", () => {
     );
 
     expect(
-      shown({ state }).map(({ question, answer }) => [question, answer?.text]),
+      shown({ state }).map(({ question, answer }) => [
+        question,
+        answer && textOf(answer),
+      ]),
     ).toEqual([
       ["One", "First answer"],
       ["Two", "Second answer"],
@@ -297,6 +312,7 @@ describe("the model's thinking", () => {
         thinking: THOUGHT,
         thinkingMs: 4_000,
         citations: [],
+        steps: [],
       },
       {
         kind: "interrupted",
@@ -304,6 +320,7 @@ describe("the model's thinking", () => {
         thinking: THOUGHT,
         thinkingMs: 4_000,
         citations: [],
+        steps: [],
       },
       {
         kind: "failed",
@@ -311,6 +328,7 @@ describe("the model's thinking", () => {
         thinking: THOUGHT,
         thinkingMs: 4_000,
         citations: [],
+        steps: [],
         code: "network",
         error: "network",
       },
@@ -337,6 +355,7 @@ describe("thinking that is only blank lines", () => {
                 kind: "streaming",
                 ...nothing,
                 citations: [],
+                steps: [],
                 activity: null,
               },
             }),
@@ -353,7 +372,14 @@ describe("thinking that is only blank lines", () => {
           actions: [
             main({
               thread: [
-                turn({ answer: { kind: "done", ...nothing, citations: [] } }),
+                turn({
+                  answer: {
+                    kind: "done",
+                    ...nothing,
+                    citations: [],
+                    steps: [],
+                  },
+                }),
               ],
             }),
           ],
@@ -387,6 +413,7 @@ describe("the thread", () => {
                 thinking: "",
                 thinkingMs: null,
                 citations: [],
+                steps: [],
               },
             }),
           ],
@@ -504,6 +531,101 @@ describe("the status line while an answer is on its way", () => {
   });
 });
 
+describe("the steps the model took", () => {
+  const SEARCH: AskStep = {
+    kind: "web_search",
+    query: "Athens weather",
+    at: 13,
+    failed: false,
+  };
+  const FETCH: AskStep = {
+    kind: "web_fetch",
+    url: "https://example.com/athens",
+    at: 13,
+    failed: true,
+  };
+  const typedOut = (answer: AskAnswer): AskView =>
+    run({
+      actions: [
+        main({ thread: [turn({ answer: { kind: "waiting" } })] }),
+        main({ thread: [turn({ answer })] }),
+        { kind: "type-next", words: 50 },
+      ],
+    });
+  const partsOf = (state: AskView) => shown({ state })[0]?.answer?.parts;
+
+  test("sit where they happened, between the text before and after them", () => {
+    const text = "Let me check.\n\nIt is sunny.";
+
+    expect(partsOf(typedOut(done(text, [], [SEARCH, FETCH])))).toEqual([
+      { kind: "text", at: 0, text: "Let me check." },
+      { kind: "steps", at: 13, steps: [SEARCH, FETCH], live: null },
+      { kind: "text", at: 13, text: "\n\nIt is sunny." },
+    ]);
+  });
+
+  test("wait for the text before them to be typed out", () => {
+    const state = run({
+      actions: [
+        main({ thread: [turn({ answer: { kind: "waiting" } })] }),
+        main({
+          thread: [
+            turn({ answer: streaming("Let me check.", { steps: [SEARCH] }) }),
+          ],
+        }),
+        { kind: "type-next", words: 1 },
+      ],
+    });
+
+    expect(partsOf(state)).toEqual([{ kind: "text", at: 0, text: "Let" }]);
+  });
+
+  test("show the running tool in the row its step will join, before any text", () => {
+    const activity: AskActivity = { kind: "web_search" };
+    const state = typedOut(streaming("", { activity }));
+
+    expect(partsOf(state)).toEqual([
+      { kind: "steps", at: 0, steps: [], live: activity },
+    ]);
+    expect(shown({ state })[0]?.answer?.typing).toBe(false);
+    expect(statusLine({ state })).toBeNull();
+    expect(askStatus({ state })).toBe("Searching the web…");
+  });
+
+  test("say Thinking in their own row until text follows them", () => {
+    const step = { ...SEARCH, at: 0 };
+    const thinking = typedOut(
+      streaming("", { steps: [step], activity: { kind: "thinking" } }),
+    );
+    const answering = typedOut(streaming("Sunny.", { steps: [step] }));
+
+    expect(partsOf(thinking)).toEqual([
+      { kind: "steps", at: 0, steps: [step], live: { kind: "thinking" } },
+    ]);
+    expect(statusLine({ state: thinking })).toBeNull();
+    expect(partsOf(answering)?.[0]).toMatchObject({ live: null });
+  });
+
+  test("end the live thinking row once the model turns to a tool", () => {
+    const state = typedOut(
+      streaming("", {
+        thinking: "I should look this up.",
+        activity: { kind: "web_search" },
+      }),
+    );
+
+    expect(shown({ state })[0]?.thinking?.live).toBe(false);
+  });
+
+  test("stay in a finished answer that has no text, with nothing running", () => {
+    const step = { ...SEARCH, at: 0 };
+
+    expect(partsOf(typedOut(done("", [], [step])))).toEqual([
+      { kind: "steps", at: 0, steps: [step], live: null },
+    ]);
+  });
+});
+
 describe("Escape", () => {
   const typing = () =>
     run({
@@ -536,6 +658,7 @@ describe("Escape", () => {
                 thinking: "",
                 thinkingMs: null,
                 citations: [],
+                steps: [],
               },
             }),
           ],
@@ -549,7 +672,13 @@ describe("Escape", () => {
         question: "Q",
         screenshot: null,
         thinking: null,
-        answer: { text: "One", done: true, sources: null, links: [] },
+        answer: {
+          parts: [{ kind: "text", at: 0, text: "One" }],
+          typing: false,
+          done: true,
+          sources: null,
+          links: [],
+        },
         interrupted: true,
         failure: null,
       },
@@ -590,6 +719,7 @@ describe("a failed request", () => {
     thinking: "",
     thinkingMs: null,
     citations,
+    steps: [],
     code,
     error: code,
   });
@@ -632,12 +762,16 @@ describe("a failed request", () => {
       ],
     });
     const [typing] = shown({ state: partly });
-    expect(typing?.answer).toMatchObject({ text: "Hello", done: false });
+    expect(typing?.answer).toMatchObject({
+      parts: [{ kind: "text", text: "Hello" }],
+      done: false,
+    });
     expect(typing?.failure).toBeNull();
 
     const [finished] = shown({ state: typeAll(partly) });
     expect(finished?.answer).toEqual({
-      text: "Hello there",
+      parts: [{ kind: "text", at: 0, text: "Hello there" }],
+      typing: false,
       done: true,
       sources: CITES,
       links: CITES,

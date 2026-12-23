@@ -1,12 +1,10 @@
 import { z } from "zod";
 import type {
   AgentContentBlock,
-  AgentProgress,
   ConversationToolCall,
+  WebToolName,
 } from "@/shared/agent-contract";
 import type { AskStep } from "@/shared/ask-thread";
-
-type WebTool = Extract<AgentProgress, { event: "server_tool" }>["data"]["name"];
 
 type LoggedStep = { toolUseId: string | null; step: AskStep };
 
@@ -27,7 +25,7 @@ const FailedResultSchema = z.object({
 
 const SearchInputSchema = z.object({ query: z.string() });
 
-function webStep({ name, at }: { name: WebTool; at: number }): AskStep {
+function webStep({ name, at }: { name: WebToolName; at: number }): AskStep {
   switch (name) {
     case "web_search":
       return { kind: "web_search", query: null, at, failed: false };
@@ -102,7 +100,7 @@ export function createStepLog() {
 
   return {
     steps: (): AskStep[] => logged.map(({ step }) => step),
-    webToolStarted: ({ name, at }: { name: WebTool; at: number }) => {
+    webToolStarted: ({ name, at }: { name: WebToolName; at: number }) => {
       settle();
       running = webStep({ name, at });
     },

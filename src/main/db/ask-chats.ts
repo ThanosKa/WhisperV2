@@ -115,6 +115,7 @@ const NOT_ANSWERED: FinishedAnswer = {
   thinking: "",
   thinkingMs: null,
   citations: [],
+  steps: [],
 };
 
 const MessageRowSchema = z.object({

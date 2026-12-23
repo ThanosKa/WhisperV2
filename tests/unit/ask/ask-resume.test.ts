@@ -217,6 +217,9 @@ describe("a chat opened again after a restart", () => {
     ]);
     expect(shown.some(({ summarizedBefore }) => summarizedBefore)).toBe(true);
     expect(shown.some(({ screenshot }) => screenshot !== null)).toBe(true);
+    expect(shown[2]?.answer).toMatchObject({
+      steps: [{ kind: "search_conversations", query: "graviera" }],
+    });
     expect(onScreen(after)).toEqual(shown);
     expect(after.lastState().chat).toEqual(before.lastState().chat);
   });

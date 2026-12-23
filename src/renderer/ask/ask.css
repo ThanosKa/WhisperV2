@@ -46,6 +46,17 @@ body {
   margin-bottom: 0;
 }
 
+.msg-content[data-typing] > :is(p, h1, h2, h3, h4):last-child::after,
+.msg-content[data-typing] > :is(ul, ol):last-child > li:last-child::after {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-inline-start: 2px;
+  vertical-align: -0.1em;
+  background: var(--foreground);
+  content: "";
+}
+
 .msg-content :is(ul, ol) {
   padding-inline-start: --spacing(5);
 }

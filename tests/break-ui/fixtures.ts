@@ -3,6 +3,7 @@ import {
   AskChatIdSchema,
   type AskScreenshot,
   type AskState,
+  type AskStep,
   type AskTurn,
 } from "@/shared/ask-thread";
 import type { Credits } from "@/shared/credits";
@@ -136,6 +137,7 @@ const done = ({
     thinking,
     thinkingMs: thinking === "" ? null : 3_600,
     citations: [],
+    steps: [],
   },
   summarizedBefore: false,
 });
@@ -148,6 +150,33 @@ const fillerTurns = (count: number): AskTurn[] =>
       text: FILLER_ANSWER,
     }),
   );
+
+const LONG_TITLE =
+  "Q3 Board Deck — FINAL (revised) v12 [approved by legal] with Northwind Industries Holdings, Christopher Alexander Montgomery III and Aleksandra Wiśniewska-Kowalczyk";
+
+const LIVE_STEPS: AskStep[] = [
+  {
+    kind: "search_conversations",
+    query: "Q3 Board Deck Montgomery",
+    at: 0,
+    failed: false,
+  },
+];
+
+const WORST_STEPS: AskStep[] = [
+  {
+    kind: "web_search",
+    query:
+      "σφάλμα σύνδεσης βάσης δεδομένων connection refused 5432 μετά την αναβάθμιση σε PostgreSQL 18 σε περιβάλλον παραγωγής",
+    at: 0,
+    failed: false,
+  },
+  { kind: "web_search", query: "🙈🙈🙈", at: 0, failed: false },
+  { kind: "web_fetch", url: LONG_URL, at: 0, failed: false },
+  { kind: "web_fetch", url: null, at: 0, failed: true },
+  { kind: "search_conversations", query: null, at: 0, failed: true },
+  { kind: "read_conversation", title: LONG_TITLE, at: 0, failed: false },
+];
 
 const WORST_THREAD: AskTurn[] = [
   ...fillerTurns(36),
@@ -172,6 +201,7 @@ const WORST_THREAD: AskTurn[] = [
           title: "Troubleshooting connection refused errors",
         },
       ],
+      steps: WORST_STEPS,
     },
   },
   {
@@ -184,6 +214,7 @@ const WORST_THREAD: AskTurn[] = [
       thinking: "I'm reading the error on screen.",
       thinkingMs: null,
       citations: [],
+      steps: [],
       code: "out_of_credits",
       error: "402 Payment Required",
     },
@@ -199,6 +230,7 @@ const WORST_THREAD: AskTurn[] = [
       thinking: "",
       thinkingMs: null,
       citations: [],
+      steps: [],
       code: "network",
       error: "fetch failed",
     },
@@ -214,6 +246,7 @@ const WORST_THREAD: AskTurn[] = [
       thinking: LONG_THINKING,
       thinkingMs: 754_000,
       citations: [],
+      steps: LIVE_STEPS,
       activity: {
         kind: "reading_conversation",
         title:
@@ -223,6 +256,21 @@ const WORST_THREAD: AskTurn[] = [
   },
 ];
 
+export const PRICING_ANSWER =
+  "\n\nTheir list price went up by **8%** this year [1], so the offer from the call is below the market.\n\n- You agreed on a fixed price until March 1.\n- The public plan has no fixed price.";
+
+export const DEMO_STEPS = [
+  { kind: "search_conversations", query: "pricing", at: 0, failed: false },
+  { kind: "read_conversation", title: "Weekly sync", at: 0, failed: false },
+  { kind: "web_search", query: "list price 2026", at: 0, failed: false },
+  {
+    kind: "web_fetch",
+    url: "https://pricing.example.com/plans",
+    at: 0,
+    failed: false,
+  },
+] satisfies AskStep[];
+
 const DEMO_THREAD: AskTurn[] = [
   done({
     id: 1,
@@ -231,6 +279,24 @@ const DEMO_THREAD: AskTurn[] = [
       "The transcript has one date for the renewal. I'll quote it and who said it.\n\n",
     text: FILLER_ANSWER,
   }),
+  {
+    id: 2,
+    summarizedBefore: false,
+    question: "What does the market say about their pricing?",
+    answer: {
+      kind: "done",
+      text: `I'll check what you agreed first, then look it up.${PRICING_ANSWER}`,
+      thinking: "",
+      thinkingMs: null,
+      citations: [
+        {
+          url: "https://pricing.example.com/plans",
+          title: "Plans and pricing",
+        },
+      ],
+      steps: DEMO_STEPS.map((step) => ({ ...step, at: 50 })),
+    },
+  },
 ];
 
 const ONE_THREAD: AskTurn[] = [

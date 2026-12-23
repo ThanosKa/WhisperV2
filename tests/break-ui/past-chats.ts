@@ -109,7 +109,14 @@ const turn = ({
 }): AskTurn => ({
   id,
   question,
-  answer: { kind: "done", text, thinking: "", thinkingMs: null, citations: [] },
+  answer: {
+    kind: "done",
+    text,
+    thinking: "",
+    thinkingMs: null,
+    citations: [],
+    steps: [],
+  },
   summarizedBefore: false,
 });
 
@@ -205,6 +212,7 @@ export function pastChats({ set }: { set: ChatSet }): ApiHandlers["ask"] {
         thinking: "",
         thinkingMs: null,
         citations: [],
+        steps: [],
       });
   };
 
@@ -304,6 +312,7 @@ export function pastChats({ set }: { set: ChatSet }): ApiHandlers["ask"] {
           thinking: "",
           thinkingMs: null,
           citations: [],
+          steps: [],
         };
         answerLast(
           word === undefined

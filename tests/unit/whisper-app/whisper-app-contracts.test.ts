@@ -558,6 +558,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
         thinking: "",
         thinkingMs: null,
         citations: [],
+        steps: [],
       });
     });
 
@@ -577,6 +578,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
         thinking: "Checking the call.",
         thinkingMs: expect.any(Number),
         citations: [],
+        steps: [],
       });
     });
 

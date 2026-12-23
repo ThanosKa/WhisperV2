@@ -8,57 +8,9 @@ export const emptyPanel: AskState = {
 export type PanelChange =
   | { kind: "asked"; turnId: number; question: string }
   | { kind: "answered"; turnId: number; answer: AskAnswer }
-  | { kind: "stopped"; turnId: number }
   | { kind: "summarized"; turnId: number }
   | { kind: "chat"; chat: AskChat | null }
   | { kind: "cleared" };
-
-function stoppedAnswer(answer: AskAnswer): AskAnswer {
-  switch (answer.kind) {
-    case "waiting":
-      return {
-        kind: "interrupted",
-        text: "",
-        thinking: "",
-        thinkingMs: null,
-        citations: [],
-      };
-    case "streaming":
-      return {
-        kind: "interrupted",
-        text: answer.text,
-        thinking: answer.thinking,
-        thinkingMs: answer.thinkingMs,
-        citations: answer.citations,
-      };
-    case "done":
-    case "interrupted":
-    case "failed":
-      return answer;
-    default: {
-      const _exhaustive: never = answer;
-      return _exhaustive;
-    }
-  }
-}
-
-function withTurnAnswer({
-  panel,
-  turnId,
-  answerOf,
-}: {
-  panel: AskState;
-  turnId: number;
-  answerOf: (answer: AskAnswer) => AskAnswer;
-}): AskState {
-  if (!panel.thread.some(({ id }) => id === turnId)) return panel;
-  return {
-    ...panel,
-    thread: panel.thread.map((turn) =>
-      turn.id === turnId ? { ...turn, answer: answerOf(turn.answer) } : turn,
-    ),
-  };
-}
 
 export function panelAfter({
   panel,
@@ -82,17 +34,13 @@ export function panelAfter({
         ],
       };
     case "answered":
-      return withTurnAnswer({
-        panel,
-        turnId: change.turnId,
-        answerOf: () => change.answer,
-      });
-    case "stopped":
-      return withTurnAnswer({
-        panel,
-        turnId: change.turnId,
-        answerOf: stoppedAnswer,
-      });
+      if (!panel.thread.some(({ id }) => id === change.turnId)) return panel;
+      return {
+        ...panel,
+        thread: panel.thread.map((turn) =>
+          turn.id === change.turnId ? { ...turn, answer: change.answer } : turn,
+        ),
+      };
     case "summarized":
       return {
         ...panel,

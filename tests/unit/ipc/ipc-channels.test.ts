@@ -41,6 +41,10 @@ const invokeCallsFromTheUi: [string, unknown][] = [
   ["ask:interrupt-stream", undefined],
   ["ask:new-chat", undefined],
   ["ask:use-model", { model: "claude-sonnet-5-6" }],
+  ["ask:list-chats", { query: "" }],
+  ["ask:open-chat", { chatId: "chat-1" }],
+  ["ask:rename-chat", { chatId: "chat-1", title: "The spare key" }],
+  ["ask:delete-chat", { chatId: "chat-1" }],
   ["audio:send-mic-audio", { data: "AAAA", mimeType: "audio/pcm;rate=16000" }],
   [
     "audio:send-system-audio",
@@ -153,6 +157,8 @@ describe("the IPC list", () => {
 
   test.each<[string, unknown]>([
     ["header:move-to", { x: "412", y: 8 }],
+    ["ask:rename-chat", { chatId: "chat-1", title: "   " }],
+    ["ask:rename-chat", { chatId: "chat-1", title: "k".repeat(201) }],
     ["listen:adjust-window-height", {}],
     [
       "audio:send-mic-audio",

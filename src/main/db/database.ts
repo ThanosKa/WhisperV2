@@ -63,6 +63,7 @@ export function openDatabase({
   const db = new Database(file);
   try {
     db.pragma("journal_mode = WAL");
+    db.pragma("secure_delete = ON");
     const version = userVersion(db);
     if (version > migrations.length) {
       requireKnownShape({ db, version, migrations });

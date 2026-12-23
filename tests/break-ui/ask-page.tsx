@@ -2,10 +2,11 @@ import "@/renderer/ask/ask.css";
 import { AskWindow } from "@/renderer/ask/ask";
 import { mountWindow } from "@/renderer/shared/mount-window";
 import { ASK_FIXTURES, dataSetOf } from "./fixtures";
+import { chatSetOf, pastChats } from "./past-chats";
 import { emit, fitPanel, installApi } from "./stub-api";
 
-const fixture =
-  ASK_FIXTURES[dataSetOf(new URLSearchParams(location.search).get("data"))];
+const params = new URLSearchParams(location.search);
+const fixture = ASK_FIXTURES[dataSetOf(params.get("data"))];
 
 installApi({
   isMac: true,
@@ -23,6 +24,7 @@ installApi({
             }),
     },
     ask: {
+      ...pastChats({ set: chatSetOf(params.get("chats")) }),
       adjustWindowHeight: (content) => fitPanel({ panel: "ask", content }),
     },
   },

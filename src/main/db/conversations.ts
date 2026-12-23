@@ -5,6 +5,8 @@ import type { AudioStream } from "@/shared/audio-stream";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { logger, type Logger } from "@/main/logger/logger";
 import { shortId } from "@/main/logger/short-id";
+import { renameChatOf } from "@/main/db/ask-chats";
+import { deleteConversations } from "@/main/db/delete-conversations";
 import { nowSeconds } from "@/main/db/now-seconds";
 import {
   SessionRowSchema,
@@ -92,36 +94,6 @@ export type ConversationDetails = {
   insights: Insight[] | null;
 };
 
-const OWNED_TABLES = [
-  "transcripts",
-  "ai_messages",
-  "summaries",
-  "session_insights",
-  "ask_chats",
-] as const;
-
-export function deleteConversations({
-  db,
-  ids,
-}: {
-  db: Database.Database;
-  ids: readonly SessionId[];
-}): void {
-  if (ids.length === 0) return;
-  const marks = ids.map(() => "?").join(",");
-  db.transaction(() => {
-    db.prepare(
-      `DELETE FROM ask_chat_messages WHERE chat_id IN (SELECT id FROM ask_chats WHERE session_id IN (${marks}))`,
-    ).run(ids);
-    for (const table of OWNED_TABLES) {
-      db.prepare(`DELETE FROM ${table} WHERE session_id IN (${marks})`).run(
-        ids,
-      );
-    }
-    db.prepare(`DELETE FROM sessions WHERE id IN (${marks})`).run(ids);
-  })();
-}
-
 const TextUnitSchema = z.object({
   session_id: SessionIdSchema,
   text: z.string().nullable(),
@@ -203,17 +175,19 @@ export function createConversations({
       role,
       content,
       model = "unknown",
+      chatId = null,
     }: {
       sessionId: SessionId;
       role: AskRole;
       content: string;
       model?: string;
+      chatId?: string | null;
     }): { id: string } => {
       const id = randomUUID();
       const at = now();
       db.prepare(
-        "INSERT INTO ai_messages (id, session_id, sent_at, role, content, model, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      ).run(id, sessionId, at, role, content, model, at);
+        "INSERT INTO ai_messages (id, session_id, sent_at, role, content, model, chat_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      ).run(id, sessionId, at, role, content, model, chatId, at);
       return { id };
     },
     insights: ({
@@ -341,11 +315,16 @@ export function createConversations({
         sessionId: SessionId;
         title: string;
       }): { changes: number } | null => {
-        if (!owned({ sessionId, action: "rename" })) return null;
-        const { changes } = db
-          .prepare("UPDATE sessions SET title = ? WHERE id = ?")
-          .run(title, sessionId);
-        return { changes };
+        const session = owned({ sessionId, action: "rename" });
+        if (!session) return null;
+        return db.transaction(() => {
+          if (session.session_type === "ask")
+            renameChatOf({ db, sessionId, title });
+          const { changes } = db
+            .prepare("UPDATE sessions SET title = ? WHERE id = ?")
+            .run(title, sessionId);
+          return { changes };
+        })();
       },
       remove: (sessionId: SessionId): { success: true } | null => {
         if (!owned({ sessionId, action: "remove" })) return null;

@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { SessionIdSchema } from "./session-id";
 import type { ResolvedPreset } from "./preset";
-import type { AskScreenshot, AskState } from "./ask-thread";
+import {
+  AskChatIdSchema,
+  type AskChatSummary,
+  type AskScreenshot,
+  type AskState,
+} from "./ask-thread";
 import {
   AiChoiceSchema,
   type AgentFailureCode,
@@ -23,6 +28,7 @@ import {
   SystemSettingsPaneSchema,
   type UserState,
 } from "./ipc-types";
+import { SESSION_TITLE_MAX_LENGTH } from "./session-title";
 
 const result = <T>() => z.custom<T>();
 
@@ -117,6 +123,25 @@ const invoke = {
   "ask:use-model": {
     payload: AiChoiceSchema.pick({ model: true }),
     result: result<{ startedNewChat: boolean }>(),
+  },
+  "ask:list-chats": {
+    payload: z.object({ query: z.string() }),
+    result: result<AskChatSummary[]>(),
+  },
+  "ask:open-chat": {
+    payload: z.object({ chatId: AskChatIdSchema }),
+    result: result<Outcome>(),
+  },
+  "ask:rename-chat": {
+    payload: z.object({
+      chatId: AskChatIdSchema,
+      title: z.string().trim().min(1).max(SESSION_TITLE_MAX_LENGTH),
+    }),
+    result: result<Outcome>(),
+  },
+  "ask:delete-chat": {
+    payload: z.object({ chatId: AskChatIdSchema }),
+    result: result<Outcome>(),
   },
   "settings:get-ai": { payload: none, result: result<AiSettingsResult>() },
   "settings:set-ai": {
@@ -308,6 +333,7 @@ const event = {
 
   "ask:state-update": { args: z.tuple([result<AskState>()]) },
   "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
+  "ask:chats-changed": { args: noArgs },
   "credits:changed": { args: z.tuple([result<Credits | null>()]) },
   "settings:ai-changed": { args: z.tuple([result<AiSettings>()]) },
   "settings:transparency-changed": { args: z.tuple([z.number()]) },

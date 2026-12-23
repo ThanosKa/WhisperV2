@@ -5,6 +5,7 @@ import { deleteOrphanedConversationRows } from "./003-delete-orphaned-conversati
 import { askChats } from "./004-ask-chats";
 import { dropDeadTablesAndColumns } from "./005-drop-dead-tables-and-columns";
 import { askMessageEffort } from "./006-ask-message-effort";
+import { askChatResume } from "./007-ask-chat-resume";
 
 export type Migration = {
   name: string;
@@ -18,4 +19,5 @@ export const migrations: readonly Migration[] = [
   askChats,
   dropDeadTablesAndColumns,
   askMessageEffort,
+  askChatResume,
 ];

@@ -1,4 +1,4 @@
-import { Monitor, MonitorOff } from "lucide-react";
+import { Monitor, MonitorOff, PanelLeft } from "lucide-react";
 import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
 import { Button } from "@whisper/ui/components/button";
 import { PromptComposer } from "@whisper/ui/components/prompt-composer";
@@ -19,6 +19,7 @@ import {
   watchHeight,
 } from "@/renderer/shared/window-fit";
 import { AskHeader } from "./ask-header";
+import { AskSidebar, SIDEBAR_ID } from "./ask-sidebar";
 import {
   askReducer,
   askStatus,
@@ -57,6 +58,7 @@ const scrollMarks = ({ state }: { state: AskView }) => {
     return answer === null ? [] : [answer];
   });
   return {
+    firstTurn: state.turns[0]?.turn.id,
     questions: state.turns.length,
     answers: answers.length,
     sources: answers.filter((answer) => answer.sources !== null).length,
@@ -75,13 +77,16 @@ const scrollMarks = ({ state }: { state: AskView }) => {
 export function AskWindow() {
   const [state, dispatch] = useReducer(askViewReducer, emptyAsk);
   const [useScreenCapture, setUseScreenCapture] = useState(true);
+  const [showsChats, setShowsChats] = useState(false);
   const picker = useAiPicker({ use: "ask" });
   const { copied, markCopied, resetTimer } = useCopied();
 
-  const frame = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const dialogs = useRef<HTMLDivElement>(null);
+  const [confirmsDelete, setConfirmsDelete] = useState(false);
   const answerContents = useRef(new Map<number, HTMLDivElement>());
   const followsThread = useRef(true);
   const lastMarks = useRef(scrollMarks({ state: emptyAsk }));
@@ -91,6 +96,7 @@ export function AskWindow() {
 
   const status = askStatus({ state });
   const showsResponse = hasResponse({ state });
+  const showsThread = showsResponse || showsChats;
 
   const { fitTo, makeMenuRoom } = usePanelFit({
     adjust: (content) => window.api.ask.adjustWindowHeight(content),
@@ -109,7 +115,16 @@ export function AskWindow() {
 
   const focusOnShow = useEffectEvent(() => {
     const selection = window.getSelection();
-    if (menuOpen.current || (selection && !selection.isCollapsed)) return;
+    const isBusyElsewhere =
+      document.activeElement?.closest(
+        "input, [role=menu], [role=alertdialog]",
+      ) != null;
+    if (
+      menuOpen.current ||
+      isBusyElsewhere ||
+      (selection && !selection.isCollapsed)
+    )
+      return;
     focusInput();
   });
 
@@ -140,6 +155,11 @@ export function AskWindow() {
   const newChat = () => {
     window.api.ask.newChat().catch(() => undefined);
     focusInput();
+  };
+
+  const toggleChats = () => {
+    if (document.activeElement?.closest(`#${SIDEBAR_ID}`)) focusInput();
+    setShowsChats(!showsChats);
   };
 
   const answerWithModel = (model: AiModelId) => {
@@ -208,9 +228,11 @@ export function AskWindow() {
     const marks = scrollMarks({ state });
     const last = lastMarks.current;
     lastMarks.current = marks;
-    if (marks.answers > last.answers || marks.status !== null)
+    const isAnotherChat = marks.firstTurn !== last.firstTurn;
+    if (isAnotherChat || marks.answers > last.answers || marks.status !== null)
       followsThread.current = true;
     const added =
+      isAnotherChat ||
       marks.questions > last.questions ||
       (marks.status !== null && marks.status !== last.status) ||
       marks.failures > last.failures ||
@@ -236,11 +258,11 @@ export function AskWindow() {
   };
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape") return;
-    const inMenu =
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    const inOverlay =
       event.target instanceof Element &&
-      event.target.closest("[role=menu]") !== null;
-    if (inMenu) return;
+      event.target.closest("[role=menu], [role=alertdialog]") !== null;
+    if (inOverlay) return;
     event.preventDefault();
     if (interruptsOnEscape({ state })) interrupt();
     else close();
@@ -285,7 +307,7 @@ export function AskWindow() {
   };
 
   return (
-    <div ref={frame} className={FRAME} style={insideWindow({ panel: "ask" })}>
+    <main ref={frame} className={FRAME} style={insideWindow({ panel: "ask" })}>
       <RunOnMount
         key={`state-${objectKey({ object: state })}`}
         run={runStateEffects}
@@ -294,119 +316,166 @@ export function AskWindow() {
       <div
         ref={panel}
         data-glass
-        className="relative box-border flex min-h-0 w-full flex-col rounded-2xl"
+        className="relative box-border flex min-h-0 w-full rounded-2xl"
       >
-        <AskHeader
-          visible={showsResponse}
-          copied={copied}
-          onCopy={copyConversation}
-          onNewChat={newChat}
-          onClose={close}
-        />
-
-        <ScrollArea
-          viewportRef={thread}
-          className={showsResponse ? "min-h-0 flex-1" : "hidden"}
-          onScrollCapture={trackScroll}
-        >
-          <div className="flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text contain-inline-size">
-            {state.turns.map((typed) => {
-              const {
-                id,
-                question,
-                screenshot,
-                thinking,
-                answer,
-                interrupted,
-                failure,
-              } = shownTurn({ typed });
-              return (
-                <Fragment key={id}>
-                  {typed.turn.summarizedBefore && <SummarizedLine />}
-                  <QuestionMessage text={question} screenshot={screenshot} />
-                  {thinking !== null && (
-                    <ThinkingMessage
-                      text={thinking.text}
-                      live={thinking.live}
-                      durationMs={thinking.durationMs}
-                    />
-                  )}
-                  {answer !== null && (
-                    <AnswerMessage
-                      id={id}
-                      text={answer.text}
-                      done={answer.done}
-                      sources={answer.sources}
-                      links={answer.links}
-                      contentRef={registerAnswer}
-                    />
-                  )}
-                  {interrupted && <InterruptedLine />}
-                  {failure !== null && (
-                    <FailureNoticeView
-                      className="mb-2.5"
-                      notice={askFailureNotice(failure)}
-                      onNewChat={newChat}
-                    />
-                  )}
-                </Fragment>
-              );
-            })}
-            {status !== null && <StatusLine text={status} />}
-            <output className="sr-only">{status ?? ""}</output>
-          </div>
-        </ScrollArea>
-
-        <div
-          className={cn(
-            "box-border shrink-0 px-4 pt-3 pb-3",
-            showsResponse && "border-t border-border",
+        <div inert={confirmsDelete} className="flex min-h-0 min-w-0 flex-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Past chats"
+            aria-expanded={showsChats}
+            aria-controls={showsChats ? SIDEBAR_ID : undefined}
+            className="absolute start-3 top-3 z-20"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={toggleChats}
+          >
+            <PanelLeft aria-hidden className="size-3.5" />
+          </Button>
+          {showsChats && (
+            <AskSidebar
+              openChatId={state.chat?.id}
+              dialogContainer={dialogs}
+              menuContainer={frame}
+              onNewChat={newChat}
+              onChatOpened={focusInput}
+              onDeleteDialogChange={setConfirmsDelete}
+            />
           )}
-        >
-          <PromptComposer
-            label="Ask anything"
-            placeholder="Ask anything"
-            allowEmpty
-            inputRef={input}
-            status={interruptsOnEscape({ state }) ? "streaming" : "idle"}
-            onStop={interrupt}
-            onSubmit={send}
-            className="rounded-none bg-transparent p-0 shadow-none has-[textarea:focus-visible]:ring-0 has-[textarea:focus-visible]:ring-offset-0"
-            tools={
-              <div className="-ms-2 flex min-w-0 items-center gap-1">
-                <AiChoiceMenu
-                  picker={picker}
-                  use="ask"
-                  chatChoice={state.chat?.ai}
-                  onModelSaved={answerWithModel}
-                  makeRoom={makeMenuRoom}
-                  onOpenChange={onMenuOpenChange}
-                />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={useScreenCapture}
-                  className="font-sans not-aria-pressed:text-muted-foreground aria-pressed:bg-toggle-on aria-pressed:text-toggle-on-foreground aria-pressed:hover:not-data-disabled:bg-toggle-on-hover"
-                  onClick={toggleScreenCapture}
-                >
-                  {useScreenCapture ? (
-                    <Monitor
-                      data-icon="inline-start"
-                      className="text-current"
-                    />
-                  ) : (
-                    <MonitorOff data-icon="inline-start" />
-                  )}
-                  Use Screen
-                </Button>
-                {state.chat !== null && (
-                  <ContextRing context={contextShown({ chat: state.chat })} />
+
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <AskHeader
+              besideChats={showsChats}
+              hasChat={showsResponse}
+              copied={copied}
+              onCopy={copyConversation}
+              onNewChat={newChat}
+              onClose={close}
+            />
+
+            <ScrollArea
+              viewportRef={thread}
+              className={showsThread ? "min-h-0 flex-1" : "hidden"}
+              onScrollCapture={trackScroll}
+            >
+              <div
+                className={cn(
+                  "box-border flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text contain-inline-size",
+                  showsChats && "min-h-60",
                 )}
+              >
+                {!showsResponse && (
+                  <p className="m-auto text-small text-muted-foreground select-none">
+                    Ask anything to start a new chat
+                  </p>
+                )}
+                {state.turns.map((typed) => {
+                  const {
+                    id,
+                    question,
+                    screenshot,
+                    thinking,
+                    answer,
+                    interrupted,
+                    failure,
+                  } = shownTurn({ typed });
+                  return (
+                    <Fragment key={id}>
+                      {typed.turn.summarizedBefore && <SummarizedLine />}
+                      <QuestionMessage
+                        text={question}
+                        screenshot={screenshot}
+                      />
+                      {thinking !== null && (
+                        <ThinkingMessage
+                          text={thinking.text}
+                          live={thinking.live}
+                          durationMs={thinking.durationMs}
+                        />
+                      )}
+                      {answer !== null && (
+                        <AnswerMessage
+                          id={id}
+                          text={answer.text}
+                          done={answer.done}
+                          sources={answer.sources}
+                          links={answer.links}
+                          contentRef={registerAnswer}
+                        />
+                      )}
+                      {interrupted && <InterruptedLine />}
+                      {failure !== null && (
+                        <FailureNoticeView
+                          className="mb-2.5"
+                          notice={askFailureNotice(failure)}
+                          onNewChat={newChat}
+                        />
+                      )}
+                    </Fragment>
+                  );
+                })}
+                {status !== null && <StatusLine text={status} />}
+                <output className="sr-only">{status ?? ""}</output>
               </div>
-            }
-          />
+            </ScrollArea>
+
+            <div
+              className={cn(
+                "box-border shrink-0 px-4 pt-3 pb-3",
+                showsThread && "border-t border-border",
+              )}
+            >
+              <PromptComposer
+                label="Ask anything"
+                placeholder="Ask anything"
+                allowEmpty
+                inputRef={input}
+                status={interruptsOnEscape({ state }) ? "streaming" : "idle"}
+                onStop={interrupt}
+                onSubmit={send}
+                className="rounded-none bg-transparent p-0 shadow-none has-[textarea:focus-visible]:ring-0 has-[textarea:focus-visible]:ring-offset-0"
+                tools={
+                  <div className="-ms-2 flex min-w-0 items-center gap-1">
+                    <AiChoiceMenu
+                      picker={picker}
+                      use="ask"
+                      chatChoice={state.chat?.ai}
+                      onModelSaved={answerWithModel}
+                      makeRoom={makeMenuRoom}
+                      onOpenChange={onMenuOpenChange}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={useScreenCapture}
+                      className="font-sans not-aria-pressed:text-muted-foreground aria-pressed:bg-toggle-on aria-pressed:text-toggle-on-foreground aria-pressed:hover:not-data-disabled:bg-toggle-on-hover"
+                      onClick={toggleScreenCapture}
+                    >
+                      {useScreenCapture ? (
+                        <Monitor
+                          data-icon="inline-start"
+                          className="text-current"
+                        />
+                      ) : (
+                        <MonitorOff data-icon="inline-start" />
+                      )}
+                      Use Screen
+                    </Button>
+                    {state.chat !== null && (
+                      <ContextRing
+                        context={contextShown({ chat: state.chat })}
+                      />
+                    )}
+                  </div>
+                }
+              />
+            </div>
+          </div>
         </div>
+        <div
+          ref={dialogs}
+          className="pointer-events-none absolute inset-0 z-20 rounded-2xl contain-paint"
+        />
       </div>
-    </div>
+    </main>
   );
 }

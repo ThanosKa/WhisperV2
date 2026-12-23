@@ -195,13 +195,15 @@ export const AGENT_EVENT_NAMES = [
   "error",
 ] as const satisfies readonly AgentEvent["event"][];
 
-export type AgentFailureCode =
-  | AgentErrorCode
-  | "signed_out"
-  | "rejected"
-  | "network"
-  | "bad_response"
-  | "cut_off";
+export const AGENT_FAILURE_CODES = [
+  ...AGENT_ERROR_CODES,
+  "signed_out",
+  "rejected",
+  "network",
+  "bad_response",
+  "cut_off",
+] as const;
+export type AgentFailureCode = (typeof AGENT_FAILURE_CODES)[number];
 
 export type AgentFailure = { code: AgentFailureCode; message: string };
 

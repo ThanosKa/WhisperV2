@@ -17,6 +17,10 @@ export function registerAskIpc({
     | "interruptStream"
     | "newChat"
     | "useModel"
+    | "listChats"
+    | "reopenChat"
+    | "renameChat"
+    | "deleteChat"
   >;
 }) {
   return registerHandlers({
@@ -37,5 +41,9 @@ export function registerAskIpc({
     "ask:interrupt-stream": () => ask.interruptStream(),
     "ask:new-chat": () => ask.newChat(),
     "ask:use-model": (choice) => ask.useModel(choice),
+    "ask:list-chats": (search) => ask.listChats(search),
+    "ask:open-chat": (choice) => ask.reopenChat(choice),
+    "ask:rename-chat": (rename) => ask.renameChat(rename),
+    "ask:delete-chat": (choice) => ask.deleteChat(choice),
   } satisfies Partial<IpcHandlers>);
 }

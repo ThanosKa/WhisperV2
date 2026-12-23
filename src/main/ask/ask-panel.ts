@@ -1,4 +1,9 @@
-import type { AskAnswer, AskChat, AskState } from "@/shared/ask-thread";
+import type {
+  AskAnswer,
+  AskChat,
+  AskState,
+  AskTurn,
+} from "@/shared/ask-thread";
 
 export const emptyPanel: AskState = {
   thread: [],
@@ -10,6 +15,7 @@ export type PanelChange =
   | { kind: "answered"; turnId: number; answer: AskAnswer }
   | { kind: "summarized"; turnId: number }
   | { kind: "chat"; chat: AskChat | null }
+  | { kind: "opened"; thread: AskTurn[]; chat: AskChat }
   | { kind: "cleared" };
 
 export function panelAfter({
@@ -52,6 +58,8 @@ export function panelAfter({
       };
     case "chat":
       return { ...panel, chat: change.chat };
+    case "opened":
+      return { thread: change.thread, chat: change.chat };
     case "cleared":
       return { ...emptyPanel };
     default: {

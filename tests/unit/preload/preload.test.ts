@@ -75,6 +75,10 @@ const expectedShape = {
   ask: [
     "toggle",
     "close",
+    "listChats",
+    "openChat",
+    "renameChat",
+    "deleteChat",
     "adjustWindowHeight",
     "sendQuestion",
     "setUseScreenCapture",
@@ -137,6 +141,15 @@ describe("window.api", () => {
       "ask:set-use-screen-capture",
     ],
     ["ask", "interruptStream", [], "ask:interrupt-stream"],
+    ["ask", "listChats", [{ query: "key" }], "ask:list-chats"],
+    ["ask", "openChat", [{ chatId: "chat-1" }], "ask:open-chat"],
+    [
+      "ask",
+      "renameChat",
+      [{ chatId: "chat-1", title: "The spare key" }],
+      "ask:rename-chat",
+    ],
+    ["ask", "deleteChat", [{ chatId: "chat-1" }], "ask:delete-chat"],
     [
       "listen",
       "adjustWindowHeight",

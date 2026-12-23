@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type Database from "better-sqlite3";
 import { openDatabase } from "@/main/db/database";
 import {
-  AskChatIdSchema,
   createAskChats,
   type AskChatMessage,
   type AskChats,
 } from "@/main/db/ask-chats";
+import { AskChatIdSchema } from "@/shared/ask-thread";
 import { createConversations } from "@/main/db/conversations";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 
@@ -30,6 +30,8 @@ afterEach(() => {
 const start = () =>
   chats.start({
     sessionId,
+    title: "Chat",
+    intent: null,
     model: "claude-sonnet-5-6",
     effort: "medium",
     promptVersion: "ask-v1",
@@ -74,10 +76,16 @@ describe("an Ask chat", () => {
     expect(chats.get(chat.id)).toEqual({
       id: chat.id,
       sessionId,
+      title: "Chat",
       model: "claude-sonnet-5-6",
       effort: "medium",
       promptVersion: "ask-v1",
+      intent: null,
+      instructions: null,
+      containerId: null,
+      heard: { listenSessionId: null, lines: 0 },
       createdAt: 1_000,
+      lastActivityAt: 1_000,
     });
   });
 

@@ -1,3 +1,5 @@
+import { SESSION_TITLE_MAX_LENGTH } from "@/shared/session-title";
+import { z } from "zod";
 import { FIXED_PROMPTS, PREFIX, type PillKind } from "@/shared/summary-prompts";
 import {
   profileOf,
@@ -5,25 +7,27 @@ import {
   type DefaultPresetId,
 } from "@/main/presets/default-presets";
 
-export type Intent =
-  | "next"
-  | "generic_followup"
-  | "followup"
-  | "email"
-  | "actions"
-  | "summary"
-  | "recap"
-  | "define"
-  | "question"
-  | "buyer_question"
-  | "objection"
-  | "gaps"
-  | "suggested_questions"
-  | "root_causes"
-  | "troubleshooting"
-  | "study_questions"
-  | "unclear"
-  | "default";
+export const IntentSchema = z.enum([
+  "next",
+  "generic_followup",
+  "followup",
+  "email",
+  "actions",
+  "summary",
+  "recap",
+  "define",
+  "question",
+  "buyer_question",
+  "objection",
+  "gaps",
+  "suggested_questions",
+  "root_causes",
+  "troubleshooting",
+  "study_questions",
+  "unclear",
+  "default",
+]);
+export type Intent = z.infer<typeof IntentSchema>;
 
 type ProfileTable = Partial<Record<Intent, string>>;
 
@@ -162,6 +166,12 @@ export function resolveProfileForIntent({
 const EMOJI =
   /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}|[\u{E0020}-\u{E007F}]/gu;
 
+export const cutTitle = (title: string): string =>
+  title
+    .slice(0, SESSION_TITLE_MAX_LENGTH)
+    .replace(/[\uD800-\uDBFF]$/, "")
+    .trim();
+
 export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
   const raw = (prompt || "").replace(EMOJI, "").trim();
   if (!raw) return "";
@@ -171,7 +181,7 @@ export function deriveTitleFromPrompt({ prompt }: { prompt: string }): string {
     .replace(/[\r\n]+/g, " ")
     .replace(/\s{2,}/g, " ")
     .trim();
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return cutTitle(cleaned.charAt(0).toUpperCase() + cleaned.slice(1));
 }
 
 export function intentFromText({ prompt: userPromptRaw }: { prompt: string }): {

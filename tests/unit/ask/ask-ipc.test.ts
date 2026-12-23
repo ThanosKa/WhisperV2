@@ -20,11 +20,15 @@ const invoke = (channel: string, ...args: unknown[]) =>
   fromRenderer({ method: "handle", channel, args });
 
 describe("registerAskIpc", () => {
-  test("registers the eight Ask channels", () => {
+  test("registers the twelve Ask channels", () => {
     expect(channelsRegisteredWith("handle")).toEqual([
       "ask:close",
+      "ask:delete-chat",
       "ask:interrupt-stream",
+      "ask:list-chats",
       "ask:new-chat",
+      "ask:open-chat",
+      "ask:rename-chat",
       "ask:send-question",
       "ask:set-use-screen-capture",
       "ask:toggle",
@@ -61,6 +65,39 @@ describe("registerAskIpc", () => {
     await invoke("ask:send-question", { text: "Two", useScreenCapture: false });
     const [first, second] = ask.sent();
     expect(second?.conversationId).not.toBe(first?.conversationId);
+  });
+
+  test("a past chat can be listed, renamed, opened again and deleted", async () => {
+    await invoke("ask:send-question", {
+      text: "Where is the key?",
+      useScreenCapture: false,
+    });
+    const chatId = ask.lastState().chat?.id;
+    await invoke("ask:new-chat");
+
+    await expect(
+      invoke("ask:rename-chat", { chatId, title: "  The spare key " }),
+    ).resolves.toEqual({ success: true });
+    await expect(invoke("ask:list-chats", { query: "" })).resolves.toEqual([
+      expect.objectContaining({ id: chatId, title: "The spare key" }),
+    ]);
+
+    await expect(invoke("ask:open-chat", { chatId })).resolves.toEqual({
+      success: true,
+    });
+    expect(ask.lastState().thread).toEqual([
+      expect.objectContaining({ question: "Where is the key?" }),
+    ]);
+
+    await expect(invoke("ask:delete-chat", { chatId })).resolves.toEqual({
+      success: true,
+    });
+    expect(ask.lastState().thread).toEqual([]);
+    await expect(invoke("ask:list-chats", { query: "" })).resolves.toEqual([]);
+    await expect(invoke("ask:open-chat", { chatId })).resolves.toEqual({
+      success: false,
+      error: "This chat is no longer here.",
+    });
   });
 
   test("a question from the summary is routed by the Listen preset, with the transcript", async () => {

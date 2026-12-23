@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
-import type { AskChatId, AskChats } from "@/main/db/ask-chats";
+import type { AskChats } from "@/main/db/ask-chats";
+import type { AskChatId } from "@/shared/ask-thread";
 import type { Conversations } from "@/main/db/conversations";
+import { foldCaseAndAccents } from "@/main/db/fold-text";
 
 export const SEARCH_HIT_LIMIT = 8;
 export const SNIPPET_CHARS = 200;
@@ -67,9 +69,6 @@ const ReadInputSchema = z.strictObject({
   id: SessionIdSchema,
   offset: z.number().int().min(0).default(0),
 });
-
-const foldCaseAndAccents = (text: string): string =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
 const snippetOf = ({
   text,

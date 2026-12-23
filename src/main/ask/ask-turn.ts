@@ -4,6 +4,7 @@ import {
   NO_CONTENT,
   type AnswerContent,
   type AskAnswer,
+  type FinishedAnswer,
 } from "@/shared/ask-thread";
 import type { Outcome } from "@/shared/ipc-types";
 import type { AnswerSoFar, AskLoopEnd } from "./ask-loop";
@@ -20,18 +21,21 @@ const NOT_ANSWERED: AgentFailure = {
 export function startTurn({
   turnId,
   show,
+  onEnd,
 }: {
   turnId: number;
   show: (answer: AskAnswer) => void;
+  onEnd: (answer: FinishedAnswer) => void;
 }) {
   const controller = new AbortController();
   let content: AnswerContent = NO_CONTENT;
   let ended = false;
 
-  function end(answer: AskAnswer) {
+  function end(answer: FinishedAnswer) {
     if (ended) return;
     ended = true;
     show(answer);
+    onEnd(answer);
   }
 
   const interrupt = () => end({ ...content, kind: "interrupted" });

@@ -110,7 +110,7 @@ describe("the Credits meter on the Free plan", () => {
       creditsUsage({
         plan: madeUpPlan({ name: "free" }),
         credits: creditsOf([
-          { source: "free", remaining: 40, expiresAt: null },
+          { source: "free", remaining: 20, expiresAt: null },
         ]),
       }),
     ).toEqual({

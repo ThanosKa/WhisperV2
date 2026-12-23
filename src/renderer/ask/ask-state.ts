@@ -69,11 +69,13 @@ function applyMainState({
   const typed = new Map(state.turns.map((turn) => [turn.turn.id, turn]));
   const turns = main.thread.map((turn): TypedTurn => {
     const before = typed.get(turn.id);
+    const text = answerText({ answer: turn.answer });
+    const alreadyRead = isFinished(turn.answer) ? text.length : 0;
     return {
       turn,
       screenshot: before?.screenshot ?? null,
-      text: answerText({ answer: turn.answer }),
-      shown: before?.shown ?? 0,
+      text,
+      shown: before?.shown ?? alreadyRead,
       stopped: before?.stopped ?? false,
     };
   });
@@ -195,11 +197,7 @@ export function interruptsOnEscape({ state }: { state: AskView }): boolean {
 }
 
 export function hasResponse({ state }: { state: AskView }): boolean {
-  const answer = latestAnswer({ state });
-  return (
-    answer !== undefined &&
-    !(answer.kind === "interrupted" && answer.text === "")
-  );
+  return state.turns.length > 0;
 }
 
 export function activityText({ activity }: { activity: AskActivity }): string {

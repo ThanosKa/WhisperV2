@@ -374,6 +374,79 @@ describe("the thread", () => {
       }),
     ).toBe(true);
   });
+
+  test("still shows a question that was stopped before any answer", () => {
+    const state = run({
+      actions: [
+        main({
+          thread: [
+            turn({
+              answer: {
+                kind: "interrupted",
+                text: "",
+                thinking: "",
+                thinkingMs: null,
+                citations: [],
+              },
+            }),
+          ],
+        }),
+      ],
+    });
+
+    expect(hasResponse({ state })).toBe(true);
+    expect(shown({ state })[0]).toMatchObject({
+      question: "Q",
+      interrupted: true,
+    });
+  });
+});
+
+describe("a chat opened from the list", () => {
+  test("shows its finished answers whole, and types only what is asked next", () => {
+    const opened = run({
+      actions: [
+        main({
+          thread: [
+            turn({ id: 4, answer: done("One two three") }),
+            turn({ id: 5, answer: done("Four five") }),
+          ],
+        }),
+      ],
+    });
+
+    expect(isTypingDue({ state: opened })).toBe(false);
+    expect(shownAnswers({ state: opened })).toEqual([
+      { id: 4, text: "One two three", done: true },
+      { id: 5, text: "Four five", done: true },
+    ]);
+
+    const asked = run({
+      from: opened,
+      actions: [
+        main({
+          thread: [
+            turn({ id: 4, answer: done("One two three") }),
+            turn({ id: 5, answer: done("Four five") }),
+            turn({ id: 6, answer: { kind: "waiting" } }),
+          ],
+        }),
+        main({
+          thread: [
+            turn({ id: 4, answer: done("One two three") }),
+            turn({ id: 5, answer: done("Four five") }),
+            turn({ id: 6, answer: streaming("Six seven") }),
+          ],
+        }),
+      ],
+    });
+
+    expect(isTypingDue({ state: asked })).toBe(true);
+    expect(shownAnswers({ state: typeAll(asked) }).at(-1)).toMatchObject({
+      id: 6,
+      text: "Six seven",
+    });
+  });
 });
 
 describe("the status line while an answer is on its way", () => {
@@ -487,6 +560,7 @@ describe("Escape", () => {
   test("stopping an answer main has finished but the window still types also marks it Interrupted", () => {
     const state = run({
       actions: [
+        main({ thread: [turn({ answer: { kind: "waiting" } })] }),
         main({ thread: [turn({ answer: done("One two three") })] }),
         { kind: "type-next", words: 1 },
         { kind: "interrupt-requested" },

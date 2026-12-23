@@ -194,7 +194,11 @@ describe("windowManager", () => {
     test("fitting a panel's height sets it at once and leaves the window fixed-size", () => {
       const listen = windowWithView("listen");
 
-      windowManager.fitPanelHeight({ panel: "listen", height: 450 });
+      windowManager.fitPanelHeight({
+        panel: "listen",
+        height: 450,
+        menuRoom: 0,
+      });
 
       expect(listen.getBounds().height).toBe(450);
       expect(listen.isResizable()).toBe(false);
@@ -204,7 +208,7 @@ describe("windowManager", () => {
     test("fitting a panel's height right after it opens is not undone by the opening", () => {
       windowManager.windows.setVisibility({ window: "ask", visible: true });
 
-      windowManager.fitPanelHeight({ panel: "ask", height: 450 });
+      windowManager.fitPanelHeight({ panel: "ask", height: 450, menuRoom: 0 });
       vi.advanceTimersByTime(400);
 
       expect(windowWithView("ask").getBounds().height).toBe(450);
@@ -279,8 +283,8 @@ describe("windowManager", () => {
       expect(() =>
         windowManager.windows.send({
           window: "listen",
-          channel: "listen:force-height-recalc",
-          args: [],
+          channel: "listen:analysis-failed",
+          args: ["out_of_credits"],
         }),
       ).not.toThrow();
 
@@ -290,7 +294,7 @@ describe("windowManager", () => {
           level: 20,
           module: "WindowManager",
           window: "listen",
-          channel: "listen:force-height-recalc",
+          channel: "listen:analysis-failed",
           msg: "Dropped an event for a closed window",
         }),
       );

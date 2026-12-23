@@ -39,10 +39,10 @@ export function registerWindowIpc({
     "settings:move-to-display": ({ displayId }) =>
       moveHeaderToDisplay(displayId),
 
-    "listen:adjust-window-height": ({ height }) =>
-      fitPanelHeight({ panel: "listen", height }),
-    "ask:adjust-window-height": ({ height }) =>
-      fitPanelHeight({ panel: "ask", height }),
+    "listen:adjust-window-height": (content) =>
+      fitPanelHeight({ panel: "listen", ...content }),
+    "ask:adjust-window-height": (content) =>
+      fitPanelHeight({ panel: "ask", ...content }),
     "listen:set-window-visibility": ({ visible }) => {
       windows.setVisibility({ window: "listen", visible });
       return { success: true };

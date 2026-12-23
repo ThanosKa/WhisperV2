@@ -202,53 +202,42 @@ describe("settings that main reads again", () => {
 });
 
 describe("where the model menu opens", () => {
-  const screen = { top: 25, height: 875 };
   const at = (top: number) => ({ top, bottom: top + 24 });
 
   test("a short chat has no room above, so the menu opens below and asks for room there", () => {
-    expect(
-      menuPlacement({
-        trigger: at(60),
-        window: { top: 100, height: 100 },
-        screen,
-      }),
-    ).toEqual({ side: "bottom", maxHeight: 394, roomBelow: 400 });
+    expect(menuPlacement({ trigger: at(60), tallest: 800 })).toEqual({
+      side: "bottom",
+      maxHeight: 394,
+      menuRoom: 400,
+    });
   });
 
   test("a tall chat has room above, so the menu opens over it and the window keeps its size", () => {
-    expect(
-      menuPlacement({
-        trigger: at(640),
-        window: { top: 100, height: 680 },
-        screen,
-      }),
-    ).toEqual({ side: "top", maxHeight: 394, roomBelow: 0 });
+    expect(menuPlacement({ trigger: at(640), tallest: 800 })).toEqual({
+      side: "top",
+      maxHeight: 394,
+      menuRoom: 0,
+    });
   });
 
   test("with too little room on both sides it takes the larger one and fits inside it", () => {
-    expect(
-      menuPlacement({
-        trigger: at(250),
-        window: { top: 100, height: 290 },
-        screen: { top: 25, height: 575 },
-      }),
-    ).toEqual({ side: "top", maxHeight: 244, roomBelow: 0 });
-    expect(
-      menuPlacement({
-        trigger: at(200),
-        window: { top: 100, height: 240 },
-        screen: { top: 25, height: 575 },
-      }),
-    ).toEqual({ side: "bottom", maxHeight: 270, roomBelow: 276 });
+    expect(menuPlacement({ trigger: at(250), tallest: 500 })).toEqual({
+      side: "top",
+      maxHeight: 244,
+      menuRoom: 0,
+    });
+    expect(menuPlacement({ trigger: at(200), tallest: 500 })).toEqual({
+      side: "bottom",
+      maxHeight: 270,
+      menuRoom: 276,
+    });
   });
 
-  test("a short chat above the header still opens below, because its window grows upward", () => {
-    expect(
-      menuPlacement({
-        trigger: at(60),
-        window: { top: 700, height: 100 },
-        screen,
-      }),
-    ).toEqual({ side: "bottom", maxHeight: 394, roomBelow: 400 });
+  test("a chat near the screen's bottom edge opens its menu upward, where there is room", () => {
+    expect(menuPlacement({ trigger: at(360), tallest: 497 })).toEqual({
+      side: "top",
+      maxHeight: 354,
+      menuRoom: 0,
+    });
   });
 });

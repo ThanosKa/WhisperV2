@@ -304,11 +304,6 @@ describe("resume", () => {
     w.windows.reset();
 
     await w.listenService.handleRecoveryAction({ action: "resume", sessionId });
-    await vi.waitFor(() =>
-      expect(
-        sentTo({ window: "listen", channel: "listen:force-height-recalc" }),
-      ).toHaveLength(1),
-    );
 
     const me = { speaker: "Me", text: "Before the crash we discussed hiring" };
     const them = { speaker: "Them", text: "And the new office" };
@@ -377,12 +372,6 @@ describe("resume", () => {
         window: "header",
         channel: "listen:state-changed",
         args: [{ status: "inSession", resumed: true }],
-      },
-      {
-        method: "send",
-        window: "listen",
-        channel: "listen:force-height-recalc",
-        args: [],
       },
     ]);
   });

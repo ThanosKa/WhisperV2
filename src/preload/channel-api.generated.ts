@@ -111,7 +111,6 @@ export const eventChannels: readonly EventChannel[] = [
   "listen:sync-conversation-history",
   "listen:stt-update",
   "listen:insights",
-  "listen:force-height-recalc",
   "listen:change-capture-state",
   "audio:system-audio-data",
   "listen:presets-updated",

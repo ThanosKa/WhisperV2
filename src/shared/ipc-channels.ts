@@ -53,6 +53,9 @@ export type RecoveryAction = z.infer<typeof RecoveryActionSchema>;
 const audioContent = z.object({ data: z.string(), mimeType: z.string() });
 const strandedSessionInfo = StrandedSessionInfoSchema.loose();
 const windowHeight = z.object({ height: z.number() });
+const panelContent = z.object({ height: z.number(), menuRoom: z.number() });
+export type PanelContent = z.infer<typeof panelContent>;
+export type PanelFit = { tallest: number };
 
 const invoke = {
   "settings:get-app-version": { payload: none, result: result<string>() },
@@ -189,12 +192,12 @@ const invoke = {
     result: result<void>(),
   },
   "listen:adjust-window-height": {
-    payload: windowHeight,
-    result: result<void>(),
+    payload: panelContent,
+    result: result<PanelFit>(),
   },
   "ask:adjust-window-height": {
-    payload: windowHeight,
-    result: result<void>(),
+    payload: panelContent,
+    result: result<PanelFit>(),
   },
   "listen:set-window-visibility": {
     payload: z.object({ visible: z.boolean() }),
@@ -287,7 +290,6 @@ const event = {
   "listen:insights": {
     args: z.tuple([z.looseObject({ presetId: z.string().nullable() })]),
   },
-  "listen:force-height-recalc": { args: noArgs },
   "listen:change-capture-state": {
     args: z.tuple([z.object({ status: z.enum(["start", "stop"]) })]),
   },

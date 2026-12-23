@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import {
-  askWindowHeight,
   conversationText,
   messageCopyText,
   screenshotLabel,
@@ -72,14 +71,6 @@ describe("the labels", () => {
     expect(
       screenshotLabel({ timestamp: new Date(2026, 0, 3, 9, 30).getTime() }),
     ).toBe("Screenshot • Jan 3 9:30 AM");
-  });
-});
-
-describe("the window height", () => {
-  test("is the content plus 10 px, between 50 and 650", () => {
-    expect(askWindowHeight({ contentHeight: 288 })).toBe(298);
-    expect(askWindowHeight({ contentHeight: 0 })).toBe(50);
-    expect(askWindowHeight({ contentHeight: 900 })).toBe(650);
   });
 });
 

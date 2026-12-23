@@ -32,22 +32,21 @@ export function SummaryView({
 }) {
   if (!hasAnyContent({ state })) {
     return (
-      <div ref={containerRef} className="min-h-50 px-4 pt-3 pb-4">
-        <p className="m-0 flex h-25 items-center justify-center text-caption text-muted-foreground">
-          Insights will appear here
-        </p>
-      </div>
+      <ScrollArea viewportRef={containerRef}>
+        <div className="min-h-50 px-4 pt-3 pb-4">
+          <p className="m-0 flex h-25 items-center justify-center text-caption text-muted-foreground">
+            Insights will appear here
+          </p>
+        </div>
+      </ScrollArea>
     );
   }
 
   const { fixed, scrollable } = actionLists({ state });
 
   return (
-    <ScrollArea
-      viewportRef={containerRef}
-      viewportClassName="min-h-50 max-h-103"
-    >
-      <div className="px-2 pt-1 pb-3">
+    <ScrollArea viewportRef={containerRef}>
+      <div className="box-border min-h-50 px-2 pt-1 pb-3">
         {state.latest.reply !== null && (
           <div
             key={state.latest.reply}

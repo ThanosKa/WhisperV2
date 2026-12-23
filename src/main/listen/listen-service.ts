@@ -68,7 +68,6 @@ const LEASE_ATTEMPTS = 10;
 const BETWEEN_LEASE_ATTEMPTS_MS = 300;
 const QUIT_BUDGET_MS = productionSttTiming.finishTimeoutMs;
 const SYNC_HISTORY_AFTER_MS = 100;
-const RECALC_HEIGHT_AFTER_MS = 200;
 const UNTITLED = "Untitled Session";
 const MACOS_ONLY = "macOS audio capture only available on macOS";
 
@@ -310,15 +309,6 @@ export function createListenService({
             channel: "listen:stt-update",
             args: [{ ...line, isFinal: true, isPartial: false }],
           });
-        setTimeout(
-          () =>
-            windows.send({
-              window: "listen",
-              channel: "listen:force-height-recalc",
-              args: [],
-            }),
-          RECALC_HEIGHT_AFTER_MS,
-        );
       }
       windows.send({
         window: "listen",

@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@whisper/ui/components/dropdown-menu";
 import { AlertTriangle, ChevronDown, Lock, RotateCw } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffectEvent, useRef, useState } from "react";
 import { modelsFailureText } from "@/renderer/shared/agent-failure";
 import { openPricing } from "@/renderer/shared/external-links";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -25,6 +25,7 @@ import {
   type AiModelId,
   type Effort,
 } from "@/shared/agent-contract";
+import type { PanelFit } from "@/shared/ipc-channels";
 import {
   CLOSED_MENU,
   EFFORT_OPTIONS,
@@ -41,13 +42,6 @@ import {
   type AiUse,
   type PickerState,
 } from "./ai-picker-state";
-
-const screenTop = () => {
-  const { screen } = window;
-  return "availTop" in screen && typeof screen.availTop === "number"
-    ? screen.availTop
-    : 0;
-};
 
 export type AiPicker = {
   state: PickerState;
@@ -103,23 +97,18 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
   return { state, choose, retry };
 }
 
-export function AiChoiceMenu({
-  picker,
-  use,
-  chatChoice,
-  onModelSaved,
-  onOpenChange,
-}: {
+type MenuProps = {
   picker: AiPicker;
   use: AiUse;
   chatChoice?: AiChoice | undefined;
   onModelSaved?: (model: AiModelId) => void;
-  onOpenChange: (menu: { open: boolean; roomBelow: number }) => void;
-}) {
-  const { state, choose, retry } = picker;
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [placement, setPlacement] = useState(CLOSED_MENU);
-  const [effortOpen, setEffortOpen] = useState(false);
+  makeRoom: (room: { menuRoom: number }) => Promise<PanelFit>;
+  onOpenChange?: (open: boolean) => void;
+};
+
+export function AiChoiceMenu(menu: MenuProps) {
+  const { picker, use, chatChoice } = menu;
+  const { state, retry } = picker;
   const choice = shownChoice({ state, use, chatChoice });
   if (choice === undefined && state.kind === "failed")
     return (
@@ -135,26 +124,67 @@ export function AiChoiceMenu({
       </Button>
     );
   if (choice === undefined) return null;
+  return <ChoiceMenu {...menu} choice={choice} />;
+}
+
+function ChoiceMenu({
+  picker,
+  use,
+  choice,
+  chatChoice,
+  onModelSaved,
+  makeRoom,
+  onOpenChange,
+}: MenuProps & { choice: AiChoice }) {
+  const { state, choose } = picker;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const wantsOpen = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState(CLOSED_MENU);
+  const [effortOpen, setEffortOpen] = useState(false);
 
   const pickModel = async (model: AiModelId) => {
     const saved = await choose({ model });
     if (saved) onModelSaved?.(model);
   };
 
-  const placeMenu = (open: boolean) => {
-    if (!open || trigger.current === null)
-      return onOpenChange({ open, roomBelow: 0 });
-    const next = menuPlacement({
-      trigger: trigger.current.getBoundingClientRect(),
-      window: { top: window.screenY, height: window.innerHeight },
-      screen: { top: screenTop(), height: window.screen.availHeight },
-    });
-    setPlacement(next);
-    onOpenChange({ open, roomBelow: next.roomBelow });
+  const show = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
   };
 
+  const openMenu = async () => {
+    const button = trigger.current;
+    if (button === null) return;
+    const tallest = await makeRoom({ menuRoom: 0 }).then(
+      (fit) => fit.tallest,
+      () => window.innerHeight,
+    );
+    if (!wantsOpen.current) return;
+    const next = menuPlacement({
+      trigger: button.getBoundingClientRect(),
+      tallest,
+    });
+    setPlacement(next);
+    show(true);
+    if (next.menuRoom > 0)
+      makeRoom({ menuRoom: next.menuRoom }).catch(() => undefined);
+  };
+
+  const toggleMenu = (next: boolean) => {
+    wantsOpen.current = next;
+    if (next) return void openMenu();
+    show(false);
+    makeRoom({ menuRoom: 0 }).catch(() => undefined);
+  };
+
+  const closeWithTheMenu = useEffectEvent(() => {
+    if (wantsOpen.current) toggleMenu(false);
+  });
+  useMountEffect(() => () => closeWithTheMenu());
+
   return (
-    <DropdownMenu onOpenChange={placeMenu}>
+    <DropdownMenu open={open} onOpenChange={toggleMenu}>
       <DropdownMenuTrigger
         ref={trigger}
         render={

@@ -260,15 +260,13 @@ describe("window positions, sizes, show order and animation timing", () => {
         listenTopFor({ x: 506, y }),
       ]),
     );
-    const besideRoom = {
-      nearLeftEdge: listenTopFor({ x: 10, y: 380 }),
-      roomRight800: listenTopFor({ x: 213, y: 380 }),
-      roomRight793: listenTopFor({ x: 220, y: 380 }),
-      nearRightEdge: listenTopFor({ x: 1003, y: 380 }),
+    const atTheEdges = {
+      left: listenTopFor({ x: 10, y: 380 }),
+      right: listenTopFor({ x: 1003, y: 380 }),
     };
     useDisplays([EVEN_ROOM]);
     const tie = listenTopFor({ x: 506, y: 340 });
-    expect({ centered, besideRoom, tie }).toEqual({
+    expect({ centered, atTheEdges, tie }).toEqual({
       centered: {
         281: 336,
         282: 337,
@@ -278,12 +276,7 @@ describe("window positions, sizes, show order and animation timing", () => {
         400: 142,
         401: 143,
       },
-      besideRoom: {
-        nearLeftEdge: 435,
-        roomRight800: 435,
-        roomRight793: 122,
-        nearRightEdge: 435,
-      },
+      atTheEdges: { left: 122, right: 122 },
       tie: 82,
     });
   });
@@ -428,16 +421,188 @@ describe("window positions, sizes, show order and animation timing", () => {
     showBoth();
     const heights: Record<string, unknown> = {};
     for (const targetHeight of [100, 450, 900]) {
-      windowManager.fitPanelHeight({ panel: "listen", height: targetHeight });
+      windowManager.fitPanelHeight({
+        panel: "listen",
+        height: targetHeight,
+        menuRoom: 0,
+      });
       vi.advanceTimersByTime(400);
       heights[targetHeight] = state();
     }
     windowManager.dragHeaderTo({ x: 800, y: 700 });
+    win("header").emit("moved");
     vi.advanceTimersByTime(400);
-    windowManager.fitPanelHeight({ panel: "listen", height: 480 });
+    windowManager.fitPanelHeight({ panel: "listen", height: 480, menuRoom: 0 });
     vi.advanceTimersByTime(400);
     heights.nearBottom = state();
     expect(heights).toMatchSnapshot();
+  });
+
+  describe("the height and the position of a panel are decided together", () => {
+    const TALLEST = { ask: 650, listen: 500 } as const;
+    const PANELS = ["ask", "listen"] as const;
+    const EDGE = 10;
+
+    const putHeaderAt = (y: number) => {
+      windowManager.dragHeaderTo({ x: 780, y });
+      win("header").emit("moved");
+      vi.advanceTimersByTime(400);
+    };
+    const placed = (panel: "ask" | "listen") => {
+      const { y, height } = win(panel).getBounds();
+      return { top: y, bottom: y + height };
+    };
+    const spotsWhere = (
+      wrong: (spot: {
+        top: number;
+        bottom: number;
+        header: { top: number; bottom: number };
+      }) => boolean,
+      panel: "ask" | "listen",
+    ) => {
+      const { workArea } = PRIMARY;
+      const found: unknown[] = [];
+      const lowest = workArea.y + workArea.height - 47;
+      for (let y = workArea.y; y <= lowest; y += 8) {
+        putHeaderAt(y);
+        windowManager.fitPanelHeight({
+          panel,
+          height: TALLEST[panel],
+          menuRoom: 0,
+        });
+        vi.advanceTimersByTime(400);
+        const spot = { ...placed(panel), header: { top: y, bottom: y + 47 } };
+        if (wrong(spot)) found.push(spot);
+      }
+      return found;
+    };
+
+    test.each(PANELS)(
+      "a full %s is never past the edge of the screen",
+      (panel) => {
+        windowManager.windows.setVisibility({ window: panel, visible: true });
+        const { workArea } = PRIMARY;
+        expect(
+          spotsWhere(
+            ({ top, bottom }) =>
+              top < workArea.y + EDGE ||
+              bottom > workArea.y + workArea.height - EDGE,
+            panel,
+          ),
+        ).toEqual([]);
+      },
+    );
+
+    test.each(PANELS)("a full %s never covers the header", (panel) => {
+      windowManager.windows.setVisibility({ window: panel, visible: true });
+      expect(
+        spotsWhere(
+          ({ top, bottom, header }) =>
+            top < header.bottom && bottom > header.top,
+          panel,
+        ),
+      ).toEqual([]);
+    });
+
+    test("a panel that was cut short gets its height back when the header makes room", () => {
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      putHeaderAt(450);
+      windowManager.fitPanelHeight({ panel: "ask", height: 650, menuRoom: 0 });
+      vi.advanceTimersByTime(400);
+      const cut = placed("ask");
+      putHeaderAt(100);
+      expect({ cut, whole: placed("ask") }).toEqual({
+        cut: { top: 505, bottom: 1070 },
+        whole: { top: 155, bottom: 805 },
+      });
+    });
+
+    describe("macOS carries Ask and Listen along with the header", () => {
+      const carryPanels = ({ lateBy }: { lateBy: number | null }) => {
+        const header = win("header");
+        const setPosition = header.setPosition;
+        const carry = (by: number) => {
+          for (const panel of PANELS.map(win)) {
+            if (by === 0 || !panel.isVisible()) continue;
+            const { y } = panel.getBounds();
+            panel.setBounds({ y: y + by });
+            panel.emit("moved");
+          }
+        };
+        header.setPosition = (x, y) => {
+          const by = y - header.getBounds().y;
+          setPosition(x, y);
+          header.emit("moved");
+          if (lateBy === null) carry(by);
+          else setTimeout(() => carry(by), lateBy);
+        };
+      };
+
+      test.each([
+        { when: "in the same step", lateBy: null },
+        { when: "a moment later", lateBy: 20 },
+      ])("$when, and they still end beside it", ({ lateBy }) => {
+        showBoth();
+        windowManager.fitPanelHeight({
+          panel: "ask",
+          height: TALLEST.ask,
+          menuRoom: 0,
+        });
+        carryPanels({ lateBy });
+        const wrong: unknown[] = [];
+        for (const y of [271, 461, 556, 651, 793, 1033, 34]) {
+          windowManager.dragHeaderTo({ x: 780, y });
+          vi.advanceTimersByTime(400);
+          const header = win("header").getBounds();
+          for (const panel of PANELS) {
+            const { top, bottom } = placed(panel);
+            const gap = Math.max(
+              top - header.y - header.height,
+              header.y - bottom,
+            );
+            if (gap !== 8) wrong.push({ panel, top, bottom, header: header.y });
+          }
+        }
+        expect(wrong).toEqual([]);
+      });
+    });
+
+    test.each(PANELS)(
+      "%s gets its height back when something else resizes it",
+      (panel) => {
+        showBoth();
+        windowManager.fitPanelHeight({ panel, height: 400, menuRoom: 0 });
+        vi.advanceTimersByTime(400);
+        const before = win(panel).getBounds();
+        win(panel).setBounds({ y: before.y + 95, height: before.height + 51 });
+        win(panel).emit("resize");
+        vi.advanceTimersByTime(400);
+        expect(win(panel).getBounds()).toEqual(before);
+      },
+    );
+
+    test("a panel opened again after signing out forgets the old height", () => {
+      windowManager.fitPanelHeight({
+        panel: "listen",
+        height: TALLEST.listen,
+        menuRoom: 0,
+      });
+      windowManager.setHeaderKind("auth");
+      const before = created.length;
+      windowManager.setHeaderKind("main");
+      const listen = created.slice(before).find((w) => nameOf(w) === "listen");
+      windowManager.windows.setVisibility({ window: "listen", visible: true });
+      vi.advanceTimersByTime(400);
+      expect(listen?.getBounds().height).toBe(250);
+    });
+
+    test("a panel measured while hidden opens on the screen", () => {
+      putHeaderAt(450);
+      windowManager.fitPanelHeight({ panel: "ask", height: 650, menuRoom: 0 });
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      vi.advanceTimersByTime(400);
+      expect(placed("ask")).toEqual({ top: 505, bottom: 1070 });
+    });
   });
 
   test("dragging the header is clamped to the screen", () => {
@@ -539,5 +704,66 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect({ hidden, shown: state() }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
     expect(headerEvents()).toMatchSnapshot();
+  });
+
+  test("Listen slides aside for Ask when the system reports Ask as shown at once", () => {
+    windowManager.windows.setVisibility({ window: "listen", visible: true });
+    vi.advanceTimersByTime(400);
+    const ask = win("ask");
+    const show = ask.show;
+    ask.show = () => {
+      show();
+      ask.emit("show");
+    };
+    const leftEdge = () => win("listen").getBounds().x;
+    const start = leftEdge();
+    windowManager.windows.setVisibility({ window: "ask", visible: true });
+    const atOnce = leftEdge();
+    vi.advanceTimersByTime(100);
+    const halfway = leftEdge();
+    vi.advanceTimersByTime(300);
+    const end = leftEdge();
+
+    expect(atOnce).toBe(start);
+    expect(halfway).toBeLessThan(start);
+    expect(halfway).toBeGreaterThan(end);
+    expect(end + win("listen").getBounds().width).toBeLessThanOrEqual(
+      ask.getBounds().x,
+    );
+  });
+
+  test("Ask and Listen stay side by side when macOS hides and shows the app and Listen grew meanwhile", () => {
+    showBoth();
+    const panels = [win("listen"), win("ask")];
+    for (const panel of panels) panel.hide();
+    windowManager.fitPanelHeight({ panel: "listen", height: 420, menuRoom: 0 });
+    for (const panel of panels) {
+      panel.showInactive();
+      panel.emit("show");
+    }
+
+    const listen = win("listen").getBounds();
+    expect(listen.height).toBe(420);
+    expect(listen.x + listen.width).toBeLessThanOrEqual(
+      win("ask").getBounds().x,
+    );
+  });
+
+  test("Show brings Ask and Listen back side by side, whatever changed while they were hidden", () => {
+    showBoth();
+    windowManager.windows.toggleAllVisibility({ visible: false });
+    windowManager.fitPanelHeight({ panel: "listen", height: 420, menuRoom: 0 });
+    useDisplays([SHORT_LAPTOP]);
+    emitDisplayEvent("display-metrics-changed");
+    windowManager.windows.toggleAllVisibility({ visible: true });
+
+    const listen = win("listen").getBounds();
+    const ask = win("ask").getBounds();
+    const { workArea } = SHORT_LAPTOP;
+    expect(listen.x + listen.width).toBeLessThanOrEqual(ask.x);
+    for (const { y, height } of [listen, ask]) {
+      expect(y).toBeGreaterThanOrEqual(workArea.y);
+      expect(y + height).toBeLessThanOrEqual(workArea.y + workArea.height);
+    }
   });
 });

@@ -138,35 +138,29 @@ export const MENU_GAP = 6;
 export type MenuPlacement = {
   side: "top" | "bottom";
   maxHeight: number;
-  roomBelow: number;
+  menuRoom: number;
 };
 
 export const CLOSED_MENU: MenuPlacement = {
   side: "bottom",
   maxHeight: MENU_ROOM - MENU_GAP,
-  roomBelow: 0,
+  menuRoom: 0,
 };
 
 export function menuPlacement({
   trigger,
-  window: { top, height },
-  screen,
+  tallest,
 }: {
   trigger: { top: number; bottom: number };
-  window: { top: number; height: number };
-  screen: { top: number; height: number };
+  tallest: number;
 }): MenuPlacement {
   const above = trigger.top;
-  const tallestWindow = Math.max(
-    screen.top + screen.height - top,
-    top + height - screen.top,
-  );
-  const below = tallestWindow - trigger.bottom;
+  const below = tallest - trigger.bottom;
   const opensUp = above >= MENU_ROOM || above > below;
   const room = Math.min(MENU_ROOM, opensUp ? above : below);
   return {
     side: opensUp ? "top" : "bottom",
     maxHeight: room - MENU_GAP,
-    roomBelow: opensUp ? 0 : room,
+    menuRoom: opensUp ? 0 : room,
   };
 }

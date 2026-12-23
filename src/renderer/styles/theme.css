@@ -15,6 +15,15 @@
   /* Colors: white at an opacity, -aNN is NN% white */
   --white-a15: rgba(255, 255, 255, 0.15);
 
+  /* Colors: a toggle that is on, the accent as a see-through fill with light blue text */
+  --toggle-on: color-mix(in oklab, var(--primary) 35%, transparent);
+  --toggle-on-hover: color-mix(in oklab, var(--primary) 45%, transparent);
+  --toggle-on-foreground: color-mix(
+    in oklab,
+    var(--accent-text) 50%,
+    var(--foreground)
+  );
+
   /* Radius */
   --radius-window: 7px;
 

@@ -220,6 +220,20 @@ describe("what a round sends to the model", () => {
     expect(lines?.[0]).toBe("them: line 06");
     expect(lines?.at(-1)).toBe("me: line 35");
   });
+
+  test("every sentence heard, however many short answers came between, and the last 30 of those", async () => {
+    build();
+    await say(1);
+    for (let index = 0; index < 40; index++)
+      await insights.hear({ stream: "them", text: "Yes." });
+    await say(1, 2);
+
+    expect(requests.at(-1)?.transcript.split("\n")).toEqual([
+      "me: line 01",
+      ...Array.from({ length: 30 }, () => "them: Yes."),
+      "them: line 02",
+    ]);
+  });
 });
 
 describe("a resumed session", () => {

@@ -56,6 +56,16 @@ const countsTowardsARound = ({ text }: Line): boolean =>
 const spoken = ({ stream, text }: Line): string =>
   lineText({ speaker: stream, text });
 
+const newestLines = (lines: Line[]): Line[] => {
+  const kept = new Set([
+    ...lines.filter(countsTowardsARound).slice(-LINES_PER_ROUND),
+    ...lines
+      .filter((line) => !countsTowardsARound(line))
+      .slice(-LINES_PER_ROUND),
+  ]);
+  return lines.filter((line) => kept.has(line));
+};
+
 const roughTokens = (text: string): number => Math.ceil(text.length / 4);
 
 const hasRecap = (analysis: Analysis): boolean =>
@@ -148,7 +158,7 @@ export function createInsightsService({
     question,
   }: {
     at: Meeting;
-    fresh: string[];
+    fresh: Line[];
     round: number;
     question: string | null;
   }): Promise<Analysis | null> {
@@ -161,7 +171,7 @@ export function createInsightsService({
         presetId: `${profile}_analysis`,
         role,
         previousItems: at.asked.flatMap((analysis) => analysis.actions),
-        transcript: fresh.slice(-LINES_PER_ROUND).join("\n"),
+        transcript: newestLines(fresh).map(spoken).join("\n"),
         question,
       });
       if (answer.kind === "failed") {
@@ -247,7 +257,7 @@ export function createInsightsService({
     at: Meeting;
     question: string | null;
   }): Promise<void> {
-    const fresh = at.fresh.map(spoken);
+    const { fresh } = at;
     at.fresh = [];
     at.round += 1;
     at.lastRoundAt = now();

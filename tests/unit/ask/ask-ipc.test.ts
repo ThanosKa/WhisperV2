@@ -167,19 +167,17 @@ describe("registerAskIpc", () => {
     });
   });
 
-  test("another model chosen in Ask starts a new chat, and the same one goes on", async () => {
+  test("another model chosen in Ask goes on with the same chat", async () => {
     await invoke("ask:send-question", { text: "One", useScreenCapture: false });
-    const running = ask.lastState().chat?.ai.model;
+    const { chat, thread } = ask.lastState();
 
-    await expect(invoke("ask:use-model", { model: running })).resolves.toEqual({
-      startedNewChat: false,
+    await invoke("ask:use-model", { model: "claude-haiku-5-5" });
+
+    expect(ask.lastState().thread).toEqual(thread);
+    expect(ask.lastState().chat).toMatchObject({
+      id: chat?.id,
+      ai: { model: "claude-haiku-5-5" },
     });
-    expect(ask.lastState().thread).toHaveLength(1);
-
-    await expect(
-      invoke("ask:use-model", { model: "claude-haiku-5-5" }),
-    ).resolves.toEqual({ startedNewChat: true });
-    expect(ask.lastState()).toMatchObject({ chat: null, thread: [] });
   });
 
   test("a model that is not one of Whisper's is refused, and the chat goes on", async () => {

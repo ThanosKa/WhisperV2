@@ -271,6 +271,7 @@ export function createAskLoop({
 
   async function answer({
     chat,
+    model,
     instructions,
     effort,
     composeQuestion,
@@ -279,6 +280,7 @@ export function createAskLoop({
     onSummarized,
   }: {
     chat: AskLoopChat;
+    model: AiChoice["model"];
     instructions: AskInstructions;
     effort: Effort;
     composeQuestion: () => AgentQuestion;
@@ -286,6 +288,7 @@ export function createAskLoop({
     onProgress: (soFar: AnswerSoFar) => void;
     onSummarized: () => void;
   }): Promise<AskLoopEnd> {
+    chat.ai = { ...chat.ai, model };
     const earlier = askChats.toSend(chat.id);
     const size = contextSize({ ai: chat.ai, messages: earlier });
     if (earlier.length > 0 && size.tokens > size.limit) {

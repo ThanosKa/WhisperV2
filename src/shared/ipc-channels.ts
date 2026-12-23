@@ -122,7 +122,7 @@ const invoke = {
   "ask:new-chat": { payload: none, result: result<void>() },
   "ask:use-model": {
     payload: AiChoiceSchema.pick({ model: true }),
-    result: result<{ startedNewChat: boolean }>(),
+    result: result<void>(),
   },
   "ask:list-chats": {
     payload: z.object({ query: z.string() }),

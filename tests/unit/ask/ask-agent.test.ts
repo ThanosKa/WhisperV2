@@ -1160,15 +1160,6 @@ describe("a change of account or plan", () => {
     expect(usedOf(ask.lastState())).toBeLessThan(0.05);
   });
 
-  test("model_not_allowed takes the ended chat's model and Context ring off Ask", async () => {
-    await typeInAsk("One");
-    ask.answerWith([errorEvent("model_not_allowed")]);
-
-    await typeInAsk("Two");
-
-    expect(ask.lastState().chat).toBeNull();
-  });
-
   test("signing out ends the chat, even when the same person signs back in", async () => {
     await typeInAsk("Before");
 
@@ -1181,7 +1172,7 @@ describe("a change of account or plan", () => {
     expect(ask.lastSent().messages).toHaveLength(1);
   });
 
-  test("model_not_allowed reloads the settings and Credits, ends the chat, and the next question uses the server's model", async () => {
+  test("model_not_allowed reloads the settings and Credits, and the chat goes on with the server's model", async () => {
     await typeInAsk("One");
     ask.server.aiSettings = {
       ...ask.server.aiSettings,
@@ -1190,6 +1181,9 @@ describe("a change of account or plan", () => {
     };
     ask.answerWith([errorEvent("model_not_allowed")]);
     await typeInAsk("Two");
+    await vi.waitFor(() =>
+      expect(ask.lastState().chat?.ai.model).toBe("claude-haiku-5-5"),
+    );
 
     await typeInAsk("Three");
 
@@ -1198,7 +1192,8 @@ describe("a change of account or plan", () => {
       "claude-opus-5-6",
       "claude-haiku-5-5",
     ]);
-    expect(ask.lastSent().messages).toHaveLength(1);
+    expect(ask.lastSent().messages[0]).toEqual(ask.firstSent().messages[0]);
+    expect(ask.lastState().thread).toHaveLength(3);
     expect(ask.server.requests).toContain("GET /api/credits");
     expect(
       ask.windows

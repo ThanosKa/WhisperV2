@@ -174,12 +174,7 @@ export function AskWindow() {
   };
 
   const answerWithModel = (model: AiModelId) => {
-    window.api.ask
-      .useModel({ model })
-      .then(({ startedNewChat }) => {
-        if (startedNewChat) focusInput();
-      })
-      .catch(() => undefined);
+    window.api.ask.useModel({ model }).catch(() => undefined);
   };
 
   const toggleScreenCapture = () => {

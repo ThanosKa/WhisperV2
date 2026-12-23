@@ -308,8 +308,9 @@ describe("Sessions left open", () => {
     await w.listenService.act({ action: "start" });
 
     expect(
-      w.repositories.session
-        .getAllByUserId({ userId: "user-1" })
+      w.repositories.conversations
+        .forUser("user-1")
+        .list()
         .filter(
           (row) => row.session_type === "listen" && row.ended_at === null,
         ),

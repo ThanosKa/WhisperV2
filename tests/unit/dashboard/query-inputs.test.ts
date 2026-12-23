@@ -16,7 +16,6 @@ beforeEach(() => {
       repositories: desktop.repositories,
       currentUser: desktop.currentUser,
       liveSessionId: () => null,
-      log: logger,
     }),
     notifyPresetUpdate: () => undefined,
     log: logger,

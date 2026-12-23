@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { logger } from "@/main/logger/logger";
 import { createCurrentUserData } from "@/main/dashboard/current-user-data";
 import type { DashboardData } from "@/main/dashboard/dashboard-data";
 import {
@@ -64,7 +63,6 @@ const sqliteDashboard = (): DashboardDriver => {
       repositories,
       currentUser: desktop.currentUser,
       liveSessionId: () => live,
-      log: logger,
     }),
     setLive: (sessionId) => {
       live = sessionId === null ? null : SessionIdSchema.parse(sessionId);

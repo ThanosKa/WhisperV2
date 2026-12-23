@@ -29,7 +29,6 @@ const buildApp = () => {
       repositories: desktop.repositories,
       currentUser: desktop.currentUser,
       liveSessionId: () => null,
-      log,
     }),
     notifyPresetUpdate: () => undefined,
     log,

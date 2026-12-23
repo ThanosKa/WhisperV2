@@ -1,5 +1,6 @@
 import { MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
 import {
+  startTransition,
   useEffectEvent,
   useRef,
   useState,
@@ -23,7 +24,6 @@ import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import { type AskChatId, type AskChatSummary } from "@/shared/ask-thread";
 import { SESSION_TITLE_MAX_LENGTH } from "@/shared/session-title";
-import { NewChatButton } from "./ask-header";
 import {
   focusAfterDelete,
   foundText,
@@ -31,9 +31,12 @@ import {
   movedTo,
   rowMoveOf,
 } from "./chat-list-state";
+import { chatsMotion } from "./chats-motion";
 import { DeleteChatDialog } from "./delete-chat-dialog";
 
 export const SIDEBAR_ID = "ask-past-chats";
+
+const ROWS_WHILE_OPENING = 40;
 
 type LoadedChats = { chats: AskChatSummary[]; query: string; at: Date };
 type Deletion = { chat: AskChatSummary; open: boolean };
@@ -45,17 +48,19 @@ const ROW = "data-chat-row";
 const OPTIONS = "data-chat-options";
 
 export function AskSidebar({
+  isOpen,
+  onClosed,
   openChatId,
   dialogContainer,
   menuContainer,
-  onNewChat,
   onChatOpened,
   onDeleteDialogChange,
 }: {
+  isOpen: boolean;
+  onClosed: () => void;
   openChatId: AskChatId | undefined;
   dialogContainer: RefObject<HTMLElement | null>;
   menuContainer: RefObject<HTMLElement | null>;
-  onNewChat: () => void;
   onChatOpened: () => void;
   onDeleteDialogChange: (open: boolean) => void;
 }) {
@@ -72,6 +77,9 @@ export function AskSidebar({
   const [loadFailed, setLoadFailed] = useState(false);
   const [menu] = useState(() => createDropdownMenuHandle<AskChatSummary>());
 
+  const [hasOpened, setHasOpened] = useState(false);
+
+  const nav = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const lastLoad = useRef(0);
@@ -103,7 +111,15 @@ export function AskSidebar({
     return () => window.removeEventListener("focus", listener);
   });
 
+  useMountEffect(() => {
+    const moves = nav.current?.getAnimations({ subtree: true }) ?? [];
+    void Promise.allSettled(moves.map((move) => move.finished)).then(() =>
+      startTransition(() => setHasOpened(true)),
+    );
+  });
+
   const chats = loaded?.chats ?? [];
+  const rows = hasOpened ? chats : chats.slice(0, ROWS_WHILE_OPENING);
   const reachableId =
     [focusedId, openChatId].find((id) =>
       chats.some((chat) => chat.id === id),
@@ -228,15 +244,23 @@ export function AskSidebar({
 
   return (
     <nav
+      ref={nav}
       id={SIDEBAR_ID}
       aria-label="Past chats"
-      className="relative w-56 shrink-0 border-0 border-e border-solid border-border max-sm:absolute max-sm:inset-y-0 max-sm:start-0 max-sm:z-10 max-sm:rounded-s-2xl max-sm:bg-popover"
+      inert={!isOpen}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && !isOpen) onClosed();
+      }}
+      className={cn(
+        "relative shrink-0 overflow-clip transition-[width] starting:w-0",
+        "after:pointer-events-none after:absolute after:inset-y-0 after:end-0 after:w-px after:bg-border",
+        "max-sm:absolute max-sm:inset-y-0 max-sm:start-0 max-sm:z-10 max-sm:rounded-s-2xl max-sm:bg-popover",
+        chatsMotion({ isOpen }),
+        isOpen ? "w-56" : "w-0",
+      )}
     >
-      <div className="absolute inset-0 flex flex-col">
-        <div className="box-border flex h-12 shrink-0 items-center justify-end pe-2">
-          <NewChatButton onClick={onNewChat} />
-        </div>
-        <div className="relative shrink-0 px-2 pb-1">
+      <div className="absolute inset-y-0 start-0 flex w-56 flex-col motion-reduce:transition-opacity motion-reduce:duration-fast motion-reduce:ease-power3-out motion-reduce:starting:opacity-0">
+        <div className="relative mt-12 shrink-0 px-2 pb-1">
           <Search
             aria-hidden
             className="pointer-events-none absolute start-4.5 top-2 size-3.5 text-muted-foreground"
@@ -296,7 +320,7 @@ export function AskSidebar({
               </p>
             )}
             {loaded !== null &&
-              groupChats({ chats, now: loaded.at }).map((group) => (
+              groupChats({ chats: rows, now: loaded.at }).map((group) => (
                 <section key={group.label}>
                   <h2 className="m-0 px-2 py-1 text-caption font-medium text-muted-foreground">
                     {group.label}

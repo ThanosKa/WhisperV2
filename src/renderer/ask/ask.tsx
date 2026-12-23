@@ -1,4 +1,4 @@
-import { Monitor, MonitorOff, PanelLeft } from "lucide-react";
+import { Monitor, MonitorOff } from "lucide-react";
 import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
 import { Button } from "@whisper/ui/components/button";
 import { PromptComposer } from "@whisper/ui/components/prompt-composer";
@@ -20,6 +20,8 @@ import {
 } from "@/renderer/shared/window-fit";
 import { AskHeader } from "./ask-header";
 import { AskSidebar, SIDEBAR_ID } from "./ask-sidebar";
+import { ChatsControls } from "./chats-controls";
+import { chatsMotion, type ChatsPanel } from "./chats-motion";
 import {
   askReducer,
   askStatus,
@@ -77,7 +79,7 @@ const scrollMarks = ({ state }: { state: AskView }) => {
 export function AskWindow() {
   const [state, dispatch] = useReducer(askViewReducer, emptyAsk);
   const [useScreenCapture, setUseScreenCapture] = useState(true);
-  const [showsChats, setShowsChats] = useState(false);
+  const [chatsPanel, setChatsPanel] = useState<ChatsPanel>("closed");
   const picker = useAiPicker({ use: "ask" });
   const { copied, markCopied, resetTimer } = useCopied();
 
@@ -96,7 +98,9 @@ export function AskWindow() {
 
   const status = askStatus({ state });
   const showsResponse = hasResponse({ state });
-  const showsThread = showsResponse || showsChats;
+  const showsChats = chatsPanel === "open";
+  const holdsChats = chatsPanel !== "closed";
+  const showsThread = showsResponse || holdsChats;
 
   const { fitTo, makeMenuRoom } = usePanelFit({
     adjust: (content) => window.api.ask.adjustWindowHeight(content),
@@ -159,7 +163,14 @@ export function AskWindow() {
 
   const toggleChats = () => {
     if (document.activeElement?.closest(`#${SIDEBAR_ID}`)) focusInput();
-    setShowsChats(!showsChats);
+    if (!showsChats) return setChatsPanel("open");
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const widthToAnimate = document.getElementById(SIDEBAR_ID)?.offsetWidth;
+    setChatsPanel(
+      widthToAnimate && !prefersReducedMotion ? "closing" : "closed",
+    );
   };
 
   const answerWithModel = (model: AiModelId) => {
@@ -318,25 +329,24 @@ export function AskWindow() {
         data-glass
         className="relative box-border flex min-h-0 w-full rounded-2xl"
       >
-        <div inert={confirmsDelete} className="flex min-h-0 min-w-0 flex-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Past chats"
-            aria-expanded={showsChats}
-            aria-controls={showsChats ? SIDEBAR_ID : undefined}
-            className="absolute start-3 top-3 z-20"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={toggleChats}
-          >
-            <PanelLeft aria-hidden className="size-3.5" />
-          </Button>
-          {showsChats && (
+        <div
+          inert={confirmsDelete}
+          className="flex min-h-0 min-w-0 flex-1 overflow-clip rounded-2xl"
+        >
+          <ChatsControls
+            isOpen={showsChats}
+            onToggle={toggleChats}
+            onNewChat={newChat}
+          />
+          {holdsChats && (
             <AskSidebar
+              isOpen={showsChats}
+              onClosed={() =>
+                setChatsPanel((now) => (now === "closing" ? "closed" : now))
+              }
               openChatId={state.chat?.id}
               dialogContainer={dialogs}
               menuContainer={frame}
-              onNewChat={newChat}
               onChatOpened={focusInput}
               onDeleteDialogChange={setConfirmsDelete}
             />
@@ -348,25 +358,36 @@ export function AskWindow() {
               hasChat={showsResponse}
               copied={copied}
               onCopy={copyConversation}
-              onNewChat={newChat}
               onClose={close}
             />
 
             <ScrollArea
               viewportRef={thread}
-              className={showsThread ? "min-h-0 flex-1" : "hidden"}
+              className={
+                showsThread
+                  ? cn(
+                      "flex-1 transition-[min-height] starting:min-h-0",
+                      chatsMotion({ isOpen: showsChats }),
+                      showsChats && "min-h-60",
+                    )
+                  : "hidden"
+              }
               onScrollCapture={trackScroll}
             >
               <div
                 className={cn(
-                  "box-border flex flex-col gap-4 px-4 pt-3 pb-3 text-body select-text contain-inline-size",
-                  showsChats && "min-h-60",
+                  "relative box-border flex flex-col gap-4 text-body select-text contain-inline-size",
+                  showsResponse && "px-4 pt-3 pb-3",
                 )}
               >
-                {!showsResponse && (
-                  <p className="m-auto text-small text-muted-foreground select-none">
-                    Ask anything to start a new chat
-                  </p>
+                {holdsChats && (
+                  <div className="pointer-events-none absolute inset-x-0 top-0 grid h-60 place-items-center">
+                    {!showsResponse && (
+                      <p className="m-0 text-small text-muted-foreground select-none">
+                        Ask anything to start a new chat
+                      </p>
+                    )}
+                  </div>
                 )}
                 {state.turns.map((typed) => {
                   const {

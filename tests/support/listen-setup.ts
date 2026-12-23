@@ -45,6 +45,7 @@ export type ListenWorld = {
   windows: WindowsRecorder;
   answer: ReturnType<typeof vi.fn<ListenAgent["answer"]>>;
   user: { current: CurrentUser };
+  changeUser: (next: CurrentUser) => void;
   whisperApp: ReturnType<typeof createFakeWhisperApp>;
   restart: () => ListenService;
   closeDatabase: () => void;
@@ -74,6 +75,7 @@ export function buildListen({
   }));
   const user = { current: signedIn };
   const currentUser = () => user.current;
+  let userListener: (user: CurrentUser) => void = () => undefined;
   const store = new Store();
   const openPresets = () =>
     createPresets({
@@ -133,6 +135,9 @@ export function buildListen({
       listenAgent,
       windows,
       currentUser,
+      onUserChange: (listener) => {
+        userListener = listener;
+      },
     });
 
   return {
@@ -144,6 +149,10 @@ export function buildListen({
     windows,
     answer,
     user,
+    changeUser: (next) => {
+      user.current = next;
+      userListener(next);
+    },
     whisperApp,
     restart: () => {
       presets = openPresets();

@@ -39,7 +39,14 @@ export const SIDEBAR_ID = "ask-past-chats";
 
 const ROWS_WHILE_OPENING = 40;
 
-type LoadedChats = { chats: AskChatSummary[]; query: string; at: Date };
+const NONE_RETITLED: ReadonlySet<AskChatId> = new Set();
+
+type LoadedChats = {
+  chats: AskChatSummary[];
+  query: string;
+  at: Date;
+  retitled: ReadonlySet<AskChatId>;
+};
 type Deletion = { chat: AskChatSummary; open: boolean };
 type RowMenu = ComponentProps<
   typeof DropdownMenuTrigger<AskChatSummary>
@@ -93,7 +100,12 @@ export function AskSidebar({
     window.api.ask.listChats({ query: wanted }).then(
       (chats) => {
         if (ticket !== lastLoad.current) return;
-        setLoaded({ chats, query: wanted, at: new Date() });
+        setLoaded((current) => ({
+          chats,
+          query: wanted,
+          at: new Date(),
+          retitled: retitledChats({ before: current?.chats ?? [], now: chats }),
+        }));
         setLoadFailed(false);
       },
       () => {
@@ -172,6 +184,7 @@ export function AskSidebar({
       (current) =>
         current && {
           ...current,
+          retitled: NONE_RETITLED,
           chats: current.chats.map((other) =>
             other.id === chat.id ? { ...other, title } : other,
           ),
@@ -333,6 +346,7 @@ export function AskSidebar({
                         chat={chat}
                         isOpen={chat.id === openChatId}
                         reachable={chat.id === reachableId}
+                        isRetitled={loaded?.retitled.has(chat.id) ?? false}
                         menu={menu}
                         onFocus={setFocusedId}
                         onOpen={openChat}
@@ -416,9 +430,25 @@ export function AskSidebar({
   );
 }
 
+const retitledChats = ({
+  before,
+  now,
+}: {
+  before: AskChatSummary[];
+  now: AskChatSummary[];
+}): ReadonlySet<AskChatId> => {
+  const titles = new Map(before.map(({ id, title }) => [id, title]));
+  return new Set(
+    now
+      .filter(({ id, title }) => (titles.get(id) ?? title) !== title)
+      .map(({ id }) => id),
+  );
+};
+
 function ChatRow({
   chat,
   isOpen,
+  isRetitled,
   reachable,
   menu,
   onFocus,
@@ -428,6 +458,7 @@ function ChatRow({
 }: {
   chat: AskChatSummary;
   isOpen: boolean;
+  isRetitled: boolean;
   reachable: boolean;
   menu: RowMenu;
   onFocus: (id: AskChatId) => void;
@@ -460,7 +491,14 @@ function ChatRow({
           isRenaming && "invisible",
         )}
       >
-        <span dir="auto" className="truncate text-start">
+        <span
+          key={chat.title}
+          dir="auto"
+          className={cn(
+            "truncate text-start transition-[opacity] duration-base ease-power3-out",
+            isRetitled && "starting:opacity-0",
+          )}
+        >
           {chat.title}
         </span>
       </Button>

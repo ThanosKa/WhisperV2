@@ -16,39 +16,30 @@ export type AskActivity =
   | { kind: "searching_conversations" }
   | { kind: "reading_conversation"; title: string };
 
+export type AnswerContent = {
+  text: string;
+  thinking: string;
+  thinkingMs: number | null;
+  citations: Citation[];
+};
+
+export const NO_CONTENT: AnswerContent = {
+  text: "",
+  thinking: "",
+  thinkingMs: null,
+  citations: [],
+};
+
 export type AskAnswer =
   | { kind: "waiting" }
-  | {
-      kind: "streaming";
-      text: string;
-      thinking: string;
-      thinkingMs: number | null;
-      citations: Citation[];
-      activity: AskActivity | null;
-    }
-  | {
-      kind: "done";
-      text: string;
-      thinking: string;
-      thinkingMs: number | null;
-      citations: Citation[];
-    }
-  | {
-      kind: "interrupted";
-      text: string;
-      thinking: string;
-      thinkingMs: number | null;
-      citations: Citation[];
-    }
-  | {
+  | (AnswerContent & { kind: "streaming"; activity: AskActivity | null })
+  | (AnswerContent & { kind: "done" })
+  | (AnswerContent & { kind: "interrupted" })
+  | (AnswerContent & {
       kind: "failed";
-      text: string;
-      thinking: string;
-      thinkingMs: number | null;
-      citations: Citation[];
       code: AgentFailureCode;
       error: string;
-    };
+    });
 
 export type AskTurn = {
   id: number;

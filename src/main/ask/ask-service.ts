@@ -16,6 +16,7 @@ import type { Windows } from "@/main/window/window-manager";
 import {
   AiChoiceSchema,
   type AiChoice,
+  type AiSettings,
   PROMPT_VERSION_OF,
   PROMPT_VERSIONS,
   type AgentFailure,
@@ -108,6 +109,7 @@ type OpenChat = AskLoopChat & {
   readonly uid: string;
   readonly sessionId: SessionId;
   readonly intent: Intent | null;
+  nextModel: AiChoice["model"];
   heard: HeardLines;
   reopened: { under: CurrentPreset; instructions: AskInstructions } | null;
 };
@@ -263,11 +265,11 @@ export function createAskService({
       messages: repositories.askChats.toSend(chat.id),
     });
 
-  const shownChat = (chat: AskLoopChat): AskChat => ({
+  const shownChat = (chat: OpenChat): AskChat => ({
     id: chat.id,
-    ai: { model: chat.ai.model, effort: chatEffort(chat) },
+    ai: { model: chat.nextModel, effort: chatEffort(chat) },
     context: contextSize({
-      ai: chat.ai,
+      ai: { ...chat.ai, model: chat.nextModel },
       messages: repositories.askChats.toSend(chat.id),
     }),
   });
@@ -335,10 +337,16 @@ export function createAskService({
   }
 
   function useModel({ model }: Pick<AiChoice, "model">) {
-    if (open === null || open.ai.model === model)
-      return { startedNewChat: false };
-    newChat({ why: "Ask chat ended: another model" });
-    return { startedNewChat: true };
+    if (open === null || open.nextModel === model) return;
+    repositories.askChats.keepModel({ chatId: open.id, model });
+    open.nextModel = model;
+    log.info({ chatId: open.id, model }, "Ask chat goes on with another model");
+    refreshChat();
+  }
+
+  function keepToPlan({ allowedModels, ask: { model } }: AiSettings) {
+    if (open !== null && !allowedModels.includes(open.nextModel))
+      useModel({ model });
   }
 
   const toolsFor = (uid: string) =>
@@ -383,6 +391,7 @@ export function createAskService({
       promptVersion: promptVersionOf(stored),
       intent: IntentSchema.nullable().catch(null).parse(stored.intent),
       ai,
+      nextModel: ai.model,
       containerId: stored.containerId,
       heard: stored.heard,
       reopened:
@@ -522,6 +531,7 @@ export function createAskService({
         promptVersion: PROMPT_VERSION_OF.ask,
         intent,
         ai,
+        nextModel: ai.model,
         containerId: null,
         heard: { listenSessionId: null, lines: 0 },
         reopened: null,
@@ -616,6 +626,7 @@ export function createAskService({
       update({ kind: "chat", chat: shownChat(chat) });
       keepQuestion({ asked, chat, question });
     }
+    if (settings.kind === "loaded") keepToPlan(settings.settings);
     const effort =
       settings.kind === "loaded"
         ? settings.settings.ask.effort
@@ -640,6 +651,7 @@ export function createAskService({
     const instructions = instructionsOf({ chat, preset: presets.current() });
     const end = await loop.answer({
       chat,
+      model: chat.nextModel,
       instructions,
       effort,
       signal,
@@ -673,12 +685,10 @@ export function createAskService({
         content: end.content.text,
         chatId: chat.id,
       });
-    if (
-      end.kind === "failed" &&
-      end.failure.code === "model_not_allowed" &&
-      open?.id === chat.id
-    )
-      endChat({ why: "Ask chat ended: model not allowed" });
+    if (end.kind === "failed" && end.failure.code === "model_not_allowed")
+      void aiSettings.get().then((latest) => {
+        if (latest.kind === "loaded") keepToPlan(latest.settings);
+      });
     return end;
   }
 

@@ -115,6 +115,7 @@ const NOT_ANSWERED: FinishedAnswer = {
   thinking: "",
   thinkingMs: null,
   citations: [],
+  steps: [],
 };
 
 const MessageRowSchema = z.object({
@@ -360,6 +361,18 @@ export function createAskChats({
           at,
         );
       return chatFrom(ChatRowSchema.parse(row));
+    },
+    keepModel: ({
+      chatId,
+      model,
+    }: {
+      chatId: AskChatId;
+      model: string;
+    }): void => {
+      db.prepare("UPDATE ask_chats SET model = ? WHERE id = ?").run(
+        model,
+        chatId,
+      );
     },
     keepRequest: ({
       chatId,

@@ -5,6 +5,7 @@ import type {
   AskChat,
   AskScreenshot,
   AskState,
+  AskStep,
   AskTurn,
   Citation,
 } from "@/shared/ask-thread";
@@ -120,8 +121,18 @@ export function askReducer({
 const isFinished = ({ kind }: AskAnswer): boolean =>
   kind === "done" || kind === "interrupted" || kind === "failed";
 
+export type ShownPart =
+  | { kind: "text"; at: number; text: string }
+  | {
+      kind: "steps";
+      at: number;
+      steps: AskStep[];
+      live: AskActivity | null;
+    };
+
 export type ShownAnswer = {
-  text: string;
+  parts: ShownPart[];
+  typing: boolean;
   done: boolean;
   sources: Citation[] | null;
   links: Citation[];
@@ -145,6 +156,11 @@ export type ShownTurn = {
 
 const NO_CITATIONS: Citation[] = [];
 
+const THINKING: AskActivity = { kind: "thinking" };
+
+const isTool = ({ kind }: AskActivity): boolean =>
+  kind !== "thinking" && kind !== "summarizing";
+
 function shownThinking({ typed }: { typed: TypedTurn }): ShownThinking | null {
   const { answer } = typed.turn;
   if (answer.kind === "waiting") return null;
@@ -153,8 +169,50 @@ function shownThinking({ typed }: { typed: TypedTurn }): ShownThinking | null {
   return {
     text,
     durationMs: answer.thinkingMs,
-    live: answer.kind === "streaming" && answer.text === "" && !typed.stopped,
+    live:
+      answer.kind === "streaming" &&
+      answer.text === "" &&
+      answer.steps.length === 0 &&
+      !(answer.activity !== null && isTool(answer.activity)) &&
+      !typed.stopped,
   };
+}
+
+function liveActivity({ typed }: { typed: TypedTurn }): AskActivity | null {
+  const { turn, text, shown, stopped } = typed;
+  if (turn.answer.kind !== "streaming" || stopped || shown < text.length)
+    return null;
+  return turn.answer.activity ?? THINKING;
+}
+
+function shownParts({ typed }: { typed: TypedTurn }): ShownPart[] {
+  const { turn, text, shown } = typed;
+  const steps = turn.answer.kind === "waiting" ? [] : turn.answer.steps;
+  const live = liveActivity({ typed });
+  const offsets = [...new Set(steps.map(({ at }) => at))].filter(
+    (at) => at <= shown,
+  );
+  if (live !== null && isTool(live) && !offsets.includes(text.length))
+    offsets.push(text.length);
+
+  const parts: ShownPart[] = [];
+  const addText = ({ from, to }: { from: number; to: number }) => {
+    const part = text.slice(from, to);
+    if (part.trim() !== "") parts.push({ kind: "text", at: from, text: part });
+  };
+  let from = 0;
+  for (const at of offsets) {
+    addText({ from, to: at });
+    parts.push({
+      kind: "steps",
+      at,
+      steps: steps.filter((step) => step.at === at),
+      live: at === text.length ? live : null,
+    });
+    from = at;
+  }
+  addText({ from, to: shown });
+  return parts;
 }
 
 export function shownTurn({ typed }: { typed: TypedTurn }): ShownTurn {
@@ -167,16 +225,18 @@ export function shownTurn({ typed }: { typed: TypedTurn }): ShownTurn {
     answer.kind === "failed"
       ? answer.citations
       : NO_CITATIONS;
+  const parts = shownParts({ typed });
   return {
     id: turn.id,
     question: turn.question,
     screenshot,
     thinking: shownThinking({ typed }),
     answer:
-      text === ""
+      parts.length === 0 && text === ""
         ? null
         : {
-            text: text.slice(0, shown),
+            parts,
+            typing: !done && parts.at(-1)?.kind !== "steps",
             done,
             sources: citations.length > 0 ? citations : null,
             links: done ? citations : NO_CITATIONS,
@@ -217,17 +277,29 @@ export function activityText({ activity }: { activity: AskActivity }): string {
   }
 }
 
-const THINKING: AskActivity = { kind: "thinking" };
-
 export function askStatus({ state }: { state: AskView }): string | null {
   const answer = latestAnswer({ state });
   if (answer?.kind === "waiting") return activityText({ activity: THINKING });
   if (answer?.kind !== "streaming") return null;
   const activity = answer.activity ?? (answer.text === "" ? THINKING : null);
   if (activity === null) return null;
-  const thinkingShown = answer.text === "" && answer.thinking.trim() !== "";
+  const thinkingShown =
+    answer.text === "" &&
+    answer.steps.length === 0 &&
+    answer.thinking.trim() !== "";
   if (activity.kind === "thinking" && thinkingShown) return null;
   return activityText({ activity });
+}
+
+export function statusLine({ state }: { state: AskView }): string | null {
+  const typed = state.turns.at(-1);
+  if (typed === undefined) return null;
+  const { answer } = typed.turn;
+  if (answer.kind === "streaming" && answer.activity && isTool(answer.activity))
+    return null;
+  const last = shownParts({ typed }).at(-1);
+  if (last?.kind === "steps" && last.live !== null) return null;
+  return askStatus({ state });
 }
 
 const NEAR_FULL = 0.8;

@@ -257,8 +257,8 @@ function ChoiceMenu({
             </DropdownMenuRadioGroup>
             {chatChoice !== undefined && (
               <p className="m-0 px-2 pt-1 pb-1.5 text-caption text-muted-foreground">
-                Choosing another model starts a new chat. Effort can change at
-                any time.
+                The chat goes on with the model you choose. Its next answer may
+                use more Credits.
               </p>
             )}
             <DropdownMenuSeparator />

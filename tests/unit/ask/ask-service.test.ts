@@ -2,7 +2,12 @@ import { serialize } from "node:v8";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { DefaultPresetId } from "@/main/presets/default-presets";
 import type { AiModelId } from "@/shared/agent-contract";
-import { answer, errorEvent, textEvent } from "@/tests/support/agent-events";
+import {
+  answer,
+  errorEvent,
+  textEvent,
+  toolCallEvent,
+} from "@/tests/support/agent-events";
 import { SCREENSHOT, createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;
@@ -38,6 +43,7 @@ describe("a question typed in the Ask window", () => {
       text: "Hello",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
       activity: null,
     });
@@ -50,6 +56,7 @@ describe("a question typed in the Ask window", () => {
           text: "Hello world",
           thinking: "",
           thinkingMs: null,
+          steps: [],
           citations: [],
         },
         summarizedBefore: false,
@@ -441,30 +448,64 @@ describe("the model of an Ask chat", () => {
       listen: { model: "claude-haiku-5-5", effort: "medium" },
     });
 
-  test("choosing another one ends the chat, and the next question starts a chat with it", async () => {
+  test("choosing another one keeps the chat, and the next question sends all of it to that model", async () => {
+    ask.answerWith(answer("The first answer"));
     await typed("One");
+    const first = ask.lastSent();
+    const { chat, thread } = ask.lastState();
     await chooseForAsk("claude-sonnet-5-6");
 
-    expect(ask.askService.useModel({ model: "claude-sonnet-5-6" })).toEqual({
-      startedNewChat: true,
+    ask.askService.useModel({ model: "claude-sonnet-5-6" });
+    expect(ask.lastState().thread).toEqual(thread);
+    expect(ask.lastState().chat).toMatchObject({
+      id: chat?.id,
+      ai: { model: "claude-sonnet-5-6", effort: "medium" },
     });
-    expect(ask.lastState()).toMatchObject({ chat: null, thread: [] });
 
     await typed("Two");
-    expect(ask.lastSent().model).toBe("claude-sonnet-5-6");
-    expect(ask.lastSent().messages).toHaveLength(1);
-    expect(ask.savedSessions()).toHaveLength(2);
+    const { model, messages, ...rest } = ask.lastSent();
+    const { model: firstModel, messages: firstMessages, ...firstRest } = first;
+    expect(model).toBe("claude-sonnet-5-6");
+    expect(firstModel).not.toBe(model);
+    expect(rest).toEqual(firstRest);
+    expect(messages).toHaveLength(3);
+    expect(messages.slice(0, 1)).toEqual(firstMessages);
+    expect(ask.lastState().thread).toHaveLength(2);
+    expect(ask.savedSessions()).toHaveLength(1);
   });
 
-  test("choosing another one stops the answer still on its way", async () => {
-    ask.server.answerAgentWith({ chunks: [textEvent("Half")], end: "hold" });
-    const asked = typed("One");
-    await vi.waitFor(() => expect(ask.answerText()).toBe("Half"));
+  test("an answer on its way ends with the model it started with, tool rounds included", async () => {
+    await typed("One");
+    const before = ask.lastSent().model;
+    ask.answerWith([
+      toolCallEvent({
+        calls: [
+          {
+            id: "toolu_1",
+            name: "search_conversations",
+            input: { query: "graviera" },
+          },
+        ],
+      }),
+    ]);
+    const { askChats } = ask.repositories;
+    const append = askChats.append;
+    vi.spyOn(askChats, "append").mockImplementation((entry) => {
+      append(entry);
+      if (entry.message.role === "assistant")
+        ask.askService.useModel({ model: "claude-sonnet-5-6" });
+    });
+    await typed("Two");
 
-    ask.askService.useModel({ model: "claude-sonnet-5-6" });
+    expect(ask.sent().map(({ model }) => model)).toEqual([
+      before,
+      before,
+      before,
+    ]);
+    expect(ask.lastState().chat?.ai.model).toBe("claude-sonnet-5-6");
 
-    await expect(asked).resolves.toEqual({ success: true });
-    expect(ask.lastState()).toMatchObject({ chat: null, thread: [] });
+    await typed("Three");
+    expect(ask.lastSent().model).toBe("claude-sonnet-5-6");
   });
 
   test("the saved model changing on its own leaves the chat, with its model", async () => {
@@ -479,9 +520,7 @@ describe("the model of an Ask chat", () => {
   });
 
   test("with no chat open, choosing one shows nothing new", () => {
-    expect(ask.askService.useModel({ model: "claude-haiku-5-5" })).toEqual({
-      startedNewChat: false,
-    });
+    ask.askService.useModel({ model: "claude-haiku-5-5" });
     expect(ask.states()).toEqual([]);
   });
 });
@@ -607,6 +646,7 @@ describe("interrupting", () => {
       text: "Hello",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
     expect(ask.savedSessions()[0]?.messages).toEqual([
@@ -631,6 +671,7 @@ describe("interrupting", () => {
       text: "Done",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });

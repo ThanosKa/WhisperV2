@@ -179,6 +179,19 @@ describe("a chat opened again after a restart", () => {
     expect(await askAgain(restarted)).toBe(await askAgain(neverClosed));
   });
 
+  test("goes on with the model chosen last, asked with it or not", async () => {
+    const neverClosed = startApp("whisper.db");
+    await holdAChat(neverClosed);
+    neverClosed.askService.useModel({ model: "claude-sonnet-5-6" });
+    const restarted = restart({ from: neverClosed, as: "closed.db" });
+
+    await restarted.askService.reopenChat({ chatId: chatIdOf(neverClosed) });
+
+    expect(restarted.lastState().chat?.ai.model).toBe("claude-sonnet-5-6");
+    expect(await askAgain(restarted)).toBe(await askAgain(neverClosed));
+    expect(restarted.lastSent().model).toBe("claude-sonnet-5-6");
+  });
+
   test("shows every turn as it was, the failed and the stopped ones too", async () => {
     const before = startApp("whisper.db");
     await holdAChat(before);
@@ -204,6 +217,9 @@ describe("a chat opened again after a restart", () => {
     ]);
     expect(shown.some(({ summarizedBefore }) => summarizedBefore)).toBe(true);
     expect(shown.some(({ screenshot }) => screenshot !== null)).toBe(true);
+    expect(shown[2]?.answer).toMatchObject({
+      steps: [{ kind: "search_conversations", query: "graviera" }],
+    });
     expect(onScreen(after)).toEqual(shown);
     expect(after.lastState().chat).toEqual(before.lastState().chat);
   });

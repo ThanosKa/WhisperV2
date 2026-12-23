@@ -33,6 +33,7 @@ type AssistantMessageProps = {
   from?: "assistant" | "user" | undefined;
   author?: { name: string } | null | undefined;
   status?: "streaming" | "done" | "error" | undefined;
+  caret?: boolean | undefined;
   error?: string | undefined;
   children: React.ReactNode;
   sources?: Source[] | undefined;
@@ -182,6 +183,7 @@ function AssistantMessage({
   from = "assistant",
   author = { name: "Assistant" },
   status = "done",
+  caret = true,
   error,
   children,
   sources,
@@ -245,7 +247,7 @@ function AssistantMessage({
         className="max-w-[40em] text-body text-pretty wrap-break-word"
       >
         {children}
-        {status === "streaming" ? (
+        {status === "streaming" && caret ? (
           <span
             aria-hidden
             className="ms-0.5 inline-block h-3.5 w-0.5 animate-pulse bg-foreground align-middle"

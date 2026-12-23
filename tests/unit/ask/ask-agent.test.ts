@@ -82,6 +82,7 @@ describe("an Ask chat", () => {
         text: "Paris.",
         thinking: "",
         thinkingMs: null,
+        steps: [],
         citations: [],
       },
       {
@@ -89,6 +90,7 @@ describe("an Ask chat", () => {
         text: "About two million.",
         thinking: "",
         thinkingMs: null,
+        steps: [],
         citations: [],
       },
     ]);
@@ -219,6 +221,7 @@ describe("an Ask chat", () => {
       text: "Part one.\n\nPart two.",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });
@@ -334,6 +337,20 @@ describe("the conversation tools", () => {
       text: "Their budget is ten thousand.",
       thinking: "",
       thinkingMs: null,
+      steps: [
+        {
+          kind: "search_conversations",
+          query: "budget",
+          at: 0,
+          failed: false,
+        },
+        {
+          kind: "read_conversation",
+          title: "Pricing call",
+          at: 0,
+          failed: false,
+        },
+      ],
       citations: [],
     });
   });
@@ -429,6 +446,7 @@ describe("compaction", () => {
       text: "Short now.",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });
@@ -584,6 +602,7 @@ describe("compaction", () => {
       text: "It fits now.",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });
@@ -690,6 +709,7 @@ describe("a failed answer", () => {
         text: "So far",
         thinking: "",
         thinkingMs: null,
+        steps: [],
         citations: [],
         code,
         error: message,
@@ -857,6 +877,7 @@ describe("the web tools and the sources", () => {
       text: "March 1.",
       thinking: "Checking the call.\n\nThe date holds.",
       thinkingMs: expect.any(Number),
+      steps: [{ kind: "web_search", query: null, at: 0, failed: false }],
       citations: [],
     });
     expect(ask.savedSessions().flatMap(({ messages }) => messages)).toEqual([
@@ -892,6 +913,135 @@ describe("the web tools and the sources", () => {
     });
   });
 
+  test("each step the model took stays with the answer, at the place in the text where it happened", async () => {
+    ask.answerWith([
+      textEvent("I'll look it up."),
+      serverToolEvent("web_search"),
+      serverToolEvent("web_fetch"),
+      textEvent("Heat pumps save money."),
+      doneEvent({
+        assistantContent: [
+          { type: "text", text: "I'll look it up." },
+          {
+            type: "server_tool_use",
+            id: "s1",
+            name: "web_search",
+            input: { query: "heat pump cost" },
+          },
+          { type: "web_search_tool_result", tool_use_id: "s1", content: [] },
+          {
+            type: "server_tool_use",
+            id: "s2",
+            name: "web_fetch",
+            input: { url: "https://heat.example/guide" },
+          },
+          {
+            type: "web_fetch_tool_result",
+            tool_use_id: "s2",
+            content: {
+              type: "web_fetch_tool_result_error",
+              error_code: "url_not_accessible",
+            },
+          },
+          { type: "text", text: "Heat pumps save money." },
+        ],
+      }),
+    ]);
+
+    await typeInAsk("Do heat pumps save money?");
+
+    const at = "I'll look it up.".length;
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "done",
+      text: "I'll look it up.\n\nHeat pumps save money.",
+      steps: [
+        { kind: "web_search", query: "heat pump cost", at, failed: false },
+        {
+          kind: "web_fetch",
+          url: "https://heat.example/guide",
+          at,
+          failed: true,
+        },
+      ],
+    });
+  });
+
+  test("a finished step shows while the answer is still being written", async () => {
+    ask.answerWith([serverToolEvent("web_search"), ...answer("Found it.")]);
+
+    await typeInAsk("Look it up");
+
+    expect(answers()).toContainEqual(
+      expect.objectContaining({
+        kind: "streaming",
+        text: "Found it.",
+        steps: [{ kind: "web_search", query: null, at: 0, failed: false }],
+      }),
+    );
+  });
+
+  test("a web step that fails after the answer paused is marked as failed", async () => {
+    ask.answerWith([
+      serverToolEvent("web_search"),
+      doneEvent({
+        stopReason: "pause_turn",
+        assistantContent: [
+          {
+            type: "server_tool_use",
+            id: "s1",
+            name: "web_search",
+            input: { query: "ferry times" },
+          },
+        ],
+      }),
+    ]);
+    ask.answerWith([
+      textEvent("I couldn't find them."),
+      doneEvent({
+        assistantContent: [
+          {
+            type: "web_search_tool_result",
+            tool_use_id: "s1",
+            content: {
+              type: "web_search_tool_result_error",
+              error_code: "unavailable",
+            },
+          },
+          { type: "text", text: "I couldn't find them." },
+        ],
+      }),
+    ]);
+
+    await typeInAsk("When is the ferry?");
+
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "done",
+      steps: [{ kind: "web_search", query: "ferry times", failed: true }],
+    });
+  });
+
+  test("a web step still running when the answer is stopped is not kept", async () => {
+    ask.server.answerAgentWith({
+      chunks: [serverToolEvent("web_search")],
+      end: "hold",
+    });
+    const asking = typeInAsk("Look it up");
+    await expect
+      .poll(() => {
+        const answer = ask.lastTurn().answer;
+        return answer.kind === "streaming" ? answer.activity : null;
+      })
+      .toEqual({ kind: "web_search" });
+
+    ask.askService.interruptStream();
+    await asking;
+
+    expect(ask.lastTurn().answer).toMatchObject({
+      kind: "interrupted",
+      steps: [],
+    });
+  });
+
   test("an answer stopped while thinking keeps the thinking so far, with no length to show", async () => {
     ask.server.answerAgentWith({
       chunks: [thinkingEvent(), thinkingDeltaEvent("Reading the screen.")],
@@ -913,6 +1063,7 @@ describe("the web tools and the sources", () => {
       text: "",
       thinking: "Reading the screen.",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });
@@ -956,6 +1107,7 @@ describe("the web tools and the sources", () => {
       text: "Result",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [
         { url: "https://a.com/1", title: "A" },
         { url: "https://b.com/2", title: "b.com" },
@@ -977,6 +1129,7 @@ describe("the web tools and the sources", () => {
       text: "Fine",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });
@@ -996,6 +1149,7 @@ describe("the web tools and the sources", () => {
         text: "Half",
         thinking: "",
         thinkingMs: null,
+        steps: [],
         citations: [],
       },
       {
@@ -1003,6 +1157,7 @@ describe("the web tools and the sources", () => {
         text: "Second answer",
         thinking: "",
         thinkingMs: null,
+        steps: [],
         citations: [],
       },
     ]);
@@ -1160,15 +1315,6 @@ describe("a change of account or plan", () => {
     expect(usedOf(ask.lastState())).toBeLessThan(0.05);
   });
 
-  test("model_not_allowed takes the ended chat's model and Context ring off Ask", async () => {
-    await typeInAsk("One");
-    ask.answerWith([errorEvent("model_not_allowed")]);
-
-    await typeInAsk("Two");
-
-    expect(ask.lastState().chat).toBeNull();
-  });
-
   test("signing out ends the chat, even when the same person signs back in", async () => {
     await typeInAsk("Before");
 
@@ -1181,7 +1327,7 @@ describe("a change of account or plan", () => {
     expect(ask.lastSent().messages).toHaveLength(1);
   });
 
-  test("model_not_allowed reloads the settings and Credits, ends the chat, and the next question uses the server's model", async () => {
+  test("model_not_allowed reloads the settings and Credits, and the chat goes on with the server's model", async () => {
     await typeInAsk("One");
     ask.server.aiSettings = {
       ...ask.server.aiSettings,
@@ -1190,6 +1336,9 @@ describe("a change of account or plan", () => {
     };
     ask.answerWith([errorEvent("model_not_allowed")]);
     await typeInAsk("Two");
+    await vi.waitFor(() =>
+      expect(ask.lastState().chat?.ai.model).toBe("claude-haiku-5-5"),
+    );
 
     await typeInAsk("Three");
 
@@ -1198,7 +1347,8 @@ describe("a change of account or plan", () => {
       "claude-opus-5-6",
       "claude-haiku-5-5",
     ]);
-    expect(ask.lastSent().messages).toHaveLength(1);
+    expect(ask.lastSent().messages[0]).toEqual(ask.firstSent().messages[0]);
+    expect(ask.lastState().thread).toHaveLength(3);
     expect(ask.server.requests).toContain("GET /api/credits");
     expect(
       ask.windows

@@ -22,6 +22,7 @@ import {
   type Citation,
   type ContextSize,
 } from "@/shared/ask-thread";
+import { createStepLog } from "./ask-steps";
 import type { ConversationTools } from "./conversation-tools";
 
 const log = logger.child({ module: "AskLoop" });
@@ -231,9 +232,11 @@ export function createAskLoop({
   function runTools({
     chat,
     calls,
+    onRan,
   }: {
     chat: AskLoopChat;
     calls: ConversationToolCall[];
+    onRan: (ran: { call: ConversationToolCall; failed: boolean }) => void;
   }): AgentContentBlock[] {
     return calls.map((call) => {
       const outcome = chat.tools.run({
@@ -241,6 +244,7 @@ export function createAskLoop({
         input: call.input,
         currentChatId: chat.id,
       });
+      onRan({ call, failed: outcome.isError });
       return {
         type: "tool_result",
         tool_use_id: call.id,
@@ -271,6 +275,7 @@ export function createAskLoop({
 
   async function answer({
     chat,
+    model,
     instructions,
     effort,
     composeQuestion,
@@ -279,6 +284,7 @@ export function createAskLoop({
     onSummarized,
   }: {
     chat: AskLoopChat;
+    model: AiChoice["model"];
     instructions: AskInstructions;
     effort: Effort;
     composeQuestion: () => AgentQuestion;
@@ -286,6 +292,7 @@ export function createAskLoop({
     onProgress: (soFar: AnswerSoFar) => void;
     onSummarized: () => void;
   }): Promise<AskLoopEnd> {
+    chat.ai = { ...chat.ai, model };
     const earlier = askChats.toSend(chat.id);
     const size = contextSize({ ai: chat.ai, messages: earlier });
     if (earlier.length > 0 && size.tokens > size.limit) {
@@ -305,7 +312,13 @@ export function createAskLoop({
     appendQuestion({ chat, question, effort });
     keepRequest({ chat, instructions });
 
-    const { thinkingMs: _notYet, ...soFar }: AnswerContent = NO_CONTENT;
+    const {
+      thinkingMs: _notYet,
+      steps: _noSteps,
+      ...soFar
+    }: AnswerContent = NO_CONTENT;
+    const stepLog = createStepLog();
+    let startsParagraph = false;
     let activity: AskActivity | null = null;
     let roundText = "";
     let blockThinking = "";
@@ -317,10 +330,13 @@ export function createAskLoop({
       thinkingSince = null;
     };
     const thinkingMs = (): number | null =>
-      thinkingSince === null && soFar.thinking !== "" ? thoughtMs : null;
+      soFar.thinking !== "" && (thinkingSince === null || thoughtMs > 0)
+        ? thoughtMs
+        : null;
     const content = (): AnswerContent => ({
       ...soFar,
       thinkingMs: thinkingMs(),
+      steps: stepLog.steps(),
     });
     const report = () => onProgress({ ...content(), activity });
     const failed = (failure: AgentFailure): AskLoopEnd => ({
@@ -330,10 +346,12 @@ export function createAskLoop({
     });
 
     const onEvent = (event: AgentProgress) => {
+      stepLog.settle();
       switch (event.event) {
         case "text":
           endThinking();
-          if (roundText === "" && soFar.text !== "") soFar.text += "\n\n";
+          if (startsParagraph && soFar.text !== "") soFar.text += "\n\n";
+          startsParagraph = false;
           roundText += event.data.delta;
           soFar.text += event.data.delta;
           activity = null;
@@ -352,6 +370,11 @@ export function createAskLoop({
           break;
         case "server_tool":
           endThinking();
+          startsParagraph = true;
+          stepLog.webToolStarted({
+            name: event.data.name,
+            at: soFar.text.length,
+          });
           activity = { kind: event.data.name };
           break;
         default: {
@@ -366,6 +389,7 @@ export function createAskLoop({
     let compactedForContext = false;
     while (true) {
       roundText = "";
+      startsParagraph = true;
       const result = await agent.call({
         request: requestFor({
           chat,
@@ -432,7 +456,18 @@ export function createAskLoop({
             known: soFar.citations,
             content: result.assistantContent,
           });
-          const results = runTools({ chat, calls: result.calls });
+          stepLog.roundEnded({ content: result.assistantContent });
+          const results = runTools({
+            chat,
+            calls: result.calls,
+            onRan: ({ call, failed: toolFailed }) =>
+              stepLog.conversationToolRan({
+                call,
+                title: chat.tools.titleOf(call.input),
+                at: soFar.text.length,
+                failed: toolFailed,
+              }),
+          });
           askChats.append({
             chatId: chat.id,
             message: { role: "assistant", content: result.assistantContent },
@@ -459,6 +494,7 @@ export function createAskLoop({
         case "done": {
           chat.containerId = result.containerId;
           keepRequest({ chat, instructions });
+          stepLog.roundEnded({ content: result.assistantContent });
           soFar.citations = addCitations({
             known: soFar.citations,
             content: result.assistantContent,

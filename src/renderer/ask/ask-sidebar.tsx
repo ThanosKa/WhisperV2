@@ -6,6 +6,7 @@ import {
   useState,
   type ComponentProps,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { Button } from "@whisper/ui/components/button";
@@ -38,7 +39,14 @@ export const SIDEBAR_ID = "ask-past-chats";
 
 const ROWS_WHILE_OPENING = 40;
 
-type LoadedChats = { chats: AskChatSummary[]; query: string; at: Date };
+const NONE_RETITLED: ReadonlySet<AskChatId> = new Set();
+
+type LoadedChats = {
+  chats: AskChatSummary[];
+  query: string;
+  at: Date;
+  retitled: ReadonlySet<AskChatId>;
+};
 type Deletion = { chat: AskChatSummary; open: boolean };
 type RowMenu = ComponentProps<
   typeof DropdownMenuTrigger<AskChatSummary>
@@ -92,7 +100,12 @@ export function AskSidebar({
     window.api.ask.listChats({ query: wanted }).then(
       (chats) => {
         if (ticket !== lastLoad.current) return;
-        setLoaded({ chats, query: wanted, at: new Date() });
+        setLoaded((current) => ({
+          chats,
+          query: wanted,
+          at: new Date(),
+          retitled: retitledChats({ before: current?.chats ?? [], now: chats }),
+        }));
         setLoadFailed(false);
       },
       () => {
@@ -171,6 +184,7 @@ export function AskSidebar({
       (current) =>
         current && {
           ...current,
+          retitled: NONE_RETITLED,
           chats: current.chats.map((other) =>
             other.id === chat.id ? { ...other, title } : other,
           ),
@@ -326,32 +340,34 @@ export function AskSidebar({
                     {group.label}
                   </h2>
                   <ul className="m-0 flex list-none flex-col gap-px p-0">
-                    {group.chats.map((chat) =>
-                      chat.id === renamingId ? (
-                        <li key={chat.id}>
-                          <RenameField
-                            title={chat.title}
-                            onSave={(title) => saveTitle({ chat, title })}
-                            onDone={({ byKey }) => {
-                              setRenamingId(null);
-                              if (byKey)
-                                requestAnimationFrame(() => focusRow(chat.id));
-                            }}
-                          />
-                        </li>
-                      ) : (
-                        <ChatRow
-                          key={chat.id}
-                          chat={chat}
-                          isOpen={chat.id === openChatId}
-                          reachable={chat.id === reachableId}
-                          menu={menu}
-                          onFocus={setFocusedId}
-                          onOpen={openChat}
-                          onKeyDown={onRowKeyDown}
-                        />
-                      ),
-                    )}
+                    {group.chats.map((chat) => (
+                      <ChatRow
+                        key={chat.id}
+                        chat={chat}
+                        isOpen={chat.id === openChatId}
+                        reachable={chat.id === reachableId}
+                        isRetitled={loaded?.retitled.has(chat.id) ?? false}
+                        menu={menu}
+                        onFocus={setFocusedId}
+                        onOpen={openChat}
+                        onKeyDown={onRowKeyDown}
+                        renameField={
+                          chat.id === renamingId ? (
+                            <RenameField
+                              title={chat.title}
+                              onSave={(title) => saveTitle({ chat, title })}
+                              onDone={({ byKey }) => {
+                                setRenamingId(null);
+                                if (byKey)
+                                  requestAnimationFrame(() =>
+                                    focusRow(chat.id),
+                                  );
+                              }}
+                            />
+                          ) : null
+                        }
+                      />
+                    ))}
                   </ul>
                 </section>
               ))}
@@ -414,29 +430,49 @@ export function AskSidebar({
   );
 }
 
+const retitledChats = ({
+  before,
+  now,
+}: {
+  before: AskChatSummary[];
+  now: AskChatSummary[];
+}): ReadonlySet<AskChatId> => {
+  const titles = new Map(before.map(({ id, title }) => [id, title]));
+  return new Set(
+    now
+      .filter(({ id, title }) => (titles.get(id) ?? title) !== title)
+      .map(({ id }) => id),
+  );
+};
+
 function ChatRow({
   chat,
   isOpen,
+  isRetitled,
   reachable,
   menu,
   onFocus,
   onOpen,
   onKeyDown,
+  renameField,
 }: {
   chat: AskChatSummary;
   isOpen: boolean;
+  isRetitled: boolean;
   reachable: boolean;
   menu: RowMenu;
   onFocus: (id: AskChatId) => void;
   onOpen: (chat: AskChatSummary) => void;
   onKeyDown: (press: { event: KeyboardEvent; from: AskChatId }) => void;
+  renameField: ReactNode;
 }) {
   const tabIndex = reachable ? 0 : -1;
   const focused = () => onFocus(chat.id);
+  const isRenaming = renameField !== null;
   return (
     <li
       className={cn(
-        "group flex items-center rounded-lg pe-1 hover:bg-accent has-data-popup-open:bg-accent",
+        "group relative flex items-center rounded-lg pe-1 hover:bg-accent has-data-popup-open:bg-accent",
         isOpen && "bg-accent",
       )}
     >
@@ -452,9 +488,17 @@ function ChatRow({
         className={cn(
           "h-8 min-w-0 flex-1 justify-start px-2 font-sans text-small font-normal hover:not-data-disabled:bg-transparent",
           isOpen && "font-medium",
+          isRenaming && "invisible",
         )}
       >
-        <span dir="auto" className="truncate text-start">
+        <span
+          key={chat.title}
+          dir="auto"
+          className={cn(
+            "truncate text-start transition-[opacity] duration-base ease-power3-out",
+            isRetitled && "starting:opacity-0",
+          )}
+        >
           {chat.title}
         </span>
       </Button>
@@ -472,12 +516,14 @@ function ChatRow({
             className={cn(
               "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-popup-open:opacity-100",
               isOpen && "opacity-100",
+              isRenaming && "invisible",
             )}
           />
         }
       >
         <MoreHorizontal aria-hidden className="size-3.5" />
       </DropdownMenuTrigger>
+      {renameField}
     </li>
   );
 }
@@ -524,7 +570,7 @@ function RenameField({
       maxLength={SESSION_TITLE_MAX_LENGTH}
       onKeyDown={onKeyDown}
       onBlur={() => end({ save: true, byKey: false })}
-      className="box-border h-8 px-2 font-sans text-small sm:text-small"
+      className="absolute inset-0 box-border h-8 px-2 font-sans text-small sm:text-small"
     />
   );
 }

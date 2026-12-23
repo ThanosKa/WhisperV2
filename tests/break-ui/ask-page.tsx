@@ -2,6 +2,7 @@ import "@/renderer/ask/ask.css";
 import { AskWindow } from "@/renderer/ask/ask";
 import { mountWindow } from "@/renderer/shared/mount-window";
 import { ASK_FIXTURES, dataSetOf } from "./fixtures";
+import { playAnswer } from "./live-answer";
 import { chatSetOf, pastChats } from "./past-chats";
 import { emit, fitPanel, installApi } from "./stub-api";
 
@@ -36,4 +37,9 @@ setTimeout(() => {
   emit({ channel: "ask:state-update", args: [fixture.state] });
   for (const shot of fixture.screenshots)
     emit({ channel: "ask:screenshot", args: [shot] });
+  if (params.has("play"))
+    void playAnswer({
+      state: fixture.state,
+      show: (state) => emit({ channel: "ask:state-update", args: [state] }),
+    });
 }, 50);

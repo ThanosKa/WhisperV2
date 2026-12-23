@@ -1,7 +1,10 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { CurrentUser } from "@/main/auth/current-user";
 import { createAgentClient } from "@/main/agent/agent-client";
-import { createAiSettings } from "@/main/agent/ai-settings";
+import {
+  createAiSettings,
+  type AiSettingsStore,
+} from "@/main/agent/ai-settings";
 import {
   createListenAgent,
   LISTEN_AGENT_TIMEOUT_MS,
@@ -12,6 +15,7 @@ import { answer, doneEvent } from "@/tests/support/agent-events";
 import {
   CLIENT_VERSIONS,
   createFakeWhisperApp,
+  DEFAULT_AI_SETTINGS,
 } from "@/tests/support/fake-whisper-app";
 import { createWindowsRecorder } from "@/tests/support/windows-recorder";
 
@@ -36,6 +40,7 @@ const listenAgentOn = ({
   const agent = createListenAgent({
     client: createAgentClient(client),
     settings: createAiSettings({ ...client, windows: createWindowsRecorder() }),
+    currentUser: client.currentUser,
     timeoutMs,
   });
   return { whisperApp, agent };
@@ -121,5 +126,63 @@ test("an analysis sends the question in its own block after the transcription on
   );
   expect(without).toBe(
     "<previous>\n❓ Who decides?\n</previous>\n\n<transcription>\nme: hello\nthem: How much is it per month?\n</transcription>",
+  );
+});
+
+describe("when the AI settings answer only after the account changed", () => {
+  const said = "Them: The salary offer is ninety thousand.";
+  const asks: ListenAsk[] = [
+    {
+      kind: "summary",
+      presetId: "comprehensive_summary",
+      personalization: "",
+      transcript: said,
+    },
+    {
+      kind: "listen_analysis",
+      presetId: "sales_analysis",
+      role: "",
+      previousItems: [],
+      transcript: said,
+      question: null,
+    },
+  ];
+  const secondUser: CurrentUser = {
+    kind: "signedIn",
+    sessionUuid: "session-2",
+    profile: { uid: "bob" },
+  };
+
+  test.each(asks)(
+    "$kind does not send what the first user said",
+    async (ask) => {
+      const whisperApp = createFakeWhisperApp();
+      let user = signedIn;
+      const currentUser = () => user;
+      const settings =
+        Promise.withResolvers<Awaited<ReturnType<AiSettingsStore["get"]>>>();
+      const agent = createListenAgent({
+        client: createAgentClient({
+          apiBaseUrl: whisperApp.baseUrl,
+          fetch: whisperAppFetch({
+            fetch: whisperApp.fetch,
+            versions: CLIENT_VERSIONS,
+          }),
+          currentUser,
+        }),
+        settings: { get: () => settings.promise },
+        currentUser,
+      });
+
+      const answered = agent.answer(ask);
+      user = secondUser;
+      settings.resolve({ kind: "loaded", settings: DEFAULT_AI_SETTINGS });
+
+      await expect(answered).resolves.toMatchObject({
+        kind: "failed",
+        failure: { code: "signed_out" },
+      });
+      expect(whisperApp.agentRequests()).toEqual([]);
+    },
   );
 });

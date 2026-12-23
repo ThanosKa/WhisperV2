@@ -179,11 +179,12 @@ export function createInsightsService({
           { sessionId, round, code: answer.failure.code },
           "Analysis round failed",
         );
-        windows.send({
-          window: "listen",
-          channel: "listen:analysis-failed",
-          args: [answer.failure.code],
-        });
+        if (at === meeting)
+          windows.send({
+            window: "listen",
+            channel: "listen:analysis-failed",
+            args: [answer.failure.code],
+          });
         return at.latest && withoutReply(at.latest);
       }
       const reading = readAnswer(answer.text);

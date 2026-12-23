@@ -5,7 +5,7 @@ import { createSessionSummary } from "@/main/listen/summary/session-summary";
 import type { Presets } from "@/main/presets/presets";
 import type { SessionId } from "@/shared/session-id";
 import { chosenPreset } from "@/tests/support/chosen-preset";
-import { openListenDatabase } from "@/tests/support/listen-setup";
+import { openListenDatabase, signedIn } from "@/tests/support/listen-setup";
 
 const PERSONALIZATION =
   "I am Eleni at Kypseli Cloud. We sell DeskVault to Aegean Schools.";
@@ -30,6 +30,7 @@ const summarize = async (presets: Pick<Presets, "current">) => {
     },
     presets,
     repositories,
+    currentUser: () => signedIn,
   });
   await summary.write({ sessionId });
   return asks;

@@ -144,6 +144,7 @@ void app.whenReady().then(async () => {
     const listenAgent = createListenAgent({
       client: agent,
       settings: aiSettings,
+      currentUser: auth.currentUser,
     });
 
     const desktopSettings = new Store<Record<string, unknown>>({
@@ -190,6 +191,7 @@ void app.whenReady().then(async () => {
       listenAgent,
       windows,
       currentUser: auth.currentUser,
+      onUserChange: auth.subscribe,
     });
     toClose.listen = listen;
     const askService = createAskService({

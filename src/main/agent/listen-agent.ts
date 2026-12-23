@@ -1,7 +1,8 @@
 import { randomUUID } from "crypto";
 import type { AgentFailure } from "@/shared/agent-contract";
 import { PROMPT_VERSION_OF } from "@/shared/agent-contract";
-import type { AgentClient } from "./agent-client";
+import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
+import { SIGNED_OUT, type AgentClient } from "./agent-client";
 import type { AiSettingsStore } from "./ai-settings";
 
 export type ListenAsk =
@@ -54,15 +55,20 @@ export type ListenAgent = ReturnType<typeof createListenAgent>;
 export function createListenAgent({
   client,
   settings,
+  currentUser,
   timeoutMs = LISTEN_AGENT_TIMEOUT_MS,
 }: {
   client: Pick<AgentClient, "call">;
   settings: Pick<AiSettingsStore, "get">;
+  currentUser: ReadCurrentUser;
   timeoutMs?: number;
 }) {
   return {
     answer: async (ask: ListenAsk): Promise<ListenAnswer> => {
+      const asker = userIdOf(currentUser());
       const loaded = await settings.get();
+      if (userIdOf(currentUser()) !== asker)
+        return { kind: "failed", failure: SIGNED_OUT };
       if (loaded.kind === "failed") return loaded;
       const { model, effort } = loaded.settings.listen;
       const result = await client.call({

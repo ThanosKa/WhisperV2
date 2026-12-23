@@ -19,10 +19,37 @@ export type AskActivity =
   | { kind: "searching_conversations" }
   | { kind: "reading_conversation"; title: string };
 
+const stepShape = { at: z.number(), failed: z.boolean() };
+
+export const AskStepSchema = z.discriminatedUnion("kind", [
+  z.object({
+    ...stepShape,
+    kind: z.literal("web_search"),
+    query: z.string().nullable(),
+  }),
+  z.object({
+    ...stepShape,
+    kind: z.literal("web_fetch"),
+    url: z.string().nullable(),
+  }),
+  z.object({
+    ...stepShape,
+    kind: z.literal("search_conversations"),
+    query: z.string().nullable(),
+  }),
+  z.object({
+    ...stepShape,
+    kind: z.literal("read_conversation"),
+    title: z.string(),
+  }),
+]);
+export type AskStep = z.infer<typeof AskStepSchema>;
+
 const AnswerContentSchema = z.object({
   text: z.string(),
   thinking: z.string(),
   thinkingMs: z.number().nullable(),
+  steps: z.array(AskStepSchema).default([]),
   citations: z.array(CitationSchema),
 });
 export type AnswerContent = z.infer<typeof AnswerContentSchema>;
@@ -31,6 +58,7 @@ export const NO_CONTENT: AnswerContent = {
   text: "",
   thinking: "",
   thinkingMs: null,
+  steps: [],
   citations: [],
 };
 

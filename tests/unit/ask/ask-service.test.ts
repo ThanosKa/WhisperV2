@@ -43,6 +43,7 @@ describe("a question typed in the Ask window", () => {
       text: "Hello",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
       activity: null,
     });
@@ -55,6 +56,7 @@ describe("a question typed in the Ask window", () => {
           text: "Hello world",
           thinking: "",
           thinkingMs: null,
+          steps: [],
           citations: [],
         },
         summarizedBefore: false,
@@ -644,6 +646,7 @@ describe("interrupting", () => {
       text: "Hello",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
     expect(ask.savedSessions()[0]?.messages).toEqual([
@@ -668,6 +671,7 @@ describe("interrupting", () => {
       text: "Done",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });

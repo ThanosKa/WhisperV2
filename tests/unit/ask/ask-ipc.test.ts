@@ -163,6 +163,7 @@ describe("registerAskIpc", () => {
       text: "Once upon",
       thinking: "",
       thinkingMs: null,
+      steps: [],
       citations: [],
     });
   });

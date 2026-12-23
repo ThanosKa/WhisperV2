@@ -56,7 +56,7 @@ One numbered step that changes the desktop database's schema, in `src/main/db/mi
 _Avoid_: schema sync, schema update
 
 **Preset**:
-One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks in the Listen window; the latest choice applies everywhere at once, even during a meeting: Insights, the Session summary and the Ask chats opened from a Pill (`current()` in `src/main/presets/presets.ts`). It picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append their **Personalization** to one, stored per user. There are no custom presets.
+One of the five analysis roles (School, Meetings, Sales, Recruiting, Customer Support) the user picks in the Listen window; the latest choice applies everywhere at once, even during a meeting: Insights, the Session summary and the Ask chats opened from a Pill (`current()` in `src/main/presets/presets.ts`). An Ask chat opened again from the past chats keeps the Preset it was asked with until the user picks another one. It picks the WhisperAPP profile (`sales_analysis`, ...) and the role text. The presets are constants in `src/main/presets/default-presets.ts`; a user can only append their **Personalization** to one, stored per user. There are no custom presets.
 _Avoid_: profile (that is WhisperAPP's name for the prompt set a preset selects), prompt preset
 
 **Personalization**:

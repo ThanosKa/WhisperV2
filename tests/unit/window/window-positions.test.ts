@@ -440,6 +440,90 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect(heights).toMatchSnapshot();
   });
 
+  describe("the height and the position of a panel are decided together", () => {
+    const TALLEST = { ask: 650, listen: 500 } as const;
+    const PANELS = ["ask", "listen"] as const;
+    const EDGE = 10;
+
+    const putHeaderAt = (y: number) => {
+      windowManager.dragHeaderTo({ x: 780, y });
+      win("header").emit("moved");
+      vi.advanceTimersByTime(400);
+    };
+    const placed = (panel: "ask" | "listen") => {
+      const { y, height } = win(panel).getBounds();
+      return { top: y, bottom: y + height };
+    };
+    const spotsWhere = (
+      wrong: (spot: {
+        top: number;
+        bottom: number;
+        header: { top: number; bottom: number };
+      }) => boolean,
+      panel: "ask" | "listen",
+    ) => {
+      const { workArea } = PRIMARY;
+      const found: unknown[] = [];
+      const lowest = workArea.y + workArea.height - 47;
+      for (let y = workArea.y; y <= lowest; y += 8) {
+        putHeaderAt(y);
+        windowManager.fitPanelHeight({ panel, height: TALLEST[panel] });
+        vi.advanceTimersByTime(400);
+        const spot = { ...placed(panel), header: { top: y, bottom: y + 47 } };
+        if (wrong(spot)) found.push(spot);
+      }
+      return found;
+    };
+
+    test.each(PANELS)(
+      "a full %s is never past the edge of the screen",
+      (panel) => {
+        windowManager.windows.setVisibility({ window: panel, visible: true });
+        const { workArea } = PRIMARY;
+        expect(
+          spotsWhere(
+            ({ top, bottom }) =>
+              top < workArea.y + EDGE ||
+              bottom > workArea.y + workArea.height - EDGE,
+            panel,
+          ),
+        ).toEqual([]);
+      },
+    );
+
+    test.each(PANELS)("a full %s never covers the header", (panel) => {
+      windowManager.windows.setVisibility({ window: panel, visible: true });
+      expect(
+        spotsWhere(
+          ({ top, bottom, header }) =>
+            top < header.bottom && bottom > header.top,
+          panel,
+        ),
+      ).toEqual([]);
+    });
+
+    test("a panel that was cut short gets its height back when the header makes room", () => {
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      putHeaderAt(450);
+      windowManager.fitPanelHeight({ panel: "ask", height: 650 });
+      vi.advanceTimersByTime(400);
+      const cut = placed("ask");
+      putHeaderAt(100);
+      expect({ cut, whole: placed("ask") }).toEqual({
+        cut: { top: 505, bottom: 1070 },
+        whole: { top: 155, bottom: 805 },
+      });
+    });
+
+    test("a panel measured while hidden opens on the screen", () => {
+      putHeaderAt(450);
+      windowManager.fitPanelHeight({ panel: "ask", height: 650 });
+      windowManager.windows.setVisibility({ window: "ask", visible: true });
+      vi.advanceTimersByTime(400);
+      expect(placed("ask")).toEqual({ top: 505, bottom: 1070 });
+    });
+  });
+
   test("dragging the header is clamped to the screen", () => {
     windowManager.dragHeaderTo({ x: -50, y: 5000 });
     const clamped = windowManager.headerBounds();

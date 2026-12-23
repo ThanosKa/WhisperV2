@@ -189,6 +189,7 @@ void app.whenReady().then(async () => {
       listenAgent,
       windows,
       currentUser: auth.currentUser,
+      onUserChange: auth.subscribe,
     });
     toClose.listen = listen;
     const askService = createAskService({

@@ -186,11 +186,12 @@ describe("what the first user said stays theirs when another account signs in", 
     await w.listenService.bootstrapRecovery();
     expect(w.listenService.getStrandedSessionInfo()?.id).toBe(sessionId);
     w.windows.reset();
+    w.windows.open("recoveryToast", { visible: true });
 
     w.changeUser(secondUser);
 
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
-    expect(w.windows.requests).toContainEqual({ method: "hideRecoveryToast" });
+    expect(w.windows.isVisible({ window: "recoveryToast" })).toBe(false);
     await expect(
       w.listenService.handleRecoveryAction({ action: "resume", sessionId }),
     ).resolves.toEqual({ success: false, error: "Session mismatch" });
@@ -215,6 +216,10 @@ describe("a Listen session whose user signs out", () => {
       ]),
     );
     expect(w.windows.isVisible({ window: "listen" })).toBe(false);
+    expect(w.windows.requests).toContainEqual({
+      method: "reload",
+      window: "listen",
+    });
   });
 
   test("keeps its last words in the session, and shows them to nobody", async () => {
@@ -230,6 +235,40 @@ describe("a Listen session whose user signs out", () => {
     await vi.waitFor(() => expect(w.listenService.isListening()).toBe(false));
     expect(shownInListen()).not.toContain(LAST_WORDS);
     expect(live()).toEqual({ sessionId: null, conversationHistory: [] });
+  });
+
+  test("a lease answer that comes late does not stop the next user's start", async () => {
+    const answerLeases = w.whisperApp.holdLeases();
+    const firstStart = w.listenService.act({ action: "start" });
+    await vi.waitFor(() => expect(live().sessionId).not.toBeNull());
+    const first = firstUsersSession();
+
+    w.changeUser(secondUser);
+    const presses: Promise<void>[] = [];
+    await vi.waitFor(() => {
+      presses.push(w.listenService.act({ action: "start" }));
+      expect(live().sessionId).not.toBeNull();
+    });
+    answerLeases();
+    await Promise.all([firstStart, ...presses]);
+
+    expect(live().sessionId).not.toBeNull();
+    expect(live().sessionId).not.toBe(first);
+    expect(w.listenService.isListening()).toBe(true);
+  });
+
+  test("is theirs to go on with when they come back", async () => {
+    await listenAndSay(SECRET);
+    const first = firstUsersSession();
+    const firstUser = w.user.current;
+    w.changeUser(secondUser);
+    await vi.waitFor(() => expect(w.listenService.isListening()).toBe(false));
+
+    w.changeUser(firstUser);
+    await w.listenService.act({ action: "start" });
+
+    expect(live().sessionId).toBe(first);
+    expect(live().conversationHistory).toEqual([`them: ${SECRET}`]);
   });
 
   test("the next user's Listen starts a session of its own", async () => {

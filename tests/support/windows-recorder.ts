@@ -112,6 +112,10 @@ export function createWindowsRecorder({
       if (shouldBeVisible) visibleWindows.add(window);
       else visibleWindows.delete(window);
     },
+    hideRecoveryToast() {
+      requests.push({ method: "hideRecoveryToast" });
+      visibleWindows.delete("recoveryToast");
+    },
     toggleAllVisibility({ visible: shouldBeVisible }) {
       requests.push({
         method: "toggleAllVisibility",

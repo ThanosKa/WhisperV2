@@ -767,6 +767,7 @@ export const windows = {
   isVisible: ({ window }: { window: WindowName }): boolean =>
     isShown(registry.get(window)),
   setVisibility,
+  hideRecoveryToast,
   toggleAllVisibility,
   moveStep: ({ direction }: { direction: Direction }): void =>
     stepHeader(direction),

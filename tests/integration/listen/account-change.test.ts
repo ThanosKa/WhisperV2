@@ -9,6 +9,7 @@ import {
   vi,
 } from "vitest";
 import { createAgentClient } from "@/main/agent/agent-client";
+import { createChatTitles } from "@/main/agent/chat-titles";
 import { createAiSettings } from "@/main/agent/ai-settings";
 import { createAskService, type AskService } from "@/main/ask/ask-service";
 import type { CurrentUser } from "@/main/auth/current-user";
@@ -122,6 +123,7 @@ beforeEach(() => {
   ask = createAskService({
     repositories: w.repositories,
     agent: createAgentClient(whisperApp),
+    titles: createChatTitles(whisperApp),
     aiSettings: createAiSettings({ ...whisperApp, windows: w.windows }),
     windows: w.windows,
     currentUser: whisperApp.currentUser,

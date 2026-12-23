@@ -103,26 +103,23 @@ export function useAiPicker({ use }: { use: AiUse }): AiPicker {
   return { state, choose, retry };
 }
 
-export type RunningChat = {
-  ai: AiChoice;
-  startNew: () => void;
-};
-
 export function AiChoiceMenu({
   picker,
   use,
-  chat,
+  chatChoice,
+  onModelSaved,
   onOpenChange,
 }: {
   picker: AiPicker;
   use: AiUse;
-  chat?: RunningChat | undefined;
+  chatChoice?: AiChoice | undefined;
+  onModelSaved?: (model: AiModelId) => void;
   onOpenChange: (menu: { open: boolean; roomBelow: number }) => void;
 }) {
   const { state, choose, retry } = picker;
   const trigger = useRef<HTMLButtonElement>(null);
   const [placement, setPlacement] = useState(CLOSED_MENU);
-  const choice = shownChoice({ state, use, chatChoice: chat?.ai });
+  const choice = shownChoice({ state, use, chatChoice });
   if (choice === undefined && state.kind === "failed")
     return (
       <Button
@@ -139,9 +136,8 @@ export function AiChoiceMenu({
   if (choice === undefined) return null;
 
   const pickModel = async (model: AiModelId) => {
-    const accepted = await choose({ model });
-    if (accepted && chat !== undefined && chat.ai.model !== model)
-      chat.startNew();
+    const saved = await choose({ model });
+    if (saved) onModelSaved?.(model);
   };
 
   const placeMenu = (open: boolean) => {
@@ -228,7 +224,7 @@ export function AiChoiceMenu({
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-            {chat !== undefined && (
+            {chatChoice !== undefined && (
               <p className="m-0 px-2 pt-1 pb-1.5 text-caption text-muted-foreground">
                 Choosing another model starts a new chat. Effort can change at
                 any time.

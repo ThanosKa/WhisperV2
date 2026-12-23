@@ -231,10 +231,17 @@ export function createAskService({
     update({ kind: "chat", chat: null });
   }
 
-  function newChat() {
-    endChat({ why: "Ask chat ended" });
+  function newChat({ why = "Ask chat ended" }: { why?: string } = {}) {
+    endChat({ why });
     update({ kind: "cleared" });
     latestTurn?.stop({ reason: "New chat" });
+  }
+
+  function useModel({ model }: Pick<AiChoice, "model">) {
+    if (open === null || open.ai.model === model)
+      return { startedNewChat: false };
+    newChat({ why: "Ask chat ended: another model" });
+    return { startedNewChat: true };
   }
 
   function close(): { success: true } {
@@ -494,6 +501,7 @@ export function createAskService({
       if (!showsAnswer(panel)) close();
     },
     interruptStream,
-    newChat,
+    newChat: () => newChat(),
+    useModel,
   };
 }

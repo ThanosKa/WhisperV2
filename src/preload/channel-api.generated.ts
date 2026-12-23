@@ -54,6 +54,7 @@ export const channelApi = {
     close: invoke("ask:close"),
     interruptStream: invoke("ask:interrupt-stream"),
     newChat: invoke("ask:new-chat"),
+    useModel: invokeWith("ask:use-model"),
     adjustWindowHeight: invokeWith("ask:adjust-window-height"),
   },
   listen: {

@@ -5,6 +5,7 @@ import { expect, test } from "./fixtures";
 import { askAQuestion, listenUntilTranscript, QUESTION } from "./flows";
 
 const MORE_QUESTIONS = 7;
+const MOVE = "window-move";
 const HEADER_SPOTS = [0, 0.25, 0.45, 0.55, 0.65, 0.8, 1, 0];
 
 const cutOff = ({ page }: { page: Page }) =>
@@ -46,6 +47,27 @@ test("Ask and Listen stay on the screen, whole and clear of the header, wherever
   const boundsOf = (panel: keyof typeof windows): Promise<Rectangle> =>
     windows[panel].evaluate((win: BrowserWindow) => win.getBounds());
 
+  const moves: string[] = [];
+  electronApp.process().stdout?.on("data", (chunk: Buffer) => {
+    moves.push(
+      ...chunk
+        .toString()
+        .split("\n")
+        .filter((line) => line.startsWith(MOVE)),
+    );
+  });
+  for (const [name, win] of Object.entries({ header, ...windows }))
+    await win.evaluate((win: BrowserWindow, label) => {
+      const note = () => {
+        const { x, y, width, height } = win.getBounds();
+        process.stdout.write(
+          `\n${label} ${Date.now()} x=${x} y=${y} ${width}x${height}\n`,
+        );
+      };
+      win.on("moved", note);
+      win.on("resize", note);
+    }, `${MOVE} ${name}`);
+
   const problems = async () => {
     const bar: Rectangle = await header.evaluate((win: BrowserWindow) =>
       win.getBounds(),
@@ -56,7 +78,9 @@ test("Ask and Listen stay on the screen, whole and clear of the header, wherever
       if (y < area.y || y + height > area.y + area.height)
         found.push(`${panel} is off the screen`);
       if (y < bar.y + bar.height && y + height > bar.y)
-        found.push(`${panel} covers the header`);
+        found.push(
+          `${panel} covers the header (${panel} y=${y} height=${height}, header y=${bar.y} height=${bar.height})`,
+        );
     }
     if ((await cutOff({ page: askWindow })) > 0) found.push("ask is cut off");
     if ((await cutOff({ page: listenWindow })) > 0)
@@ -75,7 +99,11 @@ test("Ask and Listen stay on the screen, whole and clear of the header, wherever
     );
     await expect.poll(problems, { message: `header at ${spot}` }).toEqual([]);
     await askWindow.waitForTimeout(400);
-    expect(await problems(), `header at ${spot}, settled`).toEqual([]);
+    const settled = await problems();
+    expect(
+      settled,
+      `header at ${spot}, settled\n${moves.slice(-20).join("\n")}`,
+    ).toEqual([]);
     heights.push((await boundsOf("ask")).height);
   }
 

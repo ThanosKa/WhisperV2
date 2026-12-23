@@ -567,6 +567,20 @@ describe("window positions, sizes, show order and animation timing", () => {
       });
     });
 
+    test.each(PANELS)(
+      "%s gets its height back when something else resizes it",
+      (panel) => {
+        showBoth();
+        windowManager.fitPanelHeight({ panel, height: 400, menuRoom: 0 });
+        vi.advanceTimersByTime(400);
+        const before = win(panel).getBounds();
+        win(panel).setBounds({ y: before.y + 95, height: before.height + 51 });
+        win(panel).emit("resize");
+        vi.advanceTimersByTime(400);
+        expect(win(panel).getBounds()).toEqual(before);
+      },
+    );
+
     test("a panel opened again after signing out forgets the old height", () => {
       windowManager.fitPanelHeight({
         panel: "listen",
@@ -690,6 +704,32 @@ describe("window positions, sizes, show order and animation timing", () => {
     expect({ hidden, shown: state() }).toMatchSnapshot();
     expect(takeTimeline()).toMatchSnapshot();
     expect(headerEvents()).toMatchSnapshot();
+  });
+
+  test("Listen slides aside for Ask when the system reports Ask as shown at once", () => {
+    windowManager.windows.setVisibility({ window: "listen", visible: true });
+    vi.advanceTimersByTime(400);
+    const ask = win("ask");
+    const show = ask.show;
+    ask.show = () => {
+      show();
+      ask.emit("show");
+    };
+    const leftEdge = () => win("listen").getBounds().x;
+    const start = leftEdge();
+    windowManager.windows.setVisibility({ window: "ask", visible: true });
+    const atOnce = leftEdge();
+    vi.advanceTimersByTime(100);
+    const halfway = leftEdge();
+    vi.advanceTimersByTime(300);
+    const end = leftEdge();
+
+    expect(atOnce).toBe(start);
+    expect(halfway).toBeLessThan(start);
+    expect(halfway).toBeGreaterThan(end);
+    expect(end + win("listen").getBounds().width).toBeLessThanOrEqual(
+      ask.getBounds().x,
+    );
   });
 
   test("Ask and Listen stay side by side when macOS hides and shows the app and Listen grew meanwhile", () => {

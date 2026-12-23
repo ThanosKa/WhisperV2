@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { FIXED_PROMPTS, PREFIX, type PillKind } from "@/shared/summary-prompts";
 import {
   profileOf,
@@ -5,25 +6,27 @@ import {
   type DefaultPresetId,
 } from "@/main/presets/default-presets";
 
-export type Intent =
-  | "next"
-  | "generic_followup"
-  | "followup"
-  | "email"
-  | "actions"
-  | "summary"
-  | "recap"
-  | "define"
-  | "question"
-  | "buyer_question"
-  | "objection"
-  | "gaps"
-  | "suggested_questions"
-  | "root_causes"
-  | "troubleshooting"
-  | "study_questions"
-  | "unclear"
-  | "default";
+export const IntentSchema = z.enum([
+  "next",
+  "generic_followup",
+  "followup",
+  "email",
+  "actions",
+  "summary",
+  "recap",
+  "define",
+  "question",
+  "buyer_question",
+  "objection",
+  "gaps",
+  "suggested_questions",
+  "root_causes",
+  "troubleshooting",
+  "study_questions",
+  "unclear",
+  "default",
+]);
+export type Intent = z.infer<typeof IntentSchema>;
 
 type ProfileTable = Partial<Record<Intent, string>>;
 

@@ -1,9 +1,8 @@
 import { z } from "zod";
 import type { AgentClient, AgentProgress } from "@/main/agent/agent-client";
-import type { AskChatId, AskChats } from "@/main/db/ask-chats";
+import type { AskChats, AskInstructions } from "@/main/db/ask-chats";
 import { logger } from "@/main/logger/logger";
 import {
-  PROMPT_VERSION_OF,
   type AgentContentBlock,
   type AgentFailure,
   type AgentMessage,
@@ -12,10 +11,12 @@ import {
   type AiChoice,
   type ConversationToolCall,
   type Effort,
+  type PromptVersion,
 } from "@/shared/agent-contract";
 import {
   CitationSchema,
   type AskActivity,
+  type AskChatId,
   type Citation,
   type ContextSize,
 } from "@/shared/ask-thread";
@@ -115,12 +116,11 @@ function addCitations({
 
 export type AskLoopChat = {
   readonly id: AskChatId;
+  readonly promptVersion: PromptVersion;
   ai: AiChoice;
   readonly tools: ConversationTools;
   containerId: string | null;
 };
-
-export type Instructions = { presetId: string; role: string | null };
 
 export type AnswerSoFar = {
   text: string;
@@ -160,7 +160,7 @@ export function createAskLoop({
   askChats,
 }: {
   agent: Pick<AgentClient, "call">;
-  askChats: Pick<AskChats, "toSend" | "append">;
+  askChats: Pick<AskChats, "toSend" | "append" | "keepRequest">;
 }) {
   const requestFor = ({
     chat,
@@ -169,7 +169,7 @@ export function createAskLoop({
     compact,
   }: {
     chat: AskLoopChat;
-    instructions: Instructions;
+    instructions: AskInstructions;
     messages: AgentMessage[];
     compact: boolean;
   }): AgentRequest => ({
@@ -179,11 +179,25 @@ export function createAskLoop({
     role: instructions.role,
     model: chat.ai.model,
     effort: chat.ai.effort,
-    promptVersion: PROMPT_VERSION_OF.ask,
+    promptVersion: chat.promptVersion,
     messages,
     containerId: chat.containerId,
     ...(compact ? { compact: true } : {}),
   });
+
+  const keepRequest = ({
+    chat,
+    instructions,
+  }: {
+    chat: AskLoopChat;
+    instructions: AskInstructions;
+  }): void =>
+    askChats.keepRequest({
+      chatId: chat.id,
+      effort: chat.ai.effort,
+      instructions,
+      containerId: chat.containerId,
+    });
 
   async function compact({
     chat,
@@ -191,7 +205,7 @@ export function createAskLoop({
     signal,
   }: {
     chat: AskLoopChat;
-    instructions: Instructions;
+    instructions: AskInstructions;
     signal: AbortSignal;
   }): Promise<Compaction> {
     const messages = askChats.toSend(chat.id);
@@ -210,6 +224,7 @@ export function createAskLoop({
       case "tool_call":
       case "done": {
         chat.containerId = result.containerId;
+        keepRequest({ chat, instructions });
         const summarized = result.assistantContent.some(
           ({ type }) => type === "compaction",
         );
@@ -281,7 +296,7 @@ export function createAskLoop({
     onSummarized,
   }: {
     chat: AskLoopChat;
-    instructions: Instructions;
+    instructions: AskInstructions;
     effort: Effort;
     composeQuestion: () => AgentQuestion;
     signal: AbortSignal;
@@ -314,6 +329,7 @@ export function createAskLoop({
 
     const question = composeQuestion();
     appendQuestion({ chat, question, effort });
+    keepRequest({ chat, instructions });
 
     const soFar: Omit<AnswerSoFar, "thinkingMs"> = {
       text: "",
@@ -440,6 +456,7 @@ export function createAskLoop({
         }
         case "tool_call": {
           chat.containerId = result.containerId;
+          keepRequest({ chat, instructions });
           soFar.citations = addCitations({
             known: soFar.citations,
             content: result.assistantContent,
@@ -470,6 +487,7 @@ export function createAskLoop({
         }
         case "done": {
           chat.containerId = result.containerId;
+          keepRequest({ chat, instructions });
           soFar.citations = addCitations({
             known: soFar.citations,
             content: result.assistantContent,

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { COMPACT_AT_TOKENS } from "@/main/ask/ask-loop";
 import type { AgentErrorCode, Effort } from "@/shared/agent-contract";
-import { AskChatIdSchema } from "@/main/db/ask-chats";
 import {
   COMPACTION_BLOCK,
   CREDITS,
@@ -17,7 +16,7 @@ import {
   toolCallEvent,
 } from "@/tests/support/agent-events";
 import type { CurrentUser } from "@/main/auth/current-user";
-import type { AskState } from "@/shared/ask-thread";
+import { AskChatIdSchema, type AskState } from "@/shared/ask-thread";
 import { ann, createAskSetup, lastQuestion } from "./ask-setup";
 
 let ask: ReturnType<typeof createAskSetup>;

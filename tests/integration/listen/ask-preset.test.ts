@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { createAgentClient } from "@/main/agent/agent-client";
 import { createAiSettings } from "@/main/agent/ai-settings";
+import { createChatTitles } from "@/main/agent/chat-titles";
 import { createAskService, type AskService } from "@/main/ask/ask-service";
 import { registerListenIpc } from "@/main/listen/listen-ipc";
 import { whisperAppFetch } from "@/main/whisper-app/whisper-app-fetch";
@@ -30,6 +31,7 @@ const launch = () => {
     repositories: w.repositories,
     agent: createAgentClient(whisperApp),
     aiSettings: createAiSettings({ ...whisperApp, windows: w.windows }),
+    titles: createChatTitles(whisperApp),
     windows: w.windows,
     currentUser: whisperApp.currentUser,
     listenHistory: w.listenService,

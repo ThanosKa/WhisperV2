@@ -41,6 +41,7 @@ export type FakeWhisperApp = {
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
   requests: string[];
   received: ReceivedRequest[];
+  agentBodies: string[];
   signInInBrowser: ({
     sessionUuid,
     profile,
@@ -197,6 +198,7 @@ export function createFakeWhisperApp({
   let credits = structuredClone(DEFAULT_CREDITS);
   const requests: string[] = [];
   const received: ReceivedRequest[] = [];
+  const agentBodies: string[] = [];
   let created = 0;
   let leases = 0;
   let leaseRefusal: { status: number; body: unknown } | null = null;
@@ -322,6 +324,7 @@ export function createFakeWhisperApp({
     baseUrl,
     requests,
     received,
+    agentBodies,
     fetch: async (input, init) => {
       const url = new URL(input);
       const method = init?.method ?? "GET";
@@ -332,6 +335,8 @@ export function createFakeWhisperApp({
         headers: Object.fromEntries(new Headers(init?.headers)),
         body: bodyOf(init?.body),
       });
+      if (url.pathname === "/api/agent" && typeof init?.body === "string")
+        agentBodies.push(init.body);
       if (url.origin !== baseUrl)
         throw new TypeError(`fetch failed: ${url.origin} is not WhisperAPP`);
       if (url.pathname === "/api/stt/lease" && leaseGate) await leaseGate;

@@ -9,6 +9,7 @@ import type { CurrentUser } from "@/main/auth/current-user";
 import type { SessionId } from "@/shared/session-id";
 import { createAgentClient } from "@/main/agent/agent-client";
 import { createAiSettings } from "@/main/agent/ai-settings";
+import { createChatTitles } from "@/main/agent/chat-titles";
 import { createAccountRefresh } from "@/main/credits/account-refresh";
 import { createCredits } from "@/main/credits/credits";
 import type { DefaultPresetId } from "@/main/presets/default-presets";
@@ -30,8 +31,8 @@ export const ann: CurrentUser = {
 
 export const SCREENSHOT = "c2NyZWVuc2hvdA==";
 
-export function createAskSetup() {
-  const db = openDatabase({ path: ":memory:" });
+export function createAskSetup({ path = ":memory:" }: { path?: string } = {}) {
+  const db = openDatabase({ path });
   const repositories = createRepositories({ db });
   const windows = createWindowsRecorder({ visible: ["ask", "header"] });
   const server = createFakeWhisperApp();
@@ -39,7 +40,10 @@ export function createAskSetup() {
   const currentUser = () => user.current;
   const whisperApp = {
     apiBaseUrl: server.baseUrl,
-    fetch: whisperAppFetch({ fetch: server.fetch, versions: CLIENT_VERSIONS }),
+    fetch: whisperAppFetch({
+      fetch: (input, init) => server.fetch(input, init),
+      versions: CLIENT_VERSIONS,
+    }),
     currentUser,
   };
   const aiSettings = createAiSettings({ ...whisperApp, windows });
@@ -85,6 +89,7 @@ export function createAskSetup() {
       onFailure: account.afterFailure,
     }),
     aiSettings,
+    titles: createChatTitles(whisperApp),
     windows,
     currentUser,
     listenHistory,
@@ -124,6 +129,11 @@ export function createAskSetup() {
     if (!request) throw new Error("nothing was sent to /api/agent");
     return request;
   };
+  const lastSentBytes = (): string => {
+    const raw = server.agentBodies.at(-1);
+    if (raw === undefined) throw new Error("nothing was sent to /api/agent");
+    return raw;
+  };
   const answerWith = (chunks: StreamChunk[]) =>
     server.answerAgentWith({ chunks });
   const failures = (): string[] =>
@@ -150,6 +160,7 @@ export function createAskSetup() {
     sent,
     firstSent,
     lastSent,
+    lastSentBytes,
     answerWith,
     listen,
     preset,
@@ -160,6 +171,7 @@ export function createAskSetup() {
     answerText,
     failures,
     savedSessions,
+    copyDatabaseTo: (copy: string) => db.prepare("VACUUM INTO ?").run(copy),
     close: () => db.close(),
   };
 }

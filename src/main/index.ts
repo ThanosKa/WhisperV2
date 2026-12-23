@@ -25,6 +25,7 @@ import { createAskService } from "./ask/ask-service";
 import { createScreenCapture } from "./ask/screen-capture";
 import { createAgentClient } from "./agent/agent-client";
 import { createAiSettings } from "./agent/ai-settings";
+import { createChatTitles } from "./agent/chat-titles";
 import { createCredits } from "./credits/credits";
 import { createAccountRefresh } from "./credits/account-refresh";
 import { createListenAgent } from "./agent/listen-agent";
@@ -195,6 +196,7 @@ void app.whenReady().then(async () => {
       repositories,
       agent,
       aiSettings,
+      titles: createChatTitles(whisperApp),
       windows,
       currentUser: auth.currentUser,
       listenHistory: listen,

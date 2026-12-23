@@ -1,5 +1,10 @@
 import type { AiSettingsResult } from "@/shared/agent-contract";
-import type { AskScreenshot, AskState, AskTurn } from "@/shared/ask-thread";
+import {
+  AskChatIdSchema,
+  type AskScreenshot,
+  type AskState,
+  type AskTurn,
+} from "@/shared/ask-thread";
 import type { Credits } from "@/shared/credits";
 import type { UserState } from "@/shared/ipc-types";
 import type { PlanName } from "@/shared/plan";
@@ -241,6 +246,8 @@ export type AskFixture = {
   saveFails: boolean;
 };
 
+const chatId = (number: number) => AskChatIdSchema.parse(`chat-${number}`);
+
 const SHOT_AT = Date.UTC(2026, 11, 14, 9, 41);
 
 export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
@@ -248,6 +255,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
     state: {
       thread: DEMO_THREAD,
       chat: {
+        id: chatId(1),
         ai: { model: "claude-sonnet-5-6", effort: "medium" },
         context: { tokens: 18_400, limit: 150_000 },
       },
@@ -260,6 +268,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
     state: {
       thread: WORST_THREAD,
       chat: {
+        id: chatId(2),
         ai: { model: "claude-fable-5-2", effort: "xhigh" },
         context: { tokens: 149_600, limit: 150_000 },
       },
@@ -283,6 +292,7 @@ export const ASK_FIXTURES: Record<DataSet, AskFixture> = {
     state: {
       thread: ONE_THREAD,
       chat: {
+        id: chatId(3),
         ai: { model: "claude-haiku-5-5", effort: "low" },
         context: { tokens: 950, limit: 95_000 },
       },

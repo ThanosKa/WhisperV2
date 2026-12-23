@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { AgentFailureCode } from "@/shared/agent-contract";
-import type {
-  AskActivity,
-  AskAnswer,
-  AskChat,
-  AskTurn,
-  Citation,
+import {
+  AskChatIdSchema,
+  type AskActivity,
+  type AskAnswer,
+  type AskChat,
+  type AskTurn,
+  type Citation,
 } from "@/shared/ask-thread";
 import {
   askReducer,
@@ -646,6 +647,7 @@ describe("the Context ring", () => {
   const shown = (contextUsed: number) =>
     contextShown({
       chat: {
+        id: AskChatIdSchema.parse("chat-1"),
         ai: { model: "claude-opus-5-6", effort: "high" },
         context: { tokens: Math.round(contextUsed * LIMIT), limit: LIMIT },
       },
@@ -685,6 +687,7 @@ describe("the Context ring", () => {
 
   test("shows the chat main sends, and none after a new chat", () => {
     const chat: AskChat = {
+      id: AskChatIdSchema.parse("chat-1"),
       ai: { model: "claude-opus-5-6", effort: "high" },
       context: { tokens: 60_000, limit: 150_000 },
     };

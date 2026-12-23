@@ -129,6 +129,8 @@ describe("search_conversations", () => {
     say(past, "The launch date is in March.");
     const chat = askChats.start({
       sessionId: current,
+      title: "Chat",
+      intent: null,
       model: "m",
       effort: "low",
       promptVersion: "ask-v1",
@@ -155,6 +157,8 @@ describe("search_conversations", () => {
     });
     const chat = askChats.start({
       sessionId: call,
+      title: "Chat",
+      intent: null,
       model: "m",
       effort: "low",
       promptVersion: "ask-v1",

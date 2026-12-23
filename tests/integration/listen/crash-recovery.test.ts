@@ -12,6 +12,7 @@ import { productionSttTiming } from "@/main/listen/stt/stt-timing";
 import type { InsightPayload } from "@/main/db/conversations";
 import type { AudioStream } from "@/shared/audio-stream";
 import type { WindowName } from "@/main/window/window-manager";
+import type { ListenState } from "@/shared/ipc-channels";
 import type { SessionId } from "@/shared/session-id";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
 import {
@@ -36,8 +37,12 @@ const sentTo = ({
     .filter(([sent]) => sent === channel)
     .map(([, payload]) => payload);
 
-const lastResult = () =>
-  sentTo({ window: "header", channel: "listen:change-session-result" }).at(-1);
+const shown = () => ({
+  header: sentTo({ window: "header", channel: "listen:state-changed" }).at(-1),
+  listen: sentTo({ window: "listen", channel: "listen:state-changed" }).at(-1),
+});
+
+const both = (state: ListenState) => ({ header: state, listen: state });
 
 const insight = ({
   summary,
@@ -270,10 +275,7 @@ describe("finding a session left open", () => {
 
     await w.listenService.act({ action: "start" });
 
-    expect(lastResult()).toEqual({
-      success: false,
-      nextStatus: "beforeSession",
-    });
+    expect(shown()).toEqual(both({ status: "beforeSession" }));
     expect(
       sentTo({ window: "header", channel: "listen:stranded-session-detected" }),
     ).toHaveLength(2);
@@ -363,18 +365,18 @@ describe("resume", () => {
         channel: "listen:change-capture-state",
         args: [{ status: "start" }],
       },
-      {
-        method: "send",
-        window: "listen",
-        channel: "listen:session-state-changed",
-        args: [{ isActive: true, mode: "resume" }],
-      },
       { method: "setVisibility", window: "listen", visible: true },
       {
         method: "send",
+        window: "listen",
+        channel: "listen:state-changed",
+        args: [{ status: "inSession", resumed: true }],
+      },
+      {
+        method: "send",
         window: "header",
-        channel: "listen:change-session-result",
-        args: [{ success: true, nextStatus: "inSession" }],
+        channel: "listen:state-changed",
+        args: [{ status: "inSession", resumed: true }],
       },
       {
         method: "send",
@@ -520,8 +522,11 @@ describe("resume", () => {
     });
 
     expect(result).toEqual({ success: true });
+    expect(shown()).toEqual({
+      header: { status: "inSession", resumed: true },
+      listen: undefined,
+    });
     expect(w.windows.eventsTo("listen")).toEqual([]);
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
     expect(w.listenService.getStrandedSessionInfo()).toBeNull();
   });
 
@@ -541,8 +546,8 @@ describe("resume", () => {
     });
     expect(soniox.connections).toHaveLength(0);
     expect(
-      sentTo({ window: "header", channel: "listen:change-session-result" }),
-    ).toEqual([{ success: false, nextStatus: "beforeSession" }]);
+      sentTo({ window: "header", channel: "listen:state-changed" }),
+    ).toEqual([{ status: "beforeSession" }]);
   });
 });
 
@@ -728,7 +733,7 @@ describe("finalize", () => {
 
     await w.listenService.act({ action: "start" });
 
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
     expect(w.listenService.getCurrentSessionData().sessionId).not.toBe(
       sessionId,
     );
@@ -802,7 +807,7 @@ describe("quitting while work is still running", () => {
     const { sessionId } = w.listenService.getCurrentSessionData();
     answer();
 
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
     expect(sessionId).not.toBe(strandedId);
     await vi.waitFor(() =>
       expect(w.repositories.session.getById(strandedId)?.ended_at).toEqual(

@@ -2,12 +2,12 @@ import { describe, expect, test } from "vitest";
 import {
   sessionIdOf,
   step,
-  type ListenAction,
   type ListenEffect,
   type ListenEvent,
   type ListenSession,
   type StrandedSession,
 } from "@/main/listen/listen-session";
+import type { ListenAction } from "@/shared/ipc-channels";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 
 const stranded: StrandedSession = {
@@ -95,7 +95,7 @@ function answer({ world, effect }: { world: World; effect: ListenEffect }) {
     };
   if (effect.kind === "capture")
     return { ...world, capture: effect.status === "start" };
-  if (effect.kind === "tellHeader") return { ...world, headerWaiting: false };
+  if (effect.kind === "tellWindows") return { ...world, headerWaiting: false };
   return world;
 }
 
@@ -219,7 +219,7 @@ describe("the Listen session chart", () => {
 
   test("a header button gets one answer, at once or when its start or Done ends", () => {
     for (const { from, event, effects } of walk(DEPTH)) {
-      const answers = effects.filter((effect) => effect.kind === "tellHeader");
+      const answers = effects.filter((effect) => effect.kind === "tellWindows");
       if (event.kind !== "act") continue;
       const waits = ["opening", "starting", "finishing"].includes(
         from.session.kind,
@@ -254,7 +254,7 @@ describe("the Listen session chart", () => {
   test("a header press is answered once, never twice", () => {
     for (const { effects } of walk(DEPTH))
       expect(
-        effects.filter((effect) => effect.kind === "tellHeader").length,
+        effects.filter((effect) => effect.kind === "tellWindows").length,
       ).toBeLessThanOrEqual(1);
   });
 
@@ -319,7 +319,10 @@ describe("the Listen session chart", () => {
 });
 
 describe("named actions", () => {
-  const listening: ListenSession = { kind: "listening", sessionId: opened };
+  const listening: ListenSession = {
+    kind: "listening",
+    sessionId: opened,
+  };
 
   test("Stop pauses capture and keeps the lease", () => {
     expect(
@@ -329,16 +332,12 @@ describe("named actions", () => {
       effects: [
         { kind: "capture", status: "stop" },
         { kind: "stopSystemAudio" },
-        { kind: "tellWindow", state: { isActive: false, mode: "pause" } },
-        {
-          kind: "tellHeader",
-          result: { success: true, nextStatus: "paused" },
-        },
+        { kind: "tellWindows", state: { status: "paused" } },
       ],
     });
   });
 
-  test("Listen while paused leaves the session paused and tells the header so", () => {
+  test("Listen while paused leaves the session paused and tells the windows so", () => {
     expect(
       step({
         session: { kind: "paused", sessionId: opened },
@@ -346,12 +345,7 @@ describe("named actions", () => {
       }),
     ).toEqual({
       session: { kind: "paused", sessionId: opened },
-      effects: [
-        {
-          kind: "tellHeader",
-          result: { success: true, nextStatus: "paused" },
-        },
-      ],
+      effects: [{ kind: "tellWindows", state: { status: "paused" } }],
     });
   });
 

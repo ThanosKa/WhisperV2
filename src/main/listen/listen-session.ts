@@ -1,5 +1,9 @@
 import type { SessionRow } from "@/main/db/repositories/session";
-import type { EventArgs, TranscriptionStop } from "@/shared/ipc-channels";
+import type {
+  ListenAction,
+  ListenState,
+  TranscriptionStop,
+} from "@/shared/ipc-channels";
 import type { SessionId } from "@/shared/session-id";
 import type { Insight, TranscriptRow } from "@/main/db/conversations";
 
@@ -8,8 +12,6 @@ export type StrandedSession = {
   transcripts: TranscriptRow[];
   insights: Insight[];
 };
-
-export type ListenAction = "start" | "pause" | "resume" | "finish";
 
 export type ListenSession =
   | { kind: "idle" }
@@ -39,9 +41,6 @@ export type ListenEvent =
   | { kind: "streamsClosed" }
   | { kind: "quit" };
 
-type HeaderResult = EventArgs["listen:change-session-result"][0];
-type WindowState = EventArgs["listen:session-state-changed"][0];
-
 export type ListenEffect =
   | { kind: "openSession" }
   | { kind: "restore"; stranded: StrandedSession }
@@ -53,8 +52,7 @@ export type ListenEffect =
   | { kind: "showWindow"; visible: boolean }
   | { kind: "syncHistory" }
   | { kind: "replayInsights"; insights: Insight[] }
-  | { kind: "tellWindow"; state: WindowState }
-  | { kind: "tellHeader"; result: HeaderResult }
+  | { kind: "tellWindows"; state: ListenState }
   | { kind: "tellTranscriptionStopped"; reason: TranscriptionStop }
   | { kind: "offerStranded"; stranded: StrandedSession }
   | { kind: "resetConversation" };
@@ -63,34 +61,26 @@ export type Step = { session: ListenSession; effects: ListenEffect[] };
 
 const idle: ListenSession = { kind: "idle" };
 
-const header = (result: HeaderResult): ListenEffect => ({
-  kind: "tellHeader",
-  result,
-});
-
-const notStarted = header({ success: false, nextStatus: "beforeSession" });
-
-const tellWindow = (state: WindowState): ListenEffect => ({
-  kind: "tellWindow",
+const tellWindows = (state: ListenState): ListenEffect => ({
+  kind: "tellWindows",
   state,
 });
+
+const beforeSession = tellWindows({ status: "beforeSession" });
+const paused = tellWindows({ status: "paused" });
+const inSession = ({ resumed }: { resumed: boolean }) =>
+  tellWindows({ status: "inSession", resumed });
 
 function stay(session: ListenSession): Step {
   switch (session.kind) {
     case "idle":
     case "stranded":
     case "closing":
-      return { session, effects: [notStarted] };
+      return { session, effects: [beforeSession] };
     case "listening":
-      return {
-        session,
-        effects: [header({ success: true, nextStatus: "inSession" })],
-      };
+      return { session, effects: [inSession({ resumed: true })] };
     case "paused":
-      return {
-        session,
-        effects: [header({ success: true, nextStatus: "paused" })],
-      };
+      return { session, effects: [paused] };
     case "opening":
     case "starting":
     case "finishing":
@@ -117,8 +107,7 @@ function actListening({
         effects: [
           { kind: "showWindow", visible: true },
           { kind: "syncHistory" },
-          tellWindow({ isActive: true, mode: "start" }),
-          header({ success: true, nextStatus: "inSession" }),
+          inSession({ resumed: false }),
         ],
       };
     case "pause":
@@ -127,8 +116,7 @@ function actListening({
         effects: [
           { kind: "capture", status: "stop" },
           { kind: "stopSystemAudio" },
-          tellWindow({ isActive: false, mode: "pause" }),
-          header({ success: true, nextStatus: "paused" }),
+          paused,
         ],
       };
     case "resume":
@@ -154,8 +142,7 @@ function actPaused({
         session: { kind: "listening", sessionId: session.sessionId },
         effects: [
           { kind: "capture", status: "start" },
-          tellWindow({ isActive: true, mode: "resume" }),
-          header({ success: true, nextStatus: "inSession" }),
+          inSession({ resumed: true }),
         ],
       };
     case "finish":
@@ -181,7 +168,7 @@ function act({
             session,
             effects: [
               { kind: "offerStranded", stranded: session.stranded },
-              notStarted,
+              beforeSession,
             ],
           }
         : stay(session);
@@ -211,7 +198,7 @@ const startFailed = (session: { resuming: StrandedSession | null }): Step => ({
   session: session.resuming
     ? { kind: "stranded", stranded: session.resuming }
     : idle,
-  effects: [notStarted],
+  effects: [beforeSession],
 });
 
 function afterRelease(
@@ -228,31 +215,18 @@ function afterRelease(
   }
 }
 
-function leaseStarted(session: In<"starting">) {
-  const listening: ListenSession = {
-    kind: "listening",
-    sessionId: session.sessionId,
-  };
-  if (!session.resuming)
-    return {
-      session: listening,
-      effects: [
-        { kind: "capture", status: "start" },
-        { kind: "showWindow", visible: true },
-        tellWindow({ isActive: true, mode: "start" }),
-        header({ success: true, nextStatus: "inSession" }),
-      ],
-    } satisfies Step;
+function leaseStarted({ sessionId, resuming }: In<"starting">): Step {
   return {
-    session: listening,
+    session: { kind: "listening", sessionId },
     effects: [
-      { kind: "replayInsights", insights: session.resuming.insights },
+      ...(resuming
+        ? [{ kind: "replayInsights", insights: resuming.insights } as const]
+        : []),
       { kind: "capture", status: "start" },
-      tellWindow({ isActive: true, mode: "resume" }),
       { kind: "showWindow", visible: true },
-      header({ success: true, nextStatus: "inSession" }),
+      inSession({ resumed: resuming !== null }),
     ],
-  } satisfies Step;
+  };
 }
 
 function quotaExceeded({
@@ -267,8 +241,7 @@ function quotaExceeded({
     effects: [
       ...release,
       { kind: "tellTranscriptionStopped", reason },
-      header({ success: false, nextStatus: "beforeSession", error: reason }),
-      tellWindow({ isActive: false, mode: "transcriptionStopped" }),
+      beforeSession,
     ],
   };
 }
@@ -280,7 +253,7 @@ function quit(session: ListenSession): Step {
       return { session, effects: release };
     case "opening":
     case "starting":
-      return { session: idle, effects: [...release, notStarted] };
+      return { session: idle, effects: [...release, beforeSession] };
     case "listening":
     case "paused":
       return {
@@ -356,7 +329,7 @@ export function step({
         : null;
     case "openFailed":
       return session.kind === "opening"
-        ? { session: idle, effects: [notStarted] }
+        ? { session: idle, effects: [beforeSession] }
         : null;
     case "leaseStarted":
       return session.kind === "starting" ? leaseStarted(session) : null;
@@ -384,9 +357,8 @@ export function step({
             effects: [
               { kind: "finalize", sessionId: session.sessionId, endsAt: "now" },
               { kind: "showWindow", visible: false },
-              tellWindow({ isActive: false, mode: "end" }),
               { kind: "resetConversation" },
-              header({ success: true, nextStatus: "beforeSession" }),
+              beforeSession,
             ],
           }
         : null;

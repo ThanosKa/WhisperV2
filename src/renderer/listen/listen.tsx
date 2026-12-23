@@ -166,14 +166,13 @@ export function ListenWindow() {
   });
 
   useIpcEvent({
-    channel: "listen:session-state-changed",
-    listener: ({ isActive, mode }) => {
+    channel: "listen:state-changed",
+    listener: (state) => {
       const change = sessionChange({
         wasActive: sessionActive.current,
-        isActive,
-        mode,
+        state,
       });
-      sessionActive.current = isActive;
+      sessionActive.current = state.status === "inSession";
       stopwatch.current = stopwatchAfter({
         watch: stopwatch.current,
         change,

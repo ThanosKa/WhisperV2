@@ -14,32 +14,40 @@ import {
 describe("the session", () => {
   test("a session that begins clears the transcript and the insights only when it is new, not resumed", () => {
     expect(
-      sessionChange({ wasActive: false, isActive: true, mode: "start" }),
+      sessionChange({
+        wasActive: false,
+        state: { status: "inSession", resumed: false },
+      }),
     ).toEqual({ kind: "started", isNew: true });
     expect(
-      sessionChange({ wasActive: false, isActive: true, mode: "resume" }),
+      sessionChange({
+        wasActive: false,
+        state: { status: "inSession", resumed: true },
+      }),
     ).toEqual({ kind: "started", isNew: false });
   });
 
-  test("a session that stops is an end, whatever the mode (an out-of-Credits stop is one too)", () => {
+  test("a session that is paused or over has stopped", () => {
     expect(
-      sessionChange({ wasActive: true, isActive: false, mode: "pause" }),
+      sessionChange({ wasActive: true, state: { status: "paused" } }),
     ).toEqual({ kind: "ended" });
     expect(
-      sessionChange({
-        wasActive: true,
-        isActive: false,
-        mode: "transcriptionStopped",
-      }),
+      sessionChange({ wasActive: true, state: { status: "beforeSession" } }),
     ).toEqual({ kind: "ended" });
   });
 
   test("a repeated state is no change", () => {
     expect(
-      sessionChange({ wasActive: true, isActive: true, mode: "start" }),
+      sessionChange({
+        wasActive: true,
+        state: { status: "inSession", resumed: false },
+      }),
     ).toEqual({ kind: "unchanged" });
     expect(
-      sessionChange({ wasActive: false, isActive: false, mode: "pause" }),
+      sessionChange({ wasActive: false, state: { status: "paused" } }),
+    ).toEqual({ kind: "unchanged" });
+    expect(
+      sessionChange({ wasActive: false, state: { status: "beforeSession" } }),
     ).toEqual({ kind: "unchanged" });
   });
 });

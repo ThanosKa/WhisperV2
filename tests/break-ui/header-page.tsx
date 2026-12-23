@@ -49,12 +49,12 @@ const [{ HeaderWindow }, { mountWindow }] = await Promise.all([
 
 mountWindow({ app: <HeaderWindow /> });
 
-if (fixture.listenStatus !== "beforeSession") {
+if (fixture.listen.status !== "beforeSession") {
   setTimeout(
     () =>
       emit({
-        channel: "listen:change-session-result",
-        args: [{ success: true, nextStatus: fixture.listenStatus }],
+        channel: "listen:state-changed",
+        args: [fixture.listen],
       }),
     100,
   );

@@ -13,6 +13,7 @@ import {
 } from "vitest";
 import { z } from "zod";
 import type { WindowName } from "@/main/window/window-manager";
+import type { ListenState } from "@/shared/ipc-channels";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import { PREFIX } from "@/shared/summary-prompts";
 import { startFakeSoniox, type FakeSoniox } from "@/tests/support/fake-soniox";
@@ -35,8 +36,12 @@ const sentTo = (window: WindowName, channel: string): unknown[] =>
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-const lastResult = () =>
-  sentTo("header", "listen:change-session-result").at(-1);
+const shown = () => ({
+  header: sentTo("header", "listen:state-changed").at(-1),
+  listen: sentTo("listen", "listen:state-changed").at(-1),
+});
+
+const both = (state: ListenState) => ({ header: state, listen: state });
 
 const currentSessionId = (): SessionId => {
   const { sessionId } = w.listenService.getCurrentSessionData();
@@ -66,13 +71,9 @@ describe("Listen button", () => {
   test("Listen opens Soniox, starts a listen session and tells both windows", async () => {
     await w.listenService.act({ action: "start" });
 
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
     expect(sentTo("listen", "listen:change-capture-state")).toContainEqual({
       status: "start",
-    });
-    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
-      isActive: true,
-      mode: "start",
     });
     expect(w.windows.requests).toContainEqual({
       method: "setVisibility",
@@ -100,19 +101,11 @@ describe("Listen button", () => {
     await w.listenService.act({ action: "start" });
 
     await w.listenService.act({ action: "pause" });
-    expect(lastResult()).toEqual({ success: true, nextStatus: "paused" });
-    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
-      isActive: false,
-      mode: "pause",
-    });
+    expect(shown()).toEqual(both({ status: "paused" }));
     expect(w.listenService.isListening()).toBe(true);
 
     await w.listenService.act({ action: "resume" });
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
-    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
-      isActive: true,
-      mode: "resume",
-    });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: true }));
   });
 
   test("Listen during an active session reopens the window without new Soniox connections", async () => {
@@ -121,9 +114,19 @@ describe("Listen button", () => {
 
     await w.listenService.act({ action: "start" });
 
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
     expect(soniox.connections).toHaveLength(2);
     expect(w.listenService.getCurrentSessionData().sessionId).toBe(sessionId);
+  });
+
+  test("Listen during a session that was paused and resumed starts a rebuilt window afresh, like any other session", async () => {
+    await w.listenService.act({ action: "start" });
+    await w.listenService.act({ action: "pause" });
+    await w.listenService.act({ action: "resume" });
+
+    await w.listenService.act({ action: "start" });
+
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
   });
 
   test("Done finishes both Soniox streams, ends the session and saves the meeting summary from the LLM", async () => {
@@ -144,14 +147,7 @@ describe("Listen button", () => {
 
     await w.listenService.act({ action: "finish" });
 
-    expect(lastResult()).toEqual({
-      success: true,
-      nextStatus: "beforeSession",
-    });
-    expect(sentTo("listen", "listen:session-state-changed")).toContainEqual({
-      isActive: false,
-      mode: "end",
-    });
+    expect(shown()).toEqual(both({ status: "beforeSession" }));
     await vi.waitFor(() =>
       connections.forEach((connection) =>
         expect(connection.received).toContainEqual({ kind: "end" }),
@@ -234,10 +230,7 @@ describe("Starting a session", () => {
       w.user.current = signedIn;
     }
 
-    expect(lastResult()).toEqual({
-      success: false,
-      nextStatus: "beforeSession",
-    });
+    expect(shown()).toEqual(both({ status: "beforeSession" }));
     expect(sentTo("listen", "listen:change-capture-state")).not.toContainEqual({
       status: "start",
     });
@@ -372,7 +365,7 @@ describe("Asking for a lease", () => {
     await w.listenService.act({ action: "start" });
 
     expect(leaseAsks()).toBe(2);
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
     expect(w.listenService.isListening()).toBe(true);
   });
 
@@ -388,10 +381,7 @@ describe("Asking for a lease", () => {
     }
 
     expect(leaseAsks()).toBe(10);
-    expect(lastResult()).toEqual({
-      success: false,
-      nextStatus: "beforeSession",
-    });
+    expect(shown()).toEqual(both({ status: "beforeSession" }));
     expect(soniox.connections).toHaveLength(0);
   });
 
@@ -476,10 +466,7 @@ describe("Restarting fast", () => {
       ),
     ).toHaveLength(1);
     expect(w.listenService.isListening()).toBe(false);
-    expect(lastResult()).toEqual({
-      success: false,
-      nextStatus: "beforeSession",
-    });
+    expect(shown()).toEqual(both({ status: "beforeSession" }));
   });
 
   test("quitting while someone speaks saves their words and leaves the session to offer next time", async () => {
@@ -573,7 +560,7 @@ describe("Restarting fast", () => {
     await w.listenService.act({ action: "start" });
     const fresh = soniox.latestOf("me");
     expect(fresh).not.toBe(old);
-    expect(lastResult()).toEqual({ success: true, nextStatus: "inSession" });
+    expect(shown()).toEqual(both({ status: "inSession", resumed: false }));
 
     old.releaseIncoming();
     await old.closed;
@@ -786,9 +773,7 @@ describe("Live transcription", () => {
           told,
         ]),
       );
-      expect(sentTo("header", "listen:change-session-result")).toEqual([
-        { success: false, nextStatus: "beforeSession", error: told },
-      ]);
+      expect(shown()).toEqual(both({ status: "beforeSession" }));
       expect(w.listenService.isListening()).toBe(false);
     },
   );

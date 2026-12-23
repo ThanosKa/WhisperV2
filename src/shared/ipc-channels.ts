@@ -28,23 +28,21 @@ const result = <T>() => z.custom<T>();
 
 const none = z.undefined();
 const noArgs = z.tuple([]);
-export const ListenButtonTextSchema = z.enum([
-  "Listen",
-  "Stop",
-  "Resume",
-  "Done",
-]);
-export type ListenButtonText = z.infer<typeof ListenButtonTextSchema>;
-export const HeaderKindSchema = z.enum(["main", "auth", "permission"]);
-export type HeaderKind = z.infer<typeof HeaderKindSchema>;
-export const ListenModeSchema = z.enum([
+export const ListenActionSchema = z.enum([
   "start",
   "pause",
   "resume",
-  "end",
-  "transcriptionStopped",
+  "finish",
 ]);
-export type ListenMode = z.infer<typeof ListenModeSchema>;
+export type ListenAction = z.infer<typeof ListenActionSchema>;
+export const HeaderKindSchema = z.enum(["main", "auth", "permission"]);
+export type HeaderKind = z.infer<typeof HeaderKindSchema>;
+export const ListenStateSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("beforeSession") }),
+  z.object({ status: z.literal("inSession"), resumed: z.boolean() }),
+  z.object({ status: z.literal("paused") }),
+]);
+export type ListenState = z.infer<typeof ListenStateSchema>;
 export const TranscriptionStopSchema = z.enum([
   "out_of_credits",
   "daily_limit",
@@ -138,7 +136,7 @@ const invoke = {
   },
   "audio:is-session-active": { payload: none, result: result<boolean>() },
   "listen:change-session": {
-    payload: z.object({ buttonText: ListenButtonTextSchema }),
+    payload: z.object({ action: ListenActionSchema }),
     result: result<Outcome>(),
   },
   "listen:list-analysis-presets": {
@@ -253,29 +251,13 @@ const event = {
   "auth:notify-started": { args: noArgs },
   "settings:show-permission-onboarding": { args: noArgs },
 
-  "listen:change-session-result": {
-    args: z.tuple([
-      z.union([
-        z.object({ success: z.literal(true), nextStatus: z.string() }),
-        z.object({
-          success: z.literal(false),
-          nextStatus: z.string().optional(),
-          error: z.string().optional(),
-        }),
-      ]),
-    ]),
-  },
+  "listen:state-changed": { args: z.tuple([ListenStateSchema]) },
   "listen:window-visibility": { args: z.tuple([z.boolean()]) },
   "listen:stranded-session-detected": { args: z.tuple([strandedSessionInfo]) },
   "listen:transcription-stopped": {
     args: z.tuple([TranscriptionStopSchema]),
   },
   "listen:analysis-failed": { args: z.tuple([result<AgentFailureCode>()]) },
-  "listen:session-state-changed": {
-    args: z.tuple([
-      z.object({ isActive: z.boolean(), mode: ListenModeSchema }),
-    ]),
-  },
   "listen:sync-conversation-history": {
     args: z.tuple([z.object({ lines: z.number() })]),
   },

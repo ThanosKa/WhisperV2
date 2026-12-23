@@ -14,7 +14,7 @@ const STEPS: {
   "ask:new-chat": () => "started a new Ask chat",
   "ask:close": () => "closed Ask",
   "listen:send-question-from-summary": () => "asked from the Listen summary",
-  "listen:change-session": ({ buttonText }) => `pressed ${buttonText}`,
+  "listen:change-session": ({ action }) => `chose ${action} on Listen`,
   "listen:set-analysis-preset": () => "chose an analysis preset",
   "recovery:handle-action": ({ action }) => `chose ${action} on recovery`,
   "audio:start-macos-system-audio": () => "started system audio",

@@ -19,12 +19,13 @@ describe("the keys that show the focus ring", () => {
     expect(movesFocus({ press: press({ targetTag: "TEXTAREA" }) })).toBe(true);
   });
 
-  test("an arrow does on a control, not while it moves the caret", () => {
-    const key = "ArrowDown";
-    expect(movesFocus({ press: press({ key }) })).toBe(true);
-    expect(movesFocus({ press: press({ key, targetTag: "TEXTAREA" }) })).toBe(
-      false,
-    );
+  test("an arrow, Home and End do on a control, not while they move the caret", () => {
+    for (const key of ["ArrowDown", "Home", "End"]) {
+      expect(movesFocus({ press: press({ key }) })).toBe(true);
+      expect(movesFocus({ press: press({ key, targetTag: "TEXTAREA" }) })).toBe(
+        false,
+      );
+    }
   });
 
   test("typing, Enter, Escape and shortcuts don't", () => {

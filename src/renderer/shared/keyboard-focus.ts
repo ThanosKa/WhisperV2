@@ -1,7 +1,12 @@
 import { movesFocus } from "./keyboard-focus-state";
 
+const root = document.documentElement;
+
+export function showFocusRing(): void {
+  root.dataset["keyboardFocus"] = "";
+}
+
 export function followKeyboardFocus(): void {
-  const root = document.documentElement;
   const hideRing = () => {
     delete root.dataset["keyboardFocus"];
   };
@@ -10,7 +15,7 @@ export function followKeyboardFocus(): void {
     ({ key, metaKey, ctrlKey, altKey, target }) => {
       const targetTag = target instanceof Element ? target.tagName : null;
       if (movesFocus({ press: { key, metaKey, ctrlKey, altKey, targetTag } }))
-        root.dataset["keyboardFocus"] = "";
+        showFocusRing();
     },
     { capture: true },
   );

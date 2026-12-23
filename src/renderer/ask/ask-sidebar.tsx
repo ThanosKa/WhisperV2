@@ -1,5 +1,6 @@
 import { MoreHorizontal, Pencil, Search, Trash2 } from "lucide-react";
 import {
+  useEffectEvent,
   useRef,
   useState,
   type ComponentProps,
@@ -17,6 +18,7 @@ import {
 import { Input } from "@whisper/ui/components/input";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { cn } from "@whisper/ui/lib/cn";
+import { showFocusRing } from "@/renderer/shared/keyboard-focus";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
 import { useMountEffect } from "@/renderer/shared/hooks/use-mount-effect";
 import {
@@ -87,7 +89,13 @@ export function AskSidebar({
   const reload = () => load({ query });
 
   useIpcEvent({ channel: "ask:chats-changed", listener: reload });
-  useMountEffect(() => reload());
+  const reloadOnShow = useEffectEvent(reload);
+  useMountEffect(() => {
+    const listener = () => reloadOnShow();
+    listener();
+    window.addEventListener("focus", listener);
+    return () => window.removeEventListener("focus", listener);
+  });
 
   const chats = loaded?.chats ?? [];
   const reachableId =
@@ -203,6 +211,7 @@ export function AskSidebar({
   const onSearchKeyDown = (event: KeyboardEvent) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
+      showFocusRing();
       focusRow(chats[0]?.id);
     }
     if (event.key === "Escape" && query !== "") {
@@ -289,11 +298,9 @@ export function AskSidebar({
                           isOpen={chat.id === openChatId}
                           reachable={chat.id === reachableId}
                           menu={menu}
-                          onFocus={() => setFocusedId(chat.id)}
-                          onOpen={() => openChat(chat)}
-                          onKeyDown={(event) =>
-                            onRowKeyDown({ event, from: chat.id })
-                          }
+                          onFocus={setFocusedId}
+                          onOpen={openChat}
+                          onKeyDown={onRowKeyDown}
                         />
                       ),
                     )}
@@ -371,11 +378,12 @@ function ChatRow({
   isOpen: boolean;
   reachable: boolean;
   menu: RowMenu;
-  onFocus: () => void;
-  onOpen: () => void;
-  onKeyDown: (event: KeyboardEvent) => void;
+  onFocus: (id: AskChatId) => void;
+  onOpen: (chat: AskChatSummary) => void;
+  onKeyDown: (press: { event: KeyboardEvent; from: AskChatId }) => void;
 }) {
   const tabIndex = reachable ? 0 : -1;
+  const focused = () => onFocus(chat.id);
   return (
     <li
       className={cn(
@@ -389,9 +397,9 @@ function ChatRow({
         tabIndex={tabIndex}
         aria-current={isOpen ? "true" : undefined}
         title={chat.title}
-        onClick={onOpen}
-        onFocus={onFocus}
-        onKeyDown={onKeyDown}
+        onClick={() => onOpen(chat)}
+        onFocus={focused}
+        onKeyDown={(event) => onKeyDown({ event, from: chat.id })}
         className={cn(
           "h-8 min-w-0 flex-1 justify-start px-2 font-sans text-small font-normal hover:not-data-disabled:bg-transparent",
           isOpen && "font-medium",
@@ -404,7 +412,7 @@ function ChatRow({
         handle={menu}
         payload={chat}
         tabIndex={tabIndex}
-        onFocus={onFocus}
+        onFocus={focused}
         aria-label={`Options for ${chat.title}`}
         render={
           <Button

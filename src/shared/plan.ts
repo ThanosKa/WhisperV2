@@ -22,7 +22,7 @@ export const PLAN_MONTHLY_CREDITS = {
   ultra: 5999,
 } as const satisfies Record<PaidPlanName, number>;
 
-export const FREE_SIGNUP_CREDITS = 50;
+export const FREE_SIGNUP_CREDITS = 25;
 
 const ProfilePlanNameSchema = z.object({ plan: z.enum(PLAN_NAMES) });
 

@@ -2,8 +2,6 @@ import { describe, expect, test } from "vitest";
 import {
   barTitle,
   formatElapsed,
-  idealWindowHeight,
-  needsResize,
   selectedPresetValue,
   sessionChange,
   stopwatchAfter,
@@ -134,42 +132,5 @@ describe("the preset select", () => {
   test("shows the chosen preset, or the empty choice when none is chosen", () => {
     expect(selectedPresetValue({ presetId: "sales" })).toBe("sales");
     expect(selectedPresetValue({ presetId: null })).toBe("");
-  });
-});
-
-describe("the window height", () => {
-  test("is the bar, the content and the footer, between 250 and 500", () => {
-    const sizes = { topBarHeight: 34, footerHeight: 36, menuRoom: 0 };
-    expect(idealWindowHeight({ ...sizes, contentHeight: 300 })).toBe(370);
-    expect(idealWindowHeight({ ...sizes, contentHeight: 50 })).toBe(250);
-    expect(idealWindowHeight({ ...sizes, contentHeight: 900 })).toBe(500);
-  });
-
-  test("an open model menu gets its room on top, past the limit", () => {
-    expect(
-      idealWindowHeight({
-        topBarHeight: 34,
-        contentHeight: 900,
-        footerHeight: 36,
-        menuRoom: 360,
-      }),
-    ).toBe(860);
-  });
-
-  test("a resize is asked for when the window is more than 5 px off the content plus 10 px, clamped", () => {
-    expect(needsResize({ containerHeight: 300, windowHeight: 310 })).toBe(
-      false,
-    );
-    expect(needsResize({ containerHeight: 300, windowHeight: 316 })).toBe(true);
-    expect(needsResize({ containerHeight: 300, windowHeight: 305 })).toBe(
-      false,
-    );
-    expect(needsResize({ containerHeight: 100, windowHeight: 250 })).toBe(
-      false,
-    );
-    expect(needsResize({ containerHeight: 900, windowHeight: 500 })).toBe(
-      false,
-    );
-    expect(needsResize({ containerHeight: 900, windowHeight: 400 })).toBe(true);
   });
 });

@@ -16,7 +16,7 @@ The Electron windows, in React. Main owns the windows and all state; a renderer 
 - Events from main: `useIpcEvent({ channel, listener })`, the only way a component listens. It unsubscribes on unmount, and the listener always sees current props and state.
 - Mount every window with `mountWindow`, which flushes the first render synchronously on purpose. Main sends a new window its first state right after `did-finish-load`, and an event sent before a listener exists is lost, so the first render happens at once.
 - A window keeps view state only (`useState`, `useReducer`; no store library) and shows what main's events and replies say. Anything that must outlive the window lives in main.
-- Window heights are the window's job: `ask` and `listen` measure their content and call `window.api.<feature>.adjustWindowHeight`, the header calls `header.resize` with the size for its current kind.
+- A window only measures itself: `ask`, `listen` and `settings` report their content's full height through `watchHeight` (`shared/window-fit.ts`), and main decides the height and the position together (`placement.ts`; limits in `src/shared/panel-height.ts`). `ask` and `listen` can get less than they asked for, so their scroll area has to shrink. The header calls `header.resize` with the size for its current kind.
 
 ## Audio capture
 

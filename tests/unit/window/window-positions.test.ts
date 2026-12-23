@@ -260,15 +260,13 @@ describe("window positions, sizes, show order and animation timing", () => {
         listenTopFor({ x: 506, y }),
       ]),
     );
-    const besideRoom = {
-      nearLeftEdge: listenTopFor({ x: 10, y: 380 }),
-      roomRight800: listenTopFor({ x: 213, y: 380 }),
-      roomRight793: listenTopFor({ x: 220, y: 380 }),
-      nearRightEdge: listenTopFor({ x: 1003, y: 380 }),
+    const atTheEdges = {
+      left: listenTopFor({ x: 10, y: 380 }),
+      right: listenTopFor({ x: 1003, y: 380 }),
     };
     useDisplays([EVEN_ROOM]);
     const tie = listenTopFor({ x: 506, y: 340 });
-    expect({ centered, besideRoom, tie }).toEqual({
+    expect({ centered, atTheEdges, tie }).toEqual({
       centered: {
         281: 336,
         282: 337,
@@ -278,12 +276,7 @@ describe("window positions, sizes, show order and animation timing", () => {
         400: 142,
         401: 143,
       },
-      besideRoom: {
-        nearLeftEdge: 435,
-        roomRight800: 435,
-        roomRight793: 122,
-        nearRightEdge: 435,
-      },
+      atTheEdges: { left: 122, right: 122 },
       tie: 82,
     });
   });
@@ -428,13 +421,18 @@ describe("window positions, sizes, show order and animation timing", () => {
     showBoth();
     const heights: Record<string, unknown> = {};
     for (const targetHeight of [100, 450, 900]) {
-      windowManager.fitPanelHeight({ panel: "listen", height: targetHeight });
+      windowManager.fitPanelHeight({
+        panel: "listen",
+        height: targetHeight,
+        menuRoom: 0,
+      });
       vi.advanceTimersByTime(400);
       heights[targetHeight] = state();
     }
     windowManager.dragHeaderTo({ x: 800, y: 700 });
+    win("header").emit("moved");
     vi.advanceTimersByTime(400);
-    windowManager.fitPanelHeight({ panel: "listen", height: 480 });
+    windowManager.fitPanelHeight({ panel: "listen", height: 480, menuRoom: 0 });
     vi.advanceTimersByTime(400);
     heights.nearBottom = state();
     expect(heights).toMatchSnapshot();
@@ -467,7 +465,11 @@ describe("window positions, sizes, show order and animation timing", () => {
       const lowest = workArea.y + workArea.height - 47;
       for (let y = workArea.y; y <= lowest; y += 8) {
         putHeaderAt(y);
-        windowManager.fitPanelHeight({ panel, height: TALLEST[panel] });
+        windowManager.fitPanelHeight({
+          panel,
+          height: TALLEST[panel],
+          menuRoom: 0,
+        });
         vi.advanceTimersByTime(400);
         const spot = { ...placed(panel), header: { top: y, bottom: y + 47 } };
         if (wrong(spot)) found.push(spot);
@@ -505,7 +507,7 @@ describe("window positions, sizes, show order and animation timing", () => {
     test("a panel that was cut short gets its height back when the header makes room", () => {
       windowManager.windows.setVisibility({ window: "ask", visible: true });
       putHeaderAt(450);
-      windowManager.fitPanelHeight({ panel: "ask", height: 650 });
+      windowManager.fitPanelHeight({ panel: "ask", height: 650, menuRoom: 0 });
       vi.advanceTimersByTime(400);
       const cut = placed("ask");
       putHeaderAt(100);
@@ -517,7 +519,7 @@ describe("window positions, sizes, show order and animation timing", () => {
 
     test("a panel measured while hidden opens on the screen", () => {
       putHeaderAt(450);
-      windowManager.fitPanelHeight({ panel: "ask", height: 650 });
+      windowManager.fitPanelHeight({ panel: "ask", height: 650, menuRoom: 0 });
       windowManager.windows.setVisibility({ window: "ask", visible: true });
       vi.advanceTimersByTime(400);
       expect(placed("ask")).toEqual({ top: 505, bottom: 1070 });

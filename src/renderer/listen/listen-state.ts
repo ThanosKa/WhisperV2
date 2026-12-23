@@ -98,45 +98,6 @@ export function selectedPresetValue({
   return presetId ?? "";
 }
 
-const MIN_WINDOW_HEIGHT = 250;
-const MAX_WINDOW_HEIGHT = 500;
-const BORDER_PADDING = 10;
-const RESIZE_TOLERANCE = 5;
-
-const clampHeight = ({ height }: { height: number }) =>
-  Math.max(MIN_WINDOW_HEIGHT, Math.min(MAX_WINDOW_HEIGHT, height));
-
-export function idealWindowHeight({
-  topBarHeight,
-  contentHeight,
-  footerHeight,
-  menuRoom,
-}: {
-  topBarHeight: number;
-  contentHeight: number;
-  footerHeight: number;
-  menuRoom: number;
-}): number {
-  return (
-    clampHeight({ height: topBarHeight + contentHeight + footerHeight }) +
-    menuRoom
-  );
-}
-
-export function needsResize({
-  containerHeight,
-  windowHeight,
-}: {
-  containerHeight: number;
-  windowHeight: number;
-}): boolean {
-  return (
-    Math.abs(
-      windowHeight - clampHeight({ height: containerHeight + BORDER_PADDING }),
-    ) > RESIZE_TOLERANCE
-  );
-}
-
 export function listenNotice({
   stopped,
   failure,

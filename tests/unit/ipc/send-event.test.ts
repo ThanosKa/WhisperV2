@@ -22,10 +22,14 @@ describe("sendEvent", () => {
   test("sends no argument for an event without a payload", () => {
     const webContents = fakeWebContents();
 
-    sendEvent({ webContents, channel: "listen:force-height-recalc", args: [] });
+    sendEvent({
+      webContents,
+      channel: "settings:show-permission-onboarding",
+      args: [],
+    });
 
     expect(webContents.send.mock.calls).toEqual([
-      ["listen:force-height-recalc"],
+      ["settings:show-permission-onboarding"],
     ]);
   });
 });

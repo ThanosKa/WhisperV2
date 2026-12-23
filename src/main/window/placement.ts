@@ -1,19 +1,23 @@
 import type { Rectangle } from "electron";
+import type { PanelContent } from "@/shared/ipc-channels";
+import { PANEL_HEIGHT, type Panel } from "@/shared/panel-height";
 import { HEADER_SIZE } from "./window-catalog";
 
 export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
 export type Direction = "left" | "right" | "up" | "down";
-export type PanelFrames = Partial<Record<"listen" | "ask", Rectangle>>;
+export type PanelFrames = Partial<Record<Panel, Rectangle>>;
+type PanelSize = PanelContent & { width: number };
+type PanelRoom = { side: "above" | "below"; height: number };
 
 const PANEL_GAP = 8;
 const POPOVER_GAP = 5;
 const POPOVER_MARGIN = 10;
-const HEIGHT_MARGIN = 10;
+const SCREEN_MARGIN = 10;
 const STEP_PX = 80;
-const ROOM_FOR_PANELS = 400;
-const ROOM_BESIDE = 800;
-const SIDE_ZONE = 0.3;
+const TALLEST_PANEL = Math.max(
+  ...Object.values(PANEL_HEIGHT).map(({ max }) => max),
+);
 const STEP_BY_DIRECTION: Record<Direction, Point> = {
   left: { x: -STEP_PX, y: 0 },
   right: { x: STEP_PX, y: 0 },
@@ -67,25 +71,37 @@ export function startingHeader({ screen }: { screen: Rectangle }): Rectangle {
   };
 }
 
-function panelsGoAbove({
+export function panelRoom({
   header,
   screen,
 }: {
   header: Rectangle;
   screen: Rectangle;
-}): boolean {
-  const above = header.y - screen.y;
-  const below = bottom(screen) - bottom(header);
-  if (below >= ROOM_FOR_PANELS) return false;
-  if (above >= ROOM_FOR_PANELS) return true;
-  const toLeft = header.x - screen.x;
-  const toRight = right(screen) - right(header);
-  const centre = (toLeft + header.width / 2) / screen.width;
-  const roomBeside =
-    centre < SIDE_ZONE ? toRight : centre > 1 - SIDE_ZONE ? toLeft : 0;
-  if (roomBeside >= ROOM_BESIDE) return false;
-  return above >= below;
+}): PanelRoom {
+  const above = header.y - PANEL_GAP - (screen.y + SCREEN_MARGIN);
+  const below = bottom(screen) - SCREEN_MARGIN - (bottom(header) + PANEL_GAP);
+  return below >= TALLEST_PANEL || below > above
+    ? { side: "below", height: below }
+    : { side: "above", height: above };
 }
+
+const panelHeight = ({
+  panel,
+  content: { height, menuRoom },
+  room,
+}: {
+  panel: Panel;
+  content: PanelContent;
+  room: PanelRoom;
+}): number =>
+  Math.min(
+    room.height,
+    within({
+      value: height,
+      low: PANEL_HEIGHT[panel].min,
+      high: PANEL_HEIGHT[panel].max,
+    }) + menuRoom,
+  );
 
 export function panelFrames({
   header,
@@ -95,25 +111,32 @@ export function panelFrames({
 }: {
   header: Rectangle;
   screen: Rectangle;
-  listen: Size | null;
-  ask: Size | null;
+  listen: PanelSize | null;
+  ask: PanelSize | null;
 }): PanelFrames {
-  const goAbove = panelsGoAbove({ header, screen });
+  const room = panelRoom({ header, screen });
   const centre = header.x - screen.x + header.width / 2;
   const frame = ({
+    panel,
     size,
     offsetX,
   }: {
-    size: Size;
+    panel: Panel;
+    size: PanelSize;
     offsetX: number;
-  }): Rectangle => ({
-    x: Math.round(screen.x + offsetX),
-    y: Math.round(
-      goAbove ? header.y - PANEL_GAP - size.height : bottom(header) + PANEL_GAP,
-    ),
-    width: size.width,
-    height: size.height,
-  });
+  }): Rectangle => {
+    const height = Math.round(panelHeight({ panel, content: size, room }));
+    return {
+      x: Math.round(screen.x + offsetX),
+      y: Math.round(
+        room.side === "above"
+          ? header.y - PANEL_GAP - height
+          : bottom(header) + PANEL_GAP,
+      ),
+      width: size.width,
+      height,
+    };
+  };
 
   if (listen && ask) {
     const rowWidth = listen.width + PANEL_GAP + ask.width;
@@ -123,8 +146,12 @@ export function panelFrames({
       screen.width - PANEL_GAP - rowWidth,
     );
     return {
-      listen: frame({ size: listen, offsetX: rowLeft }),
-      ask: frame({ size: ask, offsetX: rowLeft + listen.width + PANEL_GAP }),
+      listen: frame({ panel: "listen", size: listen, offsetX: rowLeft }),
+      ask: frame({
+        panel: "ask",
+        size: ask,
+        offsetX: rowLeft + listen.width + PANEL_GAP,
+      }),
     };
   }
 
@@ -136,7 +163,7 @@ export function panelFrames({
     low: PANEL_GAP,
     high: screen.width - PANEL_GAP - size.width,
   });
-  return { [only]: frame({ size, offsetX: left }) };
+  return { [only]: frame({ panel: only, size, offsetX: left }) };
 }
 
 function popoverSpot({
@@ -271,28 +298,6 @@ export function snappedHeader({
     case "down":
       return { x: header.x, y: bottom(screen) - header.height };
   }
-}
-
-export function fittedHeight({
-  frame,
-  height,
-  limits,
-  screen,
-  header,
-}: {
-  frame: Rectangle;
-  height: number;
-  limits: { min: number; max: number };
-  screen: Rectangle;
-  header: Rectangle | null;
-}): Rectangle {
-  const floor = Math.max(limits.min, height);
-  const fitted = limits.max > 0 ? Math.min(limits.max, floor) : floor;
-  const lowest = bottom(screen) - HEIGHT_MARGIN;
-  const highest = header ? bottom(header) + PANEL_GAP : screen.y;
-  const y =
-    frame.y + fitted > lowest ? Math.max(highest, lowest - fitted) : frame.y;
-  return { ...frame, y: Math.round(y), height: fitted };
 }
 
 export function carriedToScreen({

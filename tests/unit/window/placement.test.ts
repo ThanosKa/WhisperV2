@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
   carriedToScreen,
-  fittedHeight,
   keptOnScreen,
   panelFrames,
   planSpot,
@@ -16,8 +15,8 @@ import {
 
 const screen = { x: 0, y: 25, width: 1920, height: 1055 };
 const header = { x: 784, y: 46, width: 353, height: 47 };
-const ask = { width: 750, height: 300 };
-const listen = { width: 400, height: 250 };
+const ask = { width: 750, height: 300, menuRoom: 0 };
+const listen = { width: 400, height: 250, menuRoom: 0 };
 
 describe("window placement", () => {
   test("the header starts centered near the top of the screen", () => {
@@ -70,6 +69,39 @@ describe("window placement", () => {
       expect(panelFrames({ header: low, screen, ask, listen: null })).toEqual({
         ask: { x: 586, y: 592, width: 750, height: 300 },
       });
+    });
+
+    test("each height is held between that window's own limits", () => {
+      const heightsAt = (height: number) => {
+        const frames = panelFrames({
+          header,
+          screen,
+          ask: { ...ask, height },
+          listen: { ...listen, height },
+        });
+        return { ask: frames.ask?.height, listen: frames.listen?.height };
+      };
+      expect(heightsAt(10)).toEqual({ ask: 50, listen: 250 });
+      expect(heightsAt(2000)).toEqual({ ask: 650, listen: 500 });
+    });
+
+    test("an open menu gets its room on top of the limit", () => {
+      const full = { ...listen, height: 500, menuRoom: 400 };
+      expect(panelFrames({ header, screen, ask: null, listen: full })).toEqual({
+        listen: { x: 761, y: 101, width: 400, height: 900 },
+      });
+    });
+
+    test("a window with an open menu still stops at the screen edge", () => {
+      const full = { ...ask, height: 650, menuRoom: 400 };
+      expect(
+        panelFrames({
+          header: { ...header, y: 300 },
+          screen,
+          ask: full,
+          listen: null,
+        }),
+      ).toEqual({ ask: { x: 586, y: 355, width: 750, height: 715 } });
     });
 
     test("with neither open there is nothing to place", () => {
@@ -169,31 +201,6 @@ describe("window placement", () => {
     expect(snappedHeader({ header, direction: "down", screen })).toEqual({
       x: 784,
       y: 1033,
-    });
-  });
-
-  describe("height changes", () => {
-    const fit = { limits: { min: 250, max: 500 }, screen, header };
-
-    test("a height is held between the window's limits", () => {
-      const bounds = { x: 178, y: 101, width: 400, height: 250 };
-      expect(fittedHeight({ frame: bounds, height: 600, ...fit })).toEqual({
-        ...bounds,
-        height: 500,
-      });
-      expect(fittedHeight({ frame: bounds, height: 100, ...fit })).toEqual(
-        bounds,
-      );
-    });
-
-    test("a window that would pass the screen bottom moves up", () => {
-      const bounds = { x: 178, y: 800, width: 400, height: 250 };
-      expect(fittedHeight({ frame: bounds, height: 450, ...fit })).toEqual({
-        x: 178,
-        y: 620,
-        width: 400,
-        height: 450,
-      });
     });
   });
 

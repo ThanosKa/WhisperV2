@@ -228,7 +228,7 @@ exports[`window positions, sizes, show order and animation timing > Listen grows
   "900": {
     "ask": "shown {"x":586,"y":101,"width":750,"height":300} opacity=1",
     "header": "shown {"x":784,"y":46,"width":353,"height":47} opacity=1",
-    "listen": "shown {"x":178,"y":101,"width":400,"height":860} opacity=1",
+    "listen": "shown {"x":178,"y":101,"width":400,"height":500} opacity=1",
     "plan": "hidden {"x":0,"y":0,"width":280,"height":160} opacity=1",
     "settings": "hidden {"x":0,"y":0,"width":340,"height":440} opacity=1",
   },
@@ -528,7 +528,6 @@ exports[`window positions, sizes, show order and animation timing > each window 
     "hasShadow": false,
     "height": 250,
     "hiddenInMissionControl": true,
-    "maxHeight": 860,
     "maxWidth": 400,
     "minHeight": 250,
     "minWidth": 400,

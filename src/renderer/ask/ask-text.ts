@@ -60,21 +60,6 @@ export function screenshotLabel({ timestamp }: { timestamp: number }): string {
   return `Screenshot • ${date} ${time}`;
 }
 
-const MIN_WINDOW_HEIGHT = 50;
-const MAX_WINDOW_HEIGHT = 650;
-const BORDER_PADDING = 10;
-
-export function askWindowHeight({
-  contentHeight,
-}: {
-  contentHeight: number;
-}): number {
-  return Math.min(
-    MAX_WINDOW_HEIGHT,
-    Math.max(MIN_WINDOW_HEIGHT, contentHeight + BORDER_PADDING),
-  );
-}
-
 export type SourceCard = {
   id: string;
   title: string;

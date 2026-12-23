@@ -72,12 +72,14 @@ describe("registerWindowIpc", () => {
   });
 
   test("passes the window height the Ask view asks for on to the window layout", async () => {
-    await fromRenderer({
+    const fit = await fromRenderer({
       method: "handle",
       channel: "ask:adjust-window-height",
-      args: [{ height: 420 }],
+      args: [{ height: 420, menuRoom: 0 }],
     });
     vi.advanceTimersByTime(400);
+
+    expect(fit).toEqual({ tallest: 994 });
 
     expect(
       windowWithView({ windows: created, view: "ask" }).getBounds().height,
@@ -118,7 +120,7 @@ describe("registerWindowIpc", () => {
       fromRenderer({
         method: "handle",
         channel: "ask:adjust-window-height",
-        args: [{ height: "tall" }],
+        args: [{ height: "tall", menuRoom: 0 }],
       }),
     ).rejects.toThrow(/ask:adjust-window-height/);
     vi.advanceTimersByTime(400);

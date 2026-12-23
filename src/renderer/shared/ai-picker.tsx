@@ -25,6 +25,7 @@ import {
   type AiModelId,
   type Effort,
 } from "@/shared/agent-contract";
+import type { PanelFit } from "@/shared/ipc-channels";
 import {
   CLOSED_MENU,
   EFFORT_OPTIONS,
@@ -41,13 +42,6 @@ import {
   type AiUse,
   type PickerState,
 } from "./ai-picker-state";
-
-const screenTop = () => {
-  const { screen } = window;
-  return "availTop" in screen && typeof screen.availTop === "number"
-    ? screen.availTop
-    : 0;
-};
 
 export type AiPicker = {
   state: PickerState;
@@ -108,16 +102,20 @@ export function AiChoiceMenu({
   use,
   chatChoice,
   onModelSaved,
+  makeRoom,
   onOpenChange,
 }: {
   picker: AiPicker;
   use: AiUse;
   chatChoice?: AiChoice | undefined;
   onModelSaved?: (model: AiModelId) => void;
-  onOpenChange: (menu: { open: boolean; roomBelow: number }) => void;
+  makeRoom: (room: { menuRoom: number }) => Promise<PanelFit>;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { state, choose, retry } = picker;
   const trigger = useRef<HTMLButtonElement>(null);
+  const wantsOpen = useRef(false);
+  const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState(CLOSED_MENU);
   const [effortOpen, setEffortOpen] = useState(false);
   const choice = shownChoice({ state, use, chatChoice });
@@ -141,20 +139,38 @@ export function AiChoiceMenu({
     if (saved) onModelSaved?.(model);
   };
 
-  const placeMenu = (open: boolean) => {
-    if (!open || trigger.current === null)
-      return onOpenChange({ open, roomBelow: 0 });
+  const show = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const openMenu = async () => {
+    const button = trigger.current;
+    if (button === null) return;
+    const tallest = await makeRoom({ menuRoom: 0 }).then(
+      (fit) => fit.tallest,
+      () => window.innerHeight,
+    );
+    if (!wantsOpen.current) return;
     const next = menuPlacement({
-      trigger: trigger.current.getBoundingClientRect(),
-      window: { top: window.screenY, height: window.innerHeight },
-      screen: { top: screenTop(), height: window.screen.availHeight },
+      trigger: button.getBoundingClientRect(),
+      tallest,
     });
     setPlacement(next);
-    onOpenChange({ open, roomBelow: next.roomBelow });
+    show(true);
+    if (next.menuRoom > 0)
+      makeRoom({ menuRoom: next.menuRoom }).catch(() => undefined);
+  };
+
+  const toggleMenu = (next: boolean) => {
+    wantsOpen.current = next;
+    if (next) return void openMenu();
+    show(false);
+    makeRoom({ menuRoom: 0 }).catch(() => undefined);
   };
 
   return (
-    <DropdownMenu onOpenChange={placeMenu}>
+    <DropdownMenu open={open} onOpenChange={toggleMenu}>
       <DropdownMenuTrigger
         ref={trigger}
         render={

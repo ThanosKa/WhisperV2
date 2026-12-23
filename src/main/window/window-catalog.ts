@@ -1,4 +1,5 @@
 import type { BrowserWindowConstructorOptions, WebPreferences } from "electron";
+import { PANEL_HEIGHT } from "@/shared/panel-height";
 import type { WindowName } from "@/shared/window-name";
 
 export type WindowSpec = {
@@ -49,11 +50,10 @@ export const WINDOW_CATALOG: Record<WindowName, WindowSpec> = {
     options: {
       ...FEATURE,
       width: 400,
-      height: 250,
+      height: PANEL_HEIGHT.listen.min,
       minWidth: 400,
       maxWidth: 400,
-      minHeight: 250,
-      maxHeight: 860,
+      minHeight: PANEL_HEIGHT.listen.min,
       resizable: true,
     },
   },

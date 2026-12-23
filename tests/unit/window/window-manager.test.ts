@@ -425,6 +425,25 @@ describe("windowManager", () => {
       expect(toast().getBounds()).toMatchObject({ width: 270, height: 125 });
     });
 
+    test("shows nothing when the offer is withdrawn before the page has loaded", () => {
+      windowManager.showRecoveryToast({ session: sessionInfo });
+
+      windowManager.windows.hideRecoveryToast();
+      toast().webContents.emit("did-finish-load");
+
+      expect(toast().webContents.send).not.toHaveBeenCalled();
+      expect(toast().isVisible()).toBe(false);
+    });
+
+    test("hides the toast when Listen withdraws its offer", () => {
+      windowManager.showRecoveryToast({ session: sessionInfo });
+      toast().webContents.emit("did-finish-load");
+
+      windowManager.windows.hideRecoveryToast();
+
+      expect(toast().isVisible()).toBe(false);
+    });
+
     test("sends the session at once to a toast window that has loaded", () => {
       windowManager.showRecoveryToast({ session: sessionInfo });
       toast().webContents.emit("did-finish-load");

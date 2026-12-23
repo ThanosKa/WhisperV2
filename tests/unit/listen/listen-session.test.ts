@@ -29,7 +29,7 @@ type World = {
   session: ListenSession;
   capture: boolean;
   lease: "none" | "open";
-  asking: "no" | "yes" | "cancelled";
+  asking: boolean;
   opening: boolean;
   closing: boolean;
   quit: boolean;
@@ -41,7 +41,7 @@ const start: World = {
   session: { kind: "idle" },
   capture: false,
   lease: "none",
-  asking: "no",
+  asking: false,
   opening: false,
   closing: false,
   quit: false,
@@ -56,6 +56,7 @@ const fromWindows: ListenEvent[] = [
   { kind: "found", stranded },
   { kind: "resumeStranded", sessionId: stranded.session.id },
   { kind: "finalizeStranded", sessionId: stranded.session.id },
+  { kind: "userChanged" },
 ];
 
 function eventsIn(world: World): ListenEvent[] {
@@ -70,13 +71,12 @@ function eventsIn(world: World): ListenEvent[] {
       { kind: "sessionOpened", sessionId: opened },
       { kind: "openFailed" },
     );
-  if (world.asking === "yes")
+  if (world.asking)
     events.push(
       { kind: "leaseStarted" },
       { kind: "leaseRefused" },
       { kind: "quotaExceeded", reason: "out_of_credits" },
     );
-  if (world.asking === "cancelled") events.push({ kind: "cancelled" });
   if (world.lease === "open")
     events.push({ kind: "quotaExceeded", reason: "daily_limit" });
   if (world.closing) events.push({ kind: "streamsClosed" });
@@ -85,13 +85,13 @@ function eventsIn(world: World): ListenEvent[] {
 
 function answer({ world, effect }: { world: World; effect: ListenEffect }) {
   if (effect.kind === "openSession") return { ...world, opening: true };
-  if (effect.kind === "askLease") return { ...world, asking: "yes" as const };
+  if (effect.kind === "askLease") return { ...world, asking: true };
   if (effect.kind === "closeLease")
     return {
       ...world,
       lease: "none" as const,
       closing: true,
-      asking: world.asking === "yes" ? ("cancelled" as const) : world.asking,
+      asking: false,
     };
   if (effect.kind === "capture")
     return { ...world, capture: effect.status === "start" };
@@ -108,10 +108,8 @@ function apply(world: World, event: ListenEvent) {
         ? false
         : world.opening,
     asking:
-      ["leaseStarted", "leaseRefused", "cancelled"].includes(event.kind) ||
-      (event.kind === "quotaExceeded" && world.asking === "yes")
-        ? "no"
-        : world.asking,
+      world.asking &&
+      !["leaseStarted", "leaseRefused", "quotaExceeded"].includes(event.kind),
     closing: event.kind === "streamsClosed" ? false : world.closing,
     lease:
       event.kind === "leaseStarted" && world.session.kind === "starting"
@@ -161,7 +159,7 @@ function* walk(depth: number): Generator<Visit> {
 const DEPTH = 9;
 
 describe("the Listen session chart", () => {
-  test("the walk reaches every state, and leases are asked for and cancelled in it", () => {
+  test("the walk reaches every state, and leases are asked for in it", () => {
     const states = new Set<string>();
     const effects = new Set<string>();
     const events = new Set<string>();
@@ -177,6 +175,7 @@ describe("the Listen session chart", () => {
         "closing",
         "finishing",
         "idle",
+        "leaving",
         "listening",
         "opening",
         "paused",
@@ -185,8 +184,6 @@ describe("the Listen session chart", () => {
       ].sort(),
     );
     expect(effects).toContain("askLease");
-    expect(events).toContain("cancelled");
-    expect(events).toContain("after quit: cancelled");
     expect(events).toContain("after quit: streamsClosed");
   });
 
@@ -209,11 +206,25 @@ describe("the Listen session chart", () => {
         expect(effects.map((effect) => effect.kind)).not.toContain("askLease");
   });
 
-  test("a cancelled lease answer only comes after its start was left, and changes nothing", () => {
-    for (const { from, event, world } of walk(DEPTH))
-      if (event.kind === "cancelled") {
-        expect(from.session.kind).not.toBe("starting");
-        expect(world.session).toEqual(from.session);
+  test("when the account changes, the first user's session is left and its words are forgotten", () => {
+    for (const { from, event, world, effects } of walk(DEPTH)) {
+      if (event.kind !== "userChanged") continue;
+      expect(["idle", "leaving"], JSON.stringify(from)).toContain(
+        world.session.kind,
+      );
+      if (from.session.kind === "leaving") continue;
+      expect(effects[0], JSON.stringify(from)).toEqual({ kind: "forgetUser" });
+    }
+  });
+
+  test("a session that was left is never gone on with", () => {
+    for (const { from, event, world, effects } of walk(DEPTH))
+      if (from.session.kind === "leaving") {
+        expect(["idle", "leaving"]).toContain(world.session.kind);
+        if (event.kind === "streamsClosed")
+          expect(
+            effects.filter((effect) => effect.kind !== "finalize"),
+          ).toEqual([{ kind: "resetConversation" }]);
       }
   });
 
@@ -237,7 +248,7 @@ describe("the Listen session chart", () => {
 
   test("the header is not left waiting once Listen is quiet", () => {
     for (const { from, event, world } of walk(DEPTH)) {
-      const quiet = !world.opening && world.asking === "no" && !world.closing;
+      const quiet = !world.opening && !world.asking && !world.closing;
       if (quiet)
         expect(
           world.headerWaiting,
@@ -258,12 +269,12 @@ describe("the Listen session chart", () => {
       ).toBeLessThanOrEqual(1);
   });
 
-  test("every step into closing or finishing closes the lease", () => {
+  test("every step out of a start or a running session into its end closes the lease", () => {
+    const ending = ["closing", "finishing", "leaving"];
     for (const { from, event, world, effects } of walk(DEPTH)) {
       const enters =
-        (world.session.kind === "closing" ||
-          world.session.kind === "finishing") &&
-        world.session.kind !== from.session.kind;
+        ending.includes(world.session.kind) &&
+        !ending.includes(from.session.kind);
       if (enters)
         expect(
           effects.map((effect) => effect.kind),
@@ -284,7 +295,9 @@ describe("the Listen session chart", () => {
   test("a session is summarized, then ended, exactly when the streams of a Done close (now) or a stranded session is finalized (at its last line)", () => {
     for (const { from, event, effects } of walk(DEPTH)) {
       const done =
-        from.session.kind === "finishing" && event.kind === "streamsClosed";
+        event.kind === "streamsClosed" &&
+        (from.session.kind === "finishing" ||
+          (from.session.kind === "leaving" && from.session.finished));
       const finalized =
         from.session.kind === "stranded" && event.kind === "finalizeStranded";
       expect(

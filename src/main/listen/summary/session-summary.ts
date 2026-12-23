@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
 import type { Repositories } from "@/main/db/create-repositories";
 import type { ListenAgent } from "@/main/agent/listen-agent";
 import { logger } from "@/main/logger/logger";
@@ -25,9 +26,10 @@ export type SessionSummaryDependencies = {
   listenAgent: Pick<ListenAgent, "answer">;
   presets: Pick<Presets, "current">;
   repositories: {
-    session: Pick<Repositories["session"], "updateTitle">;
+    session: Pick<Repositories["session"], "getById" | "updateTitle">;
     conversations: Pick<Repositories["conversations"], "record" | "of">;
   };
+  currentUser: ReadCurrentUser;
 };
 
 export type SessionSummary = ReturnType<typeof createSessionSummary>;
@@ -49,6 +51,7 @@ export function createSessionSummary({
   listenAgent,
   presets,
   repositories,
+  currentUser,
 }: SessionSummaryDependencies) {
   async function ask({
     sessionId,
@@ -58,6 +61,11 @@ export function createSessionSummary({
     transcript: string;
   }): Promise<Answer> {
     try {
+      const owner = repositories.session.getById(sessionId)?.uid;
+      if (owner !== userIdOf(currentUser())) {
+        log.info({ sessionId }, "No summary asked: the account has changed");
+        return { kind: "none" };
+      }
       const reply = await listenAgent.answer({
         kind: "summary",
         presetId: "comprehensive_summary",

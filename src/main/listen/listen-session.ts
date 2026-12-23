@@ -25,7 +25,8 @@ export type ListenSession =
   | { kind: "listening"; sessionId: SessionId }
   | { kind: "paused"; sessionId: SessionId }
   | { kind: "finishing"; sessionId: SessionId }
-  | { kind: "closing"; sessionId: SessionId };
+  | { kind: "closing"; sessionId: SessionId }
+  | { kind: "leaving"; sessionId: SessionId; finished: boolean };
 
 export type ListenEvent =
   | { kind: "act"; action: ListenAction }
@@ -36,9 +37,9 @@ export type ListenEvent =
   | { kind: "openFailed" }
   | { kind: "leaseStarted" }
   | { kind: "leaseRefused" }
-  | { kind: "cancelled" }
   | { kind: "quotaExceeded"; reason: TranscriptionStop }
   | { kind: "streamsClosed" }
+  | { kind: "userChanged" }
   | { kind: "quit" };
 
 export type ListenEffect =
@@ -55,7 +56,8 @@ export type ListenEffect =
   | { kind: "tellWindows"; state: ListenState }
   | { kind: "tellTranscriptionStopped"; reason: TranscriptionStop }
   | { kind: "offerStranded"; stranded: StrandedSession }
-  | { kind: "resetConversation" };
+  | { kind: "resetConversation" }
+  | { kind: "forgetUser" };
 
 export type Step = { session: ListenSession; effects: ListenEffect[] };
 
@@ -76,6 +78,7 @@ function stay(session: ListenSession): Step {
     case "idle":
     case "stranded":
     case "closing":
+    case "leaving":
       return { session, effects: [beforeSession] };
     case "listening":
       return { session, effects: [inSession({ resumed: true })] };
@@ -176,6 +179,7 @@ function act({
     case "starting":
     case "finishing":
     case "closing":
+    case "leaving":
       return stay(session);
     case "listening":
       return actListening({ session, action });
@@ -192,6 +196,12 @@ const release: ListenEffect[] = [
 const finish = (sessionId: SessionId): Step => ({
   session: { kind: "finishing", sessionId },
   effects: release,
+});
+
+const finalizeNow = (sessionId: SessionId): ListenEffect => ({
+  kind: "finalize",
+  sessionId,
+  endsAt: "now",
 });
 
 const startFailed = (session: { resuming: StrandedSession | null }): Step => ({
@@ -262,6 +272,42 @@ function quit(session: ListenSession): Step {
       };
     case "finishing":
     case "closing":
+    case "leaving":
+      return { session, effects: [] };
+  }
+}
+
+const forgetUser: ListenEffect = { kind: "forgetUser" };
+
+function userChanged(session: ListenSession): Step {
+  switch (session.kind) {
+    case "idle":
+      return { session, effects: [forgetUser] };
+    case "stranded":
+    case "opening":
+      return { session: idle, effects: [forgetUser, beforeSession] };
+    case "starting":
+    case "listening":
+    case "paused":
+      return {
+        session: {
+          kind: "leaving",
+          sessionId: session.sessionId,
+          finished: false,
+        },
+        effects: [forgetUser, ...release, beforeSession],
+      };
+    case "finishing":
+    case "closing":
+      return {
+        session: {
+          kind: "leaving",
+          sessionId: session.sessionId,
+          finished: session.kind === "finishing",
+        },
+        effects: [forgetUser, beforeSession],
+      };
+    case "leaving":
       return { session, effects: [] };
   }
 }
@@ -334,7 +380,6 @@ export function step({
     case "leaseStarted":
       return session.kind === "starting" ? leaseStarted(session) : null;
     case "leaseRefused":
-    case "cancelled":
       return session.kind === "starting" ? startFailed(session) : null;
     case "quotaExceeded":
       switch (session.kind) {
@@ -347,21 +392,32 @@ export function step({
         case "opening":
         case "finishing":
         case "closing":
+        case "leaving":
           return null;
       }
     case "streamsClosed":
       if (session.kind === "closing") return { session: idle, effects: [] };
+      if (session.kind === "leaving")
+        return {
+          session: idle,
+          effects: [
+            ...(session.finished ? [finalizeNow(session.sessionId)] : []),
+            { kind: "resetConversation" },
+          ],
+        };
       return session.kind === "finishing"
         ? {
             session: idle,
             effects: [
-              { kind: "finalize", sessionId: session.sessionId, endsAt: "now" },
+              finalizeNow(session.sessionId),
               { kind: "showWindow", visible: false },
               { kind: "resetConversation" },
               beforeSession,
             ],
           }
         : null;
+    case "userChanged":
+      return userChanged(session);
     case "quit":
       return quit(session);
   }
@@ -374,6 +430,7 @@ export function sessionIdOf(session: ListenSession): SessionId | null {
     case "paused":
     case "finishing":
     case "closing":
+    case "leaving":
       return session.sessionId;
     case "idle":
     case "stranded":

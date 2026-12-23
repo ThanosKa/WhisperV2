@@ -1,4 +1,8 @@
-import { userIdOf, type ReadCurrentUser } from "@/main/auth/current-user";
+import {
+  userIdOf,
+  type CurrentUser,
+  type ReadCurrentUser,
+} from "@/main/auth/current-user";
 import type { ListenAgent } from "@/main/agent/listen-agent";
 import { speakerOf } from "@/main/db/conversations";
 import type { Repositories } from "@/main/db/create-repositories";
@@ -51,15 +55,19 @@ export type ListenServiceDependencies = {
   };
   presets: Pick<Presets, "current" | "selected">;
   listenAgent: Pick<ListenAgent, "answer">;
-  windows: Pick<Windows, "send" | "setVisibility" | "isOpen">;
+  windows: Pick<
+    Windows,
+    "send" | "setVisibility" | "isOpen" | "reload" | "hideRecoveryToast"
+  >;
   currentUser: ReadCurrentUser;
+  onUserChange: (listener: (user: CurrentUser) => void) => void;
 };
 
 export type ListenService = ReturnType<typeof createListenService>;
 
 type LeaseEvent = Extract<
   ListenEvent,
-  { kind: "leaseStarted" | "leaseRefused" | "cancelled" | "quotaExceeded" }
+  { kind: "leaseStarted" | "leaseRefused" | "quotaExceeded" }
 >;
 
 const log = logger.child({ module: "ListenService" });
@@ -109,6 +117,7 @@ export function createListenService({
   listenAgent,
   windows,
   currentUser,
+  onUserChange,
 }: ListenServiceDependencies) {
   let session: ListenSession = { kind: "idle" };
   let lastOpened: SessionId | null = null;
@@ -116,6 +125,7 @@ export function createListenService({
     listenAgent,
     presets,
     repositories,
+    currentUser,
   });
   const transcript = createTranscript();
   const summarizing = new Set<SessionId>();
@@ -149,6 +159,7 @@ export function createListenService({
     event: TranscriptEvent;
     final: boolean;
   }): void {
+    if (session.kind === "leaving") return;
     windows.send({
       window: "listen",
       channel: "listen:stt-update",
@@ -188,7 +199,7 @@ export function createListenService({
         log.error({ err, sessionId, stream }, "Line not saved");
       }
     }
-    void insights.hear(line);
+    if (session.kind !== "leaving") void insights.hear(line);
   }
 
   function hear(event: TranscriptEvent): void {
@@ -326,14 +337,21 @@ export function createListenService({
     );
   }
 
-  async function leaseFrom(attempt: number): Promise<LeaseEvent> {
-    if (session.kind !== "starting") return { kind: "cancelled" };
+  async function leaseFor({
+    start,
+    attempt,
+  }: {
+    start: ListenSession;
+    attempt: number;
+  }): Promise<LeaseEvent | null> {
+    if (session !== start) return null;
     const result: StartResult = await streams.start();
+    if (session !== start) return null;
     switch (result.kind) {
       case "started":
         return { kind: "leaseStarted" };
       case "cancelled":
-        return { kind: "cancelled" };
+        return null;
       case "quotaExceeded":
         log.info(
           { sessionId: openSessionId(), reason: result.reason },
@@ -354,7 +372,7 @@ export function createListenService({
         );
         if (attempt >= LEASE_ATTEMPTS) return { kind: "leaseRefused" };
         await wait(BETWEEN_LEASE_ATTEMPTS_MS);
-        return leaseFrom(attempt + 1);
+        return leaseFor({ start, attempt: attempt + 1 });
       default: {
         const unknownResult: never = result;
         return unknownResult;
@@ -415,6 +433,11 @@ export function createListenService({
       });
   }
 
+  function resetConversation(): void {
+    transcript.clear();
+    insights.clear();
+  }
+
   async function perform(effect: ListenEffect): Promise<ListenEvent | null> {
     switch (effect.kind) {
       case "openSession":
@@ -423,7 +446,7 @@ export function createListenService({
         restore(effect.stranded);
         return null;
       case "askLease":
-        return leaseFrom(1);
+        return leaseFor({ start: session, attempt: 1 });
       case "closeLease":
         return closeStreams();
       case "capture":
@@ -482,8 +505,13 @@ export function createListenService({
         });
         return null;
       case "resetConversation":
-        transcript.clear();
-        insights.clear();
+        resetConversation();
+        return null;
+      case "forgetUser":
+        resetConversation();
+        windows.setVisibility({ window: "listen", visible: false });
+        windows.reload({ window: "listen" });
+        windows.hideRecoveryToast();
         return null;
       default: {
         const unknownEffect: never = effect;
@@ -562,6 +590,8 @@ export function createListenService({
       return { success: false, error: errorMessage(err) };
     }
   }
+
+  onUserChange(() => void feed({ kind: "userChanged" }));
 
   log.info("Service created");
 
@@ -668,7 +698,12 @@ export function createListenService({
         );
     },
 
-    getCurrentSessionData() {
+    getCurrentSessionData(): {
+      sessionId: SessionId | null;
+      conversationHistory: string[];
+    } {
+      if (session.kind === "leaving")
+        return { sessionId: null, conversationHistory: [] };
       return {
         sessionId: openSessionId(),
         conversationHistory: transcript.lines(),

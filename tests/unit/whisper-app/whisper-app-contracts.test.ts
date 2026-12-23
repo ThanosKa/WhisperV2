@@ -287,6 +287,7 @@ describe("POST /api/agent, WhisperAPP src/app/api/agent/route.ts and src/lib/age
         listenAgent: createListenAgent({
           client: createAgentClient(whisperAppClient),
           settings: createAiSettings({ ...whisperAppClient, windows }),
+          currentUser: whisperAppClient.currentUser,
         }),
         sessions: repositories.session,
         conversations: repositories.conversations,

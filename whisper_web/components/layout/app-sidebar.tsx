@@ -104,11 +104,8 @@ export function AppSidebar({ onSearch }: { onSearch: () => void }) {
     <Sidebar label="Whisper">
       <SidebarHeader>
         <div className="flex h-10 min-w-0 items-center gap-2.5 px-1.5 text-body text-sidebar-foreground group-data-[collapsible=icon]/sidebar:px-1">
-          <span
-            aria-hidden
-            className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
-          >
-            <BrandMark className="size-3.5" />
+          <span className="flex size-6 shrink-0 items-center justify-center">
+            <BrandMark className="size-5" />
           </span>
           <span className={cn("truncate font-medium", hiddenInIconMode)}>
             Whisper

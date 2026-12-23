@@ -18,11 +18,7 @@ function Welcome({
   return (
     <div className="flex min-h-svh items-center justify-center bg-background p-6">
       <AuthShell
-        logo={
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-primary">
-            <BrandMark className="size-5" />
-          </span>
-        }
+        logo={<BrandMark className="size-9 text-foreground" />}
         title="Welcome to Whisper"
         description={message}
       >

@@ -81,7 +81,7 @@ const tables = (db: Database.Database) =>
   NameSchema.parse(
     db
       .prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+        "SELECT name FROM pragma_table_list WHERE schema = 'main' AND type IN ('table', 'virtual') AND name NOT LIKE 'sqlite_%' ORDER BY name",
       )
       .all(),
   ).map(({ name }) => name);
@@ -208,6 +208,8 @@ describe("a new database", () => {
     expect(tables(db)).toEqual([
       "ai_messages",
       "ask_chat_messages",
+      "ask_chat_search",
+      "ask_chat_turns",
       "ask_chats",
       "preset_append_overrides",
       "session_insights",

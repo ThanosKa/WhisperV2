@@ -117,6 +117,7 @@ export const eventChannels: readonly EventChannel[] = [
   "listen:presets-updated",
   "ask:state-update",
   "ask:screenshot",
+  "ask:chats-changed",
   "credits:changed",
   "settings:ai-changed",
   "settings:transparency-changed",

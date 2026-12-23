@@ -1,7 +1,8 @@
 import type Database from "better-sqlite3";
 import type { SessionId } from "@/shared/session-id";
 import { createAskChats } from "./ask-chats";
-import { createConversations, deleteConversations } from "./conversations";
+import { createConversations } from "./conversations";
+import { deleteConversations } from "./delete-conversations";
 import { createPresetRepository } from "./repositories/preset";
 import { createSessionRepository } from "./repositories/session";
 

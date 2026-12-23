@@ -330,6 +330,7 @@ const event = {
 
   "ask:state-update": { args: z.tuple([result<AskState>()]) },
   "ask:screenshot": { args: z.tuple([result<AskScreenshot>()]) },
+  "ask:chats-changed": { args: noArgs },
   "credits:changed": { args: z.tuple([result<Credits | null>()]) },
   "settings:ai-changed": { args: z.tuple([result<AiSettings>()]) },
   "settings:transparency-changed": { args: z.tuple([z.number()]) },

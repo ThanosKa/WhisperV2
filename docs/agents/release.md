@@ -43,9 +43,31 @@ A release build sends error reports only if it was built with the DSN of the Bet
 - The version is whatever `package.json` says (root `version`). CI does not bump it. A push to `main` without a bump publishes nothing.
 - `pnpm release [major|minor|patch|x.y.z]` (`scripts/auto-release.js`) needs a clean working tree. It bumps `package.json` and `whisper_web/package.json`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, then runs `git push` and pushes the tag. Run it on a branch, then open the pull request into `dev`; the merge into `main` starts the release above. It bumps and stages a `package-lock.json` only if one exists; this repo uses `pnpm-lock.yaml`, which holds no version, so the two `package.json` files are all it stages.
 
+## Picking the version
+
+The version has three numbers, major.minor.patch.
+
+- **Patch** (2.0.1): fixes only.
+- **Minor** (2.1.0): something new, and what people already use works as before.
+- **Major** (3.0.0): people must relearn or lose something, or the plans change.
+
+Never reuse a number that was published, and never replace the files of a published release: installed apps have already seen that version.
+
 ## Order for a real release
 
-1. Merge `dev` into `main` only when the owner says so; the merge starts the release build when the version changed.
-2. Watch both workflows. Check the macOS log for `Successfully notarized Whisper`.
-3. Open the draft on GitHub and confirm `latest-mac.yml` contains `minimumSystemVersion: 22.0.0` and the dmg, zip and blockmaps are present.
-4. The owner publishes the draft.
+1. If the app needs new server behavior, the site goes live first. The runbook is `docs/credits-launch.md` in the WhisperAPP repo.
+2. Bump `version` in `package.json` and `whisper_web/package.json` on the branch that goes into `main`.
+3. The owner runs `pnpm test:e2e` on a Mac (it takes over the screen). When a window changed on purpose, `pnpm test:e2e --update-snapshots` first, and the new pictures are committed.
+4. Merge into `main` only when the owner says so; the merge starts the release build when the version changed.
+5. Watch both workflows. Check the macOS log for `Successfully notarized Whisper`.
+6. Open the draft on GitHub and confirm `latest-mac.yml` contains `minimumSystemVersion: 22.0.0` and the dmg, zip and blockmaps are present.
+7. Write the release notes in the draft: what is new, what is fixed and what the user must do, in plain words. No user, revenue or sign-up numbers.
+8. The owner installs the draft's dmg over the last public version on a real Mac, then checks that it opens with no security warning, and that sign-in, old chats, one Ask and one Listen work.
+9. The owner publishes the draft. From then on the site's download page and the in-app update offer it.
+10. Check that `releases/latest` shows the new version and that an installed older copy is offered the update.
+
+## When a published release is bad
+
+Ship a fix with a higher number, because the app does not go back to a lower version. To stop new downloads while the fix builds, the owner marks the last good release as "latest" on GitHub. People who already updated stay on the bad version until the fix is out.
+
+To reach only some people first, add `stagingPercentage: 10` to `latest-mac.yml`, `latest.yml` and the two `latest-linux` files in the draft before publishing, then raise it. It limits only the in-app update, not the download page. We have not used it yet.

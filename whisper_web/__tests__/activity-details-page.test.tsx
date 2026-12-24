@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import SessionDetailsPage from "@/app/activity/details/page";
 import type { AiMessage, Transcript } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
@@ -752,5 +752,47 @@ describe("SessionDetailsPage", () => {
     await waitFor(() => expect(navigation.visited).toEqual(["/activity"]));
     expect(await screen.findByText("Session not found")).toBeInTheDocument();
     expect(screen.queryByText("Activity deleted")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { choice: "Text (.txt)", name: "Team Sync.txt" },
+    { choice: "Spreadsheet (.csv)", name: "Team Sync.csv" },
+  ])("downloads the transcript as $choice", async ({ choice, name }) => {
+    const saved: { name: string; file: Blob | undefined }[] = [];
+    const files = new Map<string, Blob>();
+    vi.stubGlobal(
+      "URL",
+      class extends URL {
+        static override createObjectURL = (file: Blob) => {
+          files.set("blob:transcript", file);
+          return "blob:transcript";
+        };
+      },
+    );
+    onTestFinished(() => void vi.unstubAllGlobals());
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push({ name: this.download, file: files.get(this.href) });
+    });
+    const user = userEvent.setup();
+    open(finishedMeeting());
+
+    await user.click(await screen.findByRole("button", { name: "Download" }));
+    await user.click(await screen.findByRole("menuitem", { name: choice }));
+
+    expect(saved.map((entry) => entry.name)).toEqual([name]);
+    expect(await saved[0]?.file?.text()).toContain("Shall we start?");
+  });
+
+  it("offers no download when nothing was transcribed", async () => {
+    open({ ...finishedMeeting(), transcripts: [] });
+
+    expect(
+      await screen.findByRole("button", { name: "Edit" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Download" }),
+    ).not.toBeInTheDocument();
   });
 });

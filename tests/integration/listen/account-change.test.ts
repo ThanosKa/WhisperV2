@@ -337,3 +337,26 @@ describe("a Listen session whose user signs out", () => {
     expect(secondUsersChats()).toEqual(["listen"]);
   });
 });
+
+describe("the lease of a user who leaves while listening", () => {
+  const leaseEndSessions = () =>
+    w.whisperApp.received
+      .filter(({ path }) => path.endsWith("/end"))
+      .map(({ headers }) => headers["x-session-uuid"]);
+
+  test.each([
+    { how: "sign out", next: signedOut },
+    { how: "switch account", next: secondUser },
+  ])("is ended as that user when they $how", async ({ next }) => {
+    await w.listenService.act({ action: "start" });
+    await vi.waitFor(() =>
+      expect(soniox.connections.length).toBeGreaterThanOrEqual(2),
+    );
+
+    w.changeUser(next);
+
+    await vi.waitFor(() =>
+      expect(leaseEndSessions()).toEqual(["desktop-session-uuid"]),
+    );
+  });
+});

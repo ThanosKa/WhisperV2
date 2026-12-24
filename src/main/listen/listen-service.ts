@@ -209,7 +209,7 @@ export function createListenService({
         return;
       case "final":
         keepLine({ stream: event.stream, text: event.text });
-        if (event.shown) showLine({ event, final: true });
+        showLine({ event, final: true });
         return;
       default: {
         const unknownEvent: never = event;

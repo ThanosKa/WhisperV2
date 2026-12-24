@@ -630,6 +630,30 @@ describe("what counts as an answer shown", () => {
 });
 
 describe("interrupting", () => {
+  test("with the next question, the stopped answer is saved before that question", async () => {
+    ask.server.answerAgentWith({
+      chunks: [textEvent("Partial answer")],
+      end: "hold",
+    });
+    const first = typeInAsk({ userPrompt: "First?" });
+    await vi.waitFor(() => expect(ask.answerText()).toBe("Partial answer"));
+
+    answered("Full answer");
+    await typeInAsk({ userPrompt: "Second?" });
+    await first;
+
+    expect(ask.savedSessions()).toMatchObject([
+      {
+        messages: [
+          { role: "user", content: "First?" },
+          { role: "assistant", content: "Partial answer" },
+          { role: "user", content: "Second?" },
+          { role: "assistant", content: "Full answer" },
+        ],
+      },
+    ]);
+  });
+
   test("stops the stream, and keeps the part already answered", async () => {
     ask.server.answerAgentWith({
       chunks: [textEvent("Hel"), textEvent("lo")],

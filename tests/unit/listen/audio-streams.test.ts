@@ -232,7 +232,7 @@ describe("start", () => {
 });
 
 describe("long partials", () => {
-  test("a partial over the limit is sent as shown finals of at most 50 characters, and the rest stays partial", async () => {
+  test("a partial over the limit is sent as finals of at most 50 characters, and the rest stays partial", async () => {
     await build().start();
     const longText =
       "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(5);
@@ -242,7 +242,7 @@ describe("long partials", () => {
     await vi.waitFor(() => expect(partials()).toHaveLength(1));
     expect(finals().length).toBeGreaterThan(1);
     finals().forEach((event) => {
-      expect(event).toMatchObject({ stream: "me", shown: true });
+      expect(event).toMatchObject({ stream: "me" });
       expect(event.text.length).toBeLessThanOrEqual(50);
     });
     const [rest] = partials();
@@ -263,7 +263,6 @@ describe("long partials", () => {
         kind: "final",
         stream: "them",
         text: "x".repeat(50),
-        shown: true,
         cause: "split",
       })),
     );
@@ -284,7 +283,7 @@ describe("long partials", () => {
 });
 
 describe("short partials", () => {
-  test("a partial under the limit stays partial until the turn ends, then is a shown final once", async () => {
+  test("a partial under the limit stays partial until the turn ends, then is a final once", async () => {
     await build().start();
 
     soniox.partial({ stream: "me", text: "Short message stays partial" });
@@ -298,14 +297,13 @@ describe("short partials", () => {
           kind: "final",
           stream: "me",
           text: "Short message stays partial",
-          shown: true,
           cause: "endpoint",
         },
       ]),
     );
   });
 
-  test("with no turn end, the text is a final that is not shown after utteranceFlushAfterMs", async () => {
+  test("with no turn end, the text is a final after utteranceFlushAfterMs", async () => {
     await build().start();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
@@ -320,13 +318,12 @@ describe("short partials", () => {
         kind: "final",
         stream: "me",
         text: "We paused here",
-        shown: false,
         cause: "silence",
       },
     ]);
   });
 
-  test("stop flushes the words not yet final as shown", async () => {
+  test("stop flushes the words not yet final", async () => {
     await build().start();
     soniox.partial({ stream: "them", text: "Last words before stop" });
     await vi.waitFor(() => expect(partials()).toHaveLength(1));
@@ -338,7 +335,6 @@ describe("short partials", () => {
         kind: "final",
         stream: "them",
         text: "Last words before stop",
-        shown: true,
         cause: "flush",
       },
     ]);
@@ -570,6 +566,36 @@ describe("reconnect", () => {
     await vi.waitFor(() => expect(audioOf(resumed)).toEqual(["BBBB", "CCCC"]));
     expect(leaseRequests()).toHaveLength(1);
     expect(streams.isListening()).toBe(true);
+  });
+
+  test("a drop longer than utteranceFlushAfterMs in the middle of a sentence hands on each word once", async () => {
+    await build({
+      timing: { ...productionSttTiming, utteranceFlushAfterMs: 100 },
+    }).start();
+    soniox.offerReconnect({ stream: "them" });
+    const dropped = soniox.latestOf("them");
+    dropped.send({
+      tokens: [{ text: "The budget for next year is", is_final: true }],
+    });
+    await vi.waitFor(() => expect(finals()).toHaveLength(1));
+
+    dropped.terminate();
+    await vi.waitFor(() => expect(soniox.latestOf("them")).not.toBe(dropped), {
+      timeout: 3_000,
+    });
+    soniox.latestOf("them").send({
+      tokens: [
+        { text: " two million euros.", is_final: true },
+        { text: "<end>", is_final: true },
+      ],
+    });
+
+    await vi.waitFor(() =>
+      expect(finals().map(({ text }) => text)).toEqual([
+        "The budget for next year is",
+        "two million euros.",
+      ]),
+    );
   });
 
   test("when Soniox refuses the reconnect for the whole window, both streams restart on a new lease and the old one is ended", async () => {

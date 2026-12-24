@@ -549,7 +549,6 @@ export function createAudioStreams({
   function disconnect({ of, why }: { of: Live; why: string }): void {
     if (live !== of) return;
     retire({ of, why });
-    feedBoth({ kind: "forgetSplits" });
     closeLease({ open: of.open, why });
     log.warn({ leaseId: of.open.lease.leaseId, why }, "STT disconnected");
   }
@@ -645,7 +644,6 @@ export function createAudioStreams({
       return "done";
     }
     goLive(opening.open);
-    feedBoth({ kind: "forgetSplits" });
     log.info(
       { leaseId: answer.lease.leaseId },
       "Both audio streams are back on a new lease",
@@ -765,8 +763,8 @@ export function createAudioStreams({
       const mine = run;
       if (live || handovers.size > 0) {
         await stopLive();
-        feedBoth({ kind: "flush" });
       }
+      feedBoth({ kind: "flush" });
       log.info("Starting STT on a new lease");
       const answer = await requestLease();
       if (answer.kind !== "lease") return answer;
@@ -777,7 +775,6 @@ export function createAudioStreams({
         return { kind: "cancelled" };
       }
       goLive(opening.open);
-      feedBoth({ kind: "forgetSplits" });
       log.info({ leaseId: answer.lease.leaseId }, "STT connected to Soniox");
       return { kind: "started" };
     },
@@ -811,7 +808,6 @@ export function createAudioStreams({
       stopSystemAudio();
       await stopLive();
       feedBoth({ kind: "flush" });
-      feedBoth({ kind: "forgetSplits" });
       log.info("All STT sessions closed");
     },
   };

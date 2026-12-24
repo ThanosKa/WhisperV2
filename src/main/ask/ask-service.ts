@@ -118,7 +118,7 @@ type AskedTurn = {
   readonly from: AskedFrom;
   readonly prompt: string;
   readonly question: string;
-  stored: { chatId: AskChatId; number: number } | null;
+  stored: { chatId: AskChatId; sessionId: SessionId; number: number } | null;
   heardBefore: HeardLines;
   screenshot: string | null;
   summarizedBefore: boolean;
@@ -296,8 +296,22 @@ export function createAskService({
     answer: FinishedAnswer;
   }) {
     if (stored === null) return;
+    const { chatId, sessionId, number } = stored;
     try {
-      repositories.askChats.finishTurn({ ...stored, answer, summarizedBefore });
+      if (repositories.askChats.get(chatId) === null) return;
+      if (answer.text !== "")
+        repositories.conversations.record.askTurn({
+          sessionId,
+          role: "assistant",
+          content: answer.text,
+          chatId,
+        });
+      repositories.askChats.finishTurn({
+        chatId,
+        number,
+        answer,
+        summarizedBefore,
+      });
       chatsChanged();
     } catch (err) {
       log.error({ err, chatId: stored.chatId }, "Ask answer could not be kept");
@@ -422,7 +436,7 @@ export function createAskService({
           from: { kind: "ask-window", useScreenCapture: false },
           prompt: question,
           question,
-          stored: { chatId, number },
+          stored: { chatId, sessionId: stored.sessionId, number },
           heardBefore: NOTHING_HEARD,
           screenshot,
           summarizedBefore,
@@ -597,6 +611,7 @@ export function createAskService({
     });
     asked.stored = {
       chatId: chat.id,
+      sessionId: chat.sessionId,
       number: repositories.askChats.startTurn({ chatId: chat.id, question }),
     };
     chatsChanged();
@@ -699,14 +714,6 @@ export function createAskService({
         update({ kind: "summarized", turnId });
       },
     });
-    const deleted = repositories.askChats.get(chat.id) === null;
-    if (end.kind !== "cancelled" && end.content.text !== "" && !deleted)
-      repositories.conversations.record.askTurn({
-        sessionId: chat.sessionId,
-        role: "assistant",
-        content: end.content.text,
-        chatId: chat.id,
-      });
     if (end.kind === "failed" && end.failure.code === "model_not_allowed")
       void aiSettings.get().then((latest) => {
         if (latest.kind === "loaded") keepToPlan(latest.settings);

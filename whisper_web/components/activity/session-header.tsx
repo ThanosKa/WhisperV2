@@ -4,13 +4,15 @@ import { Calendar, Clock, Pencil, Trash2 } from "lucide-react";
 import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
 import { Input } from "@whisper/ui/components/input";
-import { type Session } from "@/lib/api/types";
+import { type Session, type Transcript } from "@/lib/api/types";
 import { SESSION_TITLE_MAX_LENGTH } from "@desktop/shared/session-title";
 import { sessionDisplay } from "@/components/activity/session-display";
+import { TranscriptDownload } from "@/components/activity/transcript-download";
 import { useSessionRename } from "@/components/activity/use-session-rename";
 
 type SessionHeaderProps = {
   session: Session;
+  transcripts: Transcript[];
   deleting: boolean;
   onDelete: () => void;
   onRenamed: (session: Session) => void;
@@ -26,6 +28,7 @@ const focusAtEnd = (input: HTMLInputElement | null) => {
 
 export function SessionHeader({
   session,
+  transcripts,
   deleting,
   onDelete,
   onRenamed,
@@ -76,9 +79,12 @@ export function SessionHeader({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         {edit.kind === "viewing" ? (
           <>
+            {transcripts.length > 0 && (
+              <TranscriptDownload session={session} transcripts={transcripts} />
+            )}
             <Button variant="secondary" onClick={rename.start}>
               <Pencil aria-hidden data-icon="inline-start" />
               Edit

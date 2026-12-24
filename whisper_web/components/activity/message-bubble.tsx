@@ -4,13 +4,7 @@ import { Sparkles } from "lucide-react";
 import { cn } from "@whisper/ui/lib/cn";
 import { CopyButton } from "@/components/activity/copy-button";
 import { Markdown } from "@/components/activity/markdown";
-
-const stripSpeechTags = (text: string) =>
-  text
-    .replace(/<end>/gi, "")
-    .replace(/<noise>/gi, "")
-    .replace(/^\s*<[^>]*>\s*$/gm, "")
-    .trim();
+import { stripSpeechTags } from "@/components/activity/speech-tags";
 
 type MessageBubbleProps = {
   content: string | null;

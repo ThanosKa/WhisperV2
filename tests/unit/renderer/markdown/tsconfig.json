@@ -1,0 +1,5 @@
+{
+  "extends": "../../../../src/renderer/tsconfig.json",
+  // The markdown tests render a React component, so they use the renderer's settings.
+  "include": ["*.ts", "../../../../src/preload/window-api.d.ts"]
+}

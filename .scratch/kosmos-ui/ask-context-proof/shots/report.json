@@ -1,0 +1,42 @@
+{
+  "1-normal-bright": {
+    "height": 366,
+    "errors": []
+  },
+  "1-normal-dark": {
+    "height": 366,
+    "errors": []
+  },
+  "1-normal-tooltip-bright": {
+    "height": 366,
+    "errors": []
+  },
+  "1-normal-tooltip-dark": {
+    "height": 366,
+    "errors": []
+  },
+  "2-near-full-bright": {
+    "height": 366,
+    "errors": []
+  },
+  "2-near-full-dark": {
+    "height": 366,
+    "errors": []
+  },
+  "3-after-compaction-bright": {
+    "height": 634,
+    "errors": []
+  },
+  "3-after-compaction-dark": {
+    "height": 634,
+    "errors": []
+  },
+  "4-picker-open-bright": {
+    "height": 376,
+    "errors": []
+  },
+  "4-picker-open-dark": {
+    "height": 376,
+    "errors": []
+  }
+}

@@ -1,0 +1,46 @@
+/*
+ * The Electron UI theme: Whisper's own values for the windows, the few Kosmos has no name for.
+ * Components read these variables; they never write a value themselves.
+ *
+ * Kosmos owns every other name (`--background`, `--border`, `--shadow-card`, `--radius-lg`,
+ * `--text-body`, the durations, ...): @whisper/ui/styles/kosmos.css fills them with the Soft
+ * preset's dark values, and the glass (@whisper/ui/styles/glass.css) reads them. The names here
+ * are Whisper's own, in Kosmos's style, recorded in the Desktop section of packages/ui/DESIGN.md.
+ * The two font families stay Whisper's: the system font and Geist Mono.
+ *
+ * One dark look, no light/dark switch: every window's <html> carries `.dark`. Loaded by the
+ * windows through styles/tailwind.css.
+ */
+:root {
+  /* Colors: white at an opacity, -aNN is NN% white */
+  --white-a15: rgba(255, 255, 255, 0.15);
+
+  /* Colors: a toggle that is on, the accent as a see-through fill with light blue text */
+  --toggle-on: color-mix(in oklab, var(--primary) 35%, transparent);
+  --toggle-on-hover: color-mix(in oklab, var(--primary) 45%, transparent);
+  --toggle-on-foreground: color-mix(
+    in oklab,
+    var(--accent-text) 50%,
+    var(--foreground)
+  );
+
+  /* Radius */
+  --radius-window: 7px;
+
+  /* Type: families */
+  --font-sans: system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-system:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu,
+    Cantarell, "Helvetica Neue", sans-serif;
+
+  /* Motion: durations, then easings (the ease-css-* names are the CSS keywords) */
+  --animation-duration-spin: 1s;
+  --animation-duration-wave: 1.2s;
+  --animation-duration-bounce: 1.4s;
+  --animation-duration-pulse: 2s;
+  --animation-duration-ripple: 2.5s;
+  --ease-css-out: ease-out;
+  --ease-css-in-out: ease-in-out;
+  --ease-linear: linear;
+}

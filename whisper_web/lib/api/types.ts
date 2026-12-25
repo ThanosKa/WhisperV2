@@ -1,0 +1,25 @@
+import type { InferResponseType } from "hono/client";
+import type { client } from "./client";
+
+export type SessionDetails = InferResponseType<
+  (typeof client.api.conversations)[":session_id"]["$get"],
+  200
+>;
+export type Session = SessionDetails["session"];
+export type Transcript = SessionDetails["transcripts"][number];
+export type AiMessage = SessionDetails["ai_messages"][number];
+
+export type ConversationStats = InferResponseType<
+  typeof client.api.conversations.stats.$get,
+  200
+>;
+
+export type PromptPreset = InferResponseType<
+  typeof client.api.presets.$get,
+  200
+>[number];
+
+export type SessionPage = InferResponseType<
+  typeof client.api.conversations.meetings.$get,
+  200
+>;

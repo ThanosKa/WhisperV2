@@ -21,4 +21,4 @@ Create a plan for the given feature. Do not write code—produce actionable task
 - Avoid placeholders or “figure out later” items.
 - Match plan complexity to request complexity.
 
-Refer to `.cursor/rules/` for coding conventions when including code examples.
+Follow `CLAUDE.md`, and the `CLAUDE.md` of the folder the plan touches (`src/main/`, `src/renderer/`, `whisper_web/`), when including code examples.

@@ -1,0 +1,17 @@
+/*
+ * Clears Tailwind's own colors, radii, type, shadows, easings and animations before Kosmos adds
+ * its names (styles/tailwind.css imports this file just before @whisper/ui/styles/kosmos.css), so
+ * `bg-red-500` or `shadow-xl` from Tailwind's defaults builds nothing.
+ */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+  --shadow-*: initial;
+  --text-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+}

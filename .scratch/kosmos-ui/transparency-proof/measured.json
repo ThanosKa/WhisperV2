@@ -1,0 +1,416 @@
+{
+  "header-0-bright-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-0-bright-no-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-0-dark-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-0-dark-no-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-55-bright-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-55-bright-no-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-55-dark-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-55-dark-no-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-100-bright-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-100-bright-no-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-100-dark-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "header-100-dark-no-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-0-bright-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-0-bright-no-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-0-dark-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-0-dark-no-blur.png": {
+    "variable": "0",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-55-bright-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-55-bright-no-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-55-dark-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-55-dark-no-blur.png": {
+    "variable": "55",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.55)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-100-bright-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-100-bright-no-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-100-dark-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "ask-100-dark-no-blur.png": {
+    "variable": "100",
+    "glass": "shell",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.181818)",
+    "backdrop": "none",
+    "slider": null,
+    "sets": [],
+    "errors": []
+  },
+  "settings-0-bright-blur.png": {
+    "variable": "0",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": {
+      "value": "0",
+      "text": "0%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-0-bright-no-blur.png": {
+    "variable": "0",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "none",
+    "slider": {
+      "value": "0",
+      "text": "0%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-0-dark-blur.png": {
+    "variable": "0",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": {
+      "value": "0",
+      "text": "0%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-0-dark-no-blur.png": {
+    "variable": "0",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235)",
+    "backdrop": "none",
+    "slider": {
+      "value": "0",
+      "text": "0%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-55-bright-blur.png": {
+    "variable": "55",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.85)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": {
+      "value": "55",
+      "text": "55%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-55-bright-no-blur.png": {
+    "variable": "55",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.85)",
+    "backdrop": "none",
+    "slider": {
+      "value": "55",
+      "text": "55%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-55-dark-blur.png": {
+    "variable": "55",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.85)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": {
+      "value": "55",
+      "text": "55%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-55-dark-no-blur.png": {
+    "variable": "55",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.85)",
+    "backdrop": "none",
+    "slider": {
+      "value": "55",
+      "text": "55%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-100-bright-blur.png": {
+    "variable": "100",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.727273)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": {
+      "value": "100",
+      "text": "100%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-100-bright-no-blur.png": {
+    "variable": "100",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.727273)",
+    "backdrop": "none",
+    "slider": {
+      "value": "100",
+      "text": "100%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-100-dark-blur.png": {
+    "variable": "100",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.727273)",
+    "backdrop": "blur(20px) saturate(1.4)",
+    "slider": {
+      "value": "100",
+      "text": "100%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-100-dark-no-blur.png": {
+    "variable": "100",
+    "glass": "solid",
+    "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.727273)",
+    "backdrop": "none",
+    "slider": {
+      "value": "100",
+      "text": "100%"
+    },
+    "sets": [],
+    "errors": []
+  },
+  "settings-drag-55-to-100-bright-no-blur.png": {
+    "before": {
+      "variable": "55",
+      "glass": "solid",
+      "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.85)",
+      "backdrop": "none",
+      "slider": {
+        "value": "55",
+        "text": "55%"
+      },
+      "sets": []
+    },
+    "after": {
+      "variable": "100",
+      "glass": "solid",
+      "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.727273)",
+      "backdrop": "none",
+      "slider": {
+        "value": "100",
+        "text": "100%"
+      },
+      "sets": [
+        100
+      ]
+    },
+    "errors": []
+  },
+  "settings-drag-55-to-100-dark-no-blur.png": {
+    "before": {
+      "variable": "55",
+      "glass": "solid",
+      "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.85)",
+      "backdrop": "none",
+      "slider": {
+        "value": "55",
+        "text": "55%"
+      },
+      "sets": []
+    },
+    "after": {
+      "variable": "100",
+      "glass": "solid",
+      "background": "oklab(0.20472 -0.000323348 -0.0104235 / 0.727273)",
+      "backdrop": "none",
+      "slider": {
+        "value": "100",
+        "text": "100%"
+      },
+      "sets": [
+        100
+      ]
+    },
+    "errors": []
+  }
+}

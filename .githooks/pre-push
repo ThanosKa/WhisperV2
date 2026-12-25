@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the same checks as `pnpm check` before every push. `git push --no-verify` skips it.
+set -e
+pnpm check

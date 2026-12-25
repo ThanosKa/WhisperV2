@@ -1,73 +1,57 @@
-'use client';
+"use client";
+import { ExternalLink } from "lucide-react";
+import { Button } from "@whisper/ui/components/button";
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@whisper/ui/components/card";
 
-import { ExternalLink } from 'lucide-react';
-import { useRedirectIfNotAuth } from '@/utils/auth';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import SettingsTabs from '@/components/settings/SettingsTabs';
+const POLICIES = [
+  {
+    title: "Privacy Policy",
+    description:
+      "Understand how we collect, use, and protect your personal information.",
+    href: "https://www.app-whisper.com/privacy",
+    action: "View Privacy Policy",
+  },
+  {
+    title: "Terms of Service",
+    description:
+      "Understand your rights and responsibilities when using our platform.",
+    href: "https://www.app-whisper.com/terms",
+    action: "View Terms of Service",
+  },
+];
 
-export default function PrivacySettingsPage() {
-    const userInfo = useRedirectIfNotAuth();
-
-    if (!userInfo) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto"></div>
-                    <p className="mt-4 text-gray-600">Loading...</p>
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="bg-stone-50 min-h-screen">
-            <div className="px-8 py-8">
-                <div className="mb-6">
-                    <p className="text-xs text-gray-500 mb-1">Settings</p>
-                    <h1 className="text-3xl font-bold text-gray-900">Data & Privacy</h1>
-                </div>
-
-                <SettingsTabs className="mb-8" />
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <Card className="flex flex-col">
-                        <CardHeader className="flex-grow">
-                            <CardTitle className="text-lg">Privacy Policy</CardTitle>
-                            <CardDescription>Understand how we collect, use, and protect your personal information.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                            <Button
-                                onClick={() => window.open('https://www.app-whisper.com/privacy', '_blank')}
-                                variant="outline"
-                                className="w-full"
-                                rel="noopener noreferrer"
-                            >
-                                View Privacy Policy
-                                <ExternalLink className="ml-2 h-4 w-4" />
-                            </Button>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="flex flex-col">
-                        <CardHeader className="flex-grow">
-                            <CardTitle className="text-lg">Terms of Service</CardTitle>
-                            <CardDescription>Understand your rights and responsibilities when using our platform.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                            <Button
-                                onClick={() => window.open('https://www.app-whisper.com/terms', '_blank')}
-                                variant="outline"
-                                className="w-full"
-                                rel="noopener noreferrer"
-                            >
-                                View Terms of Service
-                                <ExternalLink className="ml-2 h-4 w-4" />
-                            </Button>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        </div>
-    );
+export default function DataPrivacyPage() {
+  return (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {POLICIES.map((policy) => (
+        <Card key={policy.href} className="gap-4 py-5">
+          <CardHeader className="grow px-5">
+            <CardTitle>
+              <h2>{policy.title}</h2>
+            </CardTitle>
+            <CardDescription>{policy.description}</CardDescription>
+          </CardHeader>
+          <CardFooter className="px-5">
+            <Button
+              variant="secondary"
+              className="w-full"
+              href={policy.href}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {policy.action}
+              <ExternalLink aria-hidden data-icon="inline-end" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </Button>
+          </CardFooter>
+        </Card>
+      ))}
+    </div>
+  );
 }

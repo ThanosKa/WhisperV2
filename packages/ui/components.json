@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "styles/kosmos.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@whisper/ui/components",
+    "ui": "@whisper/ui/components",
+    "utils": "@whisper/ui/lib/cn",
+    "lib": "@whisper/ui/lib",
+    "hooks": "@whisper/ui/hooks"
+  },
+  "registries": {
+    "@kosmos": "http://localhost:3000/r/{name}.json"
+  }
+}

@@ -1,0 +1,30 @@
+@import "../styles/tailwind.css";
+
+/* The page: transparent, no scroll. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/*
+ * The window's root: a stacking context that clips what the panel's shadow draws outside the
+ * window. Box sizing is set here and not for every element.
+ */
+#root {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+  transform-origin: center center;
+  contain: layout style paint;
+}

@@ -1,0 +1,328 @@
+@import "../styles/tailwind.css";
+
+/* The page: transparent, no scroll. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/*
+ * The window's root: a stacking context that clips what the panel's shadow draws outside the
+ * window. Box sizing is set here and not for every element.
+ */
+#root {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  perspective: 1000px;
+  transform-origin: center center;
+  contain: layout style paint;
+}
+
+/*
+ * The answers' markdown: the elements of the shared markdown component, in the look of Kosmos's
+ * markdown. Colors, radii and type come from Kosmos's tokens.
+ */
+
+.msg-content {
+  color: color-mix(in oklab, var(--foreground) 90%, transparent);
+  overflow-wrap: break-word;
+}
+
+.msg-content
+  :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, hr, .code-chrome) {
+  margin: --spacing(3) 0 0;
+}
+
+.msg-content > :first-child,
+.msg-content :is(li, blockquote) > :first-child {
+  margin-top: 0;
+}
+
+.msg-content[data-typing] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+.msg-content[data-typing] > :is(ul, ol):last-child > li:last-child::after {
+  display: inline-block;
+  width: 2px;
+  height: 0.95em;
+  margin-inline-start: 2px;
+  vertical-align: -0.1em;
+  background: var(--foreground);
+  content: "";
+}
+
+.msg-content p {
+  text-wrap: pretty;
+}
+
+.msg-content > :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+  margin-top: --spacing(5);
+}
+
+.msg-content :is(h1, h2, h3, h4, h5, h6) {
+  color: var(--foreground);
+  text-wrap: balance;
+}
+
+.msg-content :is(h1, h2) {
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
+}
+
+.msg-content :is(h3, h4, h5, h6) {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.msg-content :is(h1, h2, h3, h4, h5, h6) + * {
+  margin-top: --spacing(1.5);
+}
+
+.msg-content strong {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.msg-content ul {
+  padding-inline-start: --spacing(5);
+  list-style: disc;
+}
+
+.msg-content ol {
+  padding-inline-start: --spacing(6);
+  list-style: decimal;
+  font-variant-numeric: tabular-nums;
+}
+
+.msg-content li::marker {
+  color: var(--muted-foreground);
+}
+
+.msg-content li + li,
+.msg-content li > :is(ul, ol) {
+  margin-top: --spacing(1);
+}
+
+.msg-content .contains-task-list {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.msg-content .task-list-item {
+  position: relative;
+  padding-inline-start: --spacing(6);
+}
+
+.msg-content .task-box {
+  position: absolute;
+  inset-inline-start: 0;
+  top: --spacing(0.5);
+  display: grid;
+  width: --spacing(4);
+  height: --spacing(4);
+  place-items: center;
+  border: 1px solid var(--muted-foreground);
+  border-radius: var(--radius-sm);
+}
+
+.msg-content .task-box[data-done] {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.msg-content .task-box svg {
+  width: --spacing(3);
+  height: --spacing(3);
+}
+
+.msg-content blockquote {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: --spacing(3);
+  color: var(--muted-foreground);
+}
+
+.msg-content hr {
+  margin-block: --spacing(5) 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.msg-content a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--muted-foreground);
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: text-decoration-color var(--transition-duration-fast)
+    var(--ease-power3-out);
+}
+
+.msg-content .code-chrome {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+}
+
+.msg-content .code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: --spacing(2);
+  padding: --spacing(1) --spacing(1) --spacing(1) --spacing(3);
+  border-bottom: 1px solid var(--border);
+}
+
+.msg-content .code-language {
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.msg-content .code-chrome pre {
+  margin: 0;
+  max-height: 32rem;
+  padding: --spacing(3);
+  overflow: auto;
+  color: var(--foreground);
+  line-height: 1.6;
+}
+
+.msg-content .code-chrome pre:focus-visible {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.msg-content code {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  letter-spacing: 0;
+}
+
+.msg-content pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  white-space: pre;
+}
+
+.msg-content :not(pre) > code {
+  padding: --spacing(0.5) --spacing(1);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+}
+
+.msg-content :is(h1, h2, h3) code {
+  font-size: inherit;
+}
+
+.msg-content .citation-link {
+  display: inline-block;
+  margin: 0 --spacing(0.5);
+  padding: 0 --spacing(1);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  vertical-align: super;
+  transition:
+    background-color var(--transition-duration-fast) var(--ease-power3-out),
+    color var(--transition-duration-fast) var(--ease-power3-out);
+}
+
+.msg-content .table-wrapper {
+  position: relative;
+  margin-top: --spacing(3);
+}
+
+.msg-content .table-copy {
+  position: absolute;
+  top: --spacing(0.5);
+  right: 0;
+  z-index: 1;
+  border-radius: var(--radius-md);
+  background: var(--popover);
+  opacity: 0;
+  transition: opacity var(--transition-duration-fast) var(--ease-power3-out);
+}
+
+.msg-content .table-copy:focus-within {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .msg-content a:hover {
+    text-decoration-color: var(--foreground);
+  }
+
+  .msg-content .citation-link:hover {
+    background: var(--accent);
+    color: var(--foreground);
+  }
+
+  .msg-content .table-wrapper:hover .table-copy {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .msg-content .table-copy {
+    opacity: 1;
+  }
+}
+
+.msg-content .table-scroll {
+  overflow-x: auto;
+}
+
+.msg-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.msg-content :is(th, td) {
+  padding: --spacing(2) --spacing(3);
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.msg-content :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.msg-content :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.msg-content th {
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+
+.msg-content tr:last-child td {
+  border-bottom: none;
+}

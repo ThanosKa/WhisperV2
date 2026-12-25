@@ -1,0 +1,2462 @@
+{
+  "main-before-session": {
+    "bright": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProListenShow / Hid",
+          "box": [
+            2,
+            2,
+            495.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          495.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Listen",
+          "box": [
+            141.81,
+            12.5,
+            84,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            233.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            375.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            466.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nListen\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-before-session-bright.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProListenShow / Hid",
+          "box": [
+            2,
+            2,
+            495.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          495.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Listen",
+          "box": [
+            141.81,
+            12.5,
+            84,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            233.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            375.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            466.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nListen\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-before-session-dark.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    }
+  },
+  "main-toggling": {
+    "bright": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProListenShow / Hid",
+          "box": [
+            2,
+            2,
+            495.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          495.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Listen",
+          "box": [
+            141.81,
+            12.5,
+            84,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            233.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            375.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            466.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nListen\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-toggling-bright.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProListenShow / Hid",
+          "box": [
+            2,
+            2,
+            495.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          495.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Listen",
+          "box": [
+            141.81,
+            12.5,
+            84,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            233.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            375.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            466.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nListen\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-toggling-dark.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    }
+  },
+  "main-in-session": {
+    "bright": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProShow / Hide⌘Ask⌘",
+          "box": [
+            2,
+            2,
+            493.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            508.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          493.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Stop",
+          "box": [
+            141.81,
+            12.5,
+            54,
+            24
+          ]
+        },
+        {
+          "name": "Hide listen window",
+          "box": [
+            199.81,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            231.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            373.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            464.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            508.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-in-session-bright.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProShow / Hide⌘Ask⌘",
+          "box": [
+            2,
+            2,
+            493.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            508.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          493.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Stop",
+          "box": [
+            141.81,
+            12.5,
+            54,
+            24
+          ]
+        },
+        {
+          "name": "Hide listen window",
+          "box": [
+            199.81,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            231.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            373.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            464.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            508.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-in-session-dark.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    }
+  },
+  "main-paused": {
+    "bright": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProDoneShow / Hide⌘",
+          "box": [
+            2,
+            2,
+            553.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            568.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          553.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Resume",
+          "box": [
+            141.81,
+            12.5,
+            34,
+            24
+          ]
+        },
+        {
+          "name": "Show listen window",
+          "box": [
+            179.81,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Done",
+          "box": [
+            207.81,
+            12.5,
+            76,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            291.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            433.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            524.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            568.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nDone\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-paused-bright.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProDoneShow / Hide⌘",
+          "box": [
+            2,
+            2,
+            553.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            568.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          553.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Resume",
+          "box": [
+            141.81,
+            12.5,
+            34,
+            24
+          ]
+        },
+        {
+          "name": "Show listen window",
+          "box": [
+            179.81,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Done",
+          "box": [
+            207.81,
+            12.5,
+            76,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            291.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            433.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            524.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            568.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nDone\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-paused-dark.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    }
+  },
+  "main-after-session": {
+    "bright": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProDoneShow / Hide⌘",
+          "box": [
+            2,
+            2,
+            495.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          495.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Done",
+          "box": [
+            141.81,
+            12.5,
+            84,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            233.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            375.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            466.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nDone\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-after-session-bright.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 600,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Upgrade to ProDoneShow / Hide⌘",
+          "box": [
+            2,
+            2,
+            495.97,
+            45
+          ]
+        },
+        {
+          "region": "drag",
+          "tag": "button",
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          495.97,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Upgrade to Pro",
+          "box": [
+            13,
+            12.5,
+            120.81,
+            24
+          ]
+        },
+        {
+          "name": "Done",
+          "box": [
+            141.81,
+            12.5,
+            84,
+            24
+          ]
+        },
+        {
+          "name": "Show / Hide⌘",
+          "box": [
+            233.81,
+            12.5,
+            137.89,
+            24
+          ]
+        },
+        {
+          "name": "Ask⌘↵",
+          "box": [
+            375.7,
+            12.5,
+            87.27,
+            24
+          ]
+        },
+        {
+          "name": "Settings",
+          "box": [
+            466.97,
+            12.5,
+            24,
+            24
+          ]
+        },
+        {
+          "name": "Move the header",
+          "box": [
+            510.97,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Upgrade to Pro\nDone\nShow / Hide\n⌘\nAsk\n⌘\n↵",
+      "file": "main-after-session-dark.png",
+      "viewport": {
+        "width": 600,
+        "height": 50
+      },
+      "errors": []
+    }
+  },
+  "signin-idle": {
+    "bright": {
+      "requestedSize": {
+        "width": 260,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Open browser to login",
+          "box": [
+            2,
+            2,
+            175.03,
+            45
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          175.03,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Open browser to login",
+          "box": [
+            13,
+            12.5,
+            153.03,
+            24
+          ]
+        }
+      ],
+      "text": "Open browser to login",
+      "file": "signin-idle-bright.png",
+      "viewport": {
+        "width": 260,
+        "height": 50
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 260,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Open browser to login",
+          "box": [
+            2,
+            2,
+            175.03,
+            45
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          175.03,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Open browser to login",
+          "box": [
+            13,
+            12.5,
+            153.03,
+            24
+          ]
+        }
+      ],
+      "text": "Open browser to login",
+      "file": "signin-idle-dark.png",
+      "viewport": {
+        "width": 260,
+        "height": 50
+      },
+      "errors": []
+    }
+  },
+  "signin-waiting": {
+    "bright": {
+      "requestedSize": {
+        "width": 260,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Open browser to login",
+          "box": [
+            2,
+            2,
+            207.03,
+            45
+          ]
+        },
+        {
+          "region": "no-drag",
+          "tag": "button",
+          "name": "Reset login",
+          "box": [
+            222.03,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          207.03,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Open browser to login",
+          "box": [
+            13,
+            12.5,
+            185.03,
+            24
+          ]
+        },
+        {
+          "name": "Reset login",
+          "box": [
+            222.03,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Open browser to login",
+      "file": "signin-waiting-bright.png",
+      "viewport": {
+        "width": 260,
+        "height": 50
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 260,
+        "height": 50
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Open browser to login",
+          "box": [
+            2,
+            2,
+            207.03,
+            45
+          ]
+        },
+        {
+          "region": "no-drag",
+          "tag": "button",
+          "name": "Reset login",
+          "box": [
+            222.03,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          2,
+          2,
+          207.03,
+          45
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Open browser to login",
+          "box": [
+            13,
+            12.5,
+            185.03,
+            24
+          ]
+        },
+        {
+          "name": "Reset login",
+          "box": [
+            222.03,
+            12.5,
+            24,
+            24
+          ]
+        }
+      ],
+      "text": "Open browser to login",
+      "file": "signin-waiting-dark.png",
+      "viewport": {
+        "width": 260,
+        "height": 50
+      },
+      "errors": []
+    }
+  },
+  "setup-not-asked": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Request...",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nRequest...\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-not-asked-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Request...",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nRequest...\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-not-asked-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  },
+  "setup-requesting": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Request...",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nRequest...\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-requesting-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Request...",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nRequest...\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-requesting-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  },
+  "setup-one-granted": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Granted",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nGranted\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-one-granted-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Granted",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nGranted\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-one-granted-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  },
+  "setup-denied": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            505.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nAccess denied. macOS asks only once: turn it on in System Settings.\nOpen\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-denied-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            505.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nAccess denied. macOS asks only once: turn it on in System Settings.\nOpen\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-denied-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  },
+  "setup-ready": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Ready to GoAll permissions hav",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Granted",
+          "box": [
+            618,
+            391.39,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Granted",
+          "box": [
+            618,
+            481.39,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Ready to Go\n\nAll permissions have been granted successfully.\n\nMicrophone\nAccess granted\nGranted\nScreen Recording\nAccess granted\nGranted\nNext",
+      "file": "setup-ready-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Ready to GoAll permissions hav",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Granted",
+          "box": [
+            618,
+            391.39,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Granted",
+          "box": [
+            618,
+            481.39,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Ready to Go\n\nAll permissions have been granted successfully.\n\nMicrophone\nAccess granted\nGranted\nScreen Recording\nAccess granted\nGranted\nNext",
+      "file": "setup-ready-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  },
+  "setup-commands": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Commands We LoveWhisper works ",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Back",
+          "box": [
+            41,
+            673,
+            96,
+            36
+          ]
+        },
+        {
+          "name": "Continue",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Commands We Love\n\nWhisper works with these easy to remember commands.\n\nShow / Hide\nToggle Whisper visibility\n⌘\n\\\nAsk Anything\nOpen the AI assistant\n⌘\n↵\nMove\nReposition Whisper window\n⌘\n←\n→\nBack\nContinue",
+      "file": "setup-commands-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Commands We LoveWhisper works ",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Back",
+          "box": [
+            41,
+            673,
+            96,
+            36
+          ]
+        },
+        {
+          "name": "Continue",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Commands We Love\n\nWhisper works with these easy to remember commands.\n\nShow / Hide\nToggle Whisper visibility\n⌘\n\\\nAsk Anything\nOpen the AI assistant\n⌘\n↵\nMove\nReposition Whisper window\n⌘\n←\n→\nBack\nContinue",
+      "file": "setup-commands-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  },
+  "setup-commands-signed-out": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Commands We LoveWhisper works ",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Back",
+          "box": [
+            41,
+            673,
+            96,
+            36
+          ]
+        },
+        {
+          "name": "Login",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Commands We Love\n\nWhisper works with these easy to remember commands.\n\nShow / Hide\nToggle Whisper visibility\n⌘\n\\\nAsk Anything\nOpen the AI assistant\n⌘\n↵\nMove\nReposition Whisper window\n⌘\n←\n→\nBack\nLogin",
+      "file": "setup-commands-signed-out-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "Commands We LoveWhisper works ",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Back",
+          "box": [
+            41,
+            673,
+            96,
+            36
+          ]
+        },
+        {
+          "name": "Login",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Commands We Love\n\nWhisper works with these easy to remember commands.\n\nShow / Hide\nToggle Whisper visibility\n⌘\n\\\nAsk Anything\nOpen the AI assistant\n⌘\n↵\nMove\nReposition Whisper window\n⌘\n←\n→\nBack\nLogin",
+      "file": "setup-commands-signed-out-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  },
+  "setup-close-hover": {
+    "bright": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Request...",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nRequest...\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-close-hover-bright.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    },
+    "dark": {
+      "requestedSize": {
+        "width": 950,
+        "height": 750
+      },
+      "regions": [
+        {
+          "region": "no-drag",
+          "tag": "div",
+          "name": "PermissionsGive Whisper access",
+          "box": [
+            0,
+            0,
+            950,
+            750
+          ]
+        }
+      ],
+      "shell": {
+        "glass": "shell",
+        "box": [
+          0,
+          0,
+          950,
+          750
+        ]
+      },
+      "buttons": [
+        {
+          "name": "Close application",
+          "box": [
+            887,
+            33,
+            30,
+            30
+          ]
+        },
+        {
+          "name": "Request...",
+          "box": [
+            618,
+            405.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Open",
+          "box": [
+            618,
+            495.8,
+            96,
+            30
+          ]
+        },
+        {
+          "name": "Next",
+          "box": [
+            813,
+            673,
+            96,
+            36
+          ]
+        }
+      ],
+      "text": "Permissions\n\nGive Whisper access to see and hear your screen for the best experience.\n\nMicrophone\nLet Whisper hear audio for transcription.\nRequest...\nScreen Recording\nLet Whisper see your screen content.\nOpen\nNext",
+      "file": "setup-close-hover-dark.jpg",
+      "viewport": {
+        "width": 950,
+        "height": 750
+      },
+      "errors": []
+    }
+  }
+}

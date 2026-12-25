@@ -1,0 +1,30 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@/tests/*": ["./tests/*"],
+      "@/scripts/*": ["./scripts/*"],
+      "@/*": ["./src/*"],
+      // For the shadcn CLI, which reads components.json's aliases through this file.
+      "@renderer/*": ["./src/renderer/*"]
+    }
+  },
+  "include": [
+    "vitest.config.mts",
+    "whisper_web/vitest.config.mts",
+    "src/**/*.ts",
+    "tests/unit/**/*.ts",
+    "tests/integration/**/*.ts",
+    "tests/setup/**/*.ts",
+    "tests/support/**/*.ts",
+    "tests/mocks/**/*.ts"
+  ],
+  // The React renderer has its own tsconfig (DOM, JSX): src/renderer/tsconfig.json.
+  // The audio capture and markdown tests have their own: tests/unit/renderer/{audio,markdown}/tsconfig.json.
+  "exclude": [
+    "src/renderer",
+    "tests/unit/renderer/audio",
+    "tests/unit/renderer/markdown"
+  ]
+}

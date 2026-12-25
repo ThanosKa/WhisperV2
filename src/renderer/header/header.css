@@ -1,0 +1,95 @@
+@import "../styles/tailwind.css";
+@import "tailwindcss/preflight.css" layer(base);
+
+/* The page: transparent, no scroll, in the system font (the tooltip portals here). */
+html,
+body {
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font-sans);
+}
+
+/* The Listen button's 1px gradient ring: a padded gradient with its content box masked out */
+@utility listen-ring {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: --spacing(0.25);
+    background: linear-gradient(
+      169deg,
+      var(--white-a15) 0%,
+      var(--border) 50%,
+      var(--white-a15) 100%
+    );
+    -webkit-mask:
+      linear-gradient(var(--foreground) 0 0) content-box,
+      linear-gradient(var(--foreground) 0 0);
+    -webkit-mask-composite: destination-out;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+}
+
+/* The header's own motion: `animate-audio-wave`, `animate-listen-ripple`, ... */
+@theme {
+  /* Main header: the Listen button's sound bars in a session, and its ripple while a change is pending */
+  --animate-audio-wave: audio-wave var(--animation-duration-wave)
+    var(--ease-css-in-out) infinite;
+  --animate-listen-ripple: listen-ripple var(--animation-duration-ripple)
+    infinite var(--ease-css-out) backwards;
+  /* Onboarding: each part of a step rises in, one after the other */
+  --animate-step-enter: step-enter var(--transition-duration-base)
+    var(--ease-power3-out) both;
+  /* Sign-in: the three dots while the browser sign-in is pending */
+  --animate-login-pulse: login-pulse var(--animation-duration-bounce) infinite
+    var(--ease-css-in-out) both;
+
+  @keyframes step-enter {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  @keyframes audio-wave {
+    0% {
+      transform: scaleY(0.4);
+    }
+    25% {
+      transform: scaleY(1);
+    }
+    50% {
+      transform: scaleY(0.6);
+    }
+    75% {
+      transform: scaleY(0.8);
+    }
+    100% {
+      transform: scaleY(0.4);
+    }
+  }
+
+  @keyframes listen-ripple {
+    0% {
+      transform: scale(0.11);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+
+  @keyframes login-pulse {
+    0%,
+    80%,
+    100% {
+      opacity: 0.2;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+}

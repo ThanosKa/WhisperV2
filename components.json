@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/renderer/styles/tailwind.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@renderer/shared/components",
+    "ui": "@renderer/shared/ui",
+    "hooks": "@renderer/shared/hooks",
+    "lib": "@renderer/shared/lib",
+    "utils": "@renderer/shared/lib/utils"
+  },
+  "registries": {
+    "@kosmos": "http://localhost:3000/r/{name}.json"
+  }
+}

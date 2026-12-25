@@ -30,7 +30,7 @@ The feed's minimum must stay `22.0.0`. Without it an older Mac is offered an upd
 
 - `.github/workflows/build.yml` ("Build and Release") never runs on pull requests. On a **push to `main`**, a first job compares `version` in `package.json` with the previous commit. Only when it changed does it build and publish a release, on `macos-latest`, `windows-latest` and `ubuntu-latest` in parallel. macOS runs `pnpm run release:mac`; Windows and Linux run `pnpm run build:all && pnpm exec electron-builder --<os> --publish always`.
 - Secrets: `RELEASE_TOKEN` (as `GH_TOKEN`), `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`, `ERROR_REPORTS_DSN` (see Error reports). They are repository secrets of `ThanosKa/WhisperV2`, where the workflow runs, not of `ThanosKa/whisper-desktop`, which only receives the releases.
-- `.github/workflows/ci.yml` ("CI", `ubuntu-latest`) runs on pull requests only. Into `dev`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`. Into `main`: `pnpm check`, `pnpm test:integration`, `pnpm build`. It never runs on a push and never runs the Electron suite.
+- `.github/workflows/ci.yml` ("CI", `ubuntu-latest`) runs on pull requests only. Into `dev`: `pnpm lint`, `pnpm format:check`, `pnpm typecheck`. Into `main`: `pnpm check`, `pnpm test:integration`, `pnpm run package` (the packed app; the Linux installers are built only by `build.yml`, on a release). It never runs on a push and never runs the Electron suite.
 - Node comes from `.nvmrc`; pnpm from `packageManager` in `package.json`.
 
 ## Error reports

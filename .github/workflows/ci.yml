@@ -1,5 +1,6 @@
 name: CI
 
+# No pnpm cache: a new PR starts without one, so every run paid to save it and none got it back.
 on:
   pull_request:
     branches: ["dev", "main"]
@@ -26,19 +27,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          package-manager-cache: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm lint
-
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Typecheck
-        run: pnpm typecheck
+      - name: Lint, format and types, at the same time
+        run: pnpm run --no-bail "/^(lint|format:check|typecheck)$/"
 
   full:
     name: Check, integration tests and build
@@ -57,7 +52,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          package-manager-cache: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -66,11 +61,12 @@ jobs:
       - name: Download Electron
         run: node -e "require('electron')"
 
-      - name: Check (lint, format, typecheck, tests)
-        run: pnpm check
+      - name: Everything in pnpm check, at the same time
+        run: pnpm run --no-bail "/^(lint|format:check|typecheck|test)$/"
 
       - name: Integration tests
         run: pnpm test:integration
 
-      - name: Build
-        run: pnpm build
+      # Packs the app as a release does, without the Linux installers: nobody downloads them from CI.
+      - name: Build and pack
+        run: pnpm run package

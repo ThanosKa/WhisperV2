@@ -11,7 +11,7 @@ The dashboard is a Next.js 16 / React 19 site (package `whisper-web`) that the d
 
 ## The API is typed from main
 
-- `lib/api/client.ts` builds a Hono RPC client, `hc<AppType>("/")`, with `AppType` imported from `src/main/dashboard/dashboard-app`. A route change in main changes the types here, and `pnpm typecheck` at the root catches it (the `typecheck:web` step).
+- `lib/api/client.ts` builds a Hono RPC client, `hc<AppType>("/")`, with `AppType` imported from `src/main/dashboard/dashboard-app`. A route change in main changes the types here, and `pnpm typecheck` at the root catches it (the `types:web` step).
 - Response types come from `InferResponseType` on that client (`lib/api/types.ts`), never hand-written.
 - Share code with main only through `@desktop/*` (alias for `../src/*`). Today that is `AppType` and `shared/session-id`. Test files under `__tests__/` may also import `createDashboardApp` and `@desktop-tests/support/memory-dashboard-data` (alias for `../tests/*`). Import nothing else from `src/main` or `src/renderer`.
 

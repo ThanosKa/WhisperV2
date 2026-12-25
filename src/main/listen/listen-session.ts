@@ -47,6 +47,8 @@ export type ListenEffect =
   | { kind: "restore"; stranded: StrandedSession }
   | { kind: "askLease" }
   | { kind: "closeLease" }
+  | { kind: "pauseLease" }
+  | { kind: "resumeLease" }
   | { kind: "capture"; status: "start" | "stop" }
   | { kind: "stopSystemAudio" }
   | { kind: "finalize"; sessionId: SessionId; endsAt: "now" | "lastLine" }
@@ -119,6 +121,7 @@ function actListening({
         effects: [
           { kind: "capture", status: "stop" },
           { kind: "stopSystemAudio" },
+          { kind: "pauseLease" },
           paused,
         ],
       };
@@ -144,6 +147,7 @@ function actPaused({
       return {
         session: { kind: "listening", sessionId: session.sessionId },
         effects: [
+          { kind: "resumeLease" },
           { kind: "capture", status: "start" },
           inSession({ resumed: true }),
         ],

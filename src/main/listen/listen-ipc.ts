@@ -15,7 +15,7 @@ export function registerListenIpc({
     | "sendAudio"
     | "startSystemAudio"
     | "stopSystemAudio"
-    | "isListening"
+    | "isSessionActive"
     | "act"
     | "handleRecoveryAction"
     | "getStrandedSessionInfo"
@@ -29,7 +29,7 @@ export function registerListenIpc({
       listenService.sendAudio({ stream: "them", ...content }),
     "audio:start-macos-system-audio": () => listenService.startSystemAudio(),
     "audio:stop-macos-system-audio": () => listenService.stopSystemAudio(),
-    "audio:is-session-active": () => listenService.isListening(),
+    "audio:is-session-active": () => listenService.isSessionActive(),
     "listen:change-session": async ({ action }) => {
       log.info({ action }, "listen:change-session from main header");
       try {

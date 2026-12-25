@@ -449,6 +449,12 @@ export function createListenService({
         return leaseFor({ start: session, attempt: 1 });
       case "closeLease":
         return closeStreams();
+      case "pauseLease":
+        streams.pause();
+        return null;
+      case "resumeLease":
+        streams.resume();
+        return null;
       case "capture":
         windows.send({
           window: "listen",
@@ -682,6 +688,10 @@ export function createListenService({
 
     isListening(): boolean {
       return streams.isListening();
+    },
+
+    isSessionActive(): boolean {
+      return streams.isActive();
     },
 
     async stopAudioCapture(): Promise<void> {

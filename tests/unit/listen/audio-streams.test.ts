@@ -401,26 +401,45 @@ describe("stop and restart", () => {
 });
 
 describe("a stream that ends on its own", () => {
-  test("Soniox refusing a stream mid-call ends listening and the lease, with no quota report", async () => {
-    await build().start();
-    await sleep(20);
-
-    const them = soniox.latestOf("them");
-    them.send({
-      error_code: 401,
-      error_type: "unauthenticated",
-      error_message: "Invalid key",
+  const refuse = (connection: SonioxConnection) => {
+    connection.send({
+      error_code: 503,
+      error_type: "service_unavailable",
+      error_message: "Cannot continue request. Please restart the request.",
     });
-    them.close({ code: 1000, reason: "refused" });
+    connection.close({ code: 1000, reason: "refused" });
+  };
 
-    await vi.waitFor(() => expect(streams.isListening()).toBe(false));
+  test("when Soniox refuses a stream mid-call, both streams come back on a new lease and the old one is ended", async () => {
+    await build({ timing: oneSecondLease }).start();
+    await sleep(100);
+
+    refuse(soniox.latestOf("them"));
+
+    await vi.waitFor(() => expect(soniox.connections).toHaveLength(4));
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
     await vi.waitFor(() =>
       expect(leaseEnds()).toEqual([`POST /api/stt/lease/${leaseIdOf(1)}/end`]),
     );
     expect(quotaReports).toEqual([]);
-    expect(() => streams.sendAudio({ stream: "me", data: "AAAA" })).toThrow(
-      "User STT session not active",
+    streams.sendAudio({ stream: "me", data: "AAAA" });
+    await vi.waitFor(() =>
+      expect(audioOf(soniox.latestOf("me"))).toEqual(["AAAA"]),
     );
+  });
+
+  test("when Soniox refuses a stream as soon as it opens, the next lease waits for reconnectRetryMs", async () => {
+    await build({
+      timing: { ...oneSecondLease, reconnectRetryMs: 400 },
+    }).start();
+
+    refuse(soniox.latestOf("me"));
+
+    await vi.waitFor(() => expect(streams.isListening()).toBe(false));
+    expect(streams.isActive()).toBe(true);
+    await sleep(200);
+    expect(leaseRequests()).toHaveLength(1);
+    await vi.waitFor(() => expect(leaseRequests()).toHaveLength(2));
   });
 
   test("a lease that runs out with no next lease ready restarts both streams on a new one", async () => {
@@ -543,6 +562,54 @@ describe("lease switch", () => {
   });
 });
 
+describe("pause", () => {
+  test("a paused session lets its lease run out and takes no other until it resumes", async () => {
+    await build({ leaseSeconds: 1, timing: oneSecondLease }).start();
+    streams.pause();
+
+    await sleep(300);
+    soniox.expireLease({ stream: "me" });
+    await vi.waitFor(() => expect(streams.isActive()).toBe(false));
+    expect(leaseRequests()).toHaveLength(1);
+
+    streams.resume();
+    expect(streams.isActive()).toBe(true);
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
+    expect(leaseRequests()).toHaveLength(2);
+    streams.sendAudio({ stream: "me", data: "AAAA" });
+    await vi.waitFor(() =>
+      expect(audioOf(soniox.latestOf("me"))).toEqual(["AAAA"]),
+    );
+  });
+
+  test("a session resumed near the end of its lease still moves to the next one", async () => {
+    await build({ leaseSeconds: 1, timing: oneSecondLease }).start();
+    streams.pause();
+    await sleep(300);
+    expect(leaseRequests()).toHaveLength(1);
+
+    streams.resume();
+
+    await vi.waitFor(() =>
+      expect(leaseEnds()).toEqual([`POST /api/stt/lease/${leaseIdOf(1)}/end`]),
+    );
+    expect(streams.isListening()).toBe(true);
+  });
+
+  test("a resume refused for Credits reports the reason", async () => {
+    await build({ leaseSeconds: 1, timing: oneSecondLease }).start();
+    streams.pause();
+    soniox.expireLease({ stream: "me" });
+    await vi.waitFor(() => expect(streams.isActive()).toBe(false));
+    whisperApp.refuseLeasesWith(outOfCreditsRefusal);
+
+    streams.resume();
+
+    await vi.waitFor(() => expect(quotaReports).toEqual(["out_of_credits"]));
+    expect(streams.isActive()).toBe(false);
+  });
+});
+
 describe("reconnect", () => {
   test("after a drop, a stream reconnects and resends the audio Soniox did not get", async () => {
     await build({ timing: oneSecondLease }).start();
@@ -595,6 +662,38 @@ describe("reconnect", () => {
         "The budget for next year is",
         "two million euros.",
       ]),
+    );
+  });
+
+  test("a word half heard when the connection drops is saved once, as Soniox finishes it", async () => {
+    await build({
+      timing: {
+        ...productionSttTiming,
+        utteranceFlushAfterMs: 300,
+        reconnectRetryMs: 200,
+      },
+    }).start();
+    soniox.offerReconnect({ stream: "them" });
+    const dropped = soniox.latestOf("them");
+    said({ connection: dropped, text: "Our offer is one hun" });
+    await vi.waitFor(() => expect(partials()).toHaveLength(1));
+
+    soniox.refuseConnections();
+    dropped.terminate();
+    await sleep(700);
+    soniox.acceptConnections();
+    await vi.waitFor(() => expect(soniox.latestOf("them")).not.toBe(dropped), {
+      timeout: 3_000,
+    });
+    soniox.latestOf("them").send({
+      tokens: [
+        { text: "Our offer is one hundred euros.", is_final: true },
+        { text: "<end>", is_final: true },
+      ],
+    });
+
+    await vi.waitFor(() =>
+      expect(finalTexts()).toEqual(["Our offer is one hundred euros."]),
     );
   });
 

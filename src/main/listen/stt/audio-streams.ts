@@ -81,6 +81,7 @@ const reached = ({ stage, target }: { stage: Stage; target: Stage }) =>
 
 type Live = {
   open: OpenLease;
+  since: number;
   successor: Successor;
   stage: Stage;
   timers: NodeJS.Timeout[];
@@ -121,6 +122,7 @@ export function createAudioStreams({
   let live: Live | null = null;
   let run = 0;
   let renewingRun: number | null = null;
+  let paused = false;
   let leaseEnds: Promise<void> = Promise.resolve();
 
   const liveLeaseId = (): LeaseId | null => live?.open.lease.leaseId ?? null;
@@ -128,6 +130,19 @@ export function createAudioStreams({
   function clearSilence(lane: Lane): void {
     if (lane.silence) clearTimeout(lane.silence);
     lane.silence = null;
+  }
+
+  const isReconnecting = (stream: AudioStream): boolean =>
+    live !== null && !live.open.sockets[stream].isOpen();
+
+  function awaitSilence(stream: AudioStream): void {
+    const lane = lanes[stream];
+    const cutAtStart = isReconnecting(stream);
+    lane.silence = setTimeout(() => {
+      lane.silence = null;
+      if (cutAtStart || isReconnecting(stream)) awaitSilence(stream);
+      else feed({ stream, input: { kind: "silence" } });
+    }, timing.utteranceFlushAfterMs);
   }
 
   function feed({
@@ -145,12 +160,7 @@ export function createAudioStreams({
     });
     lane.utterance = step.utterance;
     if (step.silenceTimer !== "keep") clearSilence(lane);
-    if (step.silenceTimer === "restart") {
-      lane.silence = setTimeout(() => {
-        lane.silence = null;
-        feed({ stream, input: { kind: "silence" } });
-      }, timing.utteranceFlushAfterMs);
-    }
+    if (step.silenceTimer === "restart") awaitSilence(stream);
     for (const output of step.outputs) {
       if (output.kind === "final" && output.cause === "split") {
         log.info(
@@ -364,6 +374,7 @@ export function createAudioStreams({
   function goLive(open: OpenLease): void {
     const next: Live = {
       open,
+      since: Date.now(),
       successor: { kind: "notRequested" },
       stage: "early",
       timers: [],
@@ -470,6 +481,7 @@ export function createAudioStreams({
   }
 
   async function requestSuccessor(of: Live): Promise<void> {
+    if (paused) return;
     if (live !== of || of.successor.kind !== "notRequested") return;
     of.successor = { kind: "requesting" };
     const answer = await requestLease();
@@ -546,13 +558,6 @@ export function createAudioStreams({
       ...handovers,
     ]);
 
-  function disconnect({ of, why }: { of: Live; why: string }): void {
-    if (live !== of) return;
-    retire({ of, why });
-    closeLease({ open: of.open, why });
-    log.warn({ leaseId: of.open.lease.leaseId, why }, "STT disconnected");
-  }
-
   async function stopForQuota({
     of,
     reason,
@@ -575,15 +580,17 @@ export function createAudioStreams({
     of,
     why,
     endOld,
+    waitFirst = false,
   }: {
     of: Live;
     why: string;
     endOld: boolean;
+    waitFirst?: boolean;
   }): Promise<void> {
     const mine = run;
     log.warn(
       { leaseId: of.open.lease.leaseId, successor: of.successor.kind, why },
-      "Restarting both audio streams on a new lease",
+      "Both audio streams ended; coming back on a new lease unless paused",
     );
     retire({ of, why });
     renewingRun = mine;
@@ -592,12 +599,18 @@ export function createAudioStreams({
       endLease({ lease: of.open.lease, seconds: secondsUsed(of.open), why });
     }
     feedBoth({ kind: "flush" });
-    if (mine !== run) return;
+    if (waitFirst) await retryDelay();
+    await takeNewLease(mine);
+  }
 
-    while ((await tryRenewal(mine)) === "tryAgain") {
-      await new Promise((resolve) =>
-        setTimeout(resolve, timing.reconnectRetryMs),
-      );
+  const retryDelay = (): Promise<void> =>
+    new Promise((resolve) => setTimeout(resolve, timing.reconnectRetryMs));
+
+  async function takeNewLease(mine: number): Promise<void> {
+    if (mine !== run) return;
+    renewingRun = mine;
+    while (!paused && (await tryRenewal(mine)) === "tryAgain") {
+      await retryDelay();
       if (mine !== run) return;
     }
     if (renewingRun === mine) renewingRun = null;
@@ -674,6 +687,9 @@ export function createAudioStreams({
     }
   }
 
+  const endedAtOnce = (of: Live): boolean =>
+    Date.now() - of.since < timing.reconnectRetryMs;
+
   function socketEnded({
     leaseId,
     stream,
@@ -701,12 +717,19 @@ export function createAudioStreams({
         leaseRanOut(of);
         return;
       case "finished":
-        disconnect({ of, why: `${stream} finished unexpectedly` });
+        void renew({
+          of,
+          why: `${stream} finished unexpectedly`,
+          endOld: true,
+          waitFirst: endedAtOnce(of),
+        });
         return;
       case "refused":
-        disconnect({
+        void renew({
           of,
           why: `${stream} refused: ${ending.errorCode} ${ending.errorType ?? ""}`,
+          endOld: true,
+          waitFirst: endedAtOnce(of),
         });
         return;
       case "dropped":
@@ -746,14 +769,29 @@ export function createAudioStreams({
     data: string;
   }): void {
     if (!live) {
-      if (renewingRun === run) return;
+      if (paused || isRenewing()) return;
       throw new Error(notListening[stream]);
     }
     if (!data) throw new Error("Invalid audio payload");
     live.open.sockets[stream].sendAudio(Buffer.from(data, "base64"));
   }
 
+  const isRenewing = (): boolean => renewingRun === run;
+
   const isListening = (): boolean => live !== null;
+
+  const isActive = (): boolean => isListening() || isRenewing();
+
+  function resume(): void {
+    paused = false;
+    if (!live) {
+      if (!isRenewing()) void takeNewLease(run);
+      return;
+    }
+    if (Date.now() >= live.open.endsAt - timing.nextLeaseBeforeEndMs) {
+      void requestSuccessor(live);
+    }
+  }
 
   const stopSystemAudio = (): void => systemAudio.stop();
 
@@ -761,6 +799,7 @@ export function createAudioStreams({
     async start(): Promise<StartResult> {
       run += 1;
       const mine = run;
+      paused = false;
       if (live || handovers.size > 0) {
         await stopLive();
       }
@@ -783,8 +822,16 @@ export function createAudioStreams({
 
     isListening,
 
+    isActive,
+
+    pause(): void {
+      paused = true;
+    },
+
+    resume,
+
     startSystemAudio(): Promise<boolean> {
-      if (!isListening()) return Promise.resolve(false);
+      if (!isActive()) return Promise.resolve(false);
       return systemAudio.start({
         onAudio: (data) => {
           events.onSystemAudio(data);
@@ -805,6 +852,7 @@ export function createAudioStreams({
 
     async stop(): Promise<void> {
       run += 1;
+      paused = false;
       stopSystemAudio();
       await stopLive();
       feedBoth({ kind: "flush" });

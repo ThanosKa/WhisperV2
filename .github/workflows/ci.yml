@@ -35,11 +35,25 @@ jobs:
       - name: Lint, format and types, at the same time
         run: pnpm run --no-bail "/^(lint|format:check|typecheck)$/"
 
+  # The full check, split over machines that run at the same time (free for a public repository).
   full:
-    name: Check, integration tests and build
+    name: ${{ matrix.name }}
     if: github.base_ref == 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint, format, types and integration tests
+            electron: true
+            run: pnpm run --no-bail "/^(lint|format:check|typecheck|test:integration)$/"
+          - name: Unit tests
+            electron: true
+            run: pnpm test
+          # Packs the app as a release does, without the Linux installers: nobody downloads them from CI.
+          - name: Build and pack
+            run: pnpm run package
 
     steps:
       - name: Checkout code
@@ -59,14 +73,8 @@ jobs:
 
       # Fetch the Electron binary once, so parallel test workers do not race to download it.
       - name: Download Electron
+        if: matrix.electron
         run: node -e "require('electron')"
 
-      - name: Everything in pnpm check, at the same time
-        run: pnpm run --no-bail "/^(lint|format:check|typecheck|test)$/"
-
-      - name: Integration tests
-        run: pnpm test:integration
-
-      # Packs the app as a release does, without the Linux installers: nobody downloads them from CI.
-      - name: Build and pack
-        run: pnpm run package
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}

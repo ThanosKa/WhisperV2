@@ -38,7 +38,7 @@ jobs:
   # The full check, split over machines that run at the same time (free for a public repository).
   full:
     name: ${{ matrix.name }}
-    if: github.base_ref == 'main'
+    if: github.base_ref == 'main' || github.base_ref == 'dev'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:

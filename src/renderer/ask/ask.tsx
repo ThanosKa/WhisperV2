@@ -1,6 +1,5 @@
 import { Monitor, MonitorOff } from "lucide-react";
 import {
-  Fragment,
   useEffectEvent,
   useReducer,
   useRef,
@@ -15,6 +14,7 @@ import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { cn } from "@whisper/ui/lib/cn";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
 import type { AiModelId } from "@/shared/agent-contract";
+import type { AskState } from "@/shared/ask-thread";
 import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -55,7 +55,12 @@ import {
   SummarizedLine,
 } from "./ask-thread";
 import { ContextRing } from "./context-ring";
-import { followAfterScroll, followingFrom, pullsUp } from "./thread-follow";
+import {
+  followAfterScroll,
+  followingFrom,
+  pullsUp,
+  questionGoesToTop,
+} from "./thread-follow";
 import { FAR_FROM_END, ToLatestButton } from "./to-latest-button";
 
 const FRAME =
@@ -71,7 +76,7 @@ const scrollMarks = ({ state }: { state: AskView }) => {
   });
   return {
     firstTurn: state.turns[0]?.turn.id,
-    questions: state.turns.length,
+    lastTurn: state.turns.at(-1)?.turn.id,
     answers: answers.length,
     done: answers.filter((answer) => answer.done).length,
     sources: answers.filter((answer) => answer.sources !== null).length,
@@ -103,6 +108,8 @@ export function AskWindow() {
   const answerContents = useRef(new Map<number, HTMLDivElement>());
   const follow = useRef(followingFrom({ top: 0 }));
   const lastMarks = useRef(scrollMarks({ state: emptyAsk }));
+  const [topTurn, setTopTurn] = useState<number | null>(null);
+  const glidingTo = useRef<number | null>(null);
   const lastTick = useRef(0);
   const typingIdle = useRef(true);
   const menuOpen = useRef(false);
@@ -125,6 +132,19 @@ export function AskWindow() {
       shrinking: [panel.current, thread.current],
       onHeight: fitTo,
     });
+  });
+
+  useMountEffect(() => {
+    const container = thread.current;
+    if (container === null) return;
+    const observer = new ResizeObserver(() =>
+      container.style.setProperty(
+        "--thread-height",
+        `${container.clientHeight}px`,
+      ),
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
   });
 
   const focusInput = () => input.current?.focus();
@@ -202,9 +222,29 @@ export function AskWindow() {
       .catch(() => undefined);
   };
 
+  const heightAbove = ({ turn }: { turn: number }) => {
+    const turns = thread.current?.querySelectorAll<HTMLElement>("[data-turn]");
+    return turns?.[turn]?.offsetTop ?? thread.current?.scrollHeight ?? 0;
+  };
+
+  const placeQuestion = ({ thread: next }: AskState) => {
+    const asked = next.at(-1)?.id;
+    if (asked === undefined || asked === state.turns.at(-1)?.turn.id) return;
+    const goesToTop = questionGoesToTop({
+      shown: state.turns.map(({ turn }) => turn.id),
+      next: next.map(({ id }) => id),
+      above: heightAbove({ turn: next.length - 1 }),
+      viewport: thread.current?.clientHeight ?? 0,
+    });
+    setTopTurn(goesToTop ? asked : null);
+  };
+
   useIpcEvent({
     channel: "ask:state-update",
-    listener: (main) => dispatch({ kind: "main-state", state: main }),
+    listener: (main) => {
+      placeQuestion(main);
+      dispatch({ kind: "main-state", state: main });
+    },
   });
 
   useIpcEvent({
@@ -230,24 +270,32 @@ export function AskWindow() {
     return () => cancelAnimationFrame(frameRequest);
   };
 
-  const scrollToEnd = () => {
+  const scrollToEnd = ({ glides }: { glides: boolean }) => {
     const container = thread.current;
     if (container === null) return;
-    container.scrollTop = container.scrollHeight;
+    const end = container.scrollHeight - container.clientHeight;
+    if (!glides && end === glidingTo.current) return;
+    const isStill =
+      !glides || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    glidingTo.current = isStill ? null : end;
+    container.scrollTo({ top: end, behavior: isStill ? "auto" : "smooth" });
     follow.current = followingFrom({ top: container.scrollTop });
   };
 
-  const goToLatest = () => {
+  const stopGlide = () => {
     const container = thread.current;
-    if (container === null) return;
-    follow.current = followingFrom({ top: container.scrollTop });
-    const isStill =
-      status !== null ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: isStill ? "auto" : "smooth",
-    });
+    if (container === null || glidingTo.current === null) return;
+    glidingTo.current = null;
+    container.scrollTo({ top: container.scrollTop, behavior: "auto" });
+    follow.current = {
+      follows: false,
+      top: container.scrollTop,
+      pulledUp: true,
+    };
+  };
+
+  const goToLatest = () => {
+    scrollToEnd({ glides: status === null });
     focusInput();
   };
 
@@ -255,15 +303,18 @@ export function AskWindow() {
     const container = thread.current;
     if (container === null) return;
     const { scrollHeight, scrollTop, clientHeight } = container;
+    const distance = scrollHeight - scrollTop - clientHeight;
     follow.current = followAfterScroll({
       follow: follow.current,
       top: scrollTop,
-      distance: scrollHeight - scrollTop - clientHeight,
+      distance,
     });
+    if (distance < 1 || !follow.current.follows) glidingTo.current = null;
   };
 
   const trackPull = ({ up }: { up: boolean }) => {
     follow.current = { ...follow.current, pulledUp: up };
+    if (up) stopGlide();
   };
 
   const trackWheel = (event: WheelEvent) => {
@@ -278,10 +329,9 @@ export function AskWindow() {
     const marks = scrollMarks({ state });
     const last = lastMarks.current;
     lastMarks.current = marks;
-    const isAnotherChat = marks.firstTurn !== last.firstTurn;
-    const isNewTurn = isAnotherChat || marks.questions > last.questions;
+    const isNewTurn =
+      marks.firstTurn !== last.firstTurn || marks.lastTurn !== last.lastTurn;
     const changed =
-      isNewTurn ||
       marks.answers > last.answers ||
       marks.done !== last.done ||
       marks.status !== last.status ||
@@ -289,7 +339,12 @@ export function AskWindow() {
       marks.sources > last.sources ||
       marks.typed > last.typed ||
       marks.thinking > last.thinking;
-    if (isNewTurn || (changed && follow.current.follows)) scrollToEnd();
+    if (isNewTurn) {
+      glidingTo.current = null;
+      scrollToEnd({ glides: topTurn === marks.lastTurn });
+    } else if (changed && follow.current.follows) {
+      scrollToEnd({ glides: false });
+    }
   };
 
   const runStateEffects = () => {
@@ -451,7 +506,15 @@ export function AskWindow() {
                   const retriesInAnswer =
                     !interrupted && notice?.action !== "retry";
                   return (
-                    <Fragment key={id}>
+                    <div
+                      key={id}
+                      data-turn={id}
+                      className={cn(
+                        "flex flex-col gap-4",
+                        id === topTurn &&
+                          "min-h-[calc(var(--thread-height)---spacing(6))]",
+                      )}
+                    >
                       {typed.turn.summarizedBefore && <SummarizedLine />}
                       <QuestionMessage
                         text={question}
@@ -489,10 +552,10 @@ export function AskWindow() {
                           onRetry={retry}
                         />
                       )}
-                    </Fragment>
+                      {isLast && line !== null && <StatusLine text={line} />}
+                    </div>
                   );
                 })}
-                {line !== null && <StatusLine text={line} />}
                 <output className="sr-only">{status ?? ""}</output>
               </div>
             </ScrollArea>

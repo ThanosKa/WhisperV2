@@ -39,3 +39,19 @@ export function followAfterScroll({
   const returns = top > follow.top && distance <= BOTTOM_TOLERANCE;
   return returns ? followingFrom({ top }) : { ...follow, top };
 }
+
+export function questionGoesToTop({
+  shown,
+  next,
+  above,
+  viewport,
+}: {
+  shown: readonly number[];
+  next: readonly number[];
+  above: number;
+  viewport: number;
+}): boolean {
+  const isSameChat = shown.length > 0 && next[0] === shown[0];
+  const isAnotherQuestion = next.at(-1) !== shown.at(-1);
+  return isSameChat && isAnotherQuestion && above > viewport;
+}

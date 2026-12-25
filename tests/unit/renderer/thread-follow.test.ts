@@ -3,6 +3,7 @@ import {
   followAfterScroll,
   followingFrom,
   pullsUp,
+  questionGoesToTop,
   type ThreadFollow,
 } from "@/renderer/ask/thread-follow";
 
@@ -60,4 +61,23 @@ test("the keys that scroll up are the ones that let go of the end", () => {
   expect(up.every(pullsUp)).toBe(true);
   expect(pullsUp({ key: " ", shiftKey: false })).toBe(false);
   expect(pullsUp({ key: "ArrowDown", shiftKey: false })).toBe(false);
+});
+
+describe("a new question going to the top of the window", () => {
+  const asked = { shown: [1, 2], next: [1, 2, 3], above: 900, viewport: 500 };
+
+  test("happens in a chat taller than the window, also when a question is asked again", () => {
+    expect(questionGoesToTop(asked)).toBe(true);
+    expect(questionGoesToTop({ ...asked, next: [1, 3] })).toBe(true);
+  });
+
+  test("does not happen while the chat still fits, so a small window gets no empty room", () => {
+    expect(questionGoesToTop({ ...asked, above: 500 })).toBe(false);
+  });
+
+  test("does not happen when another chat opens or the answer goes on", () => {
+    expect(questionGoesToTop({ ...asked, next: [7, 8] })).toBe(false);
+    expect(questionGoesToTop({ ...asked, shown: [] })).toBe(false);
+    expect(questionGoesToTop({ ...asked, next: [1, 2] })).toBe(false);
+  });
 });

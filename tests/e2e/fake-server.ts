@@ -397,6 +397,10 @@ const serveSoniox = ({
       return;
     }
     if (isRecord(parsed) && parsed.type === "keepalive") return;
+    if (isRecord(parsed) && parsed.type === "ping") {
+      send({ type: "pong" });
+      return;
+    }
     unknownRequests.push({ kind: "soniox", message: text.slice(0, 80) });
   });
 };

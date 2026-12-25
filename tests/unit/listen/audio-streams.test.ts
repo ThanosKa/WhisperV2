@@ -648,6 +648,342 @@ describe("reconnect", () => {
   });
 });
 
+describe("a socket that goes silent", () => {
+  const timing: SttTiming = {
+    ...productionSttTiming,
+    pingIntervalMs: 30,
+    silentAfterMs: 120,
+    reconnectRetryMs: 60,
+    reconnectWindowMs: 300,
+    handshakeTimeoutMs: 1_000,
+    finishTimeoutMs: 1_000,
+  };
+
+  const listening = async (changes: Partial<SttTiming> = {}) => {
+    await build({ timing: { ...timing, ...changes } }).start();
+    soniox.offerReconnect({ stream: "me" });
+    const me = soniox.latestOf("me");
+    await vi.waitFor(() => expect(me.pings).toBeGreaterThan(1));
+    return me;
+  };
+
+  const speak = (data: string) => streams.sendAudio({ stream: "me", data });
+
+  const replacement = async (old: SonioxConnection) => {
+    await vi.waitFor(() => expect(soniox.latestOf("me")).not.toBe(old));
+    return soniox.latestOf("me");
+  };
+
+  test("is replaced beside, on the same lease, and the audio sent into it is resent", async () => {
+    const old = await listening();
+    speak("AAAA");
+    await vi.waitFor(() => expect(audioOf(old)).toEqual(["AAAA"]));
+    old.goSilent();
+    speak("BBBB");
+
+    const fresh = await replacement(old);
+
+    await vi.waitFor(() => expect(audioOf(fresh)).toEqual(["BBBB"]));
+    speak("CCCC");
+    await vi.waitFor(() => expect(audioOf(fresh)).toEqual(["BBBB", "CCCC"]));
+    said({ connection: fresh, text: "Still here" });
+    await vi.waitFor(() =>
+      expect(partials().map(({ text }) => text)).toEqual(["Still here"]),
+    );
+    expect(leaseRequests()).toHaveLength(1);
+    expect(soniox.connections).toHaveLength(3);
+  });
+
+  test("the replacement is watched too", async () => {
+    const old = await listening();
+    old.goSilent();
+    const second = await replacement(old);
+    await vi.waitFor(() => expect(second.pings).toBeGreaterThan(1));
+    second.goSilent();
+    speak("AAAA");
+
+    const third = await replacement(second);
+
+    await vi.waitFor(() => expect(audioOf(third)).toEqual(["AAAA"]));
+  });
+
+  test("both streams going silent together are both replaced on the same lease", async () => {
+    const me = await listening();
+    soniox.offerReconnect({ stream: "them" });
+    const them = soniox.latestOf("them");
+    await vi.waitFor(() => expect(them.pings).toBeGreaterThan(1));
+    me.goSilent();
+    them.goSilent();
+    speak("AAAA");
+    streams.sendAudio({ stream: "them", data: "BBBB" });
+
+    await vi.waitFor(() => {
+      expect(audioOf(soniox.latestOf("me"))).toEqual(["AAAA"]);
+      expect(audioOf(soniox.latestOf("them"))).toEqual(["BBBB"]);
+    });
+    expect(soniox.connections).toHaveLength(4);
+    expect(leaseRequests()).toHaveLength(1);
+  });
+
+  test("is not replaced when the server never answered a ping", async () => {
+    soniox.neverAnswerPings();
+    const me = await listening();
+    await sleep(400);
+
+    speak("AAAA");
+
+    await vi.waitFor(() => expect(audioOf(me)).toEqual(["AAAA"]));
+    expect(soniox.connections).toHaveLength(2);
+  });
+
+  test("is not replaced while Soniox answers pings and nobody speaks", async () => {
+    await listening();
+    await sleep(400);
+
+    expect(soniox.connections).toHaveLength(2);
+  });
+
+  test("outliving the reconnect window with no way to reconnect, it is kept, and carries on with nothing lost when it answers again", async () => {
+    const me = await listening();
+    soniox.refuseConnections();
+    me.goSilent();
+    speak("AAAA");
+    await sleep(timing.reconnectWindowMs * 3);
+    expect(streams.isListening()).toBe(true);
+    speak("BBBB");
+
+    me.answerAgain();
+
+    await vi.waitFor(() => expect(audioOf(me)).toEqual(["AAAA", "BBBB"]));
+    soniox.acceptConnections();
+    await sleep(timing.silentAfterMs * 2);
+    speak("CCCC");
+    await vi.waitFor(() =>
+      expect(audioOf(me)).toEqual(["AAAA", "BBBB", "CCCC"]),
+    );
+    expect(soniox.connections).toHaveLength(2);
+    expect(leaseRequests()).toHaveLength(1);
+  });
+
+  test("answering again while the replacement is still connecting, it keeps the stream and the replacement is dropped", async () => {
+    const me = await listening();
+    soniox.holdConnections();
+    me.goSilent();
+    speak("AAAA");
+    await vi.waitFor(() => expect(soniox.heldConnections()).toBe(1));
+
+    me.answerAgain();
+    await vi.waitFor(() => expect(audioOf(me)).toEqual(["AAAA"]));
+    soniox.releaseConnections();
+    await sleep(timing.silentAfterMs * 2);
+    speak("BBBB");
+
+    await vi.waitFor(() => expect(audioOf(me)).toEqual(["AAAA", "BBBB"]));
+    expect(
+      soniox.connections.flatMap(({ received }) =>
+        received.filter(({ kind }) => kind === "reconnect"),
+      ),
+    ).toEqual([]);
+  });
+
+  test("answering again after Soniox moved the stream, it does not end listening or repeat words", async () => {
+    const old = await listening();
+    old.send({ seq: 1, tokens: [{ text: "One", is_final: true }] });
+    await vi.waitFor(() => expect(partials()).toHaveLength(1));
+    soniox.holdReconnectAnswers();
+    old.goSilent();
+    old.send({ seq: 2, tokens: [{ text: " two", is_final: true }] });
+    speak("AAAA");
+    const fresh = await replacement(old);
+    await vi.waitFor(() => expect(fresh.received).toHaveLength(1));
+
+    old.answerAgain();
+    await old.closed;
+    await sleep(30);
+    soniox.releaseReconnectAnswers();
+
+    await vi.waitFor(() => expect(audioOf(fresh)).toEqual(["AAAA"]));
+    fresh.send({ seq: 2, tokens: [{ text: " two", is_final: true }] });
+    fresh.send({ seq: 3, tokens: [{ text: " three", is_final: true }] });
+    await vi.waitFor(() =>
+      expect(partials().at(-1)?.text).toBe("One two three"),
+    );
+    expect(soniox.connections).toHaveLength(3);
+    expect(leaseRequests()).toHaveLength(1);
+  });
+
+  test("a silent socket that closes reconnects at once, as after any drop", async () => {
+    const old = await listening({ reconnectRetryMs: 5_000 });
+    soniox.refuseConnections();
+    old.goSilent();
+    speak("AAAA");
+    await sleep(300);
+    soniox.acceptConnections();
+
+    old.terminate();
+    old.answerAgain();
+
+    const fresh = await replacement(old);
+    await vi.waitFor(() => expect(audioOf(fresh)).toEqual(["AAAA"]));
+  });
+
+  test("when Soniox no longer has the stream, both streams restart on a new lease", async () => {
+    const old = await listening();
+    soniox.forgetStreams();
+    old.goSilent();
+
+    await vi.waitFor(() => expect(leaseRequests()).toHaveLength(2));
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
+
+    speak("AAAA");
+    await vi.waitFor(() =>
+      expect(audioOf(soniox.latestOf("me"))).toEqual(["AAAA"]),
+    );
+    expect(leaseEnds()).toEqual([`POST /api/stt/lease/${leaseIdOf(1)}/end`]);
+  });
+
+  test("a stream Soniox timed out during the silence restarts on a new lease instead of ending listening", async () => {
+    const me = await listening();
+
+    me.send({
+      error_code: 408,
+      error_type: "request_timeout",
+      error_message: "Request timeout.",
+    });
+    me.close({ code: 1000, reason: "timeout" });
+
+    await vi.waitFor(() => expect(leaseRequests()).toHaveLength(2));
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
+  });
+
+  test("a stop while the replacement is on its way still gets the last words", async () => {
+    const old = await listening();
+    soniox.holdReconnectAnswers();
+    old.goSilent();
+    speak("AAAA");
+    const fresh = await replacement(old);
+    await vi.waitFor(() => expect(fresh.received).toHaveLength(1));
+
+    const stopping = streams.stop();
+    soniox.releaseReconnectAnswers();
+    await stopping;
+
+    expect(audioOf(fresh)).toEqual(["AAAA"]);
+    expect(fresh.received.at(-1)).toEqual({ kind: "end" });
+    expect(leaseEnds()).toHaveLength(1);
+  });
+
+  test("a stop before the silence is noticed still gets the last words", async () => {
+    const old = await listening();
+    old.goSilent();
+    speak("AAAA");
+
+    await streams.stop();
+
+    const fresh = soniox.latestOf("me");
+    expect(fresh).not.toBe(old);
+    expect(audioOf(fresh)).toEqual(["AAAA"]);
+    expect(fresh.received.at(-1)).toEqual({ kind: "end" });
+  });
+
+  test("a stop closes the silent socket and its replacement, and opens nothing after", async () => {
+    const old = await listening({ finishTimeoutMs: 100 });
+    soniox.holdReconnectAnswers();
+    old.goSilent();
+    const fresh = await replacement(old);
+
+    await streams.stop();
+    old.answerAgain();
+
+    await Promise.all([old.closed, fresh.closed]);
+    const pings = soniox.connections.map((connection) => connection.pings);
+    await sleep(400);
+    expect(soniox.connections).toHaveLength(3);
+    expect(soniox.connections.map((connection) => connection.pings)).toEqual(
+      pings,
+    );
+    expect(leaseEnds()).toHaveLength(1);
+  });
+
+  test("a lease that expires while the replacement is on its way restarts once, with every old socket closed", async () => {
+    const old = await listening();
+    soniox.holdReconnectAnswers();
+    old.goSilent();
+    const fresh = await replacement(old);
+    const oldThem = soniox.latestOf("them");
+
+    soniox.expireLease({ stream: "me" });
+
+    await vi.waitFor(() => expect(leaseRequests()).toHaveLength(2));
+    await vi.waitFor(() => expect(streams.isListening()).toBe(true));
+    old.answerAgain();
+    await Promise.all([old.closed, fresh.closed, oldThem.closed]);
+    await sleep(200);
+    expect(soniox.connections).toHaveLength(5);
+    expect(leaseRequests()).toHaveLength(2);
+  });
+
+  test("a lease switch while the replacement is on its way moves both streams once", async () => {
+    const old = await (async () => {
+      await build({
+        leaseSeconds: 2,
+        timing: {
+          ...timing,
+          nextLeaseBeforeEndMs: 1_500,
+          openBeforeSwitchMs: 300,
+          switchWindowMs: 1_000,
+          hardSwitchBeforeEndMs: 700,
+          finishTimeoutMs: 200,
+        },
+      }).start();
+      soniox.offerReconnect({ stream: "me" });
+      return soniox.latestOf("me");
+    })();
+    await vi.waitFor(() => expect(old.pings).toBeGreaterThan(1));
+    soniox.holdReconnectAnswers();
+    old.goSilent();
+
+    await vi.waitFor(() => expect(leaseEnds()).toHaveLength(1), {
+      timeout: 3_000,
+    });
+
+    expect(streams.isListening()).toBe(true);
+    expect(leaseEnds()).toEqual([`POST /api/stt/lease/${leaseIdOf(1)}/end`]);
+    speak("AAAA");
+    const nextMe = soniox.connections.filter(
+      ({ stream, received }) =>
+        stream === "me" && received[0]?.kind === "config",
+    )[1]!;
+    await vi.waitFor(() => expect(audioOf(nextMe)).toEqual(["AAAA"]));
+  });
+
+  test("every timer firing late at once, as after sleep, leaves a healthy socket's words whole", async () => {
+    const me = await listening();
+    me.send({ seq: 1, tokens: [{ text: "Before", is_final: true }] });
+    await vi.waitFor(() => expect(partials()).toHaveLength(1));
+    const blockedUntil = Date.now() + timing.silentAfterMs * 3;
+    while (Date.now() < blockedUntil);
+
+    await sleep(50);
+    speak("AAAA");
+    await vi.waitFor(() =>
+      expect(soniox.connections.flatMap(audioOf)).toEqual(["AAAA"]),
+    );
+    const live = soniox.connections.find(
+      (connection) => audioOf(connection).length > 0,
+    )!;
+    live.send({
+      seq: 2,
+      tokens: [{ text: " after", is_final: true }],
+    });
+
+    await vi.waitFor(() =>
+      expect(partials().at(-1)?.text).toBe("Before after"),
+    );
+    expect(streams.isListening()).toBe(true);
+  });
+});
+
 describe("macOS system audio capture", () => {
   const realPlatform = process.platform;
 

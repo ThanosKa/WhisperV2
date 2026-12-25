@@ -14,6 +14,7 @@ export type SonioxMessage =
 export type SonioxConnection = {
   stream: Stream | "unknown";
   requests: number;
+  pings: number;
   closed: Promise<void>;
   received: SonioxMessage[];
   send: (message: Record<string, unknown>) => void;
@@ -23,6 +24,8 @@ export type SonioxConnection = {
   holdIncoming: () => void;
   releaseIncoming: () => void;
   loseEverythingSentFromNowOn: () => void;
+  goSilent: () => void;
+  answerAgain: () => void;
 };
 
 export type FakeSoniox = {
@@ -33,6 +36,13 @@ export type FakeSoniox = {
   endTurn: ({ stream }: { stream: Stream }) => void;
   offerReconnect: ({ stream }: { stream: Stream }) => void;
   refuseReconnects: () => void;
+  forgetStreams: () => void;
+  holdReconnectAnswers: () => void;
+  releaseReconnectAnswers: () => void;
+  neverAnswerPings: () => void;
+  holdConnections: () => void;
+  heldConnections: () => number;
+  releaseConnections: () => void;
   refuseConnections: () => void;
   acceptConnections: () => void;
   expireLease: ({ stream }: { stream: Stream }) => void;
@@ -59,10 +69,15 @@ const streamOfKey = (authorization: string | undefined): Stream | "unknown" => {
 
 export async function startFakeSoniox(): Promise<FakeSoniox> {
   let refusingConnections = false;
+  let heldConnections: (() => void)[] | null = null;
   const server = new WebSocketServer({
     host: "127.0.0.1",
     port: 0,
-    verifyClient: () => !refusingConnections,
+    verifyClient: (_info, answer) => {
+      const accept = () => answer(!refusingConnections);
+      if (heldConnections) heldConnections.push(accept);
+      else accept();
+    },
   });
   await new Promise<void>((resolve) =>
     server.once("listening", () => resolve()),
@@ -74,6 +89,9 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
   const url = `ws://127.0.0.1:${address.port}`;
   const reconnectTokens = new Map<string, SonioxConnection>();
   let refusingReconnects = false;
+  let forgettingStreams = false;
+  let answeringPings = true;
+  let heldReconnectAnswers: (() => void)[] | null = null;
 
   const soniox: FakeSoniox = {
     url,
@@ -105,6 +123,29 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
     refuseReconnects: () => {
       refusingReconnects = true;
     },
+    forgetStreams: () => {
+      forgettingStreams = true;
+    },
+    holdReconnectAnswers: () => {
+      heldReconnectAnswers = [];
+    },
+    releaseReconnectAnswers: () => {
+      const held = heldReconnectAnswers ?? [];
+      heldReconnectAnswers = null;
+      held.forEach((answer) => answer());
+    },
+    neverAnswerPings: () => {
+      answeringPings = false;
+    },
+    holdConnections: () => {
+      heldConnections = [];
+    },
+    heldConnections: () => heldConnections?.length ?? 0,
+    releaseConnections: () => {
+      const held = heldConnections ?? [];
+      heldConnections = null;
+      held.forEach((accept) => accept());
+    },
     refuseConnections: () => {
       refusingConnections = true;
     },
@@ -129,21 +170,38 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
 
   server.on("connection", (socket: WebSocket, request) => {
     let losing = false;
+    let unsent: (() => void)[] | null = null;
+    const whenHeard = (act: () => void) => (unsent ? unsent.push(act) : act());
     const connection: SonioxConnection = {
       stream: streamOfKey(request.headers.authorization),
       requests: 0,
+      pings: 0,
       closed: new Promise<void>((resolve) =>
         socket.once("close", () => resolve()),
       ),
       received: [],
-      send: (message) => socket.send(JSON.stringify(message)),
+      send: (message) =>
+        whenHeard(() => {
+          if (socket.readyState === socket.OPEN)
+            socket.send(JSON.stringify(message));
+        }),
       sendRaw: (text) => socket.send(text),
       close: ({ code, reason }) => socket.close(code, reason),
-      terminate: () => socket.terminate(),
+      terminate: () => whenHeard(() => socket.terminate()),
       holdIncoming: () => request.socket.pause(),
       releaseIncoming: () => request.socket.resume(),
       loseEverythingSentFromNowOn: () => {
         losing = true;
+      },
+      goSilent: () => {
+        unsent ??= [];
+        request.socket.pause();
+      },
+      answerAgain: () => {
+        const held = unsent ?? [];
+        unsent = null;
+        held.forEach((act) => act());
+        request.socket.resume();
       },
     };
     soniox.connections.push(connection);
@@ -172,6 +230,11 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
         connection.received.push({ kind: "keepalive" });
         return;
       }
+      if (isObject(message) && message.type === "ping") {
+        connection.pings += 1;
+        if (answeringPings) connection.send({ type: "pong" });
+        return;
+      }
       if (isObject(message) && message.type === "reconnect") {
         const token = String(message.reconnect_token);
         const previous = reconnectTokens.get(token);
@@ -184,14 +247,30 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
           socket.close(1008, "unknown reconnect token");
           return;
         }
+        if (forgettingStreams) {
+          connection.send({
+            error_code: 400,
+            error_type: "reconnect_failed",
+            error_message: "The stream has ended. Start a new stream.",
+          });
+          socket.close(1000, "reconnect failed");
+          return;
+        }
         connection.requests = previous.requests;
         reconnectTokens.set(token, connection);
-        socket.send(
-          JSON.stringify({
+        previous.send({
+          error_code: 400,
+          error_type: "connection_replaced",
+          error_message: "A newer connection took the stream over",
+        });
+        previous.terminate();
+        const answer = () =>
+          connection.send({
             type: "reconnected",
             last_request: previous.requests,
-          }),
-        );
+          });
+        if (heldReconnectAnswers) heldReconnectAnswers.push(answer);
+        else answer();
         return;
       }
       connection.received.push({

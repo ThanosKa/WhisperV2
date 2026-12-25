@@ -37,7 +37,7 @@ jobs:
 
   full:
     name: Check, integration tests and build
-    if: github.base_ref == 'main'
+    if: (github.base_ref == 'main' || github.base_ref == 'dev')
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

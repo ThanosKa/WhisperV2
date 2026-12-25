@@ -13,7 +13,7 @@ jobs:
   fast:
     name: Lint, format and typecheck
     if: github.base_ref == 'dev'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
 
     steps:
@@ -39,20 +39,23 @@ jobs:
   full:
     name: ${{ matrix.name }}
     if: github.base_ref == 'main'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: Lint, format, types and integration tests
+            os: ubuntu-24.04-arm
             electron: true
             run: pnpm run --no-bail "/^(lint|format:check|typecheck|test:integration)$/"
           - name: Unit tests
+            os: ubuntu-24.04-arm
             electron: true
             run: pnpm test
-          # Packs the app as a release does, without the Linux installers: nobody downloads them from CI.
+          # Packs the app as a release does (x64), without the Linux installers: nobody downloads them from CI.
           - name: Build and pack
+            os: ubuntu-latest
             run: pnpm run package
 
     steps:

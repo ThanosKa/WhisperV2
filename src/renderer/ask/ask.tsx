@@ -272,7 +272,10 @@ export function AskWindow() {
 
   const markGlide = (end: number | null) => {
     glidingTo.current = end;
-    thread.current?.toggleAttribute("data-gliding", end !== null);
+    thread.current?.parentElement?.toggleAttribute(
+      "data-gliding",
+      end !== null,
+    );
   };
 
   const scrollToEnd = ({ glides }: { glides: boolean }) => {

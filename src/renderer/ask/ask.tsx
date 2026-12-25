@@ -270,6 +270,11 @@ export function AskWindow() {
     return () => cancelAnimationFrame(frameRequest);
   };
 
+  const markGlide = (end: number | null) => {
+    glidingTo.current = end;
+    thread.current?.toggleAttribute("data-gliding", end !== null);
+  };
+
   const scrollToEnd = ({ glides }: { glides: boolean }) => {
     const container = thread.current;
     if (container === null) return;
@@ -277,7 +282,7 @@ export function AskWindow() {
     if (!glides && end === glidingTo.current) return;
     const isStill =
       !glides || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    glidingTo.current = isStill ? null : end;
+    markGlide(isStill ? null : end);
     container.scrollTo({ top: end, behavior: isStill ? "auto" : "smooth" });
     follow.current = followingFrom({ top: container.scrollTop });
   };
@@ -285,7 +290,7 @@ export function AskWindow() {
   const stopGlide = () => {
     const container = thread.current;
     if (container === null || glidingTo.current === null) return;
-    glidingTo.current = null;
+    markGlide(null);
     container.scrollTo({ top: container.scrollTop, behavior: "auto" });
     follow.current = {
       follows: false,
@@ -309,7 +314,7 @@ export function AskWindow() {
       top: scrollTop,
       distance,
     });
-    if (distance < 1 || !follow.current.follows) glidingTo.current = null;
+    if (distance < 1 || !follow.current.follows) markGlide(null);
   };
 
   const trackPull = ({ up }: { up: boolean }) => {
@@ -340,7 +345,7 @@ export function AskWindow() {
       marks.typed > last.typed ||
       marks.thinking > last.thinking;
     if (isNewTurn) {
-      glidingTo.current = null;
+      markGlide(null);
       scrollToEnd({ glides: topTurn === marks.lastTurn });
     } else if (changed && follow.current.follows) {
       scrollToEnd({ glides: false });
@@ -469,6 +474,7 @@ export function AskWindow() {
                   : "hidden"
               }
               onScrollCapture={trackScroll}
+              onScrollEndCapture={() => markGlide(null)}
               onWheelCapture={trackWheel}
               onKeyDownCapture={trackKeys}
             >

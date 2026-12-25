@@ -1,5 +1,6 @@
 import type { AskActivity, AskState, AskStep } from "@/shared/ask-thread";
 import { DEMO_STEPS, PRICING_ANSWER } from "./fixtures";
+import { deltasOf, LONG_ANSWER } from "./long-answer";
 
 type Frame = {
   after: number;
@@ -53,6 +54,46 @@ const FRAMES: Frame[] = [
   },
 ];
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function playLongAnswer({
+  state,
+  show,
+}: {
+  state: AskState;
+  show: (state: AskState) => void;
+}): Promise<void> {
+  const turn = (answer: AskState["thread"][number]["answer"]) =>
+    show({
+      ...state,
+      thread: [
+        ...state.thread,
+        {
+          id: 901,
+          question: "How should I handle the renewal?",
+          summarizedBefore: false,
+          answer,
+        },
+      ],
+    });
+  const content = {
+    thinking: "",
+    thinkingMs: null,
+    citations: [],
+    steps: [],
+  };
+
+  turn({ kind: "waiting" });
+  await pause(700);
+  let text = "";
+  for (const delta of deltasOf({ text: LONG_ANSWER })) {
+    await pause(delta.after);
+    text += delta.text;
+    turn({ kind: "streaming", text, activity: null, ...content });
+  }
+  turn({ kind: "done", text, ...content });
+}
+
 export async function playAnswer({
   state,
   show,
@@ -67,8 +108,6 @@ export async function playAnswer({
   };
   const turn = (answer: AskState["thread"][number]["answer"]) =>
     show({ ...state, thread: [...state.thread, { ...question, answer }] });
-  const pause = (ms: number) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
 
   turn({ kind: "waiting" });
   for (const { after, ...content } of FRAMES) {

@@ -1,11 +1,20 @@
 import { Monitor, MonitorOff } from "lucide-react";
-import { Fragment, useEffectEvent, useReducer, useRef, useState } from "react";
+import {
+  useEffectEvent,
+  useReducer,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type WheelEvent,
+} from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@whisper/ui/components/button";
 import { PromptComposer } from "@whisper/ui/components/prompt-composer";
 import { ScrollArea } from "@whisper/ui/components/scroll-area";
 import { cn } from "@whisper/ui/lib/cn";
 import { askFailureNotice } from "@/renderer/shared/agent-failure";
 import type { AiModelId } from "@/shared/agent-contract";
+import type { AskState } from "@/shared/ask-thread";
 import { AiChoiceMenu, useAiPicker } from "@/renderer/shared/ai-picker";
 import { FailureNoticeView } from "@/renderer/shared/failure-notice";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -32,7 +41,6 @@ import {
   isTypingDue,
   shownTurn,
   statusLine,
-  wordsDue,
   type AskAction,
   type AskView,
 } from "./ask-state";
@@ -47,12 +55,16 @@ import {
   SummarizedLine,
 } from "./ask-thread";
 import { ContextRing } from "./context-ring";
+import {
+  followAfterScroll,
+  followingFrom,
+  pullsUp,
+  questionGoesToTop,
+} from "./thread-follow";
 import { FAR_FROM_END, ToLatestButton } from "./to-latest-button";
 
 const FRAME =
   "box-border flex w-full cursor-default flex-col pb-2.5 font-sans text-foreground select-none [transform:translate3d(0,0,0)] backface-hidden";
-
-const BOTTOM_TOLERANCE = 24;
 
 const askViewReducer = (state: AskView, action: AskAction) =>
   askReducer({ state, action });
@@ -64,8 +76,9 @@ const scrollMarks = ({ state }: { state: AskView }) => {
   });
   return {
     firstTurn: state.turns[0]?.turn.id,
-    questions: state.turns.length,
+    lastTurn: state.turns.at(-1)?.turn.id,
     answers: answers.length,
+    done: answers.filter((answer) => answer.done).length,
     sources: answers.filter((answer) => answer.sources !== null).length,
     typed: state.turns.reduce((total, typed) => total + typed.shown, 0),
     thinking: state.turns.reduce(
@@ -93,8 +106,10 @@ export function AskWindow() {
   const dialogs = useRef<HTMLDivElement>(null);
   const [confirmsDelete, setConfirmsDelete] = useState(false);
   const answerContents = useRef(new Map<number, HTMLDivElement>());
-  const followsThread = useRef(true);
+  const follow = useRef(followingFrom({ top: 0 }));
   const lastMarks = useRef(scrollMarks({ state: emptyAsk }));
+  const [topTurn, setTopTurn] = useState<number | null>(null);
+  const glidingTo = useRef<number | null>(null);
   const lastTick = useRef(0);
   const typingIdle = useRef(true);
   const menuOpen = useRef(false);
@@ -117,6 +132,19 @@ export function AskWindow() {
       shrinking: [panel.current, thread.current],
       onHeight: fitTo,
     });
+  });
+
+  useMountEffect(() => {
+    const container = thread.current;
+    if (container === null) return;
+    const observer = new ResizeObserver(() =>
+      container.style.setProperty(
+        "--thread-height",
+        `${container.clientHeight}px`,
+      ),
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
   });
 
   const focusInput = () => input.current?.focus();
@@ -194,9 +222,29 @@ export function AskWindow() {
       .catch(() => undefined);
   };
 
+  const heightAbove = ({ turn }: { turn: number }) => {
+    const turns = thread.current?.querySelectorAll<HTMLElement>("[data-turn]");
+    return turns?.[turn]?.offsetTop ?? thread.current?.scrollHeight ?? 0;
+  };
+
+  const placeQuestion = ({ thread: next }: AskState) => {
+    const asked = next.at(-1)?.id;
+    if (asked === undefined || asked === state.turns.at(-1)?.turn.id) return;
+    const goesToTop = questionGoesToTop({
+      shown: state.turns.map(({ turn }) => turn.id),
+      next: next.map(({ id }) => id),
+      above: heightAbove({ turn: next.length - 1 }),
+      viewport: thread.current?.clientHeight ?? 0,
+    });
+    setTopTurn(goesToTop ? asked : null);
+  };
+
   useIpcEvent({
     channel: "ask:state-update",
-    listener: (main) => dispatch({ kind: "main-state", state: main }),
+    listener: (main) => {
+      placeQuestion(main);
+      dispatch({ kind: "main-state", state: main });
+    },
   });
 
   useIpcEvent({
@@ -214,60 +262,97 @@ export function AskWindow() {
       typingIdle.current = false;
       lastTick.current = performance.now();
     }
-    const timer = setTimeout(() => {
-      const now = performance.now();
-      dispatch({
-        kind: "type-next",
-        words: wordsDue({ elapsedMs: now - lastTick.current }),
-      });
+    const frameRequest = requestAnimationFrame((now) => {
+      const elapsedMs = Math.max(0, now - lastTick.current);
       lastTick.current = now;
-    }, 0);
-    return () => clearTimeout(timer);
+      flushSync(() => dispatch({ kind: "type-next", elapsedMs }));
+    });
+    return () => cancelAnimationFrame(frameRequest);
   };
 
-  const scrollToEnd = () =>
-    requestAnimationFrame(() => {
-      if (thread.current !== null)
-        thread.current.scrollTop = thread.current.scrollHeight;
-    });
+  const markGlide = (end: number | null) => {
+    glidingTo.current = end;
+    thread.current?.parentElement?.toggleAttribute(
+      "data-gliding",
+      end !== null,
+    );
+  };
+
+  const scrollToEnd = ({ glides }: { glides: boolean }) => {
+    const container = thread.current;
+    if (container === null) return;
+    const end = container.scrollHeight - container.clientHeight;
+    if (!glides && end === glidingTo.current) return;
+    const isStill =
+      !glides || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    markGlide(isStill ? null : end);
+    container.scrollTo({ top: end, behavior: isStill ? "auto" : "smooth" });
+    follow.current = followingFrom({ top: container.scrollTop });
+  };
+
+  const stopGlide = () => {
+    const container = thread.current;
+    if (container === null || glidingTo.current === null) return;
+    markGlide(null);
+    container.scrollTo({ top: container.scrollTop, behavior: "auto" });
+    follow.current = {
+      follows: false,
+      top: container.scrollTop,
+      pulledUp: true,
+    };
+  };
 
   const goToLatest = () => {
-    followsThread.current = true;
-    const isStill =
-      status !== null ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    thread.current?.scrollTo({
-      top: thread.current.scrollHeight,
-      behavior: isStill ? "auto" : "smooth",
-    });
+    scrollToEnd({ glides: status === null });
     focusInput();
   };
 
   const trackScroll = () => {
     const container = thread.current;
     if (container === null) return;
-    followsThread.current =
-      container.scrollHeight - container.scrollTop - container.clientHeight <=
-      BOTTOM_TOLERANCE;
+    const { scrollHeight, scrollTop, clientHeight } = container;
+    const distance = scrollHeight - scrollTop - clientHeight;
+    follow.current = followAfterScroll({
+      follow: follow.current,
+      top: scrollTop,
+      distance,
+    });
+    if (distance < 1 || !follow.current.follows) markGlide(null);
   };
+
+  const trackPull = ({ up }: { up: boolean }) => {
+    follow.current = { ...follow.current, pulledUp: up };
+    if (up) stopGlide();
+  };
+
+  const trackWheel = (event: WheelEvent) => {
+    if (event.deltaY !== 0 && !event.ctrlKey)
+      trackPull({ up: event.deltaY < 0 });
+  };
+
+  const trackKeys = (event: ReactKeyboardEvent) =>
+    trackPull({ up: pullsUp(event) });
 
   const followThread = () => {
     const marks = scrollMarks({ state });
     const last = lastMarks.current;
     lastMarks.current = marks;
-    const isAnotherChat = marks.firstTurn !== last.firstTurn;
-    if (isAnotherChat || marks.questions > last.questions)
-      followsThread.current = true;
+    const isNewTurn =
+      marks.firstTurn !== last.firstTurn || marks.lastTurn !== last.lastTurn;
     const changed =
-      isAnotherChat ||
-      marks.questions > last.questions ||
       marks.answers > last.answers ||
+      marks.done !== last.done ||
       marks.status !== last.status ||
       marks.failures > last.failures ||
       marks.sources > last.sources ||
       marks.typed > last.typed ||
       marks.thinking > last.thinking;
-    if (changed && followsThread.current) scrollToEnd();
+    if (isNewTurn) {
+      markGlide(null);
+      scrollToEnd({ glides: topTurn === marks.lastTurn });
+    } else if (changed && follow.current.follows) {
+      scrollToEnd({ glides: false });
+    }
   };
 
   const runStateEffects = () => {
@@ -392,6 +477,9 @@ export function AskWindow() {
                   : "hidden"
               }
               onScrollCapture={trackScroll}
+              onScrollEndCapture={() => markGlide(null)}
+              onWheelCapture={trackWheel}
+              onKeyDownCapture={trackKeys}
             >
               <div
                 className={cn(
@@ -427,7 +515,15 @@ export function AskWindow() {
                   const retriesInAnswer =
                     !interrupted && notice?.action !== "retry";
                   return (
-                    <Fragment key={id}>
+                    <div
+                      key={id}
+                      data-turn={id}
+                      className={cn(
+                        "flex flex-col gap-4",
+                        id === topTurn &&
+                          "min-h-[calc(var(--thread-height)---spacing(6))]",
+                      )}
+                    >
                       {typed.turn.summarizedBefore && <SummarizedLine />}
                       <QuestionMessage
                         text={question}
@@ -465,10 +561,10 @@ export function AskWindow() {
                           onRetry={retry}
                         />
                       )}
-                    </Fragment>
+                      {isLast && line !== null && <StatusLine text={line} />}
+                    </div>
                   );
                 })}
-                {line !== null && <StatusLine text={line} />}
                 <output className="sr-only">{status ?? ""}</output>
               </div>
             </ScrollArea>

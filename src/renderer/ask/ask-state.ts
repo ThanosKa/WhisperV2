@@ -16,6 +16,7 @@ export type TypedTurn = {
   screenshot: ScreenshotData | null;
   text: string;
   shown: number;
+  owed: number;
   stopped: boolean;
 };
 
@@ -27,7 +28,7 @@ export type AskView = {
 export type AskAction =
   | { kind: "main-state"; state: AskState }
   | ({ kind: "screenshot" } & AskScreenshot)
-  | { kind: "type-next"; words: number }
+  | { kind: "type-next"; elapsedMs: number }
   | { kind: "interrupt-requested" };
 
 export const emptyAsk: AskView = {
@@ -35,10 +36,22 @@ export const emptyAsk: AskView = {
   chat: null,
 };
 
-const TYPING_INTERVAL_MS = 4;
+type Pace = { catchUpMs: number; slowestPerMs: number };
 
-export function wordsDue({ elapsedMs }: { elapsedMs: number }): number {
-  return Math.max(1, Math.floor(elapsedMs / TYPING_INTERVAL_MS));
+const WHILE_STREAMING: Pace = { catchUpMs: 200, slowestPerMs: 0.08 };
+const ONCE_FINISHED: Pace = { catchUpMs: 90, slowestPerMs: 0.16 };
+
+export function charsDue({
+  waiting,
+  elapsedMs,
+  pace,
+}: {
+  waiting: number;
+  elapsedMs: number;
+  pace: Pace;
+}): number {
+  const shareOfWaiting = 1 - Math.exp(-elapsedMs / pace.catchUpMs);
+  return Math.max(waiting * shareOfWaiting, elapsedMs * pace.slowestPerMs);
 }
 
 function answerText({ answer }: { answer: AskAnswer }): string {
@@ -51,13 +64,33 @@ const isTyping = ({ shown, text, stopped }: TypedTurn): boolean =>
 export const isTypingDue = ({ state }: { state: AskView }): boolean =>
   state.turns.some(isTyping);
 
-function typeNextWord(typed: TypedTurn): TypedTurn {
+const wordAhead = /\s*\S+/y;
+
+function endOfNextWord({ text, from }: { text: string; from: number }): number {
+  wordAhead.lastIndex = from;
+  return wordAhead.test(text) ? wordAhead.lastIndex : text.length;
+}
+
+function typeOn({
+  typed,
+  elapsedMs,
+}: {
+  typed: TypedTurn;
+  elapsedMs: number;
+}): TypedTurn {
   if (!isTyping(typed)) return typed;
-  const nextSpace = typed.text.indexOf(" ", typed.shown + 1);
-  return {
-    ...typed,
-    shown: nextSpace === -1 ? typed.text.length : nextSpace,
-  };
+  const { text, turn } = typed;
+  const pace = isFinished(turn.answer) ? ONCE_FINISHED : WHILE_STREAMING;
+  const waiting = text.length - typed.shown;
+  let owed = typed.owed + charsDue({ waiting, elapsedMs, pace });
+  let shown = typed.shown;
+  while (shown < text.length) {
+    const end = endOfNextWord({ text, from: shown });
+    if (end - shown > owed) break;
+    owed -= end - shown;
+    shown = end;
+  }
+  return { ...typed, shown, owed: shown < text.length ? owed : 0 };
 }
 
 function applyMainState({
@@ -77,6 +110,7 @@ function applyMainState({
       screenshot: before?.screenshot ?? null,
       text,
       shown: before?.shown ?? alreadyRead,
+      owed: before?.owed ?? 0,
       stopped: before?.stopped ?? false,
     };
   });
@@ -102,12 +136,13 @@ export function askReducer({
             : typed,
         ),
       };
-    case "type-next": {
-      let turns = state.turns;
-      for (let word = 0; word < action.words; word++)
-        turns = turns.map(typeNextWord);
-      return { ...state, turns };
-    }
+    case "type-next":
+      return {
+        ...state,
+        turns: state.turns.map((typed) =>
+          typeOn({ typed, elapsedMs: action.elapsedMs }),
+        ),
+      };
     case "interrupt-requested":
       return {
         ...state,

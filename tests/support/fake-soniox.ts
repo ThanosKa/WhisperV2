@@ -227,6 +227,7 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
       }
       const message: unknown = JSON.parse(text);
       if (isObject(message) && message.type === "keepalive") {
+        connection.requests += 1;
         connection.received.push({ kind: "keepalive" });
         return;
       }

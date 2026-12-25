@@ -694,6 +694,19 @@ describe("a socket that goes silent", () => {
     expect(soniox.connections).toHaveLength(3);
   });
 
+  test("a drop after a quiet stretch loses none of the audio that never arrived", async () => {
+    const old = await listening();
+    await sleep(timing.pingIntervalMs * 5);
+    old.loseEverythingSentFromNowOn();
+    speak("AAAA");
+    speak("BBBB");
+    old.terminate();
+
+    const fresh = await replacement(old);
+
+    await vi.waitFor(() => expect(audioOf(fresh)).toEqual(["AAAA", "BBBB"]));
+  });
+
   test("the replacement is watched too", async () => {
     const old = await listening();
     old.goSilent();

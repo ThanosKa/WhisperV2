@@ -161,9 +161,8 @@ export function openSonioxStream({
     let opened = false;
     let openedAt = 0;
     let closedAt: number | null = null;
-    let lastAudioAt = 0;
     let ending: StreamEnding | null = null;
-    let keepalive: NodeJS.Timeout | null = null;
+    let pinging: NodeJS.Timeout | null = null;
     let concluded = false;
     let closing = false;
     let finishing = false;
@@ -178,9 +177,9 @@ export function openSonioxStream({
     const sent: SentMessage[] = [];
     const closeWaiters: (() => void)[] = [];
 
-    const stopKeepalive = () => {
-      if (keepalive) clearInterval(keepalive);
-      keepalive = null;
+    const stopPinging = () => {
+      if (pinging) clearInterval(pinging);
+      pinging = null;
       stopSilenceTimer();
     };
 
@@ -211,7 +210,7 @@ export function openSonioxStream({
     const conclude = (final: StreamEnding) => {
       if (concluded) return;
       concluded = true;
-      stopKeepalive();
+      stopPinging();
       stopRetrying();
       reconnecting = null;
       silent = false;
@@ -232,7 +231,6 @@ export function openSonioxStream({
       const missed = sent.slice(acked);
       sent.splice(0, acked);
       sentBase += acked;
-      lastAudioAt = Date.now();
       missed.forEach((message) => send(message));
       ping();
       log.info(
@@ -488,7 +486,6 @@ export function openSonioxStream({
     const stream: SonioxStream = {
       sendAudio: (audio) => {
         if (audio.length === 0 || concluded) return;
-        lastAudioAt = Date.now();
         sent.push(audio);
         send(audio);
       },
@@ -534,7 +531,6 @@ export function openSonioxStream({
     socket.on("open", () => {
       opened = true;
       openedAt = Date.now();
-      lastAudioAt = openedAt;
       try {
         socket.send(JSON.stringify(sonioxConfig));
       } catch (err) {
@@ -542,12 +538,7 @@ export function openSonioxStream({
         reject(err instanceof Error ? err : new Error(String(err)));
         return;
       }
-      keepalive = setInterval(() => {
-        if (!finishing && Date.now() - lastAudioAt >= timing.pingIntervalMs) {
-          send(JSON.stringify({ type: "keepalive" }));
-        }
-        ping();
-      }, timing.pingIntervalMs);
+      pinging = setInterval(ping, timing.pingIntervalMs);
       ping();
       log.info({ label }, "Soniox stream open");
       resolve(stream);

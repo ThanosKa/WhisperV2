@@ -57,3 +57,33 @@ describe("the blocks of an answer", () => {
     expect(rendered({ text })).toContain("| Plan");
   });
 });
+
+describe("the words of an answer being written", () => {
+  const words = (html: string) =>
+    [...html.matchAll(/<span class="new-word">([^<]*)<\/span>/g)].map(
+      ([, word]) => word,
+    );
+
+  test("each comes in its own span, and code stays whole", () => {
+    const html = rendered({
+      text: "Ask **Dana** first\n\nRun `pnpm check` now",
+      streaming: true,
+    });
+
+    expect(words(html)).toEqual(["Ask", "Dana", "first", "Run", "now"]);
+    expect(html).toContain("<code>pnpm check</code>");
+  });
+
+  test("a finished answer, such as one from a past chat, has none", () => {
+    expect(words(rendered({ text: "Ask **Dana** first" }))).toEqual([]);
+  });
+
+  test("a list keeps its shape when a blank line comes between its items, so its words are not new again", () => {
+    const first = /<li>\s*<p>(?:(?!<\/p>).)*Send(?:(?!<\/p>).)*<\/p>/s;
+
+    expect(rendered({ text: "- Send it", streaming: true })).toMatch(first);
+    expect(
+      rendered({ text: "- Send it\n\n- Call Dana", streaming: true }),
+    ).toMatch(first);
+  });
+});

@@ -1,6 +1,7 @@
 import {
   Fragment,
   useRef,
+  useState,
   useSyncExternalStore,
   type ComponentProps,
   type MouseEvent,
@@ -23,8 +24,10 @@ import {
 import {
   rehypeCitationLinks,
   rehypeHtmlAsText,
+  rehypeNewWords,
   type CitationLink,
 } from "./markdown-plugins";
+import { markdownBlocks } from "./markdown-blocks";
 import { settledMarkdown } from "./settled-markdown";
 
 const codeOf = (pre: Element | undefined) => {
@@ -181,6 +184,30 @@ const remarkPlugins = [remarkGfm, remarkBreaks];
 
 const NO_CITATIONS: readonly CitationLink[] = [];
 
+function MarkdownBlock({
+  text,
+  citations,
+  fades,
+}: {
+  text: string;
+  citations: readonly CitationLink[];
+  fades: boolean;
+}) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={remarkPlugins}
+      rehypePlugins={[
+        rehypeHtmlAsText,
+        [rehypeCitationLinks, { citations }],
+        ...(fades ? [rehypeNewWords] : []),
+      ]}
+      components={components}
+    >
+      {text}
+    </ReactMarkdown>
+  );
+}
+
 export function Markdown({
   text,
   citations = NO_CITATIONS,
@@ -190,13 +217,12 @@ export function Markdown({
   citations?: readonly CitationLink[];
   streaming?: boolean;
 }) {
-  return (
-    <ReactMarkdown
-      remarkPlugins={remarkPlugins}
-      rehypePlugins={[rehypeHtmlAsText, [rehypeCitationLinks, { citations }]]}
-      components={components}
-    >
-      {streaming ? settledMarkdown(text) : text}
-    </ReactMarkdown>
-  );
+  const [fades] = useState(streaming);
+  const blocks = markdownBlocks(streaming ? settledMarkdown(text) : text);
+  return blocks.map((block, index) => (
+    <Fragment key={index}>
+      {index > 0 && "\n"}
+      <MarkdownBlock text={block} citations={citations} fades={fades} />
+    </Fragment>
+  ));
 }

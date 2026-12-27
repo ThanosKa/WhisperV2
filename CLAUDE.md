@@ -22,7 +22,7 @@ The Whisper desktop app: an Electron overlay that listens to a call, transcribes
 ## Deploy
 
 - To release, bump the version in `package.json`; the merge into `main` publishes it. Before building, signing or publishing one, read `docs/agents/release.md`.
-- CI: a pull request into `dev` runs lint, format:check and typecheck; a pull request into `main` runs `pnpm check`, `pnpm test:integration` and `pnpm build`. A merge into `dev` runs nothing.
+- CI: a pull request into `dev` runs lint, format:check and typecheck; a pull request into `main` runs `pnpm check`, `pnpm test:integration` and `pnpm run package` (the packed app, without the Linux installers that `build.yml` makes on a release). A merge into `dev` runs nothing.
 
 ## Code
 

@@ -171,6 +171,7 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
   server.on("connection", (socket: WebSocket, request) => {
     let losing = false;
     let unsent: (() => void)[] | null = null;
+    let lost = false;
     const whenHeard = (act: () => void) => (unsent ? unsent.push(act) : act());
     const connection: SonioxConnection = {
       stream: streamOfKey(request.headers.authorization),
@@ -200,6 +201,7 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
       answerAgain: () => {
         const held = unsent ?? [];
         unsent = null;
+        if (held.length > 0) lost = true;
         held.forEach((act) => act());
         request.socket.resume();
       },
@@ -211,6 +213,7 @@ export async function startFakeSoniox(): Promise<FakeSoniox> {
     }
     socket.on("message", (raw, isBinary) => {
       if (losing) return;
+      if (lost && socket.readyState !== socket.OPEN) return;
       const bytes = rawBytes(raw);
       if (isBinary) {
         connection.requests += 1;

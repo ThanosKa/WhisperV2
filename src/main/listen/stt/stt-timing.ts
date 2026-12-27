@@ -4,6 +4,7 @@ export type SttTiming = {
   switchWindowMs: number;
   hardSwitchBeforeEndMs: number;
   pingIntervalMs: number;
+  silentAfterMs: number;
   reconnectRetryMs: number;
   reconnectWindowMs: number;
   handshakeTimeoutMs: number;
@@ -17,6 +18,7 @@ export const productionSttTiming = {
   switchWindowMs: 10_000,
   hardSwitchBeforeEndMs: 2_000,
   pingIntervalMs: 5_000,
+  silentAfterMs: 10_000,
   reconnectRetryMs: 5_000,
   reconnectWindowMs: 20_000,
   handshakeTimeoutMs: 10_000,

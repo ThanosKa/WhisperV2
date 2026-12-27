@@ -49,15 +49,29 @@ body {
   margin-top: 0;
 }
 
-.msg-content[data-typing] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
-.msg-content[data-typing] > :is(ul, ol):last-child > li:last-child::after {
-  display: inline-block;
-  width: 2px;
-  height: 0.95em;
-  margin-inline-start: 2px;
-  vertical-align: -0.1em;
-  background: var(--foreground);
-  content: "";
+@keyframes new-word {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .msg-content .new-word {
+    animation: new-word var(--transition-duration-base) var(--ease-power3-out);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg-content[data-typing] > :is(p, h1, h2, h3, h4, h5, h6):last-child::after,
+  .msg-content[data-typing] > :is(ul, ol):last-child > li:last-child::after {
+    display: inline-block;
+    width: 2px;
+    height: 0.95em;
+    margin-inline-start: 2px;
+    vertical-align: -0.1em;
+    background: var(--foreground);
+    content: "";
+  }
 }
 
 .msg-content p {

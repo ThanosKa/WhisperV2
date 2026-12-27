@@ -41,6 +41,67 @@ export function rehypeHtmlAsText() {
   };
 }
 
+const KEEPS_ITS_WORDS = new Set(["pre", "code"]);
+const INLINE = new Set([
+  "a",
+  "br",
+  "code",
+  "del",
+  "em",
+  "img",
+  "input",
+  "strong",
+  "sup",
+]);
+
+const isInline = (node: ElementContent): boolean =>
+  node.type !== "element" || INLINE.has(node.tagName);
+
+function withParagraph(item: Element): ElementContent[] {
+  const firstBlock = item.children.findIndex((child) => !isInline(child));
+  const end = firstBlock === -1 ? item.children.length : firstBlock;
+  const inline = item.children.slice(0, end);
+  const hasText = inline.some(
+    (child) => child.type !== "text" || child.value.trim() !== "",
+  );
+  if (!hasText) return item.children;
+  const paragraph: Element = {
+    type: "element",
+    tagName: "p",
+    properties: {},
+    children: inline,
+  };
+  return [paragraph, ...item.children.slice(end)];
+}
+
+const wordsOf = (value: string): ElementContent[] =>
+  (value.match(/\s+|\S+/g) ?? []).map((part) =>
+    part.trim() === ""
+      ? { type: "text", value: part }
+      : {
+          type: "element",
+          tagName: "span",
+          properties: { className: ["new-word"] },
+          children: [{ type: "text", value: part }],
+        },
+  );
+
+function inWords(node: ElementContent): ElementContent[] {
+  if (node.type === "text") return wordsOf(node.value);
+  if (node.type !== "element" || KEEPS_ITS_WORDS.has(node.tagName))
+    return [node];
+  const children = node.tagName === "li" ? withParagraph(node) : node.children;
+  return [{ ...node, children: children.flatMap(inWords) }];
+}
+
+export function rehypeNewWords() {
+  return (tree: Root) => {
+    tree.children = tree.children.flatMap((node): Root["children"] =>
+      node.type === "element" ? inWords(node) : [node],
+    );
+  };
+}
+
 export type CitationLink = { url: string; title: string };
 
 const MARKER = /\\?\[(\d+)\\?\]/g;

@@ -12,6 +12,7 @@ import {
 import {
   askReducer,
   askStatus,
+  charsDue,
   contextShown,
   emptyAsk,
   hasResponse,
@@ -19,7 +20,6 @@ import {
   isTypingDue,
   shownTurn,
   statusLine,
-  wordsDue,
   type AskAction,
   type AskView,
   type ShownAnswer,
@@ -95,10 +95,16 @@ const shownAnswers = ({ state }: { state: AskView }) =>
     answer === null ? [] : [{ id, text: textOf(answer), done: answer.done }],
   );
 
+const FIRST_WORD: AskAction = { kind: "type-next", elapsedMs: 70 };
+const FIRST_WORD_OF_FINISHED: AskAction = { kind: "type-next", elapsedMs: 35 };
+
 const typeAll = (state: AskView): AskView => {
   let next = state;
   for (let ticks = 0; isTypingDue({ state: next }) && ticks < 1000; ticks++)
-    next = askReducer({ state: next, action: { kind: "type-next", words: 1 } });
+    next = askReducer({
+      state: next,
+      action: { kind: "type-next", elapsedMs: 16 },
+    });
   return next;
 };
 
@@ -149,25 +155,28 @@ describe("the question in the thread", () => {
 });
 
 describe("the answer", () => {
-  test("is typed out a word at a time as it streams in", () => {
+  test("is typed out in whole words as it streams in", () => {
+    const text = "The fake server answers with words";
     let state = run({
-      actions: [
-        main({ thread: [turn({ answer: streaming("The fake server") })] }),
-      ],
+      actions: [main({ thread: [turn({ answer: streaming(text) })] })],
     });
     expect(shownAnswers({ state })).toEqual([{ id: 1, text: "", done: false }]);
 
-    state = askReducer({ state, action: { kind: "type-next", words: 1 } });
-    expect(shownAnswers({ state })).toEqual([
-      { id: 1, text: "The", done: false },
-    ]);
-    state = askReducer({ state, action: { kind: "type-next", words: 1 } });
-    expect(shownAnswers({ state })).toEqual([
-      { id: 1, text: "The fake", done: false },
-    ]);
-    state = askReducer({ state, action: { kind: "type-next", words: 1 } });
-    expect(shownAnswers({ state })).toEqual([
-      { id: 1, text: "The fake server", done: false },
+    const steps = new Set<string>();
+    while (isTypingDue({ state })) {
+      state = askReducer({
+        state,
+        action: { kind: "type-next", elapsedMs: 16 },
+      });
+      steps.add(shownAnswers({ state })[0]?.text ?? "");
+    }
+    expect([...steps].filter((step) => step !== "")).toEqual([
+      "The",
+      "The fake",
+      "The fake server",
+      "The fake server answers",
+      "The fake server answers with",
+      text,
     ]);
   });
 
@@ -234,22 +243,74 @@ describe("the answer", () => {
     ]);
   });
 
-  test("a late tick types every word owed since the last, at one word per 4 ms", () => {
-    const state = run({
-      actions: [
-        main({
-          thread: [turn({ answer: streaming("One two three four five") })],
-        }),
-        { kind: "type-next", words: wordsDue({ elapsedMs: 13 }) },
-      ],
+  test("a burst from the network is spread over the frames after it, not shown at once", () => {
+    const burst = "word ".repeat(20).trim();
+    let state = run({
+      actions: [main({ thread: [turn({ answer: streaming(burst) })] })],
     });
+    const lengths = [0];
+    for (let frame = 0; frame < 12; frame++) {
+      state = askReducer({
+        state,
+        action: { kind: "type-next", elapsedMs: 16 },
+      });
+      lengths.push(shownAnswers({ state })[0]?.text.length ?? 0);
+    }
+    const added = lengths.slice(1).map((now, at) => now - (lengths[at] ?? 0));
 
-    expect(shownAnswers({ state })).toEqual([
-      { id: 1, text: "One two three", done: false },
-    ]);
-    expect(
-      [1, 3, 4, 9, 40].map((elapsedMs) => wordsDue({ elapsedMs })),
-    ).toEqual([1, 1, 1, 2, 10]);
+    expect(Math.max(...added)).toBeLessThanOrEqual(10);
+    expect(lengths.at(-1)).toBeGreaterThan(burst.length / 2);
+  });
+
+  test("a late frame catches up with what the time since the last one was worth", () => {
+    const text = "word ".repeat(200).trim();
+    const shownAfter = (frames: number[]) =>
+      shownAnswers({
+        state: run({
+          actions: [
+            main({ thread: [turn({ answer: streaming(text) })] }),
+            ...frames.map((elapsedMs): AskAction => ({
+              kind: "type-next",
+              elapsedMs,
+            })),
+          ],
+        }),
+      })[0]?.text.length ?? 0;
+
+    const onTime = shownAfter(Array.from({ length: 10 }, () => 16));
+    expect(Math.abs(shownAfter([160]) - onTime)).toBeLessThanOrEqual(10);
+  });
+
+  test("the last words of a finished answer come sooner than while it streams", () => {
+    const text = "word ".repeat(16).trim();
+    const framesToEnd = (answer: AskAnswer) => {
+      let state = run({
+        actions: [
+          main({ thread: [turn({ answer: streaming("") })] }),
+          main({ thread: [turn({ answer })] }),
+        ],
+      });
+      let frames = 0;
+      while (isTypingDue({ state })) {
+        state = askReducer({
+          state,
+          action: { kind: "type-next", elapsedMs: 16 },
+        });
+        frames++;
+      }
+      return frames;
+    };
+
+    expect(framesToEnd(done(text))).toBeLessThan(framesToEnd(streaming(text)));
+    expect(framesToEnd(done(text)) * 16).toBeLessThan(400);
+  });
+
+  test("the pace follows how much waits, and never drops under its slowest", () => {
+    const pace = { catchUpMs: 200, slowestPerMs: 0.1 };
+    const due = (waiting: number) => charsDue({ waiting, elapsedMs: 20, pace });
+
+    expect(due(1000)).toBeGreaterThan(due(100));
+    expect(due(1)).toBe(2);
   });
 });
 
@@ -545,13 +606,14 @@ describe("the steps the model took", () => {
     failed: true,
   };
   const typedOut = (answer: AskAnswer): AskView =>
-    run({
-      actions: [
-        main({ thread: [turn({ answer: { kind: "waiting" } })] }),
-        main({ thread: [turn({ answer })] }),
-        { kind: "type-next", words: 50 },
-      ],
-    });
+    typeAll(
+      run({
+        actions: [
+          main({ thread: [turn({ answer: { kind: "waiting" } })] }),
+          main({ thread: [turn({ answer })] }),
+        ],
+      }),
+    );
   const partsOf = (state: AskView) => shown({ state })[0]?.answer?.parts;
 
   test("sit where they happened, between the text before and after them", () => {
@@ -573,7 +635,7 @@ describe("the steps the model took", () => {
             turn({ answer: streaming("Let me check.", { steps: [SEARCH] }) }),
           ],
         }),
-        { kind: "type-next", words: 1 },
+        FIRST_WORD,
       ],
     });
 
@@ -631,7 +693,7 @@ describe("Escape", () => {
     run({
       actions: [
         main({ thread: [turn({ answer: streaming("One two three") })] }),
-        { kind: "type-next", words: 1 },
+        FIRST_WORD,
       ],
     });
 
@@ -691,7 +753,7 @@ describe("Escape", () => {
       actions: [
         main({ thread: [turn({ answer: { kind: "waiting" } })] }),
         main({ thread: [turn({ answer: done("One two three") })] }),
-        { kind: "type-next", words: 1 },
+        FIRST_WORD_OF_FINISHED,
         { kind: "interrupt-requested" },
       ],
     });
@@ -747,7 +809,7 @@ describe("a failed request", () => {
     const partly = run({
       actions: [
         main({ thread: [turn({ answer: streaming("Hello there") })] }),
-        { kind: "type-next", words: 1 },
+        FIRST_WORD,
         main({
           thread: [
             turn({

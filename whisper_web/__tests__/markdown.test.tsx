@@ -141,3 +141,13 @@ test("a summary renders the Markdown in its text and bullets", () => {
   expect(actions).toHaveTextContent("Not done: Pay");
   expect(actions).not.toHaveTextContent("1.");
 });
+
+test("a code block has no pre around another pre", () => {
+  const { container } = render(
+    <Markdown
+      content={"Run:\n\n```yaml\nport: 8080\n```\n\n```\nkubectl get pods\n```"}
+    />,
+  );
+  expect(screen.getByText("kubectl get pods")).toBeInTheDocument();
+  expect(container.querySelectorAll("pre pre, pre div")).toHaveLength(0);
+});

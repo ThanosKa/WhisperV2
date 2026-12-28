@@ -23,6 +23,7 @@ import {
 import { SettingsCard } from "@whisper/ui/components/settings";
 import { Textarea } from "@whisper/ui/components/textarea";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { Markdown } from "@/components/activity/markdown";
 import { LoadingScreen } from "@/components/shared/loading-screen";
 import { ErrorScreen } from "@/components/shared/error-screen";
 import {
@@ -127,9 +128,9 @@ function InstructionsCard({
         <h3 id={roleId} className="text-small text-muted-foreground">
           Role
         </h3>
-        <p className="rounded-lg border border-transparent bg-muted px-3 py-2.5 text-small whitespace-pre-wrap wrap-anywhere text-foreground shadow-inset">
-          {role || "No content yet"}
-        </p>
+        <div className="rounded-lg border border-transparent bg-muted px-3 py-2.5 text-small text-foreground shadow-inset">
+          {role ? <Markdown content={role} /> : "No content yet"}
+        </div>
       </section>
 
       <Field invalid={editor.overLimit}>

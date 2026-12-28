@@ -554,7 +554,7 @@ describe("ActivityPage", () => {
     ).toHaveAttribute("title", "Team Sync");
   });
 
-  it("shows each card's kind and when it started", async () => {
+  it("shows when each card started, without repeating the tab's name on it", async () => {
     const user = userEvent.setup();
     const startedAt = (id: string) =>
       new Date(
@@ -563,12 +563,12 @@ describe("ActivityPage", () => {
     render(<ActivityPage />);
 
     const meeting = await card("Team Sync");
-    expect(meeting.getByText("Meeting")).toBeInTheDocument();
+    expect(meeting.queryByText("Meeting")).not.toBeInTheDocument();
     expect(meeting.getByText(startedAt("meeting-1"))).toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: "Questions" }));
     const question = await card("Question #1");
-    expect(question.getByText("Question")).toBeInTheDocument();
+    expect(question.queryByText("Question")).not.toBeInTheDocument();
     expect(question.getByText(startedAt("question-1"))).toBeInTheDocument();
   });
 

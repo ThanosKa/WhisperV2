@@ -305,7 +305,7 @@ export const WORST_CONVERSATIONS: Conversation[] = [
   }),
   ask({
     key: "stopped",
-    title: "**Stopped** answers &amp; <b>half</b> tables",
+    title: "**Stopped** answers and `half` tables",
     secondsAgo: 27 * HOUR,
     turns: [
       stopped({ question: "Write the component", text: STOPPED_IN_CODE }),

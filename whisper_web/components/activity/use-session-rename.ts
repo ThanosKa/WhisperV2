@@ -6,6 +6,7 @@ import {
   SESSION_TITLE_MAX_LENGTH,
   SESSION_TITLE_PROBLEM,
 } from "@desktop/shared/session-title";
+import { plainTitle } from "@/components/activity/plain-title";
 
 export type TitleEdit =
   | { kind: "viewing" }
@@ -25,7 +26,8 @@ export function useSessionRename({
 }: SessionRenameArgs) {
   const [edit, setEdit] = useState<TitleEdit>({ kind: "viewing" });
 
-  const start = () => setEdit({ kind: "editing", draft: session.title ?? "" });
+  const start = () =>
+    setEdit({ kind: "editing", draft: plainTitle(session.title ?? "") });
 
   const change = (draft: string) =>
     setEdit((current) =>

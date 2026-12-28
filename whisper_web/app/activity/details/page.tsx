@@ -157,11 +157,10 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
             onNotFound={() => setLoad({ kind: "notFound" })}
           />
 
-          {isMeeting && (transcripts.length > 0 || pairs.length > 0) && (
+          {isMeeting && transcripts.length > 0 && (
             <SessionTimelineCard
               onClick={() => setShowTimeline(true)}
               transcriptCount={transcripts.length}
-              messageCount={pairs.length}
             />
           )}
 
@@ -181,7 +180,6 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
         isOpen={showTimeline}
         onClose={() => setShowTimeline(false)}
         transcripts={transcripts}
-        pairs={pairs}
       />
 
       {sessionDelete.dialog}

@@ -1,40 +1,30 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { cn } from "@whisper/ui/lib/cn";
 import { CopyButton } from "@/components/activity/copy-button";
-import { Markdown } from "@/components/activity/markdown";
 import { stripSpeechTags } from "@/components/activity/speech-tags";
 
 type MessageBubbleProps = {
   content: string | null;
-  role?: string | null;
-  speaker?: string | null | undefined;
-  timestamp?: number | null;
-  isTranscript?: boolean;
+  speaker: string | null | undefined;
+  timestamp: number | null | undefined;
+  showSpeaker: boolean;
 };
+
+const clockOf = (timestamp: number) =>
+  new Date(timestamp * 1000).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 export function MessageBubble({
   content,
-  role = "assistant",
   speaker,
   timestamp,
-  isTranscript = false,
+  showSpeaker,
 }: MessageBubbleProps) {
-  const isUser = role === "user" || (speaker && speaker.toLowerCase() === "me");
-  const isSpeaker = isTranscript && speaker;
-
-  const filteredContent = isTranscript
-    ? stripSpeechTags(content ?? "")
-    : (content ?? "");
-
-  const formatTime = (timestamp?: number | null) => {
-    if (!timestamp) return "";
-    return new Date(timestamp * 1000).toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  const isUser = speaker?.toLowerCase() === "me";
+  const text = stripSpeechTags(content ?? "");
 
   return (
     <div
@@ -60,33 +50,23 @@ export function MessageBubble({
                 : "rounded-es-md bg-muted text-foreground",
             )}
           >
-            {isSpeaker && speaker && speaker.toLowerCase() !== "me" && (
+            {showSpeaker && speaker && !isUser && (
               <p className="mb-0.5 text-caption font-medium text-muted-foreground">
                 {speaker}
               </p>
             )}
-            {!isUser && !isSpeaker && (
-              <p className="mb-0.5 flex items-center gap-1 text-caption font-medium text-muted-foreground">
-                <Sparkles aria-hidden className="size-3" />
-                Whisper
-              </p>
-            )}
-            {role === "assistant" && !isTranscript ? (
-              <Markdown content={content ?? ""} />
-            ) : (
-              <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">
-                {filteredContent}
-              </p>
-            )}
+            <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">
+              {text}
+            </p>
           </div>
           {timestamp ? (
             <p className="px-1 text-caption text-muted-foreground tabular-nums">
-              {formatTime(timestamp)}
+              {clockOf(timestamp)}
             </p>
           ) : null}
         </div>
 
-        <CopyButton text={filteredContent} look="bubble" />
+        <CopyButton text={text} look="bubble" />
       </div>
     </div>
   );

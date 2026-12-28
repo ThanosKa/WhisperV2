@@ -1,5 +1,6 @@
 import { Mic, MessageSquare } from "lucide-react";
 import { type Session } from "@/lib/api/types";
+import { plainTitle } from "@/components/activity/plain-title";
 
 export type SessionKind = "meeting" | "question";
 
@@ -64,5 +65,10 @@ export const sessionDisplay = (
   const look = KINDS[kind];
   const started = startedOf(session.started_at);
   const untitled = started ? `${look.label} - ${started.day}` : look.label;
-  return { ...look, kind, started, title: session.title?.trim() || untitled };
+  return {
+    ...look,
+    kind,
+    started,
+    title: plainTitle(session.title ?? "") || untitled,
+  };
 };

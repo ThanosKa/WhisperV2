@@ -38,7 +38,9 @@ const typeInstructions = async (text: string) =>
     target: { value: text },
   });
 
-const roleText = (text: string) => page().getByText(text.replace(/\s+/g, " "));
+const role = () => page().getByRole("region", { name: "Role" });
+
+const words = (text: string | null) => (text ?? "").replace(/\s+/g, "");
 
 const toastTitle = (title: string) =>
   screen.findByText(title, { selector: '[data-slot="toast-title"]' });
@@ -123,9 +125,9 @@ describe("PersonalizePage", () => {
     expect(desktop.appendTexts).toEqual({
       "user-1": { [openedPreset().id]: "Be brief. Use bullets." },
     });
-    expect(
-      roleText(`${openedPreset().prompt} Be brief. Use bullets.`),
-    ).toBeInTheDocument();
+    expect(words(role().textContent)).toContain(
+      words(`${openedPreset().prompt} Be brief. Use bullets.`),
+    );
   });
 
   it("removes the saved instructions on reset and shows the original role", async () => {
@@ -139,7 +141,7 @@ describe("PersonalizePage", () => {
     expect(desktop.appendTexts).toEqual({
       "user-1": { [openedPreset().id]: "" },
     });
-    expect(roleText(openedPreset().prompt)).toBeInTheDocument();
+    expect(words(role().textContent)).toContain(words(openedPreset().prompt));
     expect(page().getByRole("button", { name: "Reset" })).toBeDisabled();
   });
 
@@ -154,7 +156,9 @@ describe("PersonalizePage", () => {
     expect(
       await page().findByRole("heading", { level: 2, name: second.title }),
     ).toBeInTheDocument();
-    expect(roleText(`${second.prompt} Ask about budget.`)).toBeInTheDocument();
+    expect(words(role().textContent)).toContain(
+      words(`${second.prompt} Ask about budget.`),
+    );
   });
 
   it("says the presets could not load, not that there are none, and loads them on Try again", async () => {

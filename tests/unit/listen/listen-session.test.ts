@@ -345,6 +345,7 @@ describe("named actions", () => {
       effects: [
         { kind: "capture", status: "stop" },
         { kind: "stopSystemAudio" },
+        { kind: "pauseLease" },
         { kind: "tellWindows", state: { status: "paused" } },
       ],
     });

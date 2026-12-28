@@ -14,14 +14,13 @@ export type UtteranceInput =
   | { kind: "text"; text: string }
   | { kind: "endpoint" }
   | { kind: "silence" }
-  | { kind: "flush" }
-  | { kind: "forgetSplits" };
+  | { kind: "flush" };
 
 export type FinalCause = "split" | "endpoint" | "silence" | "flush";
 
 export type UtteranceOutput =
   | { kind: "partial"; text: string }
-  | { kind: "final"; text: string; shown: boolean; cause: FinalCause };
+  | { kind: "final"; text: string; cause: FinalCause };
 
 export type SilenceTimer = "restart" | "stop" | "keep";
 
@@ -63,7 +62,7 @@ function splitLong({
   committed: number;
   maxChars: number;
 }): { committed: number; segments: string[] } {
-  if (!maxChars) return { committed: 0, segments: [] };
+  if (!maxChars) return { committed, segments: [] };
   const segments: string[] = [];
   let done = Math.max(0, Math.min(committed, text.length));
   while (text.length - done > maxChars) {
@@ -76,30 +75,21 @@ function splitLong({
     done = at;
     if (segment) segments.push(segment);
   }
-  return { committed: done, segments };
+  return { committed: Math.max(done, committed), segments };
 }
 
 const unsaid = (utterance: Utterance): string =>
   utterance.buffer.slice(utterance.committed).trim();
 
-function flushed({
+function finalOf({
   utterance,
-  shown,
   cause,
-  silenceTimer,
 }: {
   utterance: Utterance;
-  shown: boolean;
   cause: FinalCause;
-  silenceTimer: SilenceTimer;
-}): UtteranceStep {
+}): UtteranceOutput[] {
   const text = unsaid(utterance);
-  if (!text) return { utterance, outputs: [], silenceTimer };
-  return {
-    utterance: emptyUtterance,
-    outputs: [{ kind: "final", text, shown, cause }],
-    silenceTimer,
-  };
+  return text ? [{ kind: "final", text, cause }] : [];
 }
 
 export function assembleUtterance({
@@ -121,11 +111,10 @@ export function assembleUtterance({
         committed: utterance.committed,
         maxChars,
       });
-      const rest = input.text.slice(committed);
+      const rest = input.text.slice(committed).trimStart();
       const outputs: UtteranceOutput[] = segments.map((text) => ({
         kind: "final",
         text,
-        shown: true,
         cause: "split",
       }));
       if (rest) outputs.push({ kind: "partial", text: rest });
@@ -136,36 +125,25 @@ export function assembleUtterance({
       };
     }
     case "silence":
-      return flushed({
-        utterance,
-        shown: false,
-        cause: "silence",
+      return {
+        utterance: { ...utterance, committed: utterance.buffer.length },
+        outputs: finalOf({ utterance, cause: "silence" }),
         silenceTimer: "keep",
-      });
+      };
     case "endpoint":
       if (!utterance.pending) {
         return { utterance, outputs: [], silenceTimer: "keep" };
       }
-      return flushed({
-        utterance,
-        shown: true,
-        cause: "endpoint",
-        silenceTimer: "stop",
-      });
-    case "flush": {
-      const step = flushed({
-        utterance,
-        shown: true,
-        cause: "flush",
-        silenceTimer: "stop",
-      });
-      return { ...step, utterance: emptyUtterance };
-    }
-    case "forgetSplits":
       return {
-        utterance: { ...utterance, committed: 0 },
-        outputs: [],
-        silenceTimer: "keep",
+        utterance: emptyUtterance,
+        outputs: finalOf({ utterance, cause: "endpoint" }),
+        silenceTimer: "stop",
+      };
+    case "flush":
+      return {
+        utterance: emptyUtterance,
+        outputs: finalOf({ utterance, cause: "flush" }),
+        silenceTimer: "stop",
       };
   }
 }

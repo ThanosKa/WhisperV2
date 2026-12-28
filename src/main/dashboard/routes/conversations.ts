@@ -6,6 +6,7 @@ import {
   SESSION_TITLE_MAX_LENGTH,
   SESSION_TITLE_PROBLEM,
 } from "@/shared/session-title";
+import { foldCaseAndAccents } from "@/main/db/fold-text";
 import { nowSeconds } from "@/main/db/now-seconds";
 import type { SessionRow } from "@/main/db/repositories/session";
 import type { SummaryRow } from "@/main/db/conversations";
@@ -34,7 +35,7 @@ const SearchQuerySchema = PageQuerySchema.extend({
   scope: SearchScopeSchema,
 }).transform((query) => ({
   ...query,
-  q: (query.q || "").trim().toLowerCase(),
+  q: foldCaseAndAccents(query.q || "").trim(),
 }));
 
 const StringListSchema = z.array(z.string());
@@ -53,7 +54,7 @@ const includesText = ({
 }: {
   text: string | null;
   needle: string;
-}) => (text || "").toLowerCase().includes(needle);
+}) => foldCaseAndAccents(text || "").includes(needle);
 
 export function conversationRoutes({
   data,

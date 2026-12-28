@@ -558,6 +558,28 @@ describe.each(DASHBOARDS)(
           expect((await page("?scope=all&q=zebra")).ids).toEqual(["m1"]);
         });
 
+        test.each(["συναντησεις", "ΣΥΝΑΝΤΉΣΕΙΣ", "Συναντήσεις"])(
+          "%s finds a title and a summary whatever their accents and case",
+          async (typed) => {
+            await call(
+              "/api/conversations/m1",
+              json({ title: "Συναντήσεις εβδομάδας" }, "PUT"),
+            );
+            desktop.saveSummary({
+              sessionId: "m2",
+              tldr: "Οι συναντήσεις μεταφέρονται",
+              text: "Long notes",
+            });
+
+            const q = encodeURIComponent(typed);
+            expect((await page(`?q=${q}`)).ids).toEqual(["m1"]);
+            expect((await page(`?scope=all&q=${q}`)).ids.toSorted()).toEqual([
+              "m1",
+              "m2",
+            ]);
+          },
+        );
+
         test("all scope without a query lists every session", async () => {
           expect(await page("?scope=all&offset=1")).toEqual({
             status: 200,

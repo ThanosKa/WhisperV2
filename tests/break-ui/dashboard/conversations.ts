@@ -229,6 +229,28 @@ const longCall = (count: number): Line[] =>
     return line === undefined ? me("Yes.") : line;
   });
 
+const MARKDOWN_CALL: Line[] = [
+  me(
+    "I will read my **bold note**, the *slanted one* and `pnpm check` out loud.",
+  ),
+  them("# Renewal plan\n## Before Friday\nThat is the title on the slide."),
+  me("- Seats\n- Support\n  - Night shift\n- Data region"),
+  them("1. Read the contract\n2. Ask finance\n3. Sign"),
+  me(
+    '```ts\nconst seats = plan.seats.filter((seat) => seat.lastUsedAt === null);\nif (seats.length > 0) {\n  await pool.add({ seats, reason: "not used in the last ninety days" });\n}\n```',
+  ),
+  them(
+    "| Plan | Seats | Price |\n| --- | ---: | ---: |\n| Now | 40 | €24,000 |\n| Next | 55 | €31,000 |",
+  ),
+  me("> We never promised that.\n\nThat is what the email says."),
+  them(
+    "It is on [the pricing page](https://northwind.example.com/pricing) or https://northwind.example.com/contracts/2031/renewal/night-shift-support?part=2&region=eu-central",
+  ),
+  me("- [x] Contract read\n- [ ] Finance asked"),
+  them("<script>alert(1)</script> and $E = mc^2$ and ~~two days~~ one day"),
+  me("Five * three * two is thirty, and the file is called my_long_file_name."),
+];
+
 export const WORST_CONVERSATIONS: Conversation[] = [
   {
     kind: "listen",
@@ -292,6 +314,13 @@ export const WORST_CONVERSATIONS: Conversation[] = [
       }),
     ],
     summary: RICH_SUMMARY,
+  }),
+  listen({
+    key: "markdown-call",
+    title: "Markdown and code in a transcript",
+    secondsAgo: 20 * MINUTE,
+    minutes: 5,
+    lines: MARKDOWN_CALL,
   }),
   listen({
     key: "no-summary",

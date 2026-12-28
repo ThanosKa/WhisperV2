@@ -161,7 +161,15 @@ function takesScreenshot({
   }
 }
 
-const WITHOUT_PRESET: AskInstructions = { presetId: "whisper", role: null };
+const withoutPreset = ({
+  personalization,
+}: Pick<CurrentPreset, "personalization">): AskInstructions => ({
+  presetId: "whisper",
+  role:
+    personalization === ""
+      ? null
+      : `The user wrote this about themselves and how they want answers:\n${personalization}`,
+});
 
 function instructionsUnder({
   intent,
@@ -173,7 +181,7 @@ function instructionsUnder({
   const resolved =
     resolveProfileForIntent({ intent, presetId: preset.id }) ??
     resolveProfileForIntent({ intent: "question", presetId: preset.id });
-  if (resolved === null) return WITHOUT_PRESET;
+  if (resolved === null) return withoutPreset(preset);
   return {
     presetId: resolved.profile,
     role: resolved.withRole ? preset.role : null,
@@ -187,13 +195,13 @@ function instructionsOf({
   chat: Pick<OpenChat, "intent" | "reopened">;
   preset: CurrentPreset;
 }): AskInstructions {
-  if (intent === null) return WITHOUT_PRESET;
   const presetUnchanged =
     reopened !== null &&
     reopened.under.id === preset.id &&
     reopened.under.role === preset.role;
-  return presetUnchanged
-    ? reopened.instructions
+  if (presetUnchanged) return reopened.instructions;
+  return intent === null
+    ? withoutPreset(preset)
     : instructionsUnder({ intent, preset });
 }
 

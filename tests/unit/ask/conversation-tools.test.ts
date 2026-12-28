@@ -150,9 +150,7 @@ describe("search_conversations", () => {
 
     expect(
       searchResult({ query: "launch", currentChatId: chat.id }).conversations,
-    ).toEqual([
-      expect.objectContaining({ id: "past" }),
-    ]);
+    ).toEqual([expect.objectContaining({ id: "past" })]);
   });
 
   test("still finds the Listen session the current chat was asked in", () => {
@@ -174,9 +172,7 @@ describe("search_conversations", () => {
 
     expect(
       searchResult({ query: "budget", currentChatId: chat.id }).conversations,
-    ).toEqual([
-      expect.objectContaining({ id: "call", type: "listen" }),
-    ]);
+    ).toEqual([expect.objectContaining({ id: "call", type: "listen" })]);
   });
 
   test("never returns another user's conversations", () => {

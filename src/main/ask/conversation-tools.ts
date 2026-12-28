@@ -3,6 +3,7 @@ import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 import type { AskChats } from "@/main/db/ask-chats";
 import type { AskChatId } from "@/shared/ask-thread";
 import type { Conversations } from "@/main/db/conversations";
+import type { SessionRow } from "@/main/db/repositories/session";
 import { foldCaseAndAccents } from "@/main/db/fold-text";
 
 export const SEARCH_HIT_LIMIT = 8;
@@ -11,14 +12,14 @@ export const READ_PAGE_CHARS = 24_000;
 
 export const searchConversationsTool = {
   name: "search_conversations",
-  description: `Search the user's past conversations on this computer: Listen sessions (recorded calls and meetings, with transcript and summary) and earlier Ask chats. Matches keywords in titles, summaries, transcript lines and Ask questions and answers, ignoring case and accents. Returns up to ${SEARCH_HIT_LIMIT} conversations, the ones matching the most keywords first, then the newest; each with its id, title, start date (UTC), type (listen or ask) and a snippet around a match. An Ask conversation holding only this chat is never returned, as it is already in context; the Listen session this chat was asked in can be. Pass an id to read_conversation to read one.`,
+  description: `Search the user's saved Whisper history on this computer: Listen sessions (recorded calls and meetings, with transcript and summary) and earlier Ask chats. Use it when the user asks about their chats, calls, meetings or history: what was said, which ones there are, or how many. They mean the ones saved in Whisper unless they name another app, even when the screen shows another app's history. Matches keywords in titles, summaries, transcript lines and Ask questions and answers, ignoring case and accents. Returns total, the number of all saved conversations by type, this chat included; matched, how many match the query; and up to ${SEARCH_HIT_LIMIT} conversations, the ones matching the most keywords first, then the newest, each with its id, title, start date (UTC), type (listen or ask) and a snippet around a match. An empty query returns the newest conversations, without snippets. An Ask conversation holding only this chat is never in the list, as it is already in context; the Listen session this chat was asked in can be. Pass an id to read_conversation to read one.`,
   input_schema: {
     type: "object",
     properties: {
       query: {
         type: "string",
         description:
-          "Keywords separated by spaces, such as names, topics or words said in the conversation.",
+          "Keywords separated by spaces, such as names, topics or words said in the conversation. Leave it empty to count the saved conversations or list the newest ones.",
       },
     },
     required: ["query"],
@@ -58,7 +59,13 @@ export type SearchHit = {
   title: string;
   date: string;
   type: "listen" | "ask";
-  snippet: string;
+  snippet?: string;
+};
+
+export type SearchResult = {
+  total: Record<SearchHit["type"], number>;
+  matched: number;
+  conversations: SearchHit[];
 };
 
 export type ToolOutcome = { content: string; isError: boolean };
@@ -102,6 +109,13 @@ const dateOf = (seconds: number | null): string =>
 const typeOf = (sessionType: string | null): SearchHit["type"] =>
   sessionType === "listen" ? "listen" : "ask";
 
+const hitOf = (session: SessionRow): SearchHit => ({
+  id: session.id,
+  title: session.title ?? "Untitled",
+  date: dateOf(session.started_at),
+  type: typeOf(session.session_type),
+});
+
 export function createConversationTools({
   conversations,
   askChats,
@@ -119,16 +133,19 @@ export function createConversationTools({
   }: {
     query: string;
     currentChatId: AskChatId | null;
-  }): SearchHit[] => {
+  }): SearchResult => {
     const terms = [
       ...new Set(foldCaseAndAccents(query).split(/\s+/).filter(Boolean)),
     ];
-    if (terms.length === 0) return [];
     const scores = new Map<
       SessionId,
       { terms: Set<string>; units: number; best: string; bestTerms: number }
     >();
     const sessions = mine.list();
+    const listen = sessions.filter(
+      (session) => typeOf(session.session_type) === "listen",
+    ).length;
+    const total = { ask: sessions.length - listen, listen };
     const chatSessionId =
       currentChatId === null
         ? null
@@ -139,6 +156,14 @@ export function createConversationTools({
           session.id === chatSessionId &&
           typeOf(session.session_type) === "ask",
       )?.id ?? null;
+    if (terms.length === 0) {
+      const others = sessions.filter(({ id }) => id !== excludeSessionId);
+      return {
+        total,
+        matched: others.length,
+        conversations: others.slice(0, SEARCH_HIT_LIMIT).map(hitOf),
+      };
+    }
     for (const unit of mine.textUnits({ excludeSessionId })) {
       if (!unit.text) continue;
       const folded = foldCaseAndAccents(unit.text);
@@ -158,7 +183,7 @@ export function createConversationTools({
       }
       scores.set(unit.session_id, score);
     }
-    return sessions
+    const ranked = sessions
       .flatMap((session, newest) => {
         const score = scores.get(session.id);
         return score ? [{ session, score, newest }] : [];
@@ -168,15 +193,17 @@ export function createConversationTools({
           b.score.terms.size - a.score.terms.size ||
           b.score.units - a.score.units ||
           a.newest - b.newest,
-      )
-      .slice(0, SEARCH_HIT_LIMIT)
-      .map(({ session, score }) => ({
-        id: session.id,
-        title: session.title ?? "Untitled",
-        date: dateOf(session.started_at),
-        type: typeOf(session.session_type),
-        snippet: snippetOf({ text: score.best, terms }),
-      }));
+      );
+    return {
+      total,
+      matched: ranked.length,
+      conversations: ranked
+        .slice(0, SEARCH_HIT_LIMIT)
+        .map(({ session, score }) => ({
+          ...hitOf(session),
+          snippet: snippetOf({ text: score.best, terms }),
+        })),
+    };
   };
 
   const read = ({
@@ -272,14 +299,8 @@ export function createConversationTools({
         if (!parsed.success) {
           return { content: z.prettifyError(parsed.error), isError: true };
         }
-        const hits = search({ query: parsed.data.query, currentChatId });
-        return {
-          content:
-            hits.length === 0
-              ? "No conversations matched."
-              : JSON.stringify(hits),
-          isError: false,
-        };
+        const result = search({ query: parsed.data.query, currentChatId });
+        return { content: JSON.stringify(result), isError: false };
       }
       if (name === readConversationTool.name) {
         const parsed = ReadInputSchema.safeParse(input);

@@ -778,19 +778,24 @@ describe("Live transcription", () => {
     },
   );
 
-  test("Soniox refusing an open stream ends the session without a transcription-stopped message", async () => {
+  test("when Soniox refuses an open stream, the same session goes on with a new lease", async () => {
     await w.listenService.act({ action: "start" });
+    const sessionId = currentSessionId();
 
     soniox.latestOf("me").send({
-      error_code: 500,
-      error_type: "server_error",
-      error_message: "restart",
+      error_code: 503,
+      error_type: "service_unavailable",
+      error_message: "Please restart the request",
     });
-    soniox.latestOf("me").close({ code: 1011, reason: "restart" });
+    soniox.latestOf("me").close({ code: 1000, reason: "restart" });
 
-    await vi.waitFor(() => expect(w.listenService.isListening()).toBe(false));
+    await vi.waitFor(() => expect(soniox.connections).toHaveLength(4), {
+      timeout: 8_000,
+    });
+    await vi.waitFor(() => expect(w.listenService.isListening()).toBe(true));
+    expect(currentSessionId()).toBe(sessionId);
     expect(sentTo("listen", "listen:transcription-stopped")).toEqual([]);
-  });
+  }, 15_000);
 });
 
 describe("Live insights", () => {

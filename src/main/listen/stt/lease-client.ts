@@ -98,25 +98,33 @@ export function createLeaseClient({
   fetch,
   currentUser,
 }: LeaseClientDependencies) {
+  const openedBy = new Map<LeaseId, string>();
+
+  const currentSession = (): string | null => {
+    const user = currentUser();
+    return user.kind === "signedIn" ? user.sessionUuid : null;
+  };
+
   async function post({
     path,
     body,
+    sessionUuid,
   }: {
     path: string;
     body: unknown;
+    sessionUuid: string | null;
   }): Promise<
     | { kind: "answered"; status: number; body: unknown }
     | { kind: "signedOut" }
     | { kind: "failed"; reason: string }
   > {
-    const user = currentUser();
-    if (user.kind !== "signedIn") return { kind: "signedOut" };
+    if (sessionUuid === null) return { kind: "signedOut" };
     try {
       const response = await fetch(`${apiBaseUrl}${path}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Session-UUID": user.sessionUuid,
+          "X-Session-UUID": sessionUuid,
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -129,9 +137,20 @@ export function createLeaseClient({
   }
 
   async function request(): Promise<LeaseAnswer> {
-    const answer = await post({ path: "/api/stt/lease", body: {} });
+    const sessionUuid = currentSession();
+    const answer = await post({
+      path: "/api/stt/lease",
+      body: {},
+      sessionUuid,
+    });
     if (answer.kind !== "answered") return answer;
-    return leaseAnswerOf({ status: answer.status, body: answer.body });
+    const leaseAnswer = leaseAnswerOf({
+      status: answer.status,
+      body: answer.body,
+    });
+    if (leaseAnswer.kind === "lease" && sessionUuid !== null)
+      openedBy.set(leaseAnswer.lease.leaseId, sessionUuid);
+    return leaseAnswer;
   }
 
   async function end({
@@ -141,9 +160,12 @@ export function createLeaseClient({
     leaseId: LeaseId;
     seconds: StreamSeconds;
   }): Promise<EndLeaseAnswer> {
+    const sessionUuid = openedBy.get(leaseId) ?? currentSession();
+    openedBy.delete(leaseId);
     const answer = await post({
       path: `/api/stt/lease/${encodeURIComponent(leaseId)}/end`,
       body: { seconds },
+      sessionUuid,
     });
     if (answer.kind !== "answered") return answer;
     if (

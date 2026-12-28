@@ -38,7 +38,7 @@ The owner and the agent run the checklist in order, and each step has a test of 
 3. **Owner, WhisperAPP live:** WhisperAPP `dev` merged into `main`. Old desktop builds are unaffected; the lease routes go live.
 4. **Agent, the Electron suite once:** dev and packaged, offline against the fake server, after a warning to the owner because it opens windows and takes focus.
 5. **Owner, the manual listening check:** a dev build against production, including a lease switch and a network drop.
-6. **Agent, the version bump:** 1.7.0 to 1.8.0 in a pull request into `dev`.
+6. **Agent, the version bump:** 1.7.0 to 2.0.0 in a pull request into `dev`.
 7. **Owner, the release:** WhisperV2 `dev` merged into `main`; the agent watches CI and checks the draft; the owner publishes the draft.
 8. **Agent, after:** one day of Better Stack logs read for lease errors, then the map closed.
 
@@ -68,8 +68,8 @@ If any check fails, the run stops there. Before step 7 nothing reaches a user, a
 20. As the owner, I want to listen for a minute on a dev build against production before anything ships, so that I hear the real Soniox path work once with my own ears.
 21. As the owner, I want a drop after a silent stretch included in my check, so that I learn whether Soniox counts our keepalive messages.
 22. As the owner, I want the run to stop at the first failed check, so that a half-working build never ships.
-23. As the owner, I want the version bumped to 1.8.0 through a reviewed pull request into `dev`, not a direct push, so that `dev` keeps its rule that changes arrive by pull request.
-24. As the owner, I want the bump in `dev` before I open the pull request into `main`, so that the release CI uploads 1.8.0 and not a second 1.7.0.
+23. As the owner, I want the version bumped to 2.0.0 through a reviewed pull request into `dev`, not a direct push, so that `dev` keeps its rule that changes arrive by pull request.
+24. As the owner, I want the bump in `dev` before I open the pull request into `main`, so that the release CI uploads 2.0.0 and not a second 1.7.0.
 25. As the owner, I want the signing and notarization secrets checked before the merge, so that an unnotarized Mac build does not slip out silently.
 26. As the owner, I want the agent to watch both release workflows and read the notarization line in the macOS log, so that I do not have to read build logs.
 27. As the owner, I want the draft release checked for the dmg, the zip, the blockmaps and a `latest-mac.yml` with `minimumSystemVersion: 22.0.0` before I publish, so that the update feed is right the moment it goes live.
@@ -119,10 +119,10 @@ If any check fails, the run stops there. Before step 7 nothing reaches a user, a
 
 ### The release (owner merges, agent watches)
 
-- **Version 1.8.0.** A minor bump: nothing changes for the user, but the internals and the macOS floor do. The agent edits `version` in the root and `whisper_web` `package.json` files in a pull request into `dev`. `pnpm release` is not used: it commits, tags and pushes from the current branch, which would push to `dev` directly.
+- **Version 2.0.0.** A major bump: the Ask window, the dashboard and the plans change for the user, and so does the macOS floor. The agent edits `version` in the root and `whisper_web` `package.json` files in a pull request into `dev`. `pnpm release` is not used: it commits, tags and pushes from the current branch, which would push to `dev` directly.
 - **The merge into `main` starts the upload.** `build.yml` never runs on pull requests; it runs on the push to `main` only when `version` in `package.json` changed, and uploads into the draft for that version. So the bump must be in `dev` before the owner merges into `main`.
 - The agent watches both workflows (`gh run watch`), checks the macOS log for `Successfully notarized Whisper`, and checks the draft's assets: the dmg, the zip, both blockmaps and `latest-mac.yml` with `minimumSystemVersion: 22.0.0`. It reports any missing piece and stops.
-- The owner publishes the draft. "Worked" is the download page and the in-app update check offering 1.8.0.
+- The owner publishes the draft. "Worked" is the download page and the in-app update check offering 2.0.0.
 - No git tag is made by hand. electron-builder's draft release carries the tag.
 
 ### After (agent)
@@ -153,6 +153,6 @@ If any check fails, the run stops there. Before step 7 nothing reaches a user, a
 - **Where to stop and wait for the owner:** after the agent's pre-checks; after each owner action in A (the migration, the Soniox console, the secret); before the Electron suite (the warning); after the suite, for the manual check; after the bump is in `dev`, for the merge into `main`; after the draft is checked, for publishing.
 - **Rollback:**
   - WhisperAPP: the lease routes are additive, and old builds use the old routes. Reverting `main` takes them away without harming 1.7.0. The migration stays; it adds tables and functions only.
-  - Desktop: an unpublished draft can be deleted. After publishing, users who updated stay on 1.8.0 until a 1.8.1 ships, so the manual check is the last safe gate.
+  - Desktop: an unpublished draft can be deleted. After publishing, users who updated stay on 2.0.0 until a 2.0.1 ships, so the manual check is the last safe gate.
 - **The keepalive question** is the one known open risk: Soniox's `last_request` may or may not count keepalive messages. The drop after silence in the manual check answers it.
 - **When the map ends:** with this spec done, the cleanup's destination is reached. Ticket 20 (error reporting) stays open in the map as the next effort.

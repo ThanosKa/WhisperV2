@@ -91,6 +91,8 @@ const readText = (content: Element): string => {
   for (const cell of copy.querySelectorAll(":is(th, td):not(:last-child)"))
     cell.append("\t");
   for (const row of copy.querySelectorAll("tr")) row.append("\n");
+  for (const block of copy.querySelectorAll(".msg-content > *"))
+    block.append("\n");
   return copy.textContent.trim();
 };
 
@@ -149,13 +151,12 @@ export function AnswerMessage({
       {parts.map((part, index) => {
         const typed = typing && index === parts.length - 1;
         return part.kind === "text" ? (
-          <div
+          <Markdown
             key={`text-${part.at}`}
-            className="msg-content"
-            data-typing={typed || undefined}
-          >
-            <Markdown text={part.text} citations={links} streaming={typed} />
-          </div>
+            text={part.text}
+            citations={links}
+            streaming={typed}
+          />
         ) : (
           <StepsRow
             key={`steps-${part.at}`}

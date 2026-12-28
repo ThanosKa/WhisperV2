@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { settledMarkdown } from "@/renderer/shared/markdown/settled-markdown";
+import { settledMarkdown } from "@whisper/ui/lib/settled-markdown";
 
 describe("an answer while it is still being written", () => {
   test("a table waits until the row under its header is complete", () => {

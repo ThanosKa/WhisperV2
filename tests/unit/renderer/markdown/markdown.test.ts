@@ -87,3 +87,23 @@ describe("the words of an answer being written", () => {
     ).toMatch(first);
   });
 });
+
+describe("raw HTML in an answer", () => {
+  test("shows as the text it is, except a <br>, which breaks the line", () => {
+    const html = renderToStaticMarkup(
+      createElement(Markdown, {
+        text: "one<br>two <b>three</b>\n\n<div>block</div>",
+      }),
+    );
+    expect(html).toContain("one<br/>");
+    expect(html).toContain("&lt;b&gt;three&lt;/b&gt;");
+    expect(html).toContain("&lt;div&gt;block&lt;/div&gt;");
+  });
+
+  test("a javascript link has no address", () => {
+    const html = renderToStaticMarkup(
+      createElement(Markdown, { text: "[open](javascript:alert(1))" }),
+    );
+    expect(html).not.toContain("javascript:");
+  });
+});

@@ -5,14 +5,16 @@ import {
   useSyncExternalStore,
   type ComponentProps,
   type MouseEvent,
-  type ReactNode,
 } from "react";
 import type { Element } from "hast";
 import { Check } from "lucide-react";
-import ReactMarkdown, { type Components } from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkGfm from "remark-gfm";
 import { CopyAction } from "@whisper/ui/components/assistant-message";
+import {
+  Markdown as SharedMarkdown,
+  plainTag,
+  type ExtraProps,
+  type MarkdownComponents,
+} from "@whisper/ui/components/markdown";
 import { RunOnMount } from "@/renderer/shared/run-on-mount";
 import {
   codeColorsFor,
@@ -23,12 +25,9 @@ import {
 } from "./highlight-code";
 import {
   rehypeCitationLinks,
-  rehypeHtmlAsText,
   rehypeNewWords,
   type CitationLink,
 } from "./markdown-plugins";
-import { markdownBlocks } from "./markdown-blocks";
-import { settledMarkdown } from "./settled-markdown";
 
 const codeOf = (pre: Element | undefined) => {
   const code = pre?.children.find(
@@ -118,10 +117,10 @@ const tableText = ({ table }: { table: HTMLTableElement }): string =>
     )
     .join("\n");
 
-function Table({ children }: { children?: ReactNode }) {
+function Table({ children, dir }: ComponentProps<"table"> & ExtraProps) {
   const table = useRef<HTMLTableElement>(null);
   return (
-    <div className="table-wrapper">
+    <div className="table-wrapper" dir={dir}>
       <div className="table-copy" data-not-copied="">
         <CopyAction
           copyText={() => table.current && tableText({ table: table.current })}
@@ -137,7 +136,12 @@ function Table({ children }: { children?: ReactNode }) {
 
 const isWebLink = (href: string) => /^https?:\/\//i.test(href);
 
-function Link({ href = "", title, className, children }: ComponentProps<"a">) {
+function Link({
+  href = "",
+  title,
+  className,
+  children,
+}: ComponentProps<"a"> & ExtraProps) {
   const isCitation = className === "citation-link";
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!isWebLink(href)) return;
@@ -168,7 +172,29 @@ function TaskBox({ done }: { done: boolean }) {
   );
 }
 
-const components: Components = {
+const components: MarkdownComponents = {
+  h1: plainTag("h1"),
+  h2: plainTag("h2"),
+  h3: plainTag("h3"),
+  h4: plainTag("h4"),
+  h5: plainTag("h5"),
+  h6: plainTag("h6"),
+  p: plainTag("p"),
+  ul: plainTag("ul"),
+  ol: plainTag("ol"),
+  li: plainTag("li"),
+  blockquote: plainTag("blockquote"),
+  hr: plainTag("hr"),
+  strong: plainTag("strong"),
+  em: plainTag("em"),
+  sup: plainTag("sup"),
+  section: plainTag("section"),
+  thead: plainTag("thead"),
+  tbody: plainTag("tbody"),
+  tr: plainTag("tr"),
+  th: plainTag("th"),
+  td: plainTag("td"),
+  inlineCode: plainTag("code"),
   pre: ({ node }) => <CodeBlock {...codeOf(node)} />,
   input: ({ checked }) => <TaskBox done={checked === true} />,
   table: ({ children }) => <Table>{children}</Table>,
@@ -180,33 +206,7 @@ const components: Components = {
   del: ({ children }) => <s>{children}</s>,
 };
 
-const remarkPlugins = [remarkGfm, remarkBreaks];
-
 const NO_CITATIONS: readonly CitationLink[] = [];
-
-function MarkdownBlock({
-  text,
-  citations,
-  fades,
-}: {
-  text: string;
-  citations: readonly CitationLink[];
-  fades: boolean;
-}) {
-  return (
-    <ReactMarkdown
-      remarkPlugins={remarkPlugins}
-      rehypePlugins={[
-        rehypeHtmlAsText,
-        [rehypeCitationLinks, { citations }],
-        ...(fades ? [rehypeNewWords] : []),
-      ]}
-      components={components}
-    >
-      {text}
-    </ReactMarkdown>
-  );
-}
 
 export function Markdown({
   text,
@@ -218,11 +218,17 @@ export function Markdown({
   streaming?: boolean;
 }) {
   const [fades] = useState(streaming);
-  const blocks = markdownBlocks(streaming ? settledMarkdown(text) : text);
-  return blocks.map((block, index) => (
-    <Fragment key={index}>
-      {index > 0 && "\n"}
-      <MarkdownBlock text={block} citations={citations} fades={fades} />
-    </Fragment>
-  ));
+  return (
+    <SharedMarkdown
+      className="msg-content"
+      components={components}
+      streaming={streaming}
+      rehypePlugins={[
+        [rehypeCitationLinks, { citations }],
+        ...(fades ? [rehypeNewWords] : []),
+      ]}
+    >
+      {text}
+    </SharedMarkdown>
+  );
 }

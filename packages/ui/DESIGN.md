@@ -296,7 +296,7 @@ The dashboard's own parts on top of them: `components/layout/app-sidebar` (built
 - **Cards:** Card color, `--shadow-card`, `rounded-2xl`; 16px inner padding.
 - **Inputs and selects:** Secondary fill, `--shadow-field`, `rounded-lg`, 34px high.
 - **Dialogs and the drawer:** Popover color, `--shadow-modal`, Scrim behind, 28px corners. The drawer docks to the right (`swipeDirection="right"`), 8px from the window edges.
-- **Sidebar:** the Whisper mark on a Sidebar Primary tile, a Search… button with its ⌘K keys, My Activity, Personalize and a Settings submenu (its tabs, plus Login when signed out), and the account at the bottom (initial, name and email), which opens settings, or login when signed out. The toggle in the top bar collapses it to icons, each with a tooltip.
+- **Sidebar:** the Whisper mark on a Sidebar Primary tile, a Search… button with its ⌘K keys, My Activity, Personalize and a Settings submenu (its tabs, plus Login when signed out), and the account at the bottom (initial, name and email, or only the email when the account has no name), which opens settings, or login when signed out. The toggle in the top bar collapses it to icons, each with a tooltip.
 - **Search:** the Kosmos command dialog: a search field, the results as rows (kind icon, title, start time, kind badge), and a footer with the `#` and `?` keys, the active one in Primary. Arrow keys move through the rows and Enter opens one; Esc closes.
 - **Toasts:** bottom right, one at a time, closing after 5 seconds; an `error` toast shows an error icon. They sit in a `z-60` layer (`components/shared/app-toaster.tsx`), so a toast fired from the drawer or a dialog shows above it.
 - **Badges:** small pills: `primary`, `secondary` and Kosmos's colored variants.

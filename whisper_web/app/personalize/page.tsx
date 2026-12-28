@@ -32,14 +32,14 @@ import {
 import { type PromptPreset } from "@/lib/api/types";
 import { PERSONALIZATION_LIMIT } from "@desktop/shared/preset";
 
-const PREVIEW_CHARS = 100;
-
-const numberFormat = new Intl.NumberFormat("en-US");
+const PREVIEW_CHARS = 160;
 
 const preview = (prompt: string) =>
   prompt.length > PREVIEW_CHARS
-    ? `${prompt.slice(0, PREVIEW_CHARS)}...`
+    ? `${prompt.slice(0, PREVIEW_CHARS).replace(/\s+\S*$/, "")}…`
     : prompt;
+
+const numberFormat = new Intl.NumberFormat("en-US");
 
 function PresetCard({ preset }: { preset: PromptPreset }) {
   return (
@@ -127,7 +127,7 @@ function InstructionsCard({
         <h3 id={roleId} className="text-small text-muted-foreground">
           Role
         </h3>
-        <p className="rounded-lg border border-transparent bg-muted px-3 py-2.5 text-small whitespace-pre-wrap text-foreground shadow-inset">
+        <p className="rounded-lg border border-transparent bg-muted px-3 py-2.5 text-small whitespace-pre-wrap wrap-anywhere text-foreground shadow-inset">
           {role || "No content yet"}
         </p>
       </section>

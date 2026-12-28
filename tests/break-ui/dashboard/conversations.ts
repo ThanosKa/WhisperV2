@@ -383,6 +383,14 @@ export const WORST_CONVERSATIONS: Conversation[] = [
 ];
 
 export const ONE_CONVERSATION: Conversation[] = [
+  listen({
+    key: "only-meeting",
+    title: "Q",
+    secondsAgo: 2 * HOUR,
+    minutes: 1,
+    lines: [them("Hi")],
+    questions: [done({ question: "Who?", text: "Jo." })],
+  }),
   ask({
     key: "only-one",
     title: "Hi",

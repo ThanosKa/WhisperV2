@@ -9,9 +9,11 @@ import {
 } from "@/main/db/conversations";
 import {
   READ_PAGE_CHARS,
+  SEARCH_HIT_LIMIT,
   createConversationTools,
   type ConversationTools,
 } from "@/main/ask/conversation-tools";
+import type { AskChatId } from "@/shared/ask-thread";
 import { SessionIdSchema, type SessionId } from "@/shared/session-id";
 
 let db: Database.Database;
@@ -52,27 +54,37 @@ const seed = ({
 const say = (sessionId: SessionId, text: string) =>
   conversations.record.transcript({ sessionId, stream: "them", text });
 
-const HitsSchema = z.array(
-  z.object({
-    id: z.string(),
-    title: z.string(),
-    date: z.string(),
-    type: z.enum(["listen", "ask"]),
-    snippet: z.string(),
-  }),
-);
+const SearchResultSchema = z.object({
+  total: z.object({ ask: z.number(), listen: z.number() }),
+  matched: z.number(),
+  conversations: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      date: z.string(),
+      type: z.enum(["listen", "ask"]),
+      snippet: z.string().optional(),
+    }),
+  ),
+});
 
-const searchFor = (query: string, currentChatId = null) => {
+const searchResult = ({
+  query,
+  currentChatId = null,
+}: {
+  query: string;
+  currentChatId?: AskChatId | null;
+}) => {
   const outcome = tools.run({
     name: "search_conversations",
     input: { query },
     currentChatId,
   });
   expect(outcome.isError).toBe(false);
-  return outcome.content === "No conversations matched."
-    ? []
-    : HitsSchema.parse(JSON.parse(outcome.content));
+  return SearchResultSchema.parse(JSON.parse(outcome.content));
 };
+
+const searchFor = (query: string) => searchResult({ query }).conversations;
 
 describe("search_conversations", () => {
   test("finds a conversation by a word said in its transcript", () => {
@@ -136,13 +148,9 @@ describe("search_conversations", () => {
       promptVersion: "ask-v1",
     });
 
-    const outcome = tools.run({
-      name: "search_conversations",
-      input: { query: "launch" },
-      currentChatId: chat.id,
-    });
-
-    expect(HitsSchema.parse(JSON.parse(outcome.content))).toEqual([
+    expect(
+      searchResult({ query: "launch", currentChatId: chat.id }).conversations,
+    ).toEqual([
       expect.objectContaining({ id: "past" }),
     ]);
   });
@@ -164,13 +172,9 @@ describe("search_conversations", () => {
       promptVersion: "ask-v1",
     });
 
-    const outcome = tools.run({
-      name: "search_conversations",
-      input: { query: "budget" },
-      currentChatId: chat.id,
-    });
-
-    expect(HitsSchema.parse(JSON.parse(outcome.content))).toEqual([
+    expect(
+      searchResult({ query: "budget", currentChatId: chat.id }).conversations,
+    ).toEqual([
       expect.objectContaining({ id: "call", type: "listen" }),
     ]);
   });
@@ -200,7 +204,50 @@ describe("search_conversations", () => {
     const [hit] = searchFor("budget");
 
     expect(hit?.snippet).toMatch(/^….*budget.*…$/);
-    expect(hit?.snippet.length).toBeLessThan(300);
+    expect(hit?.snippet?.length).toBeLessThan(300);
+  });
+
+  test("counts every saved chat and call, also when no keyword matches", () => {
+    for (let i = 0; i < 28; i++) seed({ id: `ask-${i}`, type: "ask" });
+    for (let i = 0; i < 3; i++) seed({ id: `call-${i}` });
+    seed({ id: "theirs", uid: "bob" });
+
+    expect(searchResult({ query: "zebra" })).toEqual({
+      total: { ask: 28, listen: 3 },
+      matched: 0,
+      conversations: [],
+    });
+  });
+
+  test("says how many matched when it returns only the first ones", () => {
+    for (let i = 0; i < 12; i++) say(seed({ id: `call-${i}` }), "the budget");
+
+    const result = searchResult({ query: "budget" });
+
+    expect(result.matched).toBe(12);
+    expect(result.conversations).toHaveLength(SEARCH_HIT_LIMIT);
+  });
+
+  test("lists the newest conversations for an empty query, without the current chat", () => {
+    for (let i = 0; i < 10; i++) seed({ id: `call-${i}`, startedAt: 100 + i });
+    const current = seed({ id: "current", type: "ask", startedAt: 999 });
+    const chat = askChats.start({
+      sessionId: current,
+      title: "Chat",
+      intent: null,
+      model: "m",
+      effort: "low",
+      promptVersion: "ask-v1",
+    });
+
+    const result = searchResult({ query: " ", currentChatId: chat.id });
+
+    expect(result.total).toEqual({ ask: 1, listen: 10 });
+    expect(result.matched).toBe(10);
+    expect(result.conversations.map((hit) => hit.id)).toEqual(
+      [9, 8, 7, 6, 5, 4, 3, 2].map((i) => `call-${i}`),
+    );
+    expect(result.conversations[0]).not.toHaveProperty("snippet");
   });
 });
 

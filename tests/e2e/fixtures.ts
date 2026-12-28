@@ -1,0 +1,253 @@
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import {
+  _electron as electron,
+  expect,
+  test as base,
+  type ElectronApplication,
+  type Page,
+} from "@playwright/test";
+import { APP_ROOT } from "./app-root";
+import {
+  FAKE_SESSION_UUID,
+  startFakeServer,
+  type FakeServer,
+} from "./fake-server";
+
+const MAIN_PRELOAD = path.join(__dirname, "support", "main-preload.js");
+export const FAKE_SCREEN_JPEG = path.join(
+  __dirname,
+  "support",
+  "fake-screen.jpg",
+);
+
+const SCALE_SWITCH = "--force-device-scale-factor=1";
+
+type AppUnderTest =
+  | { kind: "development"; mainPath: string }
+  | { kind: "packaged"; executablePath: string };
+
+const PACKAGED_APP_DIR = path.join(
+  APP_ROOT,
+  "dist-e2e",
+  process.arch === "arm64" ? "mac-arm64" : "mac",
+);
+
+const readAppUnderTest = (): AppUnderTest => {
+  const value = process.env.WHISPER_E2E_APP ?? "development";
+  if (value === "development") {
+    return {
+      kind: "development",
+      mainPath: path.join(APP_ROOT, "out", "main", "index.js"),
+    };
+  }
+  if (value === "packaged") {
+    return {
+      kind: "packaged",
+      executablePath: path.join(
+        PACKAGED_APP_DIR,
+        "Whisper.app",
+        "Contents",
+        "MacOS",
+        "Whisper",
+      ),
+    };
+  }
+  throw new Error(
+    `WHISPER_E2E_APP must be "development" or "packaged", not "${value}"`,
+  );
+};
+
+const APP_UNDER_TEST = readAppUnderTest();
+
+type LaunchOptions = Pick<
+  NonNullable<Parameters<typeof electron.launch>[0]>,
+  "executablePath" | "args"
+>;
+
+async function launchOptions({
+  app,
+}: {
+  app: AppUnderTest;
+}): Promise<LaunchOptions> {
+  switch (app.kind) {
+    case "development":
+      await fs.access(app.mainPath).catch(() => {
+        throw new Error(
+          `No built app at ${app.mainPath}; build it with \`pnpm run build:all\``,
+        );
+      });
+      return { args: [SCALE_SWITCH, "-r", MAIN_PRELOAD, APP_ROOT] };
+    case "packaged":
+      await fs.access(app.executablePath).catch(() => {
+        throw new Error(
+          `No packaged app at ${app.executablePath}; build it with \`pnpm run package:e2e\``,
+        );
+      });
+      return { executablePath: app.executablePath, args: [SCALE_SWITCH] };
+  }
+}
+
+export type AppView =
+  | "header"
+  | "ask"
+  | "listen"
+  | "settings"
+  | "plan"
+  | "screenshot"
+  | "recoveryToast";
+
+type Options = {
+  signedIn: boolean;
+  macPermissions: "granted" | "not-determined";
+};
+
+type Fixtures = {
+  fakeServer: FakeServer;
+  userDataDir: string;
+  launchApp: () => Promise<ElectronApplication>;
+  electronApp: ElectronApplication;
+  headerWindow: Page;
+};
+
+export type RunningApp = Pick<Fixtures, "electronApp" | "headerWindow">;
+
+const seedLoggedInSession = async ({
+  userDataDir,
+}: {
+  userDataDir: string;
+}) => {
+  const store = { sessionUuid: FAKE_SESSION_UUID };
+  await fs.writeFile(
+    path.join(userDataDir, "auth-session.json"),
+    JSON.stringify(store),
+  );
+};
+
+const REACT_PAGES = {
+  header: "/header/index.html",
+  recoveryToast: "/recovery-toast/index.html",
+  settings: "/settings/index.html",
+  plan: "/plan/index.html",
+  screenshot: "/screenshot/index.html",
+  listen: "/listen/index.html",
+  ask: "/ask/index.html",
+} as const satisfies Record<AppView, string>;
+
+const isViewUrl = ({ url, view }: { url: string; view: AppView }) =>
+  new URL(url).pathname.endsWith(REACT_PAGES[view]);
+
+const isView = ({ page, view }: { page: Page; view: AppView }) =>
+  isViewUrl({ url: page.url(), view });
+
+export async function findWindow({
+  electronApp,
+  view,
+}: {
+  electronApp: ElectronApplication;
+  view: AppView;
+}): Promise<Page> {
+  const predicate = (page: Page) => isView({ page, view });
+  return (
+    electronApp.windows().find(predicate) ??
+    (await electronApp.waitForEvent("window", { predicate }))
+  );
+}
+
+const STARTUP_VIEWS = ["listen", "ask", "settings", "plan"] satisfies AppView[];
+
+const HEADER_ONLY_VIEWS = ["header"] satisfies AppView[];
+
+async function waitForStartupWindows({
+  electronApp,
+  views,
+}: {
+  electronApp: ElectronApplication;
+  views: AppView[];
+}) {
+  await expect
+    .poll(
+      async () => {
+        const loaded = await electronApp.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()
+            .filter(
+              (win) =>
+                !win.webContents.isLoading() && win.webContents.getURL() !== "",
+            )
+            .map((win) => win.webContents.getURL()),
+        );
+        return views.every((view) =>
+          loaded.some((url) => isViewUrl({ url, view })),
+        );
+      },
+      { message: "the startup windows finished loading", timeout: 20_000 },
+    )
+    .toBe(true);
+}
+
+export const test = base.extend<Fixtures & Options>({
+  signedIn: [true, { option: true }],
+  macPermissions: ["granted", { option: true }],
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the first parameter's destructuring to know which fixtures this one needs, and it needs none
+  fakeServer: async ({}, use) => {
+    const fakeServer = await startFakeServer();
+    await use(fakeServer);
+    await fakeServer.close();
+    expect(
+      fakeServer.unknownRequests,
+      "requests the fake server does not know",
+    ).toEqual([]);
+  },
+  userDataDir: async ({ signedIn }, use) => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "whisper-e2e-"));
+    if (signedIn) {
+      await seedLoggedInSession({ userDataDir: dir });
+    }
+    await use(dir);
+    await fs.rm(dir, { recursive: true, force: true });
+  },
+  launchApp: async (
+    { fakeServer, userDataDir, signedIn, macPermissions },
+    use,
+  ) => {
+    const launched: ElectronApplication[] = [];
+    await use(async () => {
+      const electronApp = await electron.launch({
+        ...(await launchOptions({ app: APP_UNDER_TEST })),
+        env: {
+          ...process.env,
+          WHISPER_E2E_USER_DATA: userDataDir,
+          WHISPER_E2E_FAKE_SCREEN: FAKE_SCREEN_JPEG,
+          WHISPER_E2E_MEDIA_ACCESS: macPermissions,
+          API_BASE_URL: fakeServer.url,
+          SONIOX_WS_URL: fakeServer.sonioxUrl,
+        },
+      });
+      launched.push(electronApp);
+      await waitForStartupWindows({
+        electronApp,
+        views:
+          signedIn && macPermissions === "granted"
+            ? STARTUP_VIEWS
+            : HEADER_ONLY_VIEWS,
+      });
+      return electronApp;
+    });
+    for (const electronApp of launched) {
+      await electronApp.close();
+    }
+    const mainErrors = await fs
+      .readFile(path.join(userDataDir, "e2e-main-errors.log"), "utf8")
+      .catch(() => "");
+    expect(mainErrors, "uncaught exceptions in the main process").toBe("");
+  },
+  electronApp: async ({ launchApp }, use) => {
+    await use(await launchApp());
+  },
+  headerWindow: async ({ electronApp }, use) => {
+    await use(await findWindow({ electronApp, view: "header" }));
+  },
+});
+
+export { expect } from "@playwright/test";

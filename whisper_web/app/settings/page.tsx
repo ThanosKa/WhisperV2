@@ -1,131 +1,85 @@
-'use client';
+"use client";
+import type { ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
+import { Avatar, AvatarFallback } from "@whisper/ui/components/avatar";
+import { Badge } from "@whisper/ui/components/badge";
+import { Card, CardContent, CardHeader } from "@whisper/ui/components/card";
+import { AppearanceCard } from "@/components/settings/appearance-card";
+import { useSignedInUser } from "@/lib/signed-in-user";
 
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '@/utils/auth';
-import SettingsTabs from '@/components/settings/SettingsTabs';
-import { useRouter } from 'next/navigation';
+const PRICING_URL = "https://www.app-whisper.com/pricing";
 
-export default function SettingsPage() {
-    const { user: userInfo, isLoading, mode } = useAuth();
-    const router = useRouter();
+const initialsOf = (name: string) => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const [first, second] = words;
+  if (!first) return "?";
+  if (second) return (first.charAt(0) + second.charAt(0)).toUpperCase();
+  const firstLetter = first.match(/[a-zA-Z0-9]/)?.[0] ?? first.charAt(0);
+  return firstLetter.toUpperCase();
+};
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-600 mx-auto"></div>
-                    <p className="mt-4 text-gray-600">Loading...</p>
-                </div>
-            </div>
-        );
-    }
+const planName = (plan: string | null | undefined) => {
+  const lower = (plan || "free").toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+};
 
-    if (!userInfo) {
-        router.push('/login');
-        return null;
-    }
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <dt className="text-small text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-body break-words text-foreground">
+        {children}
+      </dd>
+    </div>
+  );
+}
 
-    const isWebappMode = mode === 'webapp';
+export default function ProfileSettingsPage() {
+  const user = useSignedInUser();
+  const name = user.display_name.trim() || user.email;
 
-    const deriveInitials = (value: string) => {
-        const trimmedValue = value.trim();
-        if (!trimmedValue) {
-            return '?';
-        }
-
-        const parts = trimmedValue.split(/\s+/).filter(Boolean);
-
-        if (parts.length === 1) {
-            const cleaned = parts[0].replace(/[^a-zA-Z0-9]/g, '');
-            if (cleaned.length >= 1) {
-                return cleaned.slice(0, 1).toUpperCase();
-            }
-            return parts[0].slice(0, 1).toUpperCase();
-        }
-
-        return parts
-            .slice(0, 2)
-            .map(part => part.charAt(0))
-            .join('')
-            .toUpperCase();
-    };
-
-    const normalizedDisplayName = userInfo.display_name.trim();
-    const profileName = normalizedDisplayName.length > 0 ? normalizedDisplayName : userInfo.email;
-    const profileInitials = deriveInitials(profileName);
-    const modeBadgeLabel = isWebappMode ? 'Cloud authenticated' : 'Local mode';
-    const modeSummary = isWebappMode ? 'Signed in with your Whisper web account.' : 'Running locally without cloud authentication.';
-    const pricingUrl = 'https://www.app-whisper.com/pricing';
-    const planValue = (userInfo.plan || 'free').toLowerCase();
-    const normalizedPlan = planValue.slice(0, 1).toUpperCase() + planValue.slice(1);
-    const profileDetails: Array<{ label: string; value: string; href?: string }> = [
-        { label: 'Display Name', value: profileName },
-        { label: 'Primary Email', value: userInfo.email },
-        { label: 'Account ID', value: userInfo.uid },
-        { label: 'Current Plan', value: normalizedPlan, href: pricingUrl },
-        { label: 'Sign-in Method', value: isWebappMode ? 'Whisper web account' : 'Local desktop session' },
-        { label: 'Data Storage', value: isWebappMode ? 'Synced securely with Whisper services' : 'Stored locally on this device' },
-    ];
-
-    // Display name and account deletion are disabled in the localhost webapp
-
-    // Logout is desktop-only; UI removed in localhost webapp
-
-    return (
-        <div className="bg-stone-50 min-h-screen">
-            <div className="px-8 py-8">
-                <div className="mb-6">
-                    <p className="text-xs text-gray-500 mb-1">Settings</p>
-                    <h1 className="text-3xl font-bold text-gray-900">Personal Settings</h1>
-                </div>
-
-                <SettingsTabs className="mb-8" />
-
-                <div className="space-y-8 max-w-5xl">
-                    <Card className="overflow-hidden">
-                        <CardHeader className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-center gap-4">
-                                <Avatar className="h-16 w-16 border border-border">
-                                    <AvatarFallback className="text-lg font-semibold uppercase text-white">{profileInitials}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <CardTitle className="text-2xl">{profileName}</CardTitle>
-                                    <CardDescription>{modeSummary}</CardDescription>
-                                </div>
-                            </div>
-                            <Badge variant={isWebappMode ? 'default' : 'secondary'} className="self-start sm:self-auto">
-                                {modeBadgeLabel}
-                            </Badge>
-                        </CardHeader>
-                        <CardContent className="pt-0">
-                            <div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-2">
-                                {profileDetails.map(detail => {
-                                    const isPlanDetail = detail.label === 'Current Plan' && detail.href;
-                                    return (
-                                        <div key={detail.label} className="space-y-1">
-                                            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{detail.label}</p>
-                                            {isPlanDetail ? (
-                                                <a
-                                                    href={detail.href}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="text-sm font-medium text-primary break-all cursor-pointer hover:underline"
-                                                >
-                                                    {detail.value}
-                                                </a>
-                                            ) : (
-                                                <p className="text-sm font-medium text-foreground break-all">{detail.value}</p>
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        </div>
-    );
+  return (
+    <>
+      <Card className="gap-0 py-0">
+        <CardHeader className="flex flex-wrap items-center gap-4 px-5 py-5">
+          <Avatar size="lg" className="size-14 text-title">
+            <AvatarFallback>{initialsOf(name)}</AvatarFallback>
+          </Avatar>
+          <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
+            <h2 className="text-title break-words text-foreground">{name}</h2>
+            <p className="text-small text-muted-foreground">
+              Signed in through the Whisper desktop app.
+            </p>
+          </div>
+        </CardHeader>
+        <CardContent className="border-t border-border px-5 py-5">
+          <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+            <Detail label="Display Name">{name}</Detail>
+            <Detail label="Primary Email">{user.email}</Detail>
+            <Detail label="Account ID">
+              <span className="font-mono text-small">{user.uid}</span>
+            </Detail>
+            <Detail label="Current Plan">
+              <span className="flex flex-wrap items-center gap-2">
+                <Badge variant="blue">{planName(user.plan)}</Badge>
+                <a
+                  href={PRICING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-body font-medium text-foreground underline decoration-foreground/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  See plans
+                  <ExternalLink aria-hidden className="size-3.5" />
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </span>
+            </Detail>
+            <Detail label="Sign-in Method">Whisper desktop app</Detail>
+            <Detail label="Data Storage">On this computer</Detail>
+          </dl>
+        </CardContent>
+      </Card>
+      <AppearanceCard />
+    </>
+  );
 }

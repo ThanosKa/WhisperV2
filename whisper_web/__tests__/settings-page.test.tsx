@@ -1,222 +1,126 @@
-import { render, screen, within } from '@testing-library/react';
-import SettingsPage from '@/app/settings/page';
-import * as auth from '@/utils/auth';
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import SettingsPage from "@/app/settings/page";
+import { desktop, holdApi, makeUser, server } from "./support/msw-desktop";
+import { navigation } from "./support/navigation";
+import { renderPage } from "./support/render-page";
 
-const mockPush = jest.fn();
+vi.mock("next/navigation", () => import("./support/navigation"));
 
-jest.mock('@/utils/auth');
-jest.mock('next/navigation', () => ({
-    useRouter: () => ({
-        push: mockPush,
-    }),
-    usePathname: () => '/settings',
-}));
+const render = (element: React.ReactNode) => renderPage("/settings", element);
+const page = () => within(screen.getByRole("main"));
 
-const mockUseAuth = auth.useAuth as jest.MockedFunction<typeof auth.useAuth>;
+const detail = async (label: RegExp) => {
+  const row = (await screen.findByText(label)).parentElement;
+  if (!row) throw new Error(`No row around the ${label} label`);
+  return within(row);
+};
 
-describe('SettingsPage', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
+describe("SettingsPage", () => {
+  it("shows a loading state until the desktop answers", async () => {
+    server.use(holdApi("/api/me"));
+
+    render(<SettingsPage />);
+
+    expect(page().getByText(/loading/i)).toBeInTheDocument();
+  });
+
+  it("sends the user to login when the desktop has no signed-in user", async () => {
+    desktop.user = null;
+
+    render(<SettingsPage />);
+
+    await waitFor(() => expect(navigation.visited).toEqual(["/login"]));
+  });
+
+  it("in a plain browser with no stored user, sends the user to login", async () => {
+    desktop.mode = "web";
+
+    render(<SettingsPage />);
+
+    await waitFor(() => expect(navigation.visited).toEqual(["/login"]));
+  });
+
+  it("shows the desktop user's profile", async () => {
+    desktop.user = makeUser({
+      uid: "user-1",
+      display_name: "John Doe",
+      email: "john@example.com",
+      plan: "free",
     });
 
-    it('shows loading state', () => {
-        mockUseAuth.mockReturnValue({
-            user: null,
-            isLoading: true,
-            mode: null,
-        });
+    render(<SettingsPage />);
 
-        render(<SettingsPage />);
-        expect(screen.getByText(/loading/i)).toBeInTheDocument();
-    });
+    expect(
+      (await detail(/display name/i)).getByText("John Doe"),
+    ).toBeInTheDocument();
+    expect(
+      (await detail(/primary email/i)).getByText("john@example.com"),
+    ).toBeInTheDocument();
+    expect(
+      (await detail(/account id/i)).getByText("user-1"),
+    ).toBeInTheDocument();
+  });
 
-    it('redirects when user is not authenticated', () => {
-        mockPush.mockClear();
-        mockUseAuth.mockReturnValue({
-            user: null,
-            isLoading: false,
-            mode: null,
-        });
+  it("says the user signed in through the desktop app and that sessions stay on this computer", async () => {
+    render(<SettingsPage />);
 
-        render(<SettingsPage />);
-        expect(mockPush).toHaveBeenCalledWith('/login');
-    });
+    expect(
+      (await detail(/sign-in method/i)).getByText("Whisper desktop app"),
+    ).toBeInTheDocument();
+    expect(
+      (await detail(/data storage/i)).getByText("On this computer"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/cloud|synced|web account/i)).toBeNull();
+  });
 
-    it('renders profile card with user info', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
+  it("shows initials of the first and last name in the avatar", async () => {
+    desktop.user = makeUser({ display_name: "John Doe" });
 
-        render(<SettingsPage />);
-        const displayNameRow = screen.getByText(/display name/i).closest('div');
-        const emailRow = screen.getByText(/primary email/i).closest('div');
-        expect(displayNameRow).toBeTruthy();
-        expect(emailRow).toBeTruthy();
-        expect(within(displayNameRow as HTMLElement).getByText('John Doe')).toBeInTheDocument();
-        expect(within(emailRow as HTMLElement).getByText('john@example.com')).toBeInTheDocument();
-    });
+    render(<SettingsPage />);
 
-    it('derives avatar initials from display name', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
+    expect(await page().findByText("JD")).toBeInTheDocument();
+  });
 
-        render(<SettingsPage />);
-        const avatar = screen.getByText('JD');
-        expect(avatar).toBeInTheDocument();
-    });
+  it("shows the first initial of a single name in the avatar", async () => {
+    desktop.user = makeUser({ display_name: "John" });
 
-    it('derives avatar initials from single name', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
+    render(<SettingsPage />);
 
-        render(<SettingsPage />);
-        const avatar = screen.getByText('J');
-        expect(avatar).toBeInTheDocument();
-    });
+    expect(await page().findByText("J")).toBeInTheDocument();
+  });
 
-    it('derives avatar initials from email when display name is empty', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: '',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
+  it("uses the email for the name and avatar when the display name is empty", async () => {
+    desktop.user = makeUser({ display_name: "", email: "john@example.com" });
 
-        render(<SettingsPage />);
-        const avatar = screen.getByText('J');
-        expect(avatar).toBeInTheDocument();
-    });
+    render(<SettingsPage />);
 
-    it('shows webapp mode badge', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
+    expect(await page().findByText("J")).toBeInTheDocument();
+    expect(
+      (await detail(/display name/i)).getByText("john@example.com"),
+    ).toBeInTheDocument();
+  });
 
-        render(<SettingsPage />);
-        expect(screen.getByText(/cloud authenticated/i)).toBeInTheDocument();
-    });
+  it("shows the free plan and links to the WhisperApp pricing page", async () => {
+    desktop.user = makeUser({ plan: "free" });
 
-    it('shows local mode badge', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'local',
-        });
+    render(<SettingsPage />);
 
-        render(<SettingsPage />);
-        expect(screen.getByText(/local mode/i)).toBeInTheDocument();
-    });
+    expect(
+      (await detail(/current plan/i)).getByText("Free"),
+    ).toBeInTheDocument();
+    expect(
+      (await detail(/current plan/i)).getByRole("link", { name: /see plans/i }),
+    ).toHaveAttribute("href", "https://www.app-whisper.com/pricing");
+  });
 
-    it('renders plan link', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
+  it("shows the plan the desktop got from WhisperApp", async () => {
+    desktop.user = makeUser({ plan: "pro" });
 
-        render(<SettingsPage />);
-        const planLink = screen.getByText('Free');
-        expect(planLink).toBeInTheDocument();
-        expect(planLink.closest('a')).toHaveAttribute('href', 'https://www.app-whisper.com/pricing');
-    });
+    render(<SettingsPage />);
 
-    it('displays all profile details', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'pro',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
-
-        render(<SettingsPage />);
-        expect(screen.getByText(/display name/i)).toBeInTheDocument();
-        expect(screen.getByText(/primary email/i)).toBeInTheDocument();
-        expect(screen.getByText(/account id/i)).toBeInTheDocument();
-        expect(screen.getByText(/current plan/i)).toBeInTheDocument();
-        expect(screen.getByText(/sign-in method/i)).toBeInTheDocument();
-        expect(screen.getByText(/data storage/i)).toBeInTheDocument();
-    });
-
-    it('shows correct sign-in method for webapp mode', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'webapp',
-        });
-
-        render(<SettingsPage />);
-        const signInRow = screen.getByText(/sign-in method/i).closest('div');
-        expect(signInRow).toBeTruthy();
-        expect(within(signInRow as HTMLElement).getByText(/whisper web account/i)).toBeInTheDocument();
-    });
-
-    it('shows correct sign-in method for local mode', () => {
-        mockUseAuth.mockReturnValue({
-            user: {
-                uid: 'user-1',
-                display_name: 'John Doe',
-                email: 'john@example.com',
-                plan: 'free',
-            },
-            isLoading: false,
-            mode: 'local',
-        });
-
-        render(<SettingsPage />);
-        expect(screen.getByText(/local desktop session/i)).toBeInTheDocument();
-    });
+    expect(
+      (await detail(/current plan/i)).getByText("Pro"),
+    ).toBeInTheDocument();
+  });
 });
-

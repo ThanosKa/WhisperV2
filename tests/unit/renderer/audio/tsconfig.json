@@ -1,0 +1,5 @@
+{
+  "extends": "../../../../src/renderer/tsconfig.json",
+  // The audio capture tests import DOM code, so they use the renderer's settings.
+  "include": ["*.ts", "../../../../src/preload/window-api.d.ts"]
+}

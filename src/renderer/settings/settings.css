@@ -1,0 +1,55 @@
+@import "../styles/tailwind.css";
+@import "tailwindcss/preflight.css" layer(base);
+
+/* The page: transparent, no scroll. */
+html,
+body {
+  min-height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+/* The root: a block as wide as the window that clips what paints outside it (the blurred shadow layer) */
+#root {
+  display: block;
+  width: 100%;
+  contain: layout style paint;
+}
+
+/* The two tabs as one full-width pill, with the active tab's fill travelling between them */
+.settings-tabs [data-slot="tabs-list"] {
+  isolation: isolate;
+  gap: 0;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  box-shadow: var(--shadow-inset);
+}
+
+.settings-tabs [data-slot="tabs-trigger"] {
+  flex: 1;
+  height: 28px;
+  border-radius: var(--radius-md);
+}
+
+.settings-tabs [data-slot="tabs-indicator"],
+.settings-tabs [data-slot="tabs-trigger"]::after {
+  z-index: -1;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+  box-shadow: var(--shadow-control);
+}
+
+.settings-tabs [data-slot="tabs-indicator"] {
+  height: 28px;
+}
+
+.settings-tabs [data-slot="tabs-trigger"]::after {
+  inset: 0;
+  height: auto;
+}

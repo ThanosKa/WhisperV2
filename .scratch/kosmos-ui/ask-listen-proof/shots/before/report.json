@@ -1,0 +1,198 @@
+{
+  "ask-empty-bright": {
+    "height": 50,
+    "asked": [
+      50,
+      50,
+      50
+    ],
+    "errors": []
+  },
+  "ask-empty-dark": {
+    "height": 50,
+    "asked": [
+      50,
+      50,
+      50
+    ],
+    "errors": []
+  },
+  "ask-asking-bright": {
+    "height": 286,
+    "asked": [
+      50,
+      50,
+      286,
+      286.390625,
+      286
+    ],
+    "errors": []
+  },
+  "ask-asking-dark": {
+    "height": 286,
+    "asked": [
+      50,
+      50,
+      286,
+      286.390625,
+      286
+    ],
+    "errors": []
+  },
+  "ask-streaming-bright": {
+    "height": 313,
+    "asked": [
+      50,
+      50,
+      262,
+      313,
+      312.78125,
+      313
+    ],
+    "errors": []
+  },
+  "ask-streaming-dark": {
+    "height": 313,
+    "asked": [
+      50,
+      50,
+      313,
+      312.78125,
+      313
+    ],
+    "errors": []
+  },
+  "ask-answered-bright": {
+    "height": 622,
+    "asked": [
+      50,
+      50,
+      434,
+      493,
+      622,
+      622,
+      622,
+      622
+    ],
+    "errors": []
+  },
+  "ask-answered-dark": {
+    "height": 622,
+    "asked": [
+      50,
+      50,
+      434,
+      622,
+      622,
+      622,
+      622
+    ],
+    "errors": []
+  },
+  "ask-error-bright": {
+    "height": 270,
+    "asked": [
+      50,
+      50,
+      270,
+      269.578125,
+      270
+    ],
+    "errors": []
+  },
+  "ask-error-dark": {
+    "height": 270,
+    "asked": [
+      50,
+      50,
+      270,
+      269.578125,
+      270
+    ],
+    "errors": []
+  },
+  "listen-transcript-bright": {
+    "height": 342,
+    "asked": [
+      250,
+      250,
+      250,
+      250,
+      342,
+      342
+    ],
+    "errors": []
+  },
+  "listen-transcript-dark": {
+    "height": 342,
+    "asked": [
+      250,
+      250,
+      250,
+      250,
+      342,
+      342
+    ],
+    "errors": []
+  },
+  "listen-summary-bright": {
+    "height": 250,
+    "asked": [
+      250,
+      250,
+      250,
+      250,
+      250
+    ],
+    "errors": []
+  },
+  "listen-summary-dark": {
+    "height": 250,
+    "asked": [
+      250,
+      250,
+      250,
+      250,
+      250
+    ],
+    "errors": []
+  },
+  "listen-notice-bright": {
+    "height": 300,
+    "asked": [
+      250,
+      250,
+      250,
+      300
+    ],
+    "errors": []
+  },
+  "listen-notice-dark": {
+    "height": 300,
+    "asked": [
+      250,
+      250,
+      250,
+      300
+    ],
+    "errors": []
+  },
+  "listen-presets-bright": {
+    "height": 250,
+    "asked": [
+      250,
+      250,
+      250
+    ],
+    "errors": []
+  },
+  "listen-presets-dark": {
+    "height": 250,
+    "asked": [
+      250,
+      250,
+      250
+    ],
+    "errors": []
+  }
+}

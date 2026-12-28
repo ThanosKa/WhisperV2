@@ -1,135 +1,94 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import LoginPage from '@/app/login/page';
-import * as api from '@/utils/api';
-import * as devMock from '@/utils/devMock';
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+import LoginPage from "@/app/login/page";
+import { desktop, makeUser, server } from "./support/msw-desktop";
+import { navigation } from "./support/navigation";
+import { renderPage } from "./support/render-page";
 
-jest.mock('@/utils/api');
-jest.mock('@/utils/devMock');
-jest.mock('next/navigation', () => ({
-    useRouter: () => ({
-        push: jest.fn(),
-    }),
-}));
+vi.mock("next/navigation", () => import("./support/navigation"));
 
-const mockGetUserProfile = api.getUserProfile as jest.MockedFunction<typeof api.getUserProfile>;
-const mockIsDevMockEnabled = devMock.isDevMockEnabled as jest.MockedFunction<typeof devMock.isDevMockEnabled>;
+const open = () => renderPage("/login", <LoginPage />);
+const page = () => within(screen.getByRole("main"));
 
-describe('LoginPage', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-        global.fetch = jest.fn();
-        (global.fetch as jest.Mock).mockRejectedValue(new Error('Not found'));
-        mockIsDevMockEnabled.mockReturnValue(false);
+describe("LoginPage", () => {
+  it("in a plain browser, tells the user to open the desktop app", async () => {
+    desktop.mode = "web";
+
+    open();
+
+    expect(
+      await page().findByRole("heading", { name: "Welcome to Whisper" }),
+    ).toBeInTheDocument();
+    expect(
+      page().getByText("Open the Whisper desktop app to see your dashboard."),
+    ).toBeInTheDocument();
+    expect(page().queryByRole("button")).toBeNull();
+  });
+
+  it("in the desktop app with no signed-in user, asks the user to sign in there", async () => {
+    desktop.user = null;
+
+    open();
+
+    expect(
+      await page().findByText(
+        "Sign in to the Whisper desktop app, then check again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      page().getByRole("button", { name: "Check again" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows at /login/, the path the static export serves", async () => {
+    desktop.user = null;
+
+    renderPage("/login/", <LoginPage />);
+
+    expect(
+      await page().findByRole("button", { name: "Check again" }),
+    ).toBeInTheDocument();
+    expect(navigation.visited).toEqual([]);
+  });
+
+  it("opens settings once the user has signed in and checks again", async () => {
+    desktop.user = null;
+    const user = userEvent.setup();
+    open();
+    const checkAgain = await page().findByRole("button", {
+      name: "Check again",
     });
 
-    afterEach(() => {
-        jest.restoreAllMocks();
-    });
+    desktop.user = makeUser({ display_name: "Later User" });
+    await user.click(checkAgain);
 
-    it('renders welcome message', () => {
-        render(<LoginPage />);
-        expect(screen.getByText(/welcome to whisper/i)).toBeInTheDocument();
-    });
+    await vi.waitFor(() => expect(navigation.visited).toEqual(["/settings"]));
+  });
 
-    it('skips runtime-config fetch in dev mock mode', () => {
-        mockIsDevMockEnabled.mockReturnValue(true);
-        render(<LoginPage />);
-        expect(global.fetch).not.toHaveBeenCalled();
-    });
+  it("opens settings when the desktop user is already signed in", async () => {
+    desktop.user = makeUser();
 
-    it('detects Electron mode via runtime-config', async () => {
-        (global.fetch as jest.Mock).mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ API_URL: 'http://localhost:9001' }),
-        });
+    open();
 
-        render(<LoginPage />);
-        await waitFor(() => {
-            expect(screen.getByText(/desktop app detected/i)).toBeInTheDocument();
-        });
-    });
+    await vi.waitFor(() => expect(navigation.visited).toEqual(["/settings"]));
+  });
 
-    it('shows web mode when runtime-config not found', async () => {
-        (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Not found'));
+  it("offers to try again when the desktop fails to answer", async () => {
+    server.use(
+      http.get("/api/me", () =>
+        HttpResponse.json({ error: "x" }, { status: 500 }),
+      ),
+    );
 
-        render(<LoginPage />);
-        await waitFor(() => {
-            expect(screen.getByText(/sign in with your account/i)).toBeInTheDocument();
-        });
-    });
+    open();
 
-    it('handles sync success', async () => {
-        (global.fetch as jest.Mock).mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ API_URL: 'http://localhost:9001' }),
-        });
-
-        mockGetUserProfile.mockResolvedValue({
-            uid: 'user-1',
-            display_name: 'Test User',
-            email: 'test@example.com',
-        });
-
-        render(<LoginPage />);
-
-        await waitFor(() => {
-            expect(mockGetUserProfile).toHaveBeenCalledTimes(1);
-        });
-
-        await waitFor(() => {
-            expect(screen.getByRole('button', { name: /sync complete/i })).toBeInTheDocument();
-        });
-    });
-
-    it('shows error message on sync failure', async () => {
-        (global.fetch as jest.Mock).mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ API_URL: 'http://localhost:9001' }),
-        });
-
-        mockGetUserProfile.mockRejectedValue(new Error('Failed to fetch'));
-
-        render(<LoginPage />);
-
-        await waitFor(() => {
-            expect(mockGetUserProfile).toHaveBeenCalledTimes(1);
-        });
-
-        await waitFor(() => {
-            expect(screen.getByText(/desktop app user not found/i)).toBeInTheDocument();
-            expect(screen.getByRole('button', { name: /retry sync/i })).toBeInTheDocument();
-        });
-    });
-
-    it('shows retry button after error', async () => {
-        (global.fetch as jest.Mock).mockResolvedValueOnce({
-            ok: true,
-            json: async () => ({ API_URL: 'http://localhost:9001' }),
-        });
-
-        mockGetUserProfile
-            .mockRejectedValueOnce(new Error('Failed to fetch'))
-            .mockResolvedValueOnce({
-                uid: 'user-1',
-                display_name: 'Retry User',
-                email: 'retry@example.com',
-            });
-
-        const user = userEvent.setup();
-        render(<LoginPage />);
-
-        await waitFor(() => {
-            expect(screen.getByRole('button', { name: /retry sync/i })).toBeInTheDocument();
-        });
-
-        const syncButton = screen.getByRole('button', { name: /retry sync/i });
-        await user.click(syncButton);
-
-        await waitFor(() => {
-            expect(mockGetUserProfile).toHaveBeenCalledTimes(2);
-            expect(screen.getByRole('button', { name: /sync complete/i })).toBeInTheDocument();
-        });
-    });
+    expect(
+      await page().findByText("Could not reach the Whisper desktop app."),
+    ).toBeInTheDocument();
+    expect(
+      page().getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+  });
 });
-

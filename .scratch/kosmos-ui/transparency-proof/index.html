@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><title>Transparency proof (ticket 13)</title>
+<style>body{font:13px system-ui;margin:16px;background:#fff;color:#111}table{border-collapse:collapse}td,th{padding:6px;vertical-align:top;text-align:left}section{margin-bottom:24px}</style>
+<p>blur: the page draws the background, so the glass blurs it. no-blur: backdrop-filter off, closer to the real app, where Electron does not blur the desktop behind a transparent window.</p>
+
+  <section id="header">
+    <h2>header</h2>
+    <table>
+      <tr><th></th><th>Transparency 0</th><th>Transparency 55</th><th>Transparency 100</th></tr>
+      <tr><th>bright-blur</th><td><img src="shots/header-0-bright-blur.png" width="600"></td><td><img src="shots/header-55-bright-blur.png" width="600"></td><td><img src="shots/header-100-bright-blur.png" width="600"></td></tr><tr><th>bright-no-blur</th><td><img src="shots/header-0-bright-no-blur.png" width="600"></td><td><img src="shots/header-55-bright-no-blur.png" width="600"></td><td><img src="shots/header-100-bright-no-blur.png" width="600"></td></tr><tr><th>dark-blur</th><td><img src="shots/header-0-dark-blur.png" width="600"></td><td><img src="shots/header-55-dark-blur.png" width="600"></td><td><img src="shots/header-100-dark-blur.png" width="600"></td></tr><tr><th>dark-no-blur</th><td><img src="shots/header-0-dark-no-blur.png" width="600"></td><td><img src="shots/header-55-dark-no-blur.png" width="600"></td><td><img src="shots/header-100-dark-no-blur.png" width="600"></td></tr>
+    </table>
+  </section>
+  <section id="ask">
+    <h2>ask</h2>
+    <table>
+      <tr><th></th><th>Transparency 0</th><th>Transparency 55</th><th>Transparency 100</th></tr>
+      <tr><th>bright-blur</th><td><img src="shots/ask-0-bright-blur.png" width="750"></td><td><img src="shots/ask-55-bright-blur.png" width="750"></td><td><img src="shots/ask-100-bright-blur.png" width="750"></td></tr><tr><th>bright-no-blur</th><td><img src="shots/ask-0-bright-no-blur.png" width="750"></td><td><img src="shots/ask-55-bright-no-blur.png" width="750"></td><td><img src="shots/ask-100-bright-no-blur.png" width="750"></td></tr><tr><th>dark-blur</th><td><img src="shots/ask-0-dark-blur.png" width="750"></td><td><img src="shots/ask-55-dark-blur.png" width="750"></td><td><img src="shots/ask-100-dark-blur.png" width="750"></td></tr><tr><th>dark-no-blur</th><td><img src="shots/ask-0-dark-no-blur.png" width="750"></td><td><img src="shots/ask-55-dark-no-blur.png" width="750"></td><td><img src="shots/ask-100-dark-no-blur.png" width="750"></td></tr>
+    </table>
+  </section>
+  <section id="settings">
+    <h2>settings</h2>
+    <table>
+      <tr><th></th><th>Transparency 0</th><th>Transparency 55</th><th>Transparency 100</th></tr>
+      <tr><th>bright-blur</th><td><img src="shots/settings-0-bright-blur.png" width="240"></td><td><img src="shots/settings-55-bright-blur.png" width="240"></td><td><img src="shots/settings-100-bright-blur.png" width="240"></td></tr><tr><th>bright-no-blur</th><td><img src="shots/settings-0-bright-no-blur.png" width="240"></td><td><img src="shots/settings-55-bright-no-blur.png" width="240"></td><td><img src="shots/settings-100-bright-no-blur.png" width="240"></td></tr><tr><th>dark-blur</th><td><img src="shots/settings-0-dark-blur.png" width="240"></td><td><img src="shots/settings-55-dark-blur.png" width="240"></td><td><img src="shots/settings-100-dark-blur.png" width="240"></td></tr><tr><th>dark-no-blur</th><td><img src="shots/settings-0-dark-no-blur.png" width="240"></td><td><img src="shots/settings-55-dark-no-blur.png" width="240"></td><td><img src="shots/settings-100-dark-no-blur.png" width="240"></td></tr>
+    </table>
+  </section>
+  <section id="drag">
+    <h2>settings: End on the slider, 55 to 100 (the glass follows the broadcast)</h2>
+    <table><tr><td><img src="shots/settings-drag-55-to-100-bright-no-blur.png" width="240"></td><td><img src="shots/settings-drag-55-to-100-dark-no-blur.png" width="240"></td></tr></table>
+  </section>

@@ -1,39 +1,83 @@
-name: Tests
+name: CI
 
+# No pnpm cache: a new PR starts without one, so every run paid to save it and none got it back.
 on:
-    push:
-        branches: ['main']
-    pull_request:
-        branches: ['main']
+  pull_request:
+    branches: ["dev", "main"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    test:
-        name: Run Unit Tests
-        runs-on: macos-latest
+  fast:
+    name: Lint, format and typecheck
+    if: github.base_ref == 'dev'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
 
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                  node-version: '20.x'
-                  cache: 'npm'
-                  cache-dependency-path: |
-                      package-lock.json
-                      whisper_web/package-lock.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
 
-            - name: Install root dependencies
-              run: npm ci
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
 
-            - name: Install web dependencies
-              working-directory: whisper_web
-              run: npm ci
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-            - name: Test desktop app
-              run: npm test
+      - name: Lint, format and types, at the same time
+        run: pnpm run --no-bail "/^(lint|format:check|typecheck)$/"
 
-            - name: Test web app
-              working-directory: whisper_web
-              run: npm test
+  # The full check, split over machines that run at the same time (free for a public repository).
+  full:
+    name: ${{ matrix.name }}
+    if: github.base_ref == 'main'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint, format, types and integration tests
+            os: ubuntu-24.04-arm
+            electron: true
+            run: pnpm run --no-bail "/^(lint|format:check|typecheck|test:integration)$/"
+          - name: Unit tests
+            os: ubuntu-24.04-arm
+            electron: true
+            run: pnpm test
+          # Packs the app as a release does (x64), without the Linux installers: nobody downloads them from CI.
+          - name: Build and pack
+            os: ubuntu-latest
+            run: pnpm run package
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Fetch the Electron binary once, so parallel test workers do not race to download it.
+      - name: Download Electron
+        if: matrix.electron
+        run: node -e "require('electron')"
+
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}

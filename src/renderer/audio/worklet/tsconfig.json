@@ -1,0 +1,9 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  // Audio worklets run in their own global scope, without the DOM.
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "types": ["audioworklet"]
+  },
+  "include": ["*.ts"]
+}

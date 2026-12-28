@@ -1,0 +1,20 @@
+/*
+  The dashboard's own tokens, on top of Kosmos. Kosmos (@whisper/ui/styles/kosmos.css, imported first by globals.css)
+  owns every Kosmos name: colors, radius ladder, shadows, type roles and motion, in light and in .dark, from the one
+  preset its last line picks. This file defines none of those names, so the preset is their one source.
+*/
+@theme inline {
+  /* Tailwind 3's ring color for ring-* without a color class (Tailwind 4 uses the text color), on the preset's ring. */
+  --default-ring-color: color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+@theme inline {
+  /* Code blocks in answers and summaries: the muted surface, as on the desktop. */
+  --color-code: var(--muted);
+  --color-code-foreground: var(--foreground);
+}
+
+@theme inline {
+  /* The empty radio on a Whisper Preset card: the preset's hairline is too faint to see on a white card. */
+  --color-radio-outline: var(--muted-foreground);
+}

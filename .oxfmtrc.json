@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "public/**",
+    "src/renderer/assets/**",
+    ".scratch/**",
+    "packages/ui/styles/presets/**",
+    "tests/fixtures/db/release-client/**",
+    "pnpm-lock.yaml"
+  ]
+}

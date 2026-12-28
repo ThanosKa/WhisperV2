@@ -1,0 +1,266 @@
+import type Store from "electron-store";
+import { z } from "zod";
+import {
+  UserProfileSchema,
+  userIdOf,
+  type CurrentUser,
+  type UserProfile,
+} from "@/main/auth/current-user";
+import type { createSessionRepository } from "@/main/db/repositories/session";
+import { errorMessage } from "@/main/logger/errors";
+import { logger } from "@/main/logger/logger";
+import { shortId } from "@/main/logger/short-id";
+import type { SignInStart } from "@/shared/ipc-types";
+import type { Fetch } from "@/main/whisper-app/whisper-app-fetch";
+
+const log = logger.child({ module: "Auth" });
+
+const ApiEnvelopeSchema = z.object({
+  success: z.boolean().optional(),
+  error: z.string().optional(),
+  data: z.unknown().optional(),
+});
+
+const SessionInitDataSchema = z.object({ session_uuid: z.string().min(1) });
+
+const SessionStatusDataSchema = z.object({ status: z.string() });
+
+export type DeepLinkUser = { uid: string; email: string; displayName: string };
+
+export type AuthDependencies = {
+  store: Pick<
+    Store<Record<string, unknown>>,
+    "get" | "set" | "delete" | "clear"
+  >;
+  apiBaseUrl: string;
+  fetch: Fetch;
+  openBrowser: (url: string) => Promise<void>;
+  sessions: Pick<
+    ReturnType<typeof createSessionRepository>,
+    "endAllActiveSessions"
+  >;
+};
+
+type UserListener = (user: CurrentUser) => void;
+
+export type Auth = Awaited<ReturnType<typeof startAuth>>;
+
+const signedOut: CurrentUser = { kind: "signedOut" };
+
+function whisperAppAuth({
+  apiBaseUrl,
+  fetch,
+}: Pick<AuthDependencies, "apiBaseUrl" | "fetch">) {
+  const jsonGet = (url: string) =>
+    fetch(url, {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    });
+
+  async function readEnvelope({
+    response,
+    failure,
+  }: {
+    response: Response;
+    failure: string;
+  }): Promise<unknown> {
+    const envelope = ApiEnvelopeSchema.safeParse(await response.json());
+    if (!envelope.success) {
+      throw new Error(
+        `${failure}: unexpected response from WhisperAPP (${z.prettifyError(envelope.error)})`,
+      );
+    }
+    if (!response.ok || !envelope.data.success) {
+      throw new Error(envelope.data.error || failure);
+    }
+    return envelope.data.data;
+  }
+
+  async function initSession(): Promise<string> {
+    const response = await fetch(`${apiBaseUrl}/api/auth/session/init`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (!response.ok) {
+      throw new Error(`Session initialization failed: ${response.status}`);
+    }
+    const init = ApiEnvelopeSchema.extend({
+      data: SessionInitDataSchema,
+    }).safeParse(await response.json());
+    if (!init.success || !init.data.success) {
+      throw new Error("Invalid session initialization response");
+    }
+    return init.data.data.session_uuid;
+  }
+
+  async function profileOf(sessionUuid: string): Promise<UserProfile> {
+    const statusResponse = await jsonGet(
+      `${apiBaseUrl}/api/auth/session/${sessionUuid}`,
+    );
+    const status = SessionStatusDataSchema.safeParse(
+      await readEnvelope({
+        response: statusResponse,
+        failure: `HTTP ${statusResponse.status}: Session validation failed`,
+      }),
+    );
+    if (!status.success) {
+      throw new Error(
+        `Session validation failed: unexpected session status (${z.prettifyError(status.error)})`,
+      );
+    }
+    if (status.data.status !== "authenticated") {
+      throw new Error(`Session status: ${status.data.status}`);
+    }
+
+    const profileResponse = await jsonGet(
+      `${apiBaseUrl}/api/auth/user-by-session/${sessionUuid}`,
+    );
+    const profile = UserProfileSchema.safeParse(
+      await readEnvelope({
+        response: profileResponse,
+        failure: `Failed to fetch user profile: ${profileResponse.status}`,
+      }),
+    );
+    if (!profile.success) {
+      throw new Error(
+        `Failed to fetch user profile: unexpected profile (${z.prettifyError(profile.error)})`,
+      );
+    }
+    return profile.data;
+  }
+
+  return { initSession, profileOf };
+}
+
+export async function startAuth({
+  store,
+  apiBaseUrl,
+  fetch,
+  openBrowser,
+  sessions,
+}: AuthDependencies) {
+  const whisperApp = whisperAppAuth({ apiBaseUrl, fetch });
+  let current: CurrentUser = signedOut;
+  const listeners = new Set<UserListener>();
+
+  function setCurrent(next: CurrentUser): void {
+    const changed = userIdOf(next) !== userIdOf(current);
+    current = next;
+    if (!changed) return;
+    for (const listener of listeners) {
+      try {
+        listener(next);
+      } catch (err) {
+        log.error({ err }, "A user change listener failed");
+      }
+    }
+  }
+
+  function signInAs({
+    profile,
+    sessionUuid,
+  }: {
+    profile: UserProfile;
+    sessionUuid: string;
+  }): void {
+    log.info({ sessionUuid: shortId(sessionUuid) }, "User signed in");
+    store.set("sessionUuid", sessionUuid);
+    setCurrent({ kind: "signedIn", profile, sessionUuid });
+  }
+
+  async function startSignIn(): Promise<SignInStart> {
+    try {
+      const sessionUuid = await whisperApp.initSession();
+      log.info(
+        { sessionUuid: shortId(sessionUuid) },
+        "Opening the session page",
+      );
+      await openBrowser(`${apiBaseUrl}/session/${sessionUuid}`);
+      return { success: true, sessionUuid };
+    } catch (err) {
+      log.error({ err }, "Failed to start sign-in");
+      return { success: false, error: errorMessage(err) };
+    }
+  }
+
+  async function completeSignIn({
+    sessionUuid,
+    deepLinkUser = null,
+  }: {
+    sessionUuid: string;
+    deepLinkUser?: DeepLinkUser | null;
+  }): Promise<void> {
+    log.info(
+      { sessionUuid: shortId(sessionUuid) },
+      "Validating the signed-in session",
+    );
+    const validated = await whisperApp.profileOf(sessionUuid);
+    const profile =
+      deepLinkUser && deepLinkUser.uid && deepLinkUser.email
+        ? {
+            ...validated,
+            displayName:
+              deepLinkUser.displayName || validated.displayName || "User",
+          }
+        : validated;
+    signInAs({ profile, sessionUuid });
+  }
+
+  function readSessionUuidAndDropOldProfile(): string | null {
+    store.delete("userProfile");
+    const sessionUuid = z.string().min(1).safeParse(store.get("sessionUuid"));
+    return sessionUuid.success ? sessionUuid.data : null;
+  }
+
+  async function restoreStoredSession(): Promise<void> {
+    const sessionUuid = readSessionUuidAndDropOldProfile();
+    if (!sessionUuid) {
+      log.info("No stored session found, remaining unauthenticated");
+      store.clear();
+      return;
+    }
+    try {
+      log.info(
+        { sessionUuid: shortId(sessionUuid) },
+        "Validating stored session",
+      );
+      signInAs({
+        profile: await whisperApp.profileOf(sessionUuid),
+        sessionUuid,
+      });
+      log.info("Restored session from storage");
+    } catch (error) {
+      log.info(
+        { error: errorMessage(error) },
+        "Stored session invalid, clearing",
+      );
+      store.clear();
+    }
+  }
+
+  async function signOut(): Promise<void> {
+    try {
+      sessions.endAllActiveSessions({ userId: userIdOf(current) });
+      store.clear();
+      setCurrent(signedOut);
+      log.info("User sign-out completed");
+    } catch (err) {
+      log.error({ err }, "Error signing out");
+    }
+  }
+
+  await restoreStoredSession();
+
+  return {
+    currentUser: (): CurrentUser => current,
+    startSignIn,
+    completeSignIn,
+    signOut,
+    subscribe: (listener: UserListener): void => {
+      listeners.add(listener);
+    },
+    unsubscribe: (listener: UserListener): void => {
+      listeners.delete(listener);
+    },
+  };
+}

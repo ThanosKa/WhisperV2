@@ -1,0 +1,91 @@
+/*
+ * The shared Tailwind entry of the React windows. Each window's CSS file starts with
+ * `@import '../styles/tailwind.css';`, then adds its page styles and its own animations.
+ *
+ * Values come from three files, in this order:
+ * - @whisper/ui/styles/kosmos.css: the Kosmos tokens with the Soft preset. Kosmos owns its names
+ *   (`bg-background`, `rounded-lg`, `text-body`, `shadow-card`, the durations and the default
+ *   transition); every window's <html> carries `.dark`, so they take the preset's dark values.
+ * - @whisper/ui/styles/glass.css: the glass of every window's outer shell (`data-glass`).
+ * - ./theme.css: Whisper's own values, the few Kosmos has no name for.
+ * ./focus.css then shows the focus ring only to someone moving with the keyboard.
+ *
+ * Tailwind's own colors, radii, type, shadows, easings and animations are cleared first, so
+ * `bg-red-500` from Tailwind's defaults builds nothing; Kosmos then adds its names, and the
+ * `@theme inline reference` block names every theme.css token for Tailwind, so a class reads it
+ * by name (`rounded-window`, `font-mono`). `inline` makes the class read `var(--token)` from
+ * theme.css; `reference` keeps Tailwind from writing these names into :root, where
+ * `--radius-window: var(--radius-window)` would replace the theme's value with a cycle. That
+ * block comes last, so `font-sans` (the system font) and `font-mono` (Geist Mono) are Whisper's,
+ * not Kosmos's Geist Sans. Durations have no Tailwind namespace: `duration-(--animation-duration-spin)`.
+ * Spacing, weights, line heights and letter spacing are Tailwind's (packages/ui/DESIGN.md, Desktop).
+ * tests/unit/renderer/theme.test.ts checks that every theme token is named here.
+ *
+ * Base styles are not set here: a global reset would move Ask and Listen, which set their own
+ * (packages/ui/DESIGN.md, Desktop). The other windows import Tailwind's preflight in their own CSS.
+ */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "@fontsource-variable/geist-mono";
+@import "./theme-reset.css";
+@import "@whisper/ui/styles/kosmos.css";
+@import "@whisper/ui/styles/glass.css";
+@import "./theme.css";
+@import "./focus.css";
+
+/* Classes are read from the React files and the shared components (@whisper/ui) only, not from the rest of the repo. */
+@source '../**/*.tsx';
+@source '../**/*.ts';
+@source '../../../packages/ui';
+
+/* `dark:` classes in Kosmos components: every window's <html> is `.dark`. */
+@custom-variant dark (&:is(.dark *));
+
+/* The loading spinner's turn: `animate-spin` */
+@theme {
+  --animate-spin: spin var(--animation-duration-spin) var(--ease-linear)
+    infinite;
+
+  @keyframes spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+/* The loading pulse and the reduced-motion fallback: `animate-pulse` */
+@theme {
+  --animate-pulse: pulse var(--animation-duration-pulse) var(--ease-css-in-out)
+    infinite;
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+
+@theme inline reference {
+  /* Colors: `border-white-a15` */
+  --color-white-a15: var(--white-a15);
+  --color-toggle-on: var(--toggle-on);
+  --color-toggle-on-hover: var(--toggle-on-hover);
+  --color-toggle-on-foreground: var(--toggle-on-foreground);
+
+  /* Radii: `rounded-window` */
+  --radius-window: var(--radius-window);
+
+  /* Font families: `font-sans` */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-system: var(--font-system);
+
+  /* Easings: `ease-css-out` */
+  --ease-css-out: var(--ease-css-out);
+  --ease-css-in-out: var(--ease-css-in-out);
+  --ease-linear: var(--ease-linear);
+}

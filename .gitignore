@@ -46,9 +46,6 @@ typings/
 # Optional npm cache directory
 .npm
 
-# Optional eslint cache
-.eslintcache
-
 # Optional REPL history
 .node_repl_history
 
@@ -95,8 +92,6 @@ out/
 .specstory/
 
 data/whisper.db
-whisper_web/backend/__pycache__/
-whisper_web/venv/
 
 # Node / JS
 node_modules/
@@ -112,8 +107,11 @@ data/*.db-wal
 # Build output
 out/
 dist/
+dist-e2e/
 build/
-public/build/
-whisper_web/out/
 .next/
-content.js
+.claude/worktrees/
+
+# Playwright output
+test-results/
+playwright-report/

@@ -36,4 +36,38 @@ describe("MessageBubble", () => {
 
     expect(screen.getByText("Shall we start?")).toBeInTheDocument();
   });
+
+  it("formats a table and a block of code in a line", () => {
+    showLine({
+      content:
+        "| Plan | Seats |\n| --- | --- |\n| Now | 40 |\n\n```\nconst seats = 40;\n```",
+    });
+
+    expect(screen.getByRole("cell", { name: "40" })).toBeInTheDocument();
+    expect(screen.getByText("const seats = 40;").tagName).toBe("CODE");
+  });
+
+  it("keeps a sentence that starts with a number as it was said", () => {
+    showLine({ content: "2027. That is the year we sign." });
+
+    expect(
+      screen.getByText("2027. That is the year we sign."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("formats numbered lines as a list", () => {
+    showLine({ content: "1. Read the contract\n2. Sign" });
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("keeps symbols and tags that are not Markdown", () => {
+    const content =
+      "Five * three * two is in my_long_file_name with <script>alert(1)</script>";
+    const { container } = showLine({ content });
+
+    expect(screen.getByText(content)).toBeInTheDocument();
+    expect(container.querySelector("script")).toBeNull();
+  });
 });

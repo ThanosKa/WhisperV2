@@ -43,7 +43,7 @@ const startedOf = (startedAt: number | null): Started | null => {
       dateStyle: "medium",
       timeStyle: "short",
     }),
-    day: date.toLocaleDateString(),
+    day: date.toLocaleDateString("en-US", { dateStyle: "medium" }),
     longDay: date.toLocaleDateString("en-US", {
       month: "long",
       day: "numeric",

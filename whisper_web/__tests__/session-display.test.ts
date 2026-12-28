@@ -21,17 +21,17 @@ describe("sessionDisplay", () => {
     {
       title: null,
       started_at: STARTED_AT,
-      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
+      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString("en-US", { dateStyle: "medium" })}`,
     },
     {
       title: "",
       started_at: STARTED_AT,
-      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
+      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString("en-US", { dateStyle: "medium" })}`,
     },
     {
       title: "   ",
       started_at: STARTED_AT,
-      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
+      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString("en-US", { dateStyle: "medium" })}`,
     },
     { title: null, started_at: null, shown: "Meeting" },
   ])(

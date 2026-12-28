@@ -74,7 +74,7 @@ export function MessageBubble({
             {role === "assistant" && !isTranscript ? (
               <Markdown content={content ?? ""} />
             ) : (
-              <p className="whitespace-pre-wrap wrap-anywhere">
+              <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">
                 {filteredContent}
               </p>
             )}

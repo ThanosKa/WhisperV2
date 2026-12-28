@@ -53,7 +53,7 @@ export function SessionCard({
             title={display.title}
             className="line-clamp-2 text-body font-medium wrap-break-word text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
           >
-            {display.title}
+            <bdi>{display.title}</bdi>
           </Link>
         ) : (
           <Input

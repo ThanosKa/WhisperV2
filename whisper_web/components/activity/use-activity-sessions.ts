@@ -23,7 +23,7 @@ export function useActivitySessions() {
 
   const [stats, setStats] = useState<StatsLoad>({ kind: "loading" });
 
-  useMountEffect(() => {
+  const loadStats = () => {
     getConversationStats().then(
       (loaded) => setStats({ kind: "loaded", stats: loaded }),
       (error: unknown) => {
@@ -31,6 +31,10 @@ export function useActivitySessions() {
         setStats({ kind: "failed" });
       },
     );
+  };
+
+  useMountEffect(() => {
+    loadStats();
     meetings.load({
       fetchPage: (offset) => getMeetingsPage({ offset, limit: PAGE_SIZE }),
       errorContext: "Failed to load meetings",
@@ -44,6 +48,7 @@ export function useActivitySessions() {
   const remove = (id: Session["id"]) => {
     meetings.remove(id);
     questions.remove(id);
+    loadStats();
   };
 
   return {

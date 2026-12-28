@@ -40,8 +40,8 @@ export function SessionTimelineCard({
           <Badge>
             {countOf({
               count: transcriptCount,
-              one: "transcript",
-              many: "transcripts",
+              one: "line",
+              many: "lines",
             })}
           </Badge>
         )}

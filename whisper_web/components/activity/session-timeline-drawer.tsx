@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@whisper/ui/components/button";
 import {
   Drawer,
   DrawerBody,
@@ -25,7 +24,8 @@ import {
   TabsTrigger,
 } from "@whisper/ui/components/tabs";
 import { type Transcript } from "@/lib/api/types";
-import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
+import { ShowMore } from "@/components/shared/show-more";
+import { useGrowingList } from "@/hooks/use-growing-list";
 import { formatCount } from "@/lib/count";
 import { MessageBubble } from "./message-bubble";
 import { type QaPair } from "./qa-pairs";
@@ -39,6 +39,7 @@ type SessionTimelineDrawerProps = {
 
 const ALL_SPEAKERS = "all";
 const LINES_PER_PAGE = 50;
+const QUESTIONS_PER_PAGE = 20;
 
 function NothingHere({ children }: { children: string }) {
   return (
@@ -86,13 +87,14 @@ function SpeakerFilter({
 }
 
 function TranscriptLines({ lines }: { lines: Transcript[] }) {
-  const [count, setCount] = useState(LINES_PER_PAGE);
-  const left = lines.length - count;
-  const showMore = () => setCount((current) => current + LINES_PER_PAGE);
+  const { shown, left, showMore } = useGrowingList({
+    items: lines,
+    pageSize: LINES_PER_PAGE,
+  });
 
   return (
     <>
-      {lines.slice(0, count).map((item) => (
+      {shown.map((item) => (
         <MessageBubble
           key={item.id}
           content={item.text}
@@ -101,14 +103,38 @@ function TranscriptLines({ lines }: { lines: Transcript[] }) {
           isTranscript
         />
       ))}
-      {left > 0 && (
-        <>
-          <LoadMoreSentinel testId="transcript-sentinel" onVisible={showMore} />
-          <Button variant="ghost" className="self-center" onClick={showMore}>
-            Show more lines ({formatCount(left)} left)
-          </Button>
-        </>
-      )}
+      <ShowMore left={left} noun="line" onShowMore={showMore} />
+    </>
+  );
+}
+
+function Questions({ pairs }: { pairs: QaPair[] }) {
+  const { shown, left, showMore } = useGrowingList({
+    items: pairs,
+    pageSize: QUESTIONS_PER_PAGE,
+  });
+
+  return (
+    <>
+      {shown.map(({ question, answer }) => (
+        <div key={question.id} className="flex flex-col gap-3">
+          <MessageBubble
+            content={question.content}
+            role={question.role}
+            timestamp={question.sent_at}
+          />
+          {answer ? (
+            <MessageBubble
+              content={answer.content}
+              role={answer.role}
+              timestamp={answer.sent_at}
+            />
+          ) : (
+            <p className="text-small text-muted-foreground">No answer</p>
+          )}
+        </div>
+      ))}
+      <ShowMore left={left} noun="question" onShowMore={showMore} />
     </>
   );
 }
@@ -178,22 +204,7 @@ export function SessionTimelineDrawer({
 
             <TabsContent value="questions" className="flex flex-col gap-5">
               {pairs.length > 0 ? (
-                pairs.map((entry) => (
-                  <div key={entry.question.id} className="flex flex-col gap-3">
-                    <MessageBubble
-                      content={entry.question.content}
-                      role={entry.question.role}
-                      timestamp={entry.question.sent_at}
-                    />
-                    {entry.answer && (
-                      <MessageBubble
-                        content={entry.answer.content}
-                        role={entry.answer.role}
-                        timestamp={entry.answer.sent_at}
-                      />
-                    )}
-                  </div>
-                ))
+                <Questions pairs={pairs} />
               ) : (
                 <NothingHere>No questions asked.</NothingHere>
               )}

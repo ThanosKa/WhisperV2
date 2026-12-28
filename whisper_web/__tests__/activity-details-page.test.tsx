@@ -263,6 +263,44 @@ describe("SessionDetailsPage", () => {
     expect(within(second).queryByText("No answer")).not.toBeInTheDocument();
   });
 
+  it("opens a session of 45 questions on the first 20, with the rest behind Show more", async () => {
+    const user = userEvent.setup();
+    const meeting = finishedMeeting();
+    meeting.ai_messages = Array.from({ length: 45 }, (_, index) =>
+      makeAiMessage({
+        id: `q${index}`,
+        role: "user",
+        content: `Asked ${index + 1}`,
+      }),
+    );
+    open(meeting);
+
+    expect(await screen.findByText("Asked 20")).toBeInTheDocument();
+    expect(screen.queryByText("Asked 21")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Show more questions (25 left)" }),
+    );
+
+    expect(await screen.findByText("Asked 40")).toBeInTheDocument();
+    expect(screen.queryByText("Asked 41")).not.toBeInTheDocument();
+  });
+
+  it("leaves out lines that hold only noise, and an answer to no question", async () => {
+    const meeting = finishedMeeting();
+    meeting.transcripts = [
+      makeTranscript({ id: "t1", speaker: "Alice", text: "Hello" }),
+      makeTranscript({ id: "t2", speaker: "Alice", text: "<noise>" }),
+      makeTranscript({ id: "t3", speaker: "Bob", text: "  " }),
+    ];
+    meeting.ai_messages = [
+      makeAiMessage({ id: "a1", role: "assistant", content: "Stray" }),
+    ];
+    open(meeting);
+
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+    expect(screen.queryByText("0 questions")).not.toBeInTheDocument();
+  });
+
   it("copies a question and its answer from the Q&A list", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());
@@ -370,7 +408,7 @@ describe("SessionDetailsPage", () => {
     meeting.session = { ...meeting.session, title: null };
     const day = new Date(
       (meeting.session.started_at ?? 0) * 1000,
-    ).toLocaleDateString();
+    ).toLocaleDateString("en-US", { dateStyle: "medium" });
     open(meeting);
 
     expect(
@@ -417,7 +455,7 @@ describe("SessionDetailsPage", () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
-    expect(await screen.findByText("1 transcript")).toBeInTheDocument();
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
     expect(screen.getAllByText("1 question")).toHaveLength(2);
     await user.click(screen.getByText("Timeline & Questions"));
 

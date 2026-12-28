@@ -423,7 +423,8 @@ describe("ActivityPage", () => {
     expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(11);
   });
 
-  it("keeps the meetings it has when the next page fails, and asks again on the next scroll", async () => {
+  it("keeps the meetings it has when the next page fails, and asks again only on Try again", async () => {
+    const user = userEvent.setup();
     desktop.sessions = Array.from({ length: 12 }, (_, i) =>
       makeMeeting({
         id: `meeting-${i + 1}`,
@@ -431,35 +432,84 @@ describe("ActivityPage", () => {
         hoursAgo: i + 1,
       }),
     );
-    let nextPageFailures = 0;
     server.use(
-      http.get("/api/conversations/meetings", ({ request }) => {
-        const offset = new URL(request.url).searchParams.get("offset");
-        if (offset !== "10" || nextPageFailures > 0) return undefined;
-        nextPageFailures += 1;
-        return new HttpResponse(null, { status: 500 });
-      }),
+      http.get("/api/conversations/meetings", ({ request }) =>
+        new URL(request.url).searchParams.get("offset") === "10"
+          ? new HttpResponse(null, { status: 500 })
+          : undefined,
+      ),
     );
-    const nextPageRequests = () =>
-      sentRequests.filter(
-        (request) =>
-          request.includes("/api/conversations/meetings") &&
-          request.includes("offset=10"),
-      ).length;
     render(<ActivityPage />);
     await screen.findByText("Meeting 10");
 
     scrollIntoView(screen.getByTestId("meetings-sentinel"));
-    await waitFor(() => expect(nextPageFailures).toBe(1));
-    await waitFor(() => {
-      const sentinel = screen.queryByTestId("meetings-sentinel");
-      if (sentinel) scrollIntoView(sentinel);
-      expect(nextPageRequests()).toBe(2);
-    });
+
+    expect(
+      await screen.findByText("Could not load more meetings."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Meeting 10")).toBeInTheDocument();
+    expect(screen.queryByTestId("meetings-sentinel")).not.toBeInTheDocument();
+
+    server.resetHandlers();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
 
     expect(await screen.findByText("Meeting 12")).toBeInTheDocument();
     expect(screen.getAllByText(/^Meeting \d+$/)).toHaveLength(12);
-    expect(screen.queryByText(/no meetings yet/i)).not.toBeInTheDocument();
+  });
+
+  it("loads the next page when every loaded meeting was deleted", async () => {
+    desktop.sessions = [
+      makeMeeting({ id: "meeting-1", title: "Meeting 1", hoursAgo: 1 }),
+      makeMeeting({ id: "meeting-2", title: "Meeting 2", hoursAgo: 2 }),
+    ];
+    server.use(
+      http.get(
+        "/api/conversations/meetings",
+        () =>
+          HttpResponse.json({
+            items: desktop.sessions.slice(0, 1),
+            nextOffset: 1,
+          }),
+        { once: true },
+      ),
+    );
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+    await user.click(
+      (await card("Meeting 1")).getByRole("button", { name: "Delete" }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Meeting 1")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText("No meetings yet")).not.toBeInTheDocument();
+
+    scrollIntoView(screen.getByTestId("meetings-sentinel"));
+
+    expect(await screen.findByText("Meeting 2")).toBeInTheDocument();
+  });
+
+  it("counts the totals again after a delete", async () => {
+    desktop.sessions = [makeMeeting({ id: "meeting-1", title: "Meeting 1" })];
+    const user = userEvent.setup();
+    render(<ActivityPage />);
+    await user.click(
+      (await card("Meeting 1")).getByRole("button", { name: "Delete" }),
+    );
+    const statsRequests = () =>
+      sentRequests.filter((request) => request.includes("/stats")).length;
+    const before = statsRequests();
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    await waitFor(() => expect(statsRequests()).toBe(before + 1));
   });
 
   it("says the meetings failed to load and loads them again on Try again", async () => {
@@ -525,7 +575,10 @@ describe("ActivityPage", () => {
   it("names an untitled card by its kind and day", async () => {
     const meeting = { ...makeMeeting({ id: "meeting-1", title: "" }) };
     desktop.sessions = [{ ...meeting, title: null }];
-    const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString();
+    const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString(
+      "en-US",
+      { dateStyle: "medium" },
+    );
 
     render(<ActivityPage />);
 
@@ -544,7 +597,7 @@ describe("ActivityPage", () => {
     render(<ActivityPage />);
 
     expect(
-      await screen.findByText("Meeting", { selector: "a" }),
+      await screen.findByRole("link", { name: "Meeting" }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/1969|1970/)).not.toBeInTheDocument();
   });

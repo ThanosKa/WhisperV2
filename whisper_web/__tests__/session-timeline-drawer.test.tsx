@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { SessionTimelineDrawer } from "@/components/activity/session-timeline-drawer";
+import type { QaPair } from "@/components/activity/qa-pairs";
 import type { Transcript } from "@/lib/api/types";
 import { SessionIdSchema } from "@desktop/shared/session-id";
 import { scrollIntoView } from "./support/intersection-observer";
@@ -20,6 +21,50 @@ const lines = (count: number): Transcript[] =>
     lang: null,
     created_at: NOW + index,
   }));
+
+const asked = ({
+  number,
+  answered,
+}: {
+  number: number;
+  answered: boolean;
+}): QaPair => {
+  const message = {
+    session_id: SESSION_ID,
+    sent_at: NOW + number,
+    tokens: null,
+    model: null,
+    created_at: NOW + number,
+  };
+  return {
+    question: {
+      ...message,
+      id: `q${number}`,
+      role: "user",
+      content: `Question ${number}`,
+    },
+    answer: answered
+      ? {
+          ...message,
+          id: `a${number}`,
+          role: "assistant",
+          content: `Answer ${number}`,
+        }
+      : null,
+  };
+};
+
+const openQuestions = async (pairs: QaPair[]) => {
+  render(
+    <SessionTimelineDrawer
+      isOpen
+      onClose={() => undefined}
+      transcripts={[]}
+      pairs={pairs}
+    />,
+  );
+  await userEvent.click(await screen.findByRole("tab", { name: /Questions/ }));
+};
 
 const openDrawer = (transcripts: Transcript[]) =>
   render(
@@ -45,11 +90,11 @@ describe("SessionTimelineDrawer", () => {
       screen.getByRole("button", { name: "Show more lines (70 left)" }),
     ).toBeInTheDocument();
 
-    act(() => scrollIntoView(screen.getByTestId("transcript-sentinel")));
+    act(() => scrollIntoView(screen.getByTestId("line-sentinel")));
     expect(await screen.findByText("Line 100")).toBeInTheDocument();
     expect(screen.getByText("Line 1")).toBeInTheDocument();
 
-    act(() => scrollIntoView(screen.getByTestId("transcript-sentinel")));
+    act(() => scrollIntoView(screen.getByTestId("line-sentinel")));
     expect(await screen.findByText("Line 120")).toBeInTheDocument();
     expect(shownLines()).toHaveLength(120);
     expect(
@@ -71,11 +116,39 @@ describe("SessionTimelineDrawer", () => {
     expect(shownLines()).toHaveLength(60);
   });
 
+  it("opens 1,016 questions on the first 20 and shows more as the end comes into view", async () => {
+    await openQuestions(
+      Array.from({ length: 1016 }, (_, index) =>
+        asked({ number: index + 1, answered: true }),
+      ),
+    );
+
+    expect(await screen.findByText("Question 20")).toBeInTheDocument();
+    expect(screen.queryByText("Question 21")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Show more questions (996 left)" }),
+    ).toBeInTheDocument();
+
+    act(() => scrollIntoView(screen.getByTestId("question-sentinel")));
+
+    expect(await screen.findByText("Question 40")).toBeInTheDocument();
+  });
+
+  it("says No answer under a question that got none", async () => {
+    await openQuestions([
+      asked({ number: 1, answered: true }),
+      asked({ number: 2, answered: false }),
+    ]);
+
+    expect(await screen.findByText("Question 2")).toBeInTheDocument();
+    expect(screen.getAllByText("No answer")).toHaveLength(1);
+  });
+
   it("filters a long transcript by speaker, starting again from that speaker's first lines", async () => {
     const user = userEvent.setup();
     openDrawer(lines(200));
 
-    act(() => scrollIntoView(screen.getByTestId("transcript-sentinel")));
+    act(() => scrollIntoView(screen.getByTestId("line-sentinel")));
     expect(await screen.findByText("Line 100")).toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox"));

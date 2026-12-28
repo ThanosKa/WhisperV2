@@ -18,6 +18,7 @@
     "tests/integration/**/*.ts",
     "tests/setup/**/*.ts",
     "tests/support/**/*.ts",
+    "tests/break-ui/dashboard/**/*.ts",
     "tests/mocks/**/*.ts"
   ],
   // The React renderer has its own tsconfig (DOM, JSX): src/renderer/tsconfig.json.

@@ -98,10 +98,14 @@ function ImageLink({ src, alt }: ComponentProps<"img">) {
   return insideLink ? text : <Link href={href}>{text}</Link>;
 }
 
-function TaskBox({ checked = false }: ComponentProps<"input">) {
+function TaskMark({ checked = false }: ComponentProps<"input">) {
   return (
-    <span className="absolute -start-5 top-1 flex size-3.5 items-center justify-center rounded-xs border border-muted-foreground text-foreground">
-      {checked && <Check aria-hidden strokeWidth={3} className="size-2.5" />}
+    <span className="absolute -start-5 top-1 flex size-3.5 items-center justify-center text-muted-foreground">
+      {checked ? (
+        <Check aria-hidden strokeWidth={2.5} className="size-3.5" />
+      ) : (
+        <span aria-hidden className="size-1.25 rounded-full bg-current" />
+      )}
       <span className="sr-only">{checked ? "Done: " : "Not done: "}</span>
     </span>
   );
@@ -159,7 +163,7 @@ const components: Components = {
       {children}
     </li>
   ),
-  input: TaskBox,
+  input: TaskMark,
   pre: CodeBlock,
   code: ({ children }) => (
     <code className="rounded-sm bg-foreground/8 px-1.5 py-0.5 font-mono text-small text-foreground">

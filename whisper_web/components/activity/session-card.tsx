@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Pencil, Trash2 } from "lucide-react";
+import { Badge } from "@whisper/ui/components/badge";
 import { Button } from "@whisper/ui/components/button";
 import { Input } from "@whisper/ui/components/input";
 import { type Session } from "@/lib/api/types";
@@ -69,11 +70,17 @@ export function SessionCard({
             }}
           />
         )}
-        {display.started && (
-          <p className="mt-1 text-small text-muted-foreground tabular-nums">
-            {display.started.dateTime}
-          </p>
-        )}
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted-foreground">
+          <Badge variant={display.badge}>
+            <display.Icon aria-hidden />
+            {display.label}
+          </Badge>
+          {display.started && (
+            <span className="whitespace-nowrap tabular-nums">
+              {display.started.dateTime}
+            </span>
+          )}
+        </div>
       </div>
       <div className="relative flex shrink-0 items-center gap-1">
         <RowActions

@@ -10,8 +10,8 @@
 
 @theme inline {
   /* Code blocks in answers and summaries: the muted surface, as on the desktop. */
-  --color-code: var(--muted);
-  --color-code-foreground: var(--foreground);
+  --color-code: var(--code, var(--muted));
+  --color-code-foreground: var(--code-foreground, var(--foreground));
 }
 
 @theme inline {

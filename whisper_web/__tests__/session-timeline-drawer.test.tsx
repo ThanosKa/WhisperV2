@@ -27,7 +27,6 @@ const openDrawer = (transcripts: Transcript[]) =>
       isOpen
       onClose={() => undefined}
       transcripts={transcripts}
-      pairs={[]}
     />,
   );
 
@@ -45,11 +44,11 @@ describe("SessionTimelineDrawer", () => {
       screen.getByRole("button", { name: "Show more lines (70 left)" }),
     ).toBeInTheDocument();
 
-    act(() => scrollIntoView(screen.getByTestId("transcript-sentinel")));
+    act(() => scrollIntoView(screen.getByTestId("line-sentinel")));
     expect(await screen.findByText("Line 100")).toBeInTheDocument();
     expect(screen.getByText("Line 1")).toBeInTheDocument();
 
-    act(() => scrollIntoView(screen.getByTestId("transcript-sentinel")));
+    act(() => scrollIntoView(screen.getByTestId("line-sentinel")));
     expect(await screen.findByText("Line 120")).toBeInTheDocument();
     expect(shownLines()).toHaveLength(120);
     expect(
@@ -71,11 +70,35 @@ describe("SessionTimelineDrawer", () => {
     expect(shownLines()).toHaveLength(60);
   });
 
+  it("names a speaker once for the lines they say in a row", async () => {
+    const [first, second, third, fourth] = lines(4);
+    if (!first || !second || !third || !fourth) throw new Error("no lines");
+    openDrawer([
+      { ...first, speaker: "Them" },
+      { ...second, speaker: "Them" },
+      { ...third, speaker: "Me" },
+      { ...fourth, speaker: "Them" },
+    ]);
+
+    expect(await screen.findByText("Line 4")).toBeInTheDocument();
+    expect(screen.getAllByText("Them")).toHaveLength(2);
+  });
+
+  it("holds only the transcript, with its number of lines", async () => {
+    openDrawer(lines(60));
+
+    expect(
+      await screen.findByRole("heading", { name: "Transcript" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("60 lines")).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+  });
+
   it("filters a long transcript by speaker, starting again from that speaker's first lines", async () => {
     const user = userEvent.setup();
     openDrawer(lines(200));
 
-    act(() => scrollIntoView(screen.getByTestId("transcript-sentinel")));
+    act(() => scrollIntoView(screen.getByTestId("line-sentinel")));
     expect(await screen.findByText("Line 100")).toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox"));

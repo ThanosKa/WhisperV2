@@ -23,6 +23,7 @@ import { SessionHeader } from "@/components/activity/session-header";
 import { SessionSummary } from "@/components/activity/session-summary";
 import { QaList } from "@/components/activity/qa-list";
 import { pairQuestions } from "@/components/activity/qa-pairs";
+import { stripSpeechTags } from "@/components/activity/speech-tags";
 import { sessionDisplay } from "@/components/activity/session-display";
 import { useSessionDelete } from "@/components/activity/use-session-delete";
 import { reportError } from "@/lib/report-error";
@@ -130,8 +131,11 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
   }
 
   const { details } = load;
-  const { session, transcripts, ai_messages: askMessages } = details;
-  const pairs = pairQuestions(askMessages);
+  const { session } = details;
+  const transcripts = details.transcripts.filter(({ text }) =>
+    stripSpeechTags(text ?? ""),
+  );
+  const pairs = pairQuestions(details.ai_messages);
   const isMeeting = sessionDisplay(session).kind === "meeting";
   const isActiveSession = !session.ended_at;
 
@@ -153,11 +157,10 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
             onNotFound={() => setLoad({ kind: "notFound" })}
           />
 
-          {isMeeting && (transcripts.length > 0 || askMessages.length > 0) && (
+          {isMeeting && transcripts.length > 0 && (
             <SessionTimelineCard
               onClick={() => setShowTimeline(true)}
               transcriptCount={transcripts.length}
-              messageCount={pairs.length}
             />
           )}
 
@@ -169,7 +172,7 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
             />
           )}
 
-          {askMessages.length > 0 && <QaList pairs={pairs} />}
+          {pairs.length > 0 && <QaList pairs={pairs} />}
         </div>
       </div>
 
@@ -177,7 +180,6 @@ function SessionDetailsContent({ sessionId }: { sessionId: string }) {
         isOpen={showTimeline}
         onClose={() => setShowTimeline(false)}
         transcripts={transcripts}
-        pairs={pairs}
       />
 
       {sessionDelete.dialog}

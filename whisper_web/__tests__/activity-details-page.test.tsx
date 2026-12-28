@@ -226,8 +226,7 @@ describe("SessionDetailsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("S7: a question with no answer of its own gets no answer in the Q&A list or the sidebar", async () => {
-    const user = userEvent.setup();
+  it("S7: a question with no answer of its own gets no answer in the Q&A list", async () => {
     const meeting = finishedMeeting();
     meeting.ai_messages = [
       makeAiMessage({ id: "m1", role: "user", content: "Q1" }),
@@ -240,11 +239,6 @@ describe("SessionDetailsPage", () => {
     expect(screen.getAllByText("Q2")).toHaveLength(1);
     expect(screen.getAllByText("AI Response")).toHaveLength(1);
     expect(await screen.findByText("A2")).toBeInTheDocument();
-
-    await user.click(screen.getByText("Timeline & Questions"));
-    await user.click(await screen.findByRole("tab", { name: "Questions (2)" }));
-    expect(await screen.findAllByText("Q2")).toHaveLength(2);
-    expect(screen.getAllByText("A2")).toHaveLength(2);
   });
 
   it("says No answer under a question that got none, in the Q&A list", async () => {
@@ -261,6 +255,44 @@ describe("SessionDetailsPage", () => {
     if (!first || !second) throw new Error("No Q&A rows");
     expect(within(first).getByText("No answer")).toBeInTheDocument();
     expect(within(second).queryByText("No answer")).not.toBeInTheDocument();
+  });
+
+  it("opens a session of 45 questions on the first 20, with the rest behind Show more", async () => {
+    const user = userEvent.setup();
+    const meeting = finishedMeeting();
+    meeting.ai_messages = Array.from({ length: 45 }, (_, index) =>
+      makeAiMessage({
+        id: `q${index}`,
+        role: "user",
+        content: `Asked ${index + 1}`,
+      }),
+    );
+    open(meeting);
+
+    expect(await screen.findByText("Asked 20")).toBeInTheDocument();
+    expect(screen.queryByText("Asked 21")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Show more questions (25 left)" }),
+    );
+
+    expect(await screen.findByText("Asked 40")).toBeInTheDocument();
+    expect(screen.queryByText("Asked 41")).not.toBeInTheDocument();
+  });
+
+  it("leaves out lines that hold only noise, and an answer to no question", async () => {
+    const meeting = finishedMeeting();
+    meeting.transcripts = [
+      makeTranscript({ id: "t1", speaker: "Alice", text: "Hello" }),
+      makeTranscript({ id: "t2", speaker: "Alice", text: "<noise>" }),
+      makeTranscript({ id: "t3", speaker: "Bob", text: "  " }),
+    ];
+    meeting.ai_messages = [
+      makeAiMessage({ id: "a1", role: "assistant", content: "Stray" }),
+    ];
+    open(meeting);
+
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+    expect(screen.queryByText("0 questions")).not.toBeInTheDocument();
   });
 
   it("copies a question and its answer from the Q&A list", async () => {
@@ -299,7 +331,9 @@ describe("SessionDetailsPage", () => {
     ];
     open(meeting);
 
-    await user.click(await screen.findByText("Timeline & Questions"));
+    await user.click(
+      await screen.findByRole("button", { name: /^Transcript/ }),
+    );
     await user.click(
       await screen.findByRole("button", { name: "Copy message" }),
     );
@@ -311,7 +345,9 @@ describe("SessionDetailsPage", () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
-    await user.click(await screen.findByText("Timeline & Questions"));
+    await user.click(
+      await screen.findByRole("button", { name: /^Transcript/ }),
+    );
     const copy = await screen.findByRole("button", { name: "Copy message" });
     await user.click(copy);
 
@@ -328,7 +364,9 @@ describe("SessionDetailsPage", () => {
     );
     open(finishedMeeting());
 
-    await user.click(await screen.findByText("Timeline & Questions"));
+    await user.click(
+      await screen.findByRole("button", { name: /^Transcript/ }),
+    );
     await user.click(
       await screen.findByRole("button", { name: "Copy message" }),
     );
@@ -370,7 +408,7 @@ describe("SessionDetailsPage", () => {
     meeting.session = { ...meeting.session, title: null };
     const day = new Date(
       (meeting.session.started_at ?? 0) * 1000,
-    ).toLocaleDateString();
+    ).toLocaleDateString("en-US", { dateStyle: "medium" });
     open(meeting);
 
     expect(
@@ -410,16 +448,18 @@ describe("SessionDetailsPage", () => {
     expect(await screen.findByText("How tall is Everest?")).toBeInTheDocument();
     expect(screen.getByText("Question")).toBeInTheDocument();
     expect(screen.queryByText("Summary")).not.toBeInTheDocument();
-    expect(screen.queryByText("Timeline & Questions")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Transcript/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the transcript sidebar from the timeline card", async () => {
     const user = userEvent.setup();
     open(finishedMeeting());
 
-    expect(await screen.findByText("1 transcript")).toBeInTheDocument();
-    expect(screen.getAllByText("1 question")).toHaveLength(2);
-    await user.click(screen.getByText("Timeline & Questions"));
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+    expect(screen.getAllByText("1 question")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: /^Transcript/ }));
 
     expect(await screen.findByText("Shall we start?")).toBeInTheDocument();
   });
@@ -433,7 +473,9 @@ describe("SessionDetailsPage", () => {
     ];
     open(meeting);
 
-    await user.click(await screen.findByText("Timeline & Questions"));
+    await user.click(
+      await screen.findByRole("button", { name: /^Transcript/ }),
+    );
     const filter = await screen.findByRole("combobox");
     expect(filter).toHaveTextContent("All speakers");
     expect(screen.getByText("Yes, go ahead.")).toBeInTheDocument();

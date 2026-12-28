@@ -3,6 +3,7 @@
 import { MessageSquare, Mic } from "lucide-react";
 import { EmptyState } from "@whisper/ui/components/empty";
 import { Skeleton } from "@whisper/ui/components/skeleton";
+import { LoadMoreFailed } from "@/components/shared/load-more-failed";
 import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { type Session } from "@/lib/api/types";
 import { type PagedList } from "@/hooks/use-paged-list";
@@ -85,13 +86,14 @@ export function SessionList({
       );
     case "ready":
     case "loadingMore":
+    case "moreFailed":
       break;
     default: {
       const _exhaustive: never = list;
       return _exhaustive;
     }
   }
-  if (list.items.length === 0)
+  if (list.items.length === 0 && list.nextOffset === null)
     return (
       <EmptyState
         variant="first-use"
@@ -119,7 +121,9 @@ export function SessionList({
           <RowSkeleton />
         </output>
       )}
-      {list.nextOffset === null ? (
+      {list.kind === "moreFailed" ? (
+        <LoadMoreFailed what={type} onRetry={onRetry} />
+      ) : list.nextOffset === null ? (
         <p className="py-4 text-center text-small text-muted-foreground">
           End.
         </p>

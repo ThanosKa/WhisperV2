@@ -81,7 +81,7 @@ export default function ActivityPage() {
         <Panel>
           <PanelHeader>
             <PanelTitle>Your Past Activity</PanelTitle>
-            <PanelDescription>
+            <PanelDescription className="whitespace-normal">
               Open a session to read its summary, transcript and answers.
             </PanelDescription>
             <PanelAction>

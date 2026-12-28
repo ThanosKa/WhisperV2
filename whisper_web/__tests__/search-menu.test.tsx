@@ -186,7 +186,10 @@ describe("SearchMenu", () => {
         updated_at: 0,
       },
     };
-    const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString();
+    const day = new Date((meeting.started_at ?? 0) * 1000).toLocaleDateString(
+      "en-US",
+      { dateStyle: "medium" },
+    );
     const user = userEvent.setup();
     render(<SearchMenu open onOpenChange={vi.fn()} />);
 

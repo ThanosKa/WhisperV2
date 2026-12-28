@@ -26,7 +26,17 @@ export type PagedList =
       request: Request;
       items: Session[];
       nextOffset: number;
+    }
+  | {
+      kind: "moreFailed";
+      request: Request;
+      items: Session[];
+      nextOffset: number;
     };
+
+export const hasItems = (
+  list: PagedList,
+): list is Extract<PagedList, { items: Session[] }> => "items" in list;
 
 const appendNew = ({ items, page }: { items: Session[]; page: Session[] }) => {
   const loaded = new Set(items.map((item) => item.id));
@@ -72,7 +82,8 @@ export function usePagedList() {
   };
 
   const loadMore = () => {
-    if (list.kind !== "ready" || list.nextOffset === null) return;
+    if (list.kind !== "ready" && list.kind !== "moreFailed") return;
+    if (list.nextOffset === null) return;
     const { request, items, nextOffset } = list;
     if (nextPageInFlightFor.current === request) return;
     nextPageInFlightFor.current = request;
@@ -104,7 +115,7 @@ export function usePagedList() {
           request,
           next: (current) =>
             current.kind === "loadingMore"
-              ? { ...current, kind: "ready" }
+              ? { ...current, kind: "moreFailed" }
               : current,
         });
       },
@@ -113,23 +124,31 @@ export function usePagedList() {
 
   const remove = (id: string) =>
     setList((current) => {
-      if (current.kind !== "ready" && current.kind !== "loadingMore")
-        return current;
+      if (!hasItems(current)) return current;
       if (!current.items.some((item) => item.id === id)) return current;
       const items = current.items.filter((item) => item.id !== id);
-      return current.kind === "ready"
-        ? {
+      switch (current.kind) {
+        case "ready":
+          return {
             ...current,
             items,
             nextOffset:
               current.nextOffset === null ? null : current.nextOffset - 1,
-          }
-        : { ...current, items };
+          };
+        case "moreFailed":
+          return { ...current, items, nextOffset: current.nextOffset - 1 };
+        case "loadingMore":
+          return { ...current, items };
+        default: {
+          const _exhaustive: never = current;
+          return _exhaustive;
+        }
+      }
     });
 
   const replace = (item: Session) =>
     setList((current) =>
-      current.kind === "ready" || current.kind === "loadingMore"
+      hasItems(current)
         ? {
             ...current,
             items: current.items.map((old) =>
@@ -145,6 +164,7 @@ export function usePagedList() {
     clear: () => setList({ kind: "idle" }),
     retry: () => {
       if (list.kind === "failed") load(list.request.source);
+      if (list.kind === "moreFailed") loadMore();
     },
     loadMore,
     remove,

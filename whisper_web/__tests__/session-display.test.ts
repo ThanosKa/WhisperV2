@@ -5,6 +5,22 @@ const STARTED_AT = 1_768_478_400;
 
 describe("sessionDisplay", () => {
   it.each([
+    { title: "**Stopped** answers", shown: "Stopped answers" },
+    { title: "What does `useMemo` do?", shown: "What does useMemo do?" },
+    { title: "## Plan for *Monday*", shown: "Plan for Monday" },
+    { title: "~~Old~~ [pricing](https://a.example)", shown: "Old pricing" },
+    { title: "2*3*4 or 5 * 3 * 2?", shown: "2*3*4 or 5 * 3 * 2?" },
+    { title: "Rename *.ts to *.tsx", shown: "Rename *.ts to *.tsx" },
+    { title: "What is __init__?", shown: "What is __init__?" },
+    { title: "Center a <div> in C#", shown: "Center a <div> in C#" },
+  ])("shows the title $title as $shown", ({ title, shown }) => {
+    expect(
+      sessionDisplay({ session_type: "ask", title, started_at: STARTED_AT })
+        .title,
+    ).toBe(shown);
+  });
+
+  it.each([
     { session_type: "listen", label: "Meeting" },
     { session_type: "ask", label: "Question" },
     { session_type: null, label: "Question" },
@@ -21,17 +37,17 @@ describe("sessionDisplay", () => {
     {
       title: null,
       started_at: STARTED_AT,
-      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
+      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString("en-US", { dateStyle: "medium" })}`,
     },
     {
       title: "",
       started_at: STARTED_AT,
-      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
+      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString("en-US", { dateStyle: "medium" })}`,
     },
     {
       title: "   ",
       started_at: STARTED_AT,
-      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString()}`,
+      shown: `Meeting - ${new Date(STARTED_AT * 1000).toLocaleDateString("en-US", { dateStyle: "medium" })}`,
     },
     { title: null, started_at: null, shown: "Meeting" },
   ])(

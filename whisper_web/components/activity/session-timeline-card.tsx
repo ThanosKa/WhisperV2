@@ -7,13 +7,11 @@ import { countOf } from "@/lib/count";
 type SessionTimelineCardProps = {
   onClick: () => void;
   transcriptCount?: number;
-  messageCount?: number;
 };
 
 export function SessionTimelineCard({
   onClick,
   transcriptCount = 0,
-  messageCount = 0,
 }: SessionTimelineCardProps) {
   return (
     <button
@@ -29,10 +27,10 @@ export function SessionTimelineCard({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-body font-medium text-foreground">
-          Timeline & Questions
+          Transcript
         </span>
         <span className="text-small text-muted-foreground">
-          Review the transcript and questions
+          Read what was said, line by line
         </span>
       </span>
       <span className="hidden shrink-0 flex-wrap items-center gap-1.5 sm:flex">
@@ -40,17 +38,8 @@ export function SessionTimelineCard({
           <Badge>
             {countOf({
               count: transcriptCount,
-              one: "transcript",
-              many: "transcripts",
-            })}
-          </Badge>
-        )}
-        {messageCount > 0 && (
-          <Badge>
-            {countOf({
-              count: messageCount,
-              one: "question",
-              many: "questions",
+              one: "line",
+              many: "lines",
             })}
           </Badge>
         )}

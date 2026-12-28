@@ -6,7 +6,17 @@ import {
   PanelHeader,
   PanelTitle,
 } from "@whisper/ui/components/panel";
+import { Markdown } from "@/components/activity/markdown";
 import { type SessionDetails } from "@/lib/api/types";
+
+const LIST_MARKER = /^(?:(?:[-*+•]|\d{1,2}[.)])\s+)?(?:\[[ xX]\]\s+)?/;
+
+const listOf = ({ items }: { items: readonly string[] }) =>
+  items
+    .map((item) => item.trim().replace(LIST_MARKER, ""))
+    .filter((item) => item !== "")
+    .map((item) => `- ${item.replaceAll("\n", "\n  ")}`)
+    .join("\n");
 
 function BulletList({ heading, items }: { heading: string; items: string[] }) {
   return (
@@ -14,13 +24,7 @@ function BulletList({ heading, items }: { heading: string; items: string[] }) {
       <h3 className="text-small font-medium text-muted-foreground">
         {heading}
       </h3>
-      <ul className="ml-5 list-disc space-y-1.5 text-body text-foreground marker:text-muted-foreground">
-        {items.map((item, index) => (
-          <li key={index} className="text-pretty wrap-anywhere">
-            {item}
-          </li>
-        ))}
-      </ul>
+      <Markdown content={listOf({ items })} className="text-body" />
     </div>
   );
 }
@@ -86,9 +90,7 @@ function SummaryBody({
     return (
       <>
         {summary.tldr?.trim() && (
-          <p className="text-body text-pretty wrap-anywhere text-foreground">
-            {summary.tldr}
-          </p>
+          <Markdown content={summary.tldr} className="text-body" />
         )}
         <Bullets
           keyPoints={summary.key_points}

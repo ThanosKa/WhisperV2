@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@whisper/ui/components/button";
 import {
   Drawer,
   DrawerBody,
@@ -18,23 +17,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@whisper/ui/components/select";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@whisper/ui/components/tabs";
 import { type Transcript } from "@/lib/api/types";
-import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
-import { formatCount } from "@/lib/count";
+import { ShowMore } from "@/components/shared/show-more";
+import { useGrowingList } from "@/hooks/use-growing-list";
+import { countOf } from "@/lib/count";
 import { MessageBubble } from "./message-bubble";
-import { type QaPair } from "./qa-pairs";
 
 type SessionTimelineDrawerProps = {
   isOpen: boolean;
   onClose: () => void;
   transcripts: Transcript[];
-  pairs: QaPair[];
 };
 
 const ALL_SPEAKERS = "all";
@@ -85,30 +77,27 @@ function SpeakerFilter({
   );
 }
 
+const speakerOf = (line: Transcript | undefined) =>
+  line?.speaker?.toLowerCase();
+
 function TranscriptLines({ lines }: { lines: Transcript[] }) {
-  const [count, setCount] = useState(LINES_PER_PAGE);
-  const left = lines.length - count;
-  const showMore = () => setCount((current) => current + LINES_PER_PAGE);
+  const { shown, left, showMore } = useGrowingList({
+    items: lines,
+    pageSize: LINES_PER_PAGE,
+  });
 
   return (
     <>
-      {lines.slice(0, count).map((item) => (
+      {shown.map((item, index) => (
         <MessageBubble
           key={item.id}
           content={item.text}
           speaker={item.speaker}
           timestamp={item.start_at}
-          isTranscript
+          showSpeaker={speakerOf(item) !== speakerOf(shown[index - 1])}
         />
       ))}
-      {left > 0 && (
-        <>
-          <LoadMoreSentinel testId="transcript-sentinel" onVisible={showMore} />
-          <Button variant="ghost" className="self-center" onClick={showMore}>
-            Show more lines ({formatCount(left)} left)
-          </Button>
-        </>
-      )}
+      <ShowMore left={left} noun="line" onShowMore={showMore} />
     </>
   );
 }
@@ -117,9 +106,7 @@ export function SessionTimelineDrawer({
   isOpen,
   onClose,
   transcripts,
-  pairs,
 }: SessionTimelineDrawerProps) {
-  const [tab, setTab] = useState<string>("transcript");
   const [speaker, setSpeaker] = useState<string>(ALL_SPEAKERS);
 
   const speakers = [
@@ -136,70 +123,28 @@ export function SessionTimelineDrawer({
     <Drawer open={isOpen} onOpenChange={onClose} swipeDirection="right">
       <DrawerContent className="sm:data-[swipe-direction=right]:max-w-xl">
         <DrawerHeader>
-          <DrawerDescription>Session</DrawerDescription>
-          <DrawerTitle>Activity Timeline</DrawerTitle>
-        </DrawerHeader>
-
-        <Tabs
-          value={tab}
-          onValueChange={(next) => setTab(String(next))}
-          className="mt-3 min-h-0 flex-1 gap-0"
-        >
-          <div className="flex flex-wrap items-center gap-x-3 border-b border-border px-5">
-            <TabsList className="data-[orientation=horizontal]:border-b-0">
-              <TabsTrigger value="transcript">
-                Transcript ({formatCount(transcripts.length)})
-              </TabsTrigger>
-              <TabsTrigger value="questions">
-                Questions ({formatCount(pairs.length)})
-              </TabsTrigger>
-            </TabsList>
-            {tab === "transcript" && speakers.length > 0 && (
-              <div className="ms-auto py-1.5">
-                <SpeakerFilter
-                  speakers={speakers}
-                  value={speaker}
-                  onChange={setSpeaker}
-                />
-              </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <DrawerTitle>Transcript</DrawerTitle>
+            {speakers.length > 0 && (
+              <SpeakerFilter
+                speakers={speakers}
+                value={speaker}
+                onChange={setSpeaker}
+              />
             )}
           </div>
+          <DrawerDescription className="tabular-nums">
+            {countOf({ count: shown.length, one: "line", many: "lines" })}
+          </DrawerDescription>
+        </DrawerHeader>
 
-          <DrawerBody>
-            <TabsContent value="transcript" className="flex flex-col gap-3">
-              {shown.length > 0 ? (
-                <TranscriptLines key={speaker} lines={shown} />
-              ) : (
-                <NothingHere>
-                  No transcript entries for this selection.
-                </NothingHere>
-              )}
-            </TabsContent>
-
-            <TabsContent value="questions" className="flex flex-col gap-5">
-              {pairs.length > 0 ? (
-                pairs.map((entry) => (
-                  <div key={entry.question.id} className="flex flex-col gap-3">
-                    <MessageBubble
-                      content={entry.question.content}
-                      role={entry.question.role}
-                      timestamp={entry.question.sent_at}
-                    />
-                    {entry.answer && (
-                      <MessageBubble
-                        content={entry.answer.content}
-                        role={entry.answer.role}
-                        timestamp={entry.answer.sent_at}
-                      />
-                    )}
-                  </div>
-                ))
-              ) : (
-                <NothingHere>No questions asked.</NothingHere>
-              )}
-            </TabsContent>
-          </DrawerBody>
-        </Tabs>
+        <DrawerBody className="flex flex-col gap-3">
+          {shown.length > 0 ? (
+            <TranscriptLines key={speaker} lines={shown} />
+          ) : (
+            <NothingHere>No transcript entries for this selection.</NothingHere>
+          )}
+        </DrawerBody>
       </DrawerContent>
     </Drawer>
   );

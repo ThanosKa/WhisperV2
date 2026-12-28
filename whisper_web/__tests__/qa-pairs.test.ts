@@ -8,7 +8,7 @@ const message = (id: string): AiMessage => ({
   session_id: SessionIdSchema.parse("session-1"),
   sent_at: 0,
   role: id.startsWith("Q") ? "user" : "assistant",
-  content: id,
+  content: id.endsWith("_") ? " \n" : id,
   tokens: null,
   model: null,
   created_at: 0,
@@ -21,6 +21,7 @@ describe("pairQuestions", () => {
     { messages: "A0 Q1 A1", pairs: "Q1:A1" },
     { messages: "Q1 A1 A2", pairs: "Q1:A1" },
     { messages: "Q1 A1 Q2", pairs: "Q1:A1 Q2:-" },
+    { messages: "Q1 A1_ Q2 A2", pairs: "Q1:- Q2:A2" },
     { messages: "", pairs: "" },
   ])("pairs $messages as $pairs", ({ messages, pairs }) => {
     const ids = messages.split(" ").filter(Boolean);

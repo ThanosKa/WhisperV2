@@ -10,6 +10,7 @@ import {
 } from "@/components/settings/settings-tabs";
 import { normalizePathname, withTrailingSlash } from "@/lib/path";
 import { useSignIn } from "@/lib/signed-in-user";
+import { initialsOf, userName } from "@/lib/user-name";
 import { Avatar, AvatarFallback } from "@whisper/ui/components/avatar";
 import { Kbd, KbdGroup } from "@whisper/ui/components/kbd";
 import {
@@ -94,8 +95,8 @@ export function AppSidebar({ onSearch }: { onSearch: () => void }) {
       ? { name: "Loading...", email: undefined }
       : signIn.kind === "signedIn"
         ? {
-            name: signIn.user.display_name || "Guest",
-            email: signIn.user.email || undefined,
+            name: userName(signIn.user),
+            email: signIn.user.email.trim() || undefined,
           }
         : { name: "Guest", email: undefined };
   const userHref = signIn.kind === "signedIn" ? "/settings" : "/login";
@@ -188,13 +189,11 @@ export function AppSidebar({ onSearch }: { onSearch: () => void }) {
                 aria-hidden
                 className="bg-secondary shadow-control"
               >
-                <AvatarFallback>
-                  {user.name.trim().charAt(0).toUpperCase()}
-                </AvatarFallback>
+                <AvatarFallback>{initialsOf(user.name)[0]}</AvatarFallback>
               </Avatar>
               <span className="flex min-w-0 flex-1 flex-col text-start">
                 <span className="truncate font-medium">{user.name}</span>
-                {user.email ? (
+                {user.email && user.email !== user.name ? (
                   <span className="truncate text-caption text-muted-foreground">
                     {user.email}
                   </span>

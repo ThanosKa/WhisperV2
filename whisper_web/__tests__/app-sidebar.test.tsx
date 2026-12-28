@@ -124,6 +124,17 @@ describe("AppSidebar", () => {
     expect(navigation.visited).toEqual(["/settings"]);
   });
 
+  it("shows the email once, as the name, when the account has no name", async () => {
+    desktop.user = makeUser({ display_name: "  ", email: "ann@example.com" });
+    render();
+
+    const account = await screen.findByRole("link", {
+      name: /ann@example\.com/,
+    });
+    expect(within(account).getAllByText("ann@example.com")).toHaveLength(1);
+    expect(within(account).getByText("A")).toBeInTheDocument();
+  });
+
   it("sends a guest to login", async () => {
     const user = userEvent.setup();
     desktop.user = null;

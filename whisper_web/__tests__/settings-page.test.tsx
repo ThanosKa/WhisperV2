@@ -114,6 +114,31 @@ describe("SettingsPage", () => {
     ).toHaveAttribute("href", "https://www.app-whisper.com/pricing");
   });
 
+  it.each([
+    { plan: "pro_plus", label: "Pro Plus" },
+    { plan: null, label: "Unknown" },
+    { plan: "a newer plan", label: "Unknown" },
+  ])("names the plan $plan $label", async ({ plan, label }) => {
+    desktop.user = makeUser({ plan });
+
+    render(<SettingsPage />);
+
+    expect(
+      (await detail(/current plan/i)).getByText(label),
+    ).toBeInTheDocument();
+  });
+
+  it("says the email is not set when the account has none", async () => {
+    desktop.user = makeUser({ display_name: " ", email: "" });
+
+    render(<SettingsPage />);
+
+    expect(
+      (await detail(/primary email/i)).getByText("Not set"),
+    ).toBeInTheDocument();
+    expect((await detail(/display name/i)).getByText("Guest")).toBeVisible();
+  });
+
   it("shows the plan the desktop got from WhisperApp", async () => {
     desktop.user = makeUser({ plan: "pro" });
 

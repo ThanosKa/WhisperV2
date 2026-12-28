@@ -13,7 +13,7 @@ The dashboard is a Next.js 16 / React 19 site (package `whisper-web`) that the d
 
 - `lib/api/client.ts` builds a Hono RPC client, `hc<AppType>("/")`, with `AppType` imported from `src/main/dashboard/dashboard-app`. A route change in main changes the types here, and `pnpm typecheck` at the root catches it (the `types:web` step).
 - Response types come from `InferResponseType` on that client (`lib/api/types.ts`), never hand-written.
-- Share code with main only through `@desktop/*` (alias for `../src/*`). Today that is `AppType` and `shared/session-id`. Test files under `__tests__/` may also import `createDashboardApp` and `@desktop-tests/support/memory-dashboard-data` (alias for `../tests/*`). Import nothing else from `src/main` or `src/renderer`.
+- Share code with main only through `@desktop/*` (alias for `../src/*`). Today that is `AppType` and the plain modules in `shared/` (`session-id`, `session-title`, `preset`, `plan`). Test files under `__tests__/` may also import `createDashboardApp` and `@desktop-tests/support/memory-dashboard-data` (alias for `../tests/*`). Import nothing else from `src/main` or `src/renderer`.
 
 ## Signed-in state
 
@@ -35,6 +35,8 @@ The dashboard is a Next.js 16 / React 19 site (package `whisper-web`) that the d
 - `pnpm test` at the root runs this folder as the Vitest project `whisper_web` (jsdom), and the shared components' tests in `packages/ui` as the project `ui`. It never opens Electron.
 - Tests use the real `client`. `vitest.setup.ts` starts MSW (`__tests__/support/msw-desktop.ts`) with one handler that forwards every `/api/*` call to the real `createDashboardApp` over the in-memory `DashboardData` (`tests/support/memory-dashboard-data.ts`). With `desktop.mode = "web"` it answers 404, as a plain browser tab gets. It also stubs what jsdom lacks and Base UI calls: `IntersectionObserver` (tests reveal the list end through it), `getAnimations` (`__tests__/support/get-animations.ts`) and `matchMedia` (always a desktop-wide window, so the sidebar never turns into its drawer; `__tests__/support/match-media.ts`).
 - Tests change the desktop through the exported `desktop` object before rendering (`seedDetails` adds a session with its transcripts, messages and summary). It resets after each test.
+- `pnpm break-ui:dashboard` (after `pnpm build:web`) serves the built dashboard on `http://127.0.0.1:5179` over made-up data, with a toggle for Demo, Worst case, Empty, One, 1,000+, Loading and Error (`?data=worst` keeps it over a reload). It lives in `tests/break-ui/dashboard/`, wraps `createDashboardApp`, and is never part of `out`. Check a layout change there in light, dark, at 320px and at 200% text. `markdown-samples.ts` there holds one sample of everything the Markdown renderer supports.
+- `pnpm seed:dashboard --db <path> --user <account id>` writes the same made-up conversations into a copy of a `whisper.db` (`--data demo|worst|empty|one|many`, default `worst`). A second run replaces its own rows only. It refuses the installed app's data folder.
 - A new route needs no test change here. Its rules go in `tests/unit/dashboard/routes.test.ts`, which runs every case on both the SQLite and the in-memory data.
 
 ## Code

@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { HelpCircle } from "lucide-react";
 import { sessionDisplay } from "@/components/activity/session-display";
+import { LoadMoreFailed } from "@/components/shared/load-more-failed";
 import { LoadMoreSentinel } from "@/components/shared/load-more-sentinel";
 import { RunAfter } from "@/components/shared/run-after";
-import { usePagedList, type PagedList } from "@/hooks/use-paged-list";
+import { hasItems, usePagedList, type PagedList } from "@/hooks/use-paged-list";
 import { searchConversations } from "@/lib/api/conversations";
 import { type Session } from "@/lib/api/types";
 import { Badge } from "@whisper/ui/components/badge";
@@ -46,29 +47,29 @@ const searchFor = (query: Extract<SearchQuery, { kind: "title" | "all" }>) => ({
 });
 
 const itemsOf = (list: PagedList): Session[] =>
-  list.kind === "ready" || list.kind === "loadingMore" ? list.items : [];
+  hasItems(list) ? list.items : [];
 
 function ResultRow({ session }: { session: Session }) {
   const display = sessionDisplay(session);
   return (
     <>
       <display.Icon aria-hidden />
-      <span title={display.title} className="min-w-0 truncate">
-        {display.title}
+      <span title={display.title} className="min-w-0 flex-1 truncate">
+        <bdi>{display.title}</bdi>
       </span>
       {display.started ? (
-        <span className="min-w-0 shrink-[2] truncate text-small text-muted-foreground">
+        <span className="hidden shrink-0 text-small whitespace-nowrap text-muted-foreground tabular-nums sm:inline">
           {display.started.dateTime}
         </span>
       ) : null}
-      <Badge variant={display.badge} className="ms-auto shrink-0">
+      <Badge variant={display.badge} className="shrink-0">
         {display.label}
       </Badge>
     </>
   );
 }
 
-function ListEnd({ list }: { list: PagedList }) {
+function ListEnd({ list, onRetry }: { list: PagedList; onRetry: () => void }) {
   switch (list.kind) {
     case "loadingMore":
       return <CommandLoading className="py-3">Loading more...</CommandLoading>;
@@ -78,6 +79,8 @@ function ListEnd({ list }: { list: PagedList }) {
           End.
         </p>
       ) : null;
+    case "moreFailed":
+      return <LoadMoreFailed what="results" onRetry={onRetry} />;
     case "idle":
     case "loading":
     case "failed":
@@ -137,6 +140,7 @@ function Status({
         <CommandEmpty>No results found for “{searchQuery}”</CommandEmpty>
       ) : null;
     case "loadingMore":
+    case "moreFailed":
       return null;
     default: {
       const _exhaustive: never = list;
@@ -253,7 +257,7 @@ export function SearchMenu({
               />
             ) : null}
           </CommandList>
-          <ListEnd list={results.list} />
+          <ListEnd list={results.list} onRetry={results.retry} />
           <ShortcutHint query={query} />
         </Command>
       </CommandDialog>

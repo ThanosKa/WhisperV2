@@ -38,11 +38,11 @@ export function SessionHeader({
   const { edit } = rename;
   const display = sessionDisplay(session);
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <header className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:basis-64">
         {edit.kind === "viewing" ? (
           <h1 className="text-heading font-semibold text-pretty wrap-break-word text-foreground">
-            {display.title}
+            <bdi>{display.title}</bdi>
           </h1>
         ) : (
           <Input

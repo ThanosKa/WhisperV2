@@ -1,59 +1,6 @@
 import type { Root as HastRoot } from "hast";
 import { describe, expect, test } from "vitest";
-import {
-  rehypeCitationLinks,
-  rehypeHtmlAsText,
-} from "@/renderer/shared/markdown/markdown-plugins";
-
-describe("raw HTML in an answer", () => {
-  test("shows as the text it is, except a <br>, which breaks the line; a block of it is a paragraph", () => {
-    const tree: HastRoot = {
-      type: "root",
-      children: [
-        {
-          type: "element",
-          tagName: "p",
-          properties: {},
-          children: [
-            { type: "text", value: "a " },
-            { type: "raw", value: "<b>" },
-            { type: "text", value: "bold" },
-            { type: "raw", value: "<br />" },
-            { type: "raw", value: "<BR>" },
-          ],
-        },
-        { type: "raw", value: '<div class="x">block</div>' },
-      ],
-    };
-
-    rehypeHtmlAsText()(tree);
-
-    const br = { type: "element", tagName: "br", properties: {}, children: [] };
-    expect(tree).toEqual({
-      type: "root",
-      children: [
-        {
-          type: "element",
-          tagName: "p",
-          properties: {},
-          children: [
-            { type: "text", value: "a " },
-            { type: "text", value: "<b>" },
-            { type: "text", value: "bold" },
-            br,
-            br,
-          ],
-        },
-        {
-          type: "element",
-          tagName: "p",
-          properties: {},
-          children: [{ type: "text", value: '<div class="x">block</div>' }],
-        },
-      ],
-    });
-  });
-});
+import { rehypeCitationLinks } from "@/renderer/shared/markdown/markdown-plugins";
 
 const CITES = [
   { url: "https://weather.example/athens", title: "Athens weather" },

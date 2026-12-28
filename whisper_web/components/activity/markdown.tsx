@@ -1,18 +1,18 @@
 "use client";
 
-import { createContext, use, useId, type ComponentProps } from "react";
+import { createContext, use, type ComponentProps } from "react";
 import { Check } from "lucide-react";
-import ReactMarkdown, {
-  type Components,
-  type ExtraProps,
-} from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import {
   coldarkCold,
   coldarkDark,
 } from "react-syntax-highlighter/dist/cjs/styles/prism";
+import {
+  Markdown as SharedMarkdown,
+  plainTag,
+  type ExtraProps,
+  type MarkdownComponents,
+} from "@whisper/ui/components/markdown";
 import { cn } from "@whisper/ui/lib/cn";
 import { useIsDark } from "@/lib/theme";
 
@@ -91,14 +91,14 @@ function Link({
   );
 }
 
-function ImageLink({ src, alt }: ComponentProps<"img">) {
+function ImageLink({ src, alt }: ComponentProps<"img"> & ExtraProps) {
   const insideLink = use(InsideLink);
   const href = typeof src === "string" ? src : "";
   const text = alt || href;
   return insideLink ? text : <Link href={href}>{text}</Link>;
 }
 
-function TaskMark({ checked = false }: ComponentProps<"input">) {
+function TaskMark({ checked = false }: ComponentProps<"input"> & ExtraProps) {
   return (
     <span className="absolute -start-5 top-1 flex size-3.5 items-center justify-center text-muted-foreground">
       {checked ? (
@@ -116,39 +116,57 @@ const SMALL_HEADING = "text-body font-semibold text-foreground";
 const LIST =
   "mb-3 ms-5 space-y-1.5 text-foreground marker:text-muted-foreground [li>&]:mt-1.5 [li>&]:mb-0";
 
-const components: Components = {
-  h1: ({ children }) => (
-    <h1 className={cn("mt-6 mb-3", LARGE_HEADING)}>{children}</h1>
+const components: MarkdownComponents = {
+  h1: ({ children, dir }) => (
+    <h1 dir={dir} className={cn("mt-6 mb-3", LARGE_HEADING)}>
+      {children}
+    </h1>
   ),
-  h2: ({ children, id }) => (
-    <h2 id={id} className={cn("mt-5 mb-2", LARGE_HEADING)}>
+  h2: ({ children, id, dir }) => (
+    <h2 dir={dir} id={id} className={cn("mt-5 mb-2", LARGE_HEADING)}>
       {children}
     </h2>
   ),
-  h3: ({ children }) => (
-    <h3 className={cn("mt-4 mb-2", SMALL_HEADING)}>{children}</h3>
+  h3: ({ children, dir }) => (
+    <h3 dir={dir} className={cn("mt-4 mb-2", SMALL_HEADING)}>
+      {children}
+    </h3>
   ),
-  h4: ({ children }) => (
-    <h4 className={cn("mt-3 mb-2", SMALL_HEADING)}>{children}</h4>
+  h4: ({ children, dir }) => (
+    <h4 dir={dir} className={cn("mt-3 mb-2", SMALL_HEADING)}>
+      {children}
+    </h4>
   ),
-  h5: ({ children }) => (
-    <h5 className="mt-3 mb-2 text-small font-semibold text-foreground">
+  h5: ({ children, dir }) => (
+    <h5
+      dir={dir}
+      className="mt-3 mb-2 text-small font-semibold text-foreground"
+    >
       {children}
     </h5>
   ),
-  h6: ({ children }) => (
-    <h6 className="mt-3 mb-2 text-small font-semibold text-muted-foreground">
+  h6: ({ children, dir }) => (
+    <h6
+      dir={dir}
+      className="mt-3 mb-2 text-small font-semibold text-muted-foreground"
+    >
       {children}
     </h6>
   ),
-  p: ({ children }) => (
-    <p className="mb-3 text-pretty text-foreground last:mb-0">{children}</p>
+  p: ({ children, dir }) => (
+    <p dir={dir} className="mb-3 text-pretty text-foreground last:mb-0">
+      {children}
+    </p>
   ),
   a: Link,
   img: ImageLink,
-  ul: ({ children }) => <ul className={cn("list-disc", LIST)}>{children}</ul>,
-  ol: ({ children, start }) => (
-    <ol start={start} className={cn("list-decimal", LIST)}>
+  ul: ({ children, dir }) => (
+    <ul dir={dir} className={cn("list-disc", LIST)}>
+      {children}
+    </ul>
+  ),
+  ol: ({ children, start, dir }) => (
+    <ol dir={dir} start={start} className={cn("list-decimal", LIST)}>
       {children}
     </ol>
   ),
@@ -165,18 +183,24 @@ const components: Components = {
   ),
   input: TaskMark,
   pre: CodeBlock,
-  code: ({ children }) => (
+  inlineCode: ({ children }) => (
     <code className="rounded-sm bg-foreground/8 px-1.5 py-0.5 font-mono text-small text-foreground">
       {children}
     </code>
   ),
-  blockquote: ({ children }) => (
-    <blockquote className="my-3 border-s-2 border-border ps-4 text-muted-foreground">
+  blockquote: ({ children, dir }) => (
+    <blockquote
+      dir={dir}
+      className="my-3 border-s-2 border-border ps-4 text-muted-foreground"
+    >
       {children}
     </blockquote>
   ),
-  table: ({ children }) => (
-    <div className="mb-4 overflow-x-auto rounded-lg contain-inline-size border border-border">
+  table: ({ children, dir }) => (
+    <div
+      dir={dir}
+      className="mb-4 overflow-x-auto rounded-lg contain-inline-size border border-border"
+    >
       <table className="min-w-full border-collapse text-small wrap-break-word">
         {children}
       </table>
@@ -209,9 +233,11 @@ const components: Components = {
     <strong className="font-semibold text-foreground">{children}</strong>
   ),
   em: ({ children }) => <em className="italic">{children}</em>,
+  del: plainTag("del"),
+  sup: plainTag("sup"),
+  section: plainTag("section"),
+  tr: plainTag("tr"),
 };
-
-const remarkPlugins = [remarkGfm, remarkBreaks];
 
 type MarkdownProps = {
   content: string;
@@ -219,22 +245,12 @@ type MarkdownProps = {
 };
 
 export function Markdown({ content, className }: MarkdownProps) {
-  const id = useId();
   return (
-    <div
-      dir="auto"
-      className={cn(
-        "wrap-anywhere [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
-        className,
-      )}
+    <SharedMarkdown
+      components={components}
+      className={cn("wrap-anywhere", className)}
     >
-      <ReactMarkdown
-        remarkPlugins={remarkPlugins}
-        remarkRehypeOptions={{ clobberPrefix: `${id}-` }}
-        components={components}
-      >
-        {content}
-      </ReactMarkdown>
-    </div>
+      {content}
+    </SharedMarkdown>
   );
 }

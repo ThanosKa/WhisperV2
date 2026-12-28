@@ -1,45 +1,4 @@
 import type { Element, ElementContent, Root } from "hast";
-import type {} from "mdast-util-to-hast";
-
-const LINE_BREAK = /^<br\s*\/?>$/i;
-
-const lineBreak = (): Element => ({
-  type: "element",
-  tagName: "br",
-  properties: {},
-  children: [],
-});
-
-function htmlAsText(node: ElementContent): ElementContent {
-  switch (node.type) {
-    case "raw":
-      return LINE_BREAK.test(node.value.trim())
-        ? lineBreak()
-        : { type: "text", value: node.value };
-    case "element":
-      node.children = node.children.map(htmlAsText);
-      return node;
-    case "text":
-    case "comment":
-      return node;
-  }
-}
-
-export function rehypeHtmlAsText() {
-  return (tree: Root) => {
-    tree.children = tree.children.map((node) => {
-      if (node.type === "raw" && !LINE_BREAK.test(node.value.trim())) {
-        return {
-          type: "element",
-          tagName: "p",
-          properties: {},
-          children: [{ type: "text", value: node.value }],
-        };
-      }
-      return node.type === "doctype" ? node : htmlAsText(node);
-    });
-  };
-}
 
 const KEEPS_ITS_WORDS = new Set(["pre", "code"]);
 const INLINE = new Set([

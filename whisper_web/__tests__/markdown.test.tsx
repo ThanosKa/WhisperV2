@@ -97,10 +97,11 @@ test("a footnote link stays in its own answer", () => {
 });
 
 test("right-to-left text sets its own direction and code keeps left-to-right", () => {
-  const { container } = render(
-    <Markdown content={"ملخص الاجتماع\n\n```\nnpm run build\n```"} />,
+  render(<Markdown content={"ملخص الاجتماع\n\n```\nnpm run build\n```"} />);
+  expect(screen.getByText("ملخص الاجتماع").closest("[dir]")).toHaveAttribute(
+    "dir",
+    "rtl",
   );
-  expect(container.firstElementChild).toHaveAttribute("dir", "auto");
   expect(screen.getByText("npm run build").closest("[dir]")).toHaveAttribute(
     "dir",
     "ltr",
@@ -155,4 +156,21 @@ test("a code block has no pre around another pre", () => {
   );
   expect(screen.getByText("kubectl get pods")).toBeInTheDocument();
   expect(container.querySelectorAll("pre pre, pre div")).toHaveLength(0);
+});
+
+test("raw HTML shows as the text it is, except a <br>, which breaks the line", () => {
+  const { container } = render(
+    <Markdown
+      content={"one<br>two <b>three</b>\n\n<script>alert(1)</script>"}
+    />,
+  );
+  expect(container.querySelectorAll("br")).toHaveLength(1);
+  expect(container.querySelector("b, script")).toBeNull();
+  expect(container).toHaveTextContent("<b>three</b>");
+  expect(container).toHaveTextContent("<script>alert(1)</script>");
+});
+
+test("a javascript link is not a link", () => {
+  render(<Markdown content="[open](javascript:alert(1))" />);
+  expect(screen.getByText("open").closest("a[href]")).toBeNull();
 });

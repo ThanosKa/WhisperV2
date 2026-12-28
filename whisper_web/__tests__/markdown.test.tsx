@@ -124,6 +124,7 @@ test("a summary renders the Markdown in its text and bullets", () => {
         action_items: [
           "1. [Read the plan](https://plan.example.com)",
           "- [ ] Pay",
+          "[x] Call Ann",
         ],
       }}
     />,
@@ -138,8 +139,12 @@ test("a summary renders the Markdown in its text and bullets", () => {
         .getAllByRole("listitem")
         .map((li) => li.textContent),
   ).toEqual(["Ben owns seats.csv", "Ann is away"]);
-  expect(actions).toHaveTextContent("Not done: Pay");
-  expect(actions).not.toHaveTextContent("1.");
+  expect(
+    actions &&
+      within(actions)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+  ).toEqual(["Read the plan", "Pay", "Call Ann"]);
 });
 
 test("a code block has no pre around another pre", () => {

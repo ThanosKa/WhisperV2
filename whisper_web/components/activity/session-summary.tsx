@@ -9,7 +9,7 @@ import {
 import { Markdown } from "@/components/activity/markdown";
 import { type SessionDetails } from "@/lib/api/types";
 
-const LIST_MARKER = /^(?:[-*+•]|\d{1,2}[.)])\s+/;
+const LIST_MARKER = /^(?:(?:[-*+•]|\d{1,2}[.)])\s+)?(?:\[[ xX]\]\s+)?/;
 
 const listOf = ({ items }: { items: readonly string[] }) =>
   items

@@ -172,6 +172,21 @@ describe("a question typed in the Ask window", () => {
     );
   });
 
+  test("carries what the user wrote about themselves, without the Preset's own text", async () => {
+    ask.preset.id = "sales";
+    ask.preset.personalization = "I sell cheese in Chania.";
+
+    await typeInAsk({ userPrompt: "Write a short intro" });
+
+    expect(ask.firstSent()).toMatchObject({
+      presetId: "whisper",
+      role: expect.stringMatching(
+        /^The user wrote this about themselves.*I sell cheese in Chania\.$/s,
+      ),
+    });
+    expect(ask.firstSent().role).not.toContain("sales assistant");
+  });
+
   test("joins the open Listen session instead of starting one", async () => {
     const listenSession = ask.repositories.session.create({
       userId: "ann",

@@ -1,6 +1,8 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Loader2 } from "lucide-react";
 import type * as React from "react";
+import { ButtonLoading } from "@whisper/ui/components/button-loading";
 import { cn } from "@whisper/ui/lib/cn";
 
 const pressScale = "motion-safe:not-disabled:not-data-disabled:active:scale-96";
@@ -59,6 +61,7 @@ const buttonVariants = cva(
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     "data-disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+    "data-pending:[&>[data-icon]:not([data-slot=button-spinner])]:hidden data-pending:[&>svg:not([data-slot=button-spinner])]:hidden",
   ],
   {
     variants: {
@@ -94,7 +97,7 @@ type ButtonStyleProps = {
 };
 
 type ButtonAsButtonProps = Omit<ButtonPrimitive.Props, "className"> &
-  ButtonStyleProps & { href?: undefined };
+  ButtonStyleProps & { href?: undefined; pending?: boolean | undefined };
 
 type ButtonAsLinkProps = Omit<React.ComponentProps<"a">, "className" | "href"> &
   ButtonStyleProps & { href: string };
@@ -123,9 +126,33 @@ function Button(props: ButtonProps) {
       </a>
     );
   }
-  const { className, variant, size, ...rest } = props;
+  const { className, variant, size, pending = false, ...rest } = props;
+  if (!pending) {
+    return (
+      <ButtonPrimitive
+        {...buttonProps({ variant, size, className })}
+        {...rest}
+      />
+    );
+  }
   return (
-    <ButtonPrimitive {...buttonProps({ variant, size, className })} {...rest} />
+    <ButtonPrimitive
+      {...buttonProps({ variant, size, className })}
+      {...rest}
+      data-pending
+      aria-busy
+      disabled
+      focusableWhenDisabled
+    >
+      <Loader2
+        aria-hidden
+        data-slot="button-spinner"
+        data-icon={size?.startsWith("icon") ? undefined : "inline-start"}
+        className="motion-safe:animate-spin motion-reduce:animate-pulse"
+      />
+      {rest.children}
+      <ButtonLoading />
+    </ButtonPrimitive>
   );
 }
 

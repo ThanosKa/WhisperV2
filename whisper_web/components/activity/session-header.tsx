@@ -89,22 +89,19 @@ export function SessionHeader({
               <Pencil aria-hidden data-icon="inline-start" />
               Edit
             </Button>
-            <Button
-              variant="destructive"
-              onClick={onDelete}
-              disabled={deleting}
-            >
+            <Button variant="destructive" onClick={onDelete} pending={deleting}>
               <Trash2 aria-hidden data-icon="inline-start" />
-              {deleting ? "Deleting…" : "Delete"}
+              Delete
             </Button>
           </>
         ) : (
           <>
             <Button
               onClick={() => void rename.save()}
-              disabled={edit.kind === "saving" || !edit.draft.trim()}
+              pending={edit.kind === "saving"}
+              disabled={!edit.draft.trim()}
             >
-              {edit.kind === "saving" ? "Saving…" : "Save"}
+              Save
             </Button>
             <Button
               onClick={rename.cancel}

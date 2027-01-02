@@ -198,7 +198,7 @@ describe("ActivityPage", () => {
     expect(desktop.sessions.map((s) => s.id)).not.toContain("meeting-1");
   });
 
-  it("keeps the dialog open with Please wait, and the card says Deleting..., while a delete runs", async () => {
+  it("keeps the dialog open and its Delete label, and the card says Deleting..., while a delete runs", async () => {
     server.use(http.delete("/api/conversations/:id", () => delay("infinite")));
     const user = userEvent.setup();
     render(<ActivityPage />);
@@ -209,9 +209,11 @@ describe("ActivityPage", () => {
     const dialog = await screen.findByRole("dialog", { name: "Delete" });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    expect(
-      await within(dialog).findByRole("button", { name: "Please wait..." }),
-    ).toBeDisabled();
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Delete" }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
     expect(
       within(dialog).getByRole("button", { name: "Cancel" }),
     ).toBeDisabled();
@@ -230,7 +232,11 @@ describe("ActivityPage", () => {
     );
     const dialog = await screen.findByRole("dialog", { name: "Delete" });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await within(dialog).findByRole("button", { name: "Please wait..." });
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Delete" }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
     await user.keyboard("{Escape}");
 
     expect(screen.getByRole("dialog", { name: "Delete" })).toBeInTheDocument();

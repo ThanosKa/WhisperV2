@@ -1,5 +1,4 @@
 import { Button, type ButtonProps } from "@whisper/ui/components/button";
-import { StatusIcon } from "@whisper/ui/components/status";
 import { useState, type ReactNode } from "react";
 
 type BusyButtonProps = {
@@ -29,19 +28,11 @@ export function BusyButton({
       variant={variant}
       size={size}
       className={className}
-      aria-label={busy ? undefined : ariaLabel}
-      disabled={busy}
-      focusableWhenDisabled
+      aria-label={ariaLabel}
+      pending={busy}
       onClick={run}
     >
-      {busy ? (
-        <>
-          <StatusIcon status="running" className="size-3 text-current" />
-          Processing…
-        </>
-      ) : (
-        children
-      )}
+      {children}
     </Button>
   );
 }

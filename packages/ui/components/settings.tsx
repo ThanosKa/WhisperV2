@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, AlertCircle, Loader2 } from "lucide-react";
+import { Check, AlertCircle } from "lucide-react";
 import * as React from "react";
 import { cn } from "@whisper/ui/lib/cn";
 import { Button } from "@whisper/ui/components/button";
@@ -10,8 +10,6 @@ type SettingsSaveState = "idle" | "saving" | "saved" | "error";
 
 const cardSurface =
   "flex min-w-0 flex-col rounded-2xl border border-transparent bg-card text-card-foreground shadow-card";
-
-const spinner = "motion-safe:animate-spin motion-reduce:animate-pulse";
 
 type SettingsCardProps = Omit<
   React.ComponentProps<"form">,
@@ -110,17 +108,11 @@ function SettingsCard({
           <Button
             type="submit"
             variant="primary"
-            disabled={!dirty || saving}
+            pending={saving}
+            disabled={!dirty}
             focusableWhenDisabled
           >
-            {saving ? (
-              <Loader2
-                aria-hidden
-                data-icon="inline-start"
-                className={spinner}
-              />
-            ) : null}
-            {saving ? "Saving" : saveLabel}
+            {saveLabel}
           </Button>
         </div>
       </div>

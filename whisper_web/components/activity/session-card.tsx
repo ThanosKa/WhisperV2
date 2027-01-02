@@ -136,9 +136,10 @@ function RowActions({
           <Button
             size="sm"
             onClick={onSave}
-            disabled={edit.kind === "saving" || !edit.draft.trim()}
+            pending={edit.kind === "saving"}
+            disabled={!edit.draft.trim()}
           >
-            {edit.kind === "saving" ? "Saving..." : "Save"}
+            Save
           </Button>
           <Button
             size="sm"

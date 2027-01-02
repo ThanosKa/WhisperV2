@@ -40,10 +40,10 @@ export function AccountTab({
                 size="sm"
                 variant="secondary"
                 className="shrink-0"
-                disabled={loggingOut}
+                pending={loggingOut}
                 onClick={onLogout}
               >
-                {loggingOut ? "Logging Out…" : "Log Out"}
+                Log Out
               </Button>
             ) : (
               <Button

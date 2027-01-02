@@ -61,9 +61,9 @@ export function ConfirmDialog({
             type="button"
             variant={variant}
             onClick={handleConfirm}
-            disabled={loading}
+            pending={loading}
           >
-            {loading ? "Please wait..." : confirmLabel}
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

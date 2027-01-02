@@ -729,7 +729,7 @@ describe("SessionDetailsPage", () => {
     ).toBe(true);
   });
 
-  it("S17: keeps the confirm dialog open with Please wait while the delete runs", async () => {
+  it("S17: keeps the confirm dialog open, and its Delete button keeps its label, while the delete runs", async () => {
     server.use(http.delete("/api/conversations/:id", () => delay("infinite")));
     const user = userEvent.setup();
     open(finishedMeeting());
@@ -741,11 +741,19 @@ describe("SessionDetailsPage", () => {
       }),
     );
 
-    expect(
-      await within(screen.getByRole("dialog")).findByRole("button", {
-        name: /please wait/i,
-      }),
-    ).toBeDisabled();
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Delete",
+    });
+    await waitFor(() => expect(confirm).toHaveAttribute("aria-busy", "true"));
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).toHaveTextContent(/^Delete$/);
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("status", { hidden: true })
+          .map((region) => region.textContent),
+      ).toContain("Loading"),
+    );
   });
 
   it("says it could not delete the session and stays on the session when the delete fails", async () => {

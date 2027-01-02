@@ -1,5 +1,4 @@
 import { Button } from "@whisper/ui/components/button";
-import { StatusIcon } from "@whisper/ui/components/status";
 import { cn } from "@whisper/ui/lib/cn";
 import { useReducer } from "react";
 import { useIpcEvent } from "@/renderer/shared/hooks/use-ipc-event";
@@ -85,16 +84,11 @@ export function RecoveryToast() {
         <Button
           size="sm"
           variant="secondary"
-          aria-label="Resume"
           className="min-w-20"
-          disabled={state.resuming}
+          pending={state.resuming}
           onClick={() => void resume()}
         >
-          {state.resuming ? (
-            <StatusIcon status="running" className="size-3.5" />
-          ) : (
-            "Resume"
-          )}
+          Resume
         </Button>
         <Button
           size="sm"

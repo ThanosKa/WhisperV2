@@ -61,7 +61,7 @@ const buttonVariants = cva(
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
     "data-disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
-    "data-pending:[&>[data-icon]:not([data-slot=button-spinner])]:hidden data-pending:[&>svg:not([data-slot=button-spinner])]:hidden",
+    "data-pending:will-change-transform data-pending:[-webkit-text-fill-color:transparent] data-pending:[&>:not([data-slot=button-spinner])]:opacity-0",
   ],
   {
     variants: {
@@ -147,8 +147,7 @@ function Button(props: ButtonProps) {
       <Loader2
         aria-hidden
         data-slot="button-spinner"
-        data-icon={size?.startsWith("icon") ? undefined : "inline-start"}
-        className="motion-safe:animate-spin motion-reduce:animate-pulse"
+        className="absolute inset-0 m-auto motion-safe:animate-spin motion-reduce:animate-pulse"
       />
       {rest.children}
       <ButtonLoading />

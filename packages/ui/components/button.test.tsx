@@ -22,7 +22,7 @@ describe("Button", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("while pending, keeps its label, shows one spinner and ignores clicks", () => {
+  it("while pending, keeps its name, shows one spinner and ignores clicks", () => {
     const onClick = vi.fn();
     render(
       <Button pending onClick={onClick}>
